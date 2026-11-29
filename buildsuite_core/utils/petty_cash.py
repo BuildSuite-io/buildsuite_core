@@ -74,15 +74,16 @@ def get_petty_cash_account(company):
 
 
 def resolve_petty_cash_account(company):
-	"""As above, but creates a per-company 'Petty Cash' asset account when missing — a ledger
-	'Petty Cash Ledger' beneath it when 'Petty Cash' exists only as a group."""
+	"""As above, but creates a per-company 'Petty Cash' cash account when missing (under Cash In
+	Hand, else another asset group) — a ledger 'Petty Cash Ledger' beneath it when 'Petty Cash'
+	exists only as a group."""
 	account = get_petty_cash_account(company)
 	if account:
 		return account
 
 	from buildsuite_core.utils.subcontract_billing import _ensure_account
 
-	return _ensure_account(company, PETTY_CASH_ACCOUNT_NAME, "Asset", "Cash", "Current Assets")
+	return _ensure_account(company, PETTY_CASH_ACCOUNT_NAME, "Asset", "Cash", PETTY_CASH_PARENT_ACCOUNT)
 
 
 def validate_petty_cash_account(account, company=None):
@@ -696,35 +697,31 @@ def get_transaction_list(
 
 
 def create_account(doc, method=None):
-	"""on_update hook for Company — ensure the Petty Cash ledger exists.
+	"""on_update hook for Company — ensure the Petty Cash ledger exists, and point the Petty Cash
+	Account setting at it when this is the default company.
 
 	Not whitelisted: this is a document event, and exposing it would let any user
 	trigger account creation.
 	"""
-	if frappe.db.exists("Account", {"account_name": PETTY_CASH_ACCOUNT_NAME, "company": doc.name}):
-		seed_default_petty_cash_account(doc.name)
-		return
+	_seed_petty_cash(doc.name)
 
-	parent = frappe.db.get_value(
-		"Account", {"account_name": PETTY_CASH_PARENT_ACCOUNT, "company": doc.name}, "name"
-	)
-	if not parent:
+
+def seed_for_default_company(doc, method=None):
+	"""on_update hook for Global Defaults — set the Petty Cash Account once a company becomes the
+	default. The setup wizard creates the company before it makes it the default, so the Company
+	hook above can't set it then; this is the step that does."""
+	if doc.default_company and frappe.db.exists("Company", doc.default_company):
+		_seed_petty_cash(doc.default_company)
+
+
+def _seed_petty_cash(company):
+	"""Create the company's Petty Cash ledger (under Cash In Hand, else another asset group) and
+	seed the setting. Logged, never raised: it runs inside company setup and the setup wizard."""
+	try:
+		resolve_petty_cash_account(company)
+		seed_default_petty_cash_account(company)
+	except Exception:
 		frappe.log_error(
-			f"Cannot create Petty Cash account for {doc.name}: "
-			f"parent account '{PETTY_CASH_PARENT_ACCOUNT}' not found.",
-			"Petty Cash setup",
+			title=f"BuildSuite: could not set up the Petty Cash account for {company}"[:140],
+			message=frappe.get_traceback(),
 		)
-		return
-
-	account = frappe.new_doc("Account")
-	account.update(
-		{
-			"account_name": PETTY_CASH_ACCOUNT_NAME,
-			"root_type": "Asset",
-			"account_type": "Cash",
-			"company": doc.name,
-			"parent_account": parent,
-		}
-	)
-	account.insert(ignore_permissions=True)
-	seed_default_petty_cash_account(doc.name)
