@@ -689,6 +689,26 @@ def po_committed_by_cost_code(project: str):
 
 
 @frappe.whitelist()
+def po_uncoded_committed(project: str):
+	"""Money on SUBMITTED Purchase Order lines of a project that carry no cost code, so are in no
+	BOQ group's Committed (po_committed_by_cost_code). A cost code is optional on a PO line
+	(general consumables have no place in the estimate), so the BOQ states this remainder
+	rather than dropping it silently."""
+	if not project:
+		return 0
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	pos = frappe.get_all(PURCHASE_ORDER, filters={"project": project, "docstatus": 1}, pluck="name")
+	if not pos:
+		return 0
+	rows = frappe.get_all(
+		"Purchase Order Item",
+		filters={"parent": ["in", pos], "custom_cost_code_group": ["is", "not set"]},
+		fields=["amount"],
+	)
+	return flt(sum(flt(r.amount) for r in rows))
+
+
+@frappe.whitelist()
 def delete_purchase_order(name: str):
 	frappe.delete_doc(PURCHASE_ORDER, name)
 	return {"ok": True}
