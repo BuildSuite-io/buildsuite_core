@@ -1151,6 +1151,20 @@ def get_sq_for_po(supplier_quotation: str):
 		"schedule_date": str(schedule_date) if schedule_date else None,
 		"taxes_and_charges": doc.taxes_and_charges or "",
 		"total_taxes_and_charges": flt(doc.total_taxes_and_charges),
+		# The order starts with the taxes quoted (copy_sq_taxes_to_po); the form shows them.
+		"taxes": [
+			{
+				"charge_type": t.charge_type,
+				"account_head": t.account_head,
+				"description": t.description,
+				"rate": flt(t.rate),
+				"tax_amount": flt(t.tax_amount),
+				"row_id": t.row_id,
+				"category": t.category,
+				"add_deduct_tax": t.add_deduct_tax,
+			}
+			for t in doc.get("taxes") or []
+		],
 		"lines": lines,
 	}
 

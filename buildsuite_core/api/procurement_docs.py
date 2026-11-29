@@ -279,6 +279,20 @@ def _serialize_po(doc):
 		"grand_total": flt(doc.grand_total),
 		"total": flt(doc.total),
 		"total_taxes_and_charges": flt(doc.total_taxes_and_charges),
+		"taxes_and_charges": doc.taxes_and_charges or "",
+		"taxes": [
+			{
+				"charge_type": t.charge_type,
+				"account_head": t.account_head,
+				"description": t.description,
+				"rate": flt(t.rate),
+				"tax_amount": flt(t.tax_amount),
+				"row_id": t.row_id,
+				"category": t.category,
+				"add_deduct_tax": t.add_deduct_tax,
+			}
+			for t in doc.get("taxes") or []
+		],
 		# The supplier quotation the order was raised from, when it was (the line link is ERPNext's).
 		"supplier_quotation": next(
 			(it.supplier_quotation for it in doc.items if it.supplier_quotation), None
@@ -432,6 +446,8 @@ def save_purchase_order(
 	material_request: str | None = None,
 	supplier_quotation: str | None = None,
 	site_contact: str | None = None,
+	taxes_and_charges: str | None = None,
+	taxes: str | list | None = None,
 ):
 	"""Create / update a draft Purchase Order. Rate is entered by hand (single
 	company currency, conversion 1); line amounts are computed by the controller.
@@ -446,7 +462,12 @@ def save_purchase_order(
 	terms it has; an empty string clears them.
 
 	`site_contact` is the optional User printed on the PO with their mobile. Likewise, None keeps
-	it and an empty string clears it."""
+	it and an empty string clears it.
+
+	`taxes` are the order's Taxes and Charges rows and `taxes_and_charges` the Purchase Taxes and
+	Charges Template they came from. Left out (None), an order keeps the taxes it has, and a new
+	one starts with the quotation's taxes or else the company's default template (see
+	po_tax_defaults); an empty list clears them."""
 	items = frappe.parse_json(items) or []
 	if not supplier:
 		frappe.throw(_("Pick a supplier."))
@@ -511,13 +532,102 @@ def save_purchase_order(
 	if not doc.get("items"):
 		frappe.throw(_("Add at least one item with a quantity."))
 
-	if is_new and supplier_quotation:
+	if taxes is not None:
+		_set_po_taxes(doc, taxes_and_charges, frappe.parse_json(taxes) or [])
+	elif is_new and supplier_quotation:
 		from buildsuite_core.api.rfq import copy_sq_taxes_to_po
 
 		copy_sq_taxes_to_po(doc, supplier_quotation)
+	elif is_new:
+		template = _default_purchase_tax_template(company)
+		_set_po_taxes(doc, template, _purchase_tax_template_rows(template))
 
 	doc.save()
 	return _serialize_po(doc)
+
+
+_TAX_ROW_FIELDS = (
+	"charge_type",
+	"account_head",
+	"description",
+	"rate",
+	"tax_amount",
+	"row_id",
+	"category",
+	"add_deduct_tax",
+)
+
+
+def _default_purchase_tax_template(company):
+	"""The company's default Purchase Taxes and Charges Template (ERPNext's `is_default`), if any."""
+	if not company:
+		return None
+	return frappe.db.get_value(
+		"Purchase Taxes and Charges Template", {"company": company, "is_default": 1, "disabled": 0}
+	)
+
+
+def _purchase_tax_template_rows(template):
+	if not template:
+		return []
+	return frappe.get_all(
+		"Purchase Taxes and Charges",
+		filters={"parent": template, "parenttype": "Purchase Taxes and Charges Template"},
+		fields=list(_TAX_ROW_FIELDS),
+		order_by="idx",
+	)
+
+
+def _set_po_taxes(doc, template, rows):
+	"""Replace the order's Taxes and Charges. A template must belong to the order's company; a row
+	with no tax account is skipped."""
+	if template:
+		tpl_company = frappe.db.get_value("Purchase Taxes and Charges Template", template, "company")
+		if not tpl_company:
+			frappe.throw(_("Tax template {0} does not exist.").format(template))
+		if tpl_company != doc.company:
+			frappe.throw(_("Tax template {0} belongs to another company.").format(template))
+	doc.taxes_and_charges = template or None
+	doc.set("taxes", [])
+	for row in rows:
+		if not row.get("account_head"):
+			continue
+		doc.append(
+			"taxes",
+			{
+				"charge_type": row.get("charge_type") or "On Net Total",
+				"account_head": row.get("account_head"),
+				"description": row.get("description") or row.get("account_head"),
+				"rate": flt(row.get("rate")),
+				"tax_amount": flt(row.get("tax_amount")) if row.get("charge_type") == "Actual" else 0,
+				"row_id": row.get("row_id") or None,
+				"category": row.get("category") or "Total",
+				"add_deduct_tax": row.get("add_deduct_tax") or "Add",
+			},
+		)
+
+
+@frappe.whitelist()
+def po_tax_defaults(project: str | None = None, template: str | None = None):
+	"""The taxes a new order starts with: the rows of `template` when given, else the company's
+	default Purchase Taxes and Charges Template (none when the company has no default)."""
+	if not (
+		frappe.has_permission(PURCHASE_ORDER, "create") or frappe.has_permission(PURCHASE_ORDER, "write")
+	):
+		frappe.throw(_("You are not permitted to raise purchase orders."), frappe.PermissionError)
+	company = _company_for(project)
+	if template:
+		if frappe.db.get_value("Purchase Taxes and Charges Template", template, "company") != company:
+			frappe.throw(_("Tax template {0} belongs to another company.").format(template))
+	else:
+		template = _default_purchase_tax_template(company)
+	return {
+		"taxes_and_charges": template or "",
+		"taxes": [
+			{**r, "rate": flt(r.rate), "tax_amount": flt(r.tax_amount)}
+			for r in _purchase_tax_template_rows(template)
+		],
+	}
 
 
 @frappe.whitelist()

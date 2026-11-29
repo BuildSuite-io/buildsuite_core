@@ -3,11 +3,18 @@
 // an editable item grid (item, qty, uom, rate → amount). Honors ?mr=<id> to convert
 // an approved Material Request: project + still-to-order lines pre-fill and the PO's
 // lines are linked back to the request. Saved via save_purchase_order.
+// Taxes and Charges: a new order starts with the quotation's taxes, else the company's default
+// Purchase Taxes and Charges Template; pick another template or edit the rows, as on a supplier bill.
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { showToast } from "@/utils/appToast";
-import { getPurchaseOrder, getMrForPo, savePurchaseOrder } from "@/data/procurementApi";
+import {
+	getPurchaseOrder,
+	getMrForPo,
+	getPoTaxDefaults,
+	savePurchaseOrder,
+} from "@/data/procurementApi";
 import { getSqForPo, todayISO } from "@/data/rfqApi";
 import { getSupplierBillItemDetails } from "@/data/supplierBillApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -20,6 +27,13 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { activeCompanyFilter } from "@/composables/useActiveCompany";
+import {
+	EDITABLE_CHARGE_TYPES,
+	blankTaxRow,
+	computeTaxes,
+	taxPayload,
+} from "@/utils/purchaseTaxes";
 import { fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
@@ -87,6 +101,8 @@ const form = ref({
 	supplier_quotation: null,
 	tc_name: "",
 	terms: "",
+	taxes_and_charges: "",
+	taxes: [],
 	lines: [emptyLine()],
 });
 // Remount the rich-text editor when the terms are set for us (template pull or record load), so it
@@ -137,6 +153,8 @@ watch(
 				supplier_quotation: po.supplier_quotation || null,
 				tc_name: po.tc_name || "",
 				terms: po.terms || "",
+				taxes_and_charges: po.taxes_and_charges || "",
+				taxes: (po.taxes || []).map((t) => ({ ...t })),
 				lines: (po.items || []).map((it) => ({
 					item_code: it.item_code || "",
 					description: it.description || "",
@@ -188,9 +206,8 @@ watch(
 );
 
 // From a submitted Supplier Quotation: the supplier, the project, the lines the supplier priced
-// at the quoted rates (each linked to its quotation line) when opened as /new?sq=<id>. The taxes
-// quoted are copied onto the order when it is saved.
-const sqTax = ref(0);
+// at the quoted rates (each linked to its quotation line) and the taxes quoted, when opened as
+// /new?sq=<id>.
 watch(
 	() => route.query.sq,
 	async (sqId) => {
@@ -202,7 +219,9 @@ watch(
 			form.value.supplier_quotation = pre.supplier_quotation;
 			if (pre.schedule_date && pre.schedule_date >= todayISO())
 				form.value.schedule_date = pre.schedule_date;
-			sqTax.value = pre.total_taxes_and_charges || 0;
+			taxesTouched = true;
+			form.value.taxes_and_charges = pre.taxes_and_charges || "";
+			form.value.taxes = (pre.taxes || []).map((t) => ({ ...t }));
 			if (pre.lines?.length) {
 				form.value.lines = pre.lines.map((l) => ({
 					item_code: l.item_code || "",
@@ -233,11 +252,65 @@ watch(
 	{ immediate: true }
 );
 
+// A new order (not from a quotation) starts with the company's default tax template, until the
+// taxes are changed by hand.
+let taxesTouched = false;
+const companyFilter = activeCompanyFilter();
+const taxAccountFilters = computed(() => [["is_group", "=", 0], ...companyFilter.value]);
+watch(
+	() => form.value.project,
+	async (project) => {
+		if (isEdit.value || route.query.sq || taxesTouched) return;
+		try {
+			const d = await getPoTaxDefaults(project);
+			if (taxesTouched) return;
+			form.value.taxes_and_charges = d.taxes_and_charges || "";
+			form.value.taxes = d.taxes || [];
+		} catch {
+			/* no default: the order starts with no taxes */
+		}
+	},
+	{ immediate: true }
+);
+async function onPickTaxTemplate(template) {
+	taxesTouched = true;
+	form.value.taxes_and_charges = template || "";
+	if (!template) {
+		form.value.taxes = [];
+		return;
+	}
+	try {
+		form.value.taxes = (await getPoTaxDefaults(form.value.project, template)).taxes || [];
+	} catch (err) {
+		showToast(err.message || __("Failed to load tax template"), "error");
+	}
+}
+// Editing a row makes the taxes this order's own, so the template link drops (as on the bill).
+function onTaxEdited() {
+	taxesTouched = true;
+	form.value.taxes_and_charges = "";
+}
+function addTaxRow() {
+	form.value.taxes.push(blankTaxRow());
+	onTaxEdited();
+}
+function removeTaxRow(idx) {
+	form.value.taxes.splice(idx, 1);
+	onTaxEdited();
+}
+
 const validLines = computed(() =>
 	form.value.lines.filter((l) => l.item_code && Number(l.qty) > 0)
 );
 const total = computed(() =>
 	validLines.value.reduce((a, l) => a + Number(l.qty) * (Number(l.rate) || 0), 0)
+);
+
+const taxes = computed(() => computeTaxes(total.value, form.value.taxes));
+const taxRatePct = computed(() =>
+	form.value.taxes
+		.filter((t) => t.charge_type === "On Net Total")
+		.reduce((a, t) => a + (Number(t.rate) || 0), 0)
 );
 
 function addLine() {
@@ -278,6 +351,8 @@ async function onSave() {
 			supplier_quotation: form.value.supplier_quotation || undefined,
 			terms: form.value.terms || "",
 			tc_name: form.value.tc_name || "",
+			taxes_and_charges: form.value.taxes_and_charges || "",
+			taxes: taxPayload(form.value.taxes),
 			items: validLines.value.map((l) => ({
 				item_code: l.item_code,
 				description: l.description,
@@ -361,12 +436,8 @@ const saveLabel = computed(() =>
 				{{ __("From Supplier Quotation") }}
 				<span class="font-mono">{{ form.supplier_quotation }}</span> —
 				{{ __("supplier, lines and quoted rates pre-filled.") }}
-				<template v-if="sqTax">
-					{{
-						__("The taxes quoted ({0}) are added when the order is saved.", [
-							fmtINR(sqTax),
-						])
-					}}
+				<template v-if="form.taxes.length">
+					{{ __("The taxes quoted come across; change them below.") }}
 				</template>
 			</div>
 
@@ -563,6 +634,162 @@ const saveLabel = computed(() =>
 					</table>
 				</div>
 				<p v-if="errors.lines" class="text-xs text-danger-700 mt-1">{{ errors.lines }}</p>
+			</section>
+
+			<!-- Taxes and Charges (ERPNext's Purchase Taxes and Charges), as on the supplier bill. -->
+			<section class="mt-6" data-po-taxes>
+				<div class="flex flex-wrap items-center justify-between mb-2 gap-3">
+					<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
+						{{ __("Taxes and charges") }}
+					</h3>
+					<div class="flex items-center gap-2 text-[11px] text-ink-500">
+						{{ __("Template") }}
+						<div class="w-56">
+							<DeskLinkPicker
+								:model-value="form.taxes_and_charges"
+								doctype="Purchase Taxes and Charges Template"
+								label-field="title"
+								value-field="name"
+								:filters="companyFilter"
+								allow-clear
+								:placeholder="__('No template')"
+								@update:model-value="onPickTaxTemplate"
+							/>
+						</div>
+					</div>
+				</div>
+				<div class="bg-white border border-ink-200 rounded-lg overflow-x-auto">
+					<table class="w-full text-xs" style="min-width: 640px">
+						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
+							<tr>
+								<th class="text-left px-3 py-2 w-10">#</th>
+								<th class="text-left px-3 py-2 w-40">{{ __("Type") }}</th>
+								<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
+								<th class="text-right px-3 py-2 w-28">{{ __("Tax rate") }}</th>
+								<th class="text-right px-3 py-2 w-32">{{ __("Amount") }}</th>
+								<th class="w-8"></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr
+								v-for="(t, idx) in form.taxes"
+								:key="idx"
+								class="border-t border-ink-100"
+							>
+								<td class="px-3 py-2 text-ink-500">{{ idx + 1 }}</td>
+								<td class="px-3 py-2">
+									<select
+										v-if="EDITABLE_CHARGE_TYPES.includes(t.charge_type)"
+										v-model="t.charge_type"
+										class="desk-input !py-1 !text-xs"
+										@change="onTaxEdited"
+									>
+										<option
+											v-for="ct in EDITABLE_CHARGE_TYPES"
+											:key="ct"
+											:value="ct"
+										>
+											{{ __(ct) }}
+										</option>
+									</select>
+									<span v-else class="text-ink-700">{{
+										__(t.charge_type)
+									}}</span>
+								</td>
+								<td class="px-3 py-2" style="min-width: 200px">
+									<DeskLinkPicker
+										v-model="t.account_head"
+										doctype="Account"
+										label-field="name"
+										value-field="name"
+										:filters="taxAccountFilters"
+										:placeholder="__('Tax account…')"
+										@update:model-value="onTaxEdited"
+									/>
+								</td>
+								<td class="px-3 py-2 text-right">
+									<span v-if="t.charge_type === 'Actual'" class="text-ink-400"
+										>—</span
+									>
+									<input
+										v-else
+										v-model.number="t.rate"
+										type="number"
+										min="0"
+										step="0.5"
+										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										@input="onTaxEdited"
+									/>
+								</td>
+								<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<input
+										v-if="t.charge_type === 'Actual'"
+										v-model.number="t.tax_amount"
+										type="number"
+										min="0"
+										step="0.01"
+										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										@input="onTaxEdited"
+									/>
+									<template v-else>{{
+										fmtINR(taxes.rows[idx]?.amount || 0)
+									}}</template>
+								</td>
+								<td class="px-2 py-2 text-center">
+									<button
+										type="button"
+										class="text-ink-400 hover:text-danger-600"
+										:aria-label="__('Remove tax row')"
+										@click="removeTaxRow(idx)"
+									>
+										✕
+									</button>
+								</td>
+							</tr>
+							<tr v-if="!form.taxes.length">
+								<td
+									colspan="6"
+									class="px-3 py-3 text-center text-xs text-ink-400 italic"
+								>
+									{{ __("No tax. Pick a template or add a row.") }}
+								</td>
+							</tr>
+						</tbody>
+					</table>
+					<div class="px-3 py-2 border-t border-ink-100">
+						<button
+							type="button"
+							class="text-xs text-brand-700 hover:underline"
+							@click="addTaxRow"
+						>
+							{{ __("+ Add row") }}
+						</button>
+					</div>
+				</div>
+				<div
+					class="max-w-sm ml-auto mt-3 bg-white border border-ink-200 rounded-lg px-4 py-3 text-xs"
+					data-po-totals
+				>
+					<div class="flex justify-between py-0.5">
+						<span class="text-ink-500">{{ __("Net total") }}</span>
+						<span class="tabular-nums text-ink-900">{{ fmtINR(total) }}</span>
+					</div>
+					<div v-if="taxes.tax" class="flex justify-between py-0.5">
+						<span class="text-ink-500"
+							>{{ __("Taxes")
+							}}<span v-if="taxRatePct"> @ {{ taxRatePct }}%</span></span
+						>
+						<span class="tabular-nums text-ink-900">{{ fmtINR(taxes.tax) }}</span>
+					</div>
+					<div
+						class="flex justify-between pt-1.5 mt-1 border-t border-ink-100 font-semibold text-sm"
+					>
+						<span class="text-ink-900">{{ __("Grand total") }}</span>
+						<span class="tabular-nums text-ink-900">{{
+							fmtINR(taxes.grandTotal)
+						}}</span>
+					</div>
+				</div>
 			</section>
 
 			<DeskSection :title="__('Terms & conditions')" :cols="1" class="mt-6">

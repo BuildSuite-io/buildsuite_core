@@ -434,8 +434,7 @@ const breadcrumbs = computed(() => [
 					</tr>
 				</tbody>
 				<tfoot>
-					<!-- An order raised from a supplier quotation carries the taxes quoted: show the
-					     net and the tax, so the total below adds up. -->
+					<!-- An order with taxes: show the net and the tax, so the total below adds up. -->
 					<template v-if="po.total_taxes_and_charges">
 						<tr class="border-t-2 border-ink-200 bg-ink-50">
 							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
@@ -472,6 +471,51 @@ const breadcrumbs = computed(() => [
 					</tr>
 				</tfoot>
 			</table>
+		</section>
+
+		<!-- Taxes and Charges (ERPNext's Purchase Taxes and Charges): set on the order's form while
+		     it is a Draft. -->
+		<section
+			v-if="po.taxes?.length"
+			class="bg-white border border-ink-200 rounded-lg overflow-hidden mt-4"
+			data-po-taxes
+		>
+			<div
+				class="px-4 py-2 bg-ink-50 border-b border-ink-200 flex items-center justify-between gap-3"
+			>
+				<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
+					{{ __("Taxes and charges") }}
+				</h3>
+				<span class="text-[11px] text-ink-500">{{
+					po.taxes_and_charges || __("No template")
+				}}</span>
+			</div>
+			<div class="overflow-x-auto">
+				<table class="w-full text-xs">
+					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
+						<tr>
+							<th class="text-left px-3 py-2 w-10">#</th>
+							<th class="text-left px-3 py-2">{{ __("Type") }}</th>
+							<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
+							<th class="text-right px-3 py-2">{{ __("Tax rate") }}</th>
+							<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="(t, i) in po.taxes" :key="i" class="border-t border-ink-100">
+							<td class="px-3 py-2 text-ink-500">{{ i + 1 }}</td>
+							<td class="px-3 py-2 text-ink-700">{{ __(t.charge_type) }}</td>
+							<td class="px-3 py-2 text-ink-900">{{ t.account_head }}</td>
+							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+								{{ t.charge_type === "Actual" ? "—" : `${t.rate}%` }}
+							</td>
+							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+								{{ fmtINR(t.tax_amount) }}
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		<section
