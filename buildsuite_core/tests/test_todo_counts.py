@@ -50,3 +50,15 @@ class TestTodoCounts(BuildSuiteTestCase):
 		todo.add_seen(self.me)  # opened it: no longer unread, still open
 		self.assertEqual(my_open_todo_count(), 1)
 		self.assertEqual(my_unread_todo_count(), 0)
+
+	def test_open_count_and_list_include_in_progress(self):
+		from buildsuite_core.api.todo import list_my_open_todos
+
+		self._todo(self.me)
+		self._todo(self.me, status="In Progress")
+		self._todo(self.me, status="Closed")
+		frappe.set_user(self.me)
+		self.assertEqual(my_open_todo_count(), 2)
+		listed = list_my_open_todos()
+		self.assertEqual(listed["total"], 2)
+		self.assertEqual({r.status for r in listed["todos"]}, {"Open", "In Progress"})
