@@ -455,6 +455,7 @@ def _mr_lines(doc):
 			"qty": flt(i.qty),
 			"rate": flt(i.rate),
 			"amount": flt(i.amount) or flt(i.qty) * flt(i.rate),
+			"amount_text": _money(flt(i.amount) or flt(i.qty) * flt(i.rate), doc.company),
 			"at_site": stock.get(i.item_code, 0),
 			"cost_code": i.get("custom_cost_code_item") or i.get("custom_cost_code_group"),
 		}
