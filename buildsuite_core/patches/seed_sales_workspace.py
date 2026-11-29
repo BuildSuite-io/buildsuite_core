@@ -18,9 +18,14 @@ def execute():
 	roles = [
 		{"role": role, "access": "full"} for role in sorted(persona_roles) if frappe.db.exists("Role", role)
 	]
-	next_order = frappe.db.sql("select coalesce(max(sort_order), -1) + 1 from `tabBuildSuite Workspace`")[0][
-		0
-	]
+	# Right after Site Execution, as in the prototype; the workspaces from there move down by one
+	# (BuildSuiteWorkspace.on_update). Last, on a site without Site Execution.
+	site_execution = frappe.db.get_value("BuildSuite Workspace", "site-execution", "sort_order")
+	next_order = (
+		int(site_execution) + 1
+		if site_execution is not None
+		else frappe.db.sql("select coalesce(max(sort_order), -1) + 1 from `tabBuildSuite Workspace`")[0][0]
+	)
 	frappe.get_doc(
 		{
 			"doctype": "BuildSuite Workspace",
