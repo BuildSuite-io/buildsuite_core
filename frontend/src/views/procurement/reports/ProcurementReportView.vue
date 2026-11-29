@@ -19,6 +19,7 @@ import { useProjectOptions } from "@/composables/useProjectOptions";
 import { PROCUREMENT_REPORTS } from "@/data/procurementReportApi";
 import { fmtCompactINR, fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const route = useRoute();
 const router = useRouter();
@@ -66,6 +67,7 @@ const META = {
 
 const slug = computed(() => route.params.slug);
 const meta = computed(() => META[slug.value] || null);
+usePageTitle(() => meta.value?.title);
 const projectId = computed(() => route.query.project || "");
 function setProject(id) {
 	router.replace({

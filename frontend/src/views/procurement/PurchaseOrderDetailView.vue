@@ -20,6 +20,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
@@ -40,6 +41,7 @@ const {
 } = useWorkflow("Purchase Order");
 
 const po = ref(null);
+usePageTitle(() => po.value?.name);
 const loading = ref(true);
 const busy = ref(false);
 

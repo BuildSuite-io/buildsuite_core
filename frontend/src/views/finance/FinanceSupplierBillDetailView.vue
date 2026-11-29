@@ -35,6 +35,7 @@ import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate, fmtCurrency } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
@@ -52,6 +53,7 @@ const {
 } = useWorkflow("Purchase Invoice");
 
 const bill = ref(null);
+usePageTitle(() => bill.value?.name);
 const payments = ref([]);
 const availableAdvances = ref([]);
 const loading = ref(true);

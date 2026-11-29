@@ -21,6 +21,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const props = defineProps({ id: String });
 const router = useRouter();
@@ -39,6 +40,7 @@ const {
 } = useWorkflow("Material Request");
 
 const mr = ref(null);
+usePageTitle(() => mr.value?.name);
 const loading = ref(true);
 const busy = ref(false);
 
