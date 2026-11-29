@@ -161,6 +161,13 @@ def my_unread_todo_count():
 
 
 @frappe.whitelist()
+def my_open_todo_count() -> int:
+	"""The side panel's My Work badge: to-dos allocated to me that are still open, read or not.
+	Only my own rows are counted, so no permission beyond being signed in is needed."""
+	return frappe.db.count(DOCTYPE, {"allocated_to": frappe.session.user, "status": "Open"})
+
+
+@frappe.whitelist()
 def mark_todo_read(name):
 	"""Mark a to-do read for the current user (its Frappe `_seen`) — called when it's opened."""
 	_mark_read(name)

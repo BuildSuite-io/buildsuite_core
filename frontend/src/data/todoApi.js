@@ -23,6 +23,8 @@ export const listTodos = () => call("list_todos");
 export const getTodo = (name) => call("get_todo", { name });
 // Unread to-dos allocated to me — the top-nav badge.
 export const myUnreadTodoCount = () => call("my_unread_todo_count");
+// Open to-dos allocated to me, read or not — the side panel's My Work badge.
+export const myOpenTodoCount = () => call("my_open_todo_count");
 // Mark a to-do read (its `_seen`) — called when it's opened.
 export const markTodoRead = (name) => call("mark_todo_read", { name });
 export const saveTodo = (payload) => call("save_todo", payload || {});
