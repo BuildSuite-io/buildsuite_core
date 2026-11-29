@@ -74,6 +74,9 @@ export function useInsightsData() {
 			"exp_end_date",
 			"_assign",
 		],
+		// Real project work only, as the Home "Open tasks" tile counts it: a project template's tasks
+		// are a blueprint copied into new projects, not work on site.
+		filters: { is_template: 0, project: ["is", "set"] },
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.tasks,
