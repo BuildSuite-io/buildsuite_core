@@ -20,7 +20,7 @@ import {
 } from "@/data/companyApi";
 import { setDisplayCurrency } from "@/utils/format";
 import { colourClass, colourNameForClass } from "@/utils/companyColours";
-import { insertRecord, saveRecord, deleteRecord, getRecord } from "@/data/doctypeRecordApi";
+import { insertRecord, deleteRecord } from "@/data/doctypeRecordApi";
 import {
 	setActiveCompany as setActiveCompanyScope,
 	setCompanyAwareness,
@@ -944,19 +944,16 @@ export const useDataStore = defineStore("data", {
 			);
 		},
 		async updateCompany(id, patch) {
-			// Round-trip the FULL doc: frappe.client.save instantiates the doc from exactly
-			// what we send, so a partial { name, company_name } would blank Company's mandatory
-			// fields (abbr / currency / country) and fail its modified-timestamp check. Fetch
-			// the current doc, apply the short name, save; a changed name is a rename (below).
-			// colour + description are store-derived and not persisted.
-			const doc = await getRecord("Company", id);
-			if (patch.shortName !== undefined && patch.shortName) doc.abbr = patch.shortName;
-			await saveRecord(doc);
+			// The name is the only identity field that can change. The Short name (ERPNext's `abbr`)
+			// is set once: ERPNext bakes it into the company's account, cost centre and warehouse
+			// names ("Cash - XC") and refuses to change it, so it isn't sent. colour + description
+			// are store-derived and saved elsewhere.
 			// The company is named after its name, so a new name is a rename (the server keeps
 			// every link, the Letter Head and company_name in step) and the id changes with it.
+			const current = this.companies.find((c) => c.id === id);
 			let newId = id;
 			const wanted = (patch.name || "").trim();
-			if (wanted && wanted !== doc.company_name) {
+			if (wanted && wanted !== (current?.name || id)) {
 				newId = (await renameCompany(id, wanted)).company;
 				if (this.activeCompany === id) this.activeCompany = newId;
 			}
