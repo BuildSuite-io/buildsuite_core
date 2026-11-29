@@ -7,6 +7,7 @@ import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { showToast } from "@/utils/appToast";
+import { parseFrappeError } from "@/utils/frappeError";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
@@ -19,6 +20,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
+import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DocTypeChildTable from "@/components/doctype/DocTypeChildTable.vue";
 import TenderLinePicker from "@/components/TenderLinePicker.vue";
 import { useDoctypeMeta } from "@/composables/useDoctypeMeta";
@@ -124,7 +126,7 @@ const items = computed(() =>
 function validate() {
 	const e = {};
 	if (!form.title.trim()) e.title = __("Say what the tender is for.");
-	if (!form.issuing_body.trim()) e.issuing_body = __("Who issued it?");
+	if (!(form.issuing_body || "").trim()) e.issuing_body = __("Who issued it?");
 	if (!form.tender_reference.trim())
 		e.tender_reference = __(
 			"The issuing body's reference — a bid can be rejected on this alone."
@@ -143,12 +145,30 @@ function validate() {
 	return !Object.keys(e).length;
 }
 
+// An issuing body is a record (BuildSuite Issuing Body, managed in Desk). One not on the list yet
+// is created from what was typed in the picker, and picked.
+const ISSUING_BODY = "BuildSuite Issuing Body";
+async function createIssuingBody(typed) {
+	const name = (typed || "").trim();
+	if (!name) {
+		showToast(__("Type the issuing body's name, then add it."), "error");
+		return;
+	}
+	try {
+		const doc = await adapter.create(ISSUING_BODY, { issuing_body_name: name });
+		form.issuing_body = doc?.name || name;
+		showToast(__("Issuing body {0} added.", [form.issuing_body]));
+	} catch (err) {
+		showToast(parseFrappeError(err).summary || __("Couldn't add the issuing body."), "error");
+	}
+}
+
 async function onSave() {
 	if (!validate()) return;
 	saving.value = true;
 	const payload = {
 		title: form.title.trim(),
-		issuing_body: form.issuing_body.trim(),
+		issuing_body: form.issuing_body,
 		issued_by: form.issued_by,
 		project: form.project || null,
 		date_issued: form.date_issued || null,
@@ -227,7 +247,15 @@ async function onSave() {
 					required
 					:error="errors.issuing_body"
 				>
-					<DeskInput v-model="form.issuing_body" :placeholder="__('e.g. KMRL')" />
+					<DeskLinkPicker
+						v-model="form.issuing_body"
+						:doctype="ISSUING_BODY"
+						:filters="[['disabled', '=', 0]]"
+						:placeholder="__('e.g. KMRL')"
+						allow-create
+						:create-label="__('issuing body')"
+						@create="createIssuingBody"
+					/>
 				</DeskField>
 				<DeskField name="issued_by" :label="__('Issued by')">
 					<DeskSelect v-model="form.issued_by">

@@ -11,6 +11,9 @@ from frappe import _
 from frappe.utils import flt, today
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
+from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_issuing_body import (
+	ensure_issuing_body,
+)
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
 
 
@@ -274,7 +277,7 @@ def _tender_from_boq(src, lines: list[dict], title: str, submission_deadline: st
 		{
 			"doctype": "BuildSuite Tenders",
 			"title": title,
-			"issuing_body": src.customer or _("To be confirmed"),
+			"issuing_body": ensure_issuing_body(src.customer or _("To be confirmed")),
 			"tender_reference": src.name,
 			"project": src.project or None,
 			"company": src.company,
