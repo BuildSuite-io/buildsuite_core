@@ -583,7 +583,7 @@ def _close(role):
 
 	def add(key, n, one, sub, to, many=None):
 		if n:
-			groups.append(_row(f"close:{key}", _("{0}").format(_plural(n, one, many)), sub, _("Open"), to))
+			groups.append(_row(f"close:{key}", _plural(n, one, many), sub, _("Open"), to))
 
 	if role in OWNER | {"qs", "pm"}:
 		add(
