@@ -42,3 +42,6 @@ export const getPoBillLines = (purchaseOrder) =>
 	call("get_po_bill_lines", { purchase_order: purchaseOrder });
 export const getSupplierBillItemDetails = (itemCode) =>
 	call("get_item_details", { item_code: itemCode });
+// The withholding category set on a supplier (or null): a new bill starts with TDS on, in it.
+export const getSupplierWithholdingCategory = (supplier) =>
+	call("supplier_withholding_category", { supplier });

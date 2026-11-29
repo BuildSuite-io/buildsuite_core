@@ -2,7 +2,7 @@
 // Project Finance › Invoice detail — a full page over one ERPNext Sales Invoice. Summary
 // strip, item lines, taxes, receipts, and the docstatus lifecycle: Submit/Delete (Draft),
 // Receive/Cancel (Submitted). Payment is a real Payment Entry into a Bank/Cash account.
-import { computed, reactive, ref, watch } from "vue";
+import { computed, defineAsyncComponent, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
@@ -30,6 +30,8 @@ import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 import { usePageTitle } from "@/composables/usePageTitle";
+// Heavy (TipTap) — loaded only when the invoice has terms to show.
+const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
@@ -725,6 +727,38 @@ async function unlinkAdvance(row) {
 					</div>
 				</section>
 			</div>
+
+			<!-- Terms & conditions: shown here too, not only while editing the draft. -->
+			<section
+				class="bg-white border border-ink-200 rounded-lg overflow-hidden"
+				data-invoice-terms
+			>
+				<header
+					class="flex items-center justify-between px-4 py-2 bg-ink-50 border-b border-ink-200"
+				>
+					<div class="text-[11px] uppercase tracking-wider text-ink-600 font-medium">
+						{{ __("Terms & conditions") }}
+					</div>
+					<span
+						v-if="inv.terms"
+						class="text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-600"
+						style="border-radius: 9999px"
+					>
+						{{ inv.tc_name ? __("Template") : __("Manual") }}
+					</span>
+				</header>
+				<div class="p-4">
+					<RichTextEditor
+						v-if="inv.terms"
+						:model-value="inv.terms"
+						:editable="false"
+						min-height="auto"
+					/>
+					<p v-else class="text-sm text-ink-400">
+						{{ __("No terms on this invoice.") }}
+					</p>
+				</div>
+			</section>
 		</div>
 
 		<!-- Receive payment modal -->

@@ -231,6 +231,50 @@ def _linked_advances(doc):
 	return out
 
 
+def _pi_has_header_tds_category():
+	"""Older ERPNext keeps the withholding category on the Purchase Invoice; v16 moved it to each
+	line (with the computed TDS in Tax Withholding Entries)."""
+	return frappe.get_meta(PI).has_field("tax_withholding_category")
+
+
+def _tds_summary(doc):
+	"""TDS as ERPNext computed it on the bill: { apply_tds, category, rate, amount, note }.
+	Older ERPNext adds the TDS as a tax row (is_tax_withholding_account), already deducted from the
+	grand total; v16 records it in Tax Withholding Entries, outside the invoice. `note` says why
+	nothing is withheld when the category applies but the amount is 0 (e.g. under its threshold)."""
+	if _pi_has_header_tds_category():
+		category = doc.get("tax_withholding_category")
+	else:
+		category = next(
+			(r.get("tax_withholding_category") for r in doc.items if r.get("tax_withholding_category")), None
+		)
+	in_taxes = sum(flt(t.tax_amount) for t in doc.taxes if t.get("is_tax_withholding_account"))
+	entries = doc.get("tax_withholding_entries") or []
+	in_entries = sum(flt(e.get("withholding_amount")) for e in entries)
+	rate = next((flt(e.get("tax_rate")) for e in entries if e.get("tax_rate")), 0)
+	if not rate and category:
+		rate = flt(
+			frappe.db.get_value(
+				"Tax Withholding Rate",
+				{"parent": category},
+				"tax_withholding_rate",
+				order_by="from_date desc",
+			)
+		)
+	amount = in_taxes or in_entries
+	note = ""
+	if doc.get("apply_tds") and category and not amount:
+		note = next((e.get("under_withheld_reason") for e in entries if e.get("under_withheld_reason")), "")
+	return {
+		"apply_tds": bool(doc.get("apply_tds")),
+		"category": category,
+		"rate": rate,
+		"amount": amount,
+		"in_taxes": bool(in_taxes),  # already deducted in the grand total (older ERPNext)
+		"note": note,
+	}
+
+
 def _serialize(doc):
 	advances = _linked_advances(doc)
 	adjusted = sum(a["allocated"] for a in advances)
@@ -286,6 +330,7 @@ def _serialize(doc):
 			}
 			for r in doc.items
 		],
+		# Taxes and Charges, without the TDS row older ERPNext adds: TDS is shown on its own (tds).
 		"taxes": [
 			{
 				"charge_type": t.charge_type,
@@ -295,7 +340,10 @@ def _serialize(doc):
 				"tax_amount": t.tax_amount,
 			}
 			for t in doc.taxes
+			if not t.get("is_tax_withholding_account")
 		],
+		"total": doc.total,
+		"tds": _tds_summary(doc),
 		"payment": pay,
 	}
 
@@ -701,6 +749,12 @@ def save_bill(payload: str):
 	pi.project = project or None
 	pi.update_stock = 0
 
+	# TDS (withholding): the category ERPNext computes it from. Set on the bill on older ERPNext,
+	# on each line on v16; ERPNext works the amount out (thresholds included) when it saves.
+	apply_tds = bool(data.get("apply_tds")) and bool(data.get("tax_withholding_category"))
+	tds_category = data.get("tax_withholding_category") if apply_tds else None
+	header_tds = _pi_has_header_tds_category()
+
 	fallback_item = ensure_bill_item()
 	_check_po_bill_limits(items, exclude_bill=pi.name if not pi.is_new() else None)
 	expense = _expense_account(company)
@@ -723,6 +777,8 @@ def save_bill(payload: str):
 		}
 		if r.get("uom"):
 			row["uom"] = r.get("uom")
+		if tds_category and not header_tds:
+			row["tax_withholding_category"] = tds_category  # v16: TDS is per line
 		# Link back to the Purchase Order line so ERPNext tracks billed qty on the PO.
 		if r.get("purchase_order") and r.get("po_detail"):
 			row["purchase_order"] = r.get("purchase_order")
@@ -770,8 +826,12 @@ def save_bill(payload: str):
 	# restore the real owner (owner-based permissions still apply to the finished draft).
 	actual_user = frappe.session.user
 	was_new = pi.is_new()
+	if header_tds:
+		pi.tax_withholding_category = tds_category
 	with as_administrator():
 		pi.set_missing_values()
+		# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
+		pi.apply_tds = 1 if apply_tds else 0
 		pi.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
@@ -1179,6 +1239,19 @@ def get_tax_template_rows(template: str):
 		}
 		for t in doc.taxes
 	]
+
+
+@frappe.whitelist()
+def supplier_withholding_category(supplier: str):
+	"""The withholding category set on a supplier: a new bill starts with TDS on, in it, as in Desk."""
+	if not supplier or not frappe.has_permission("Supplier", "read", doc=supplier):
+		return None
+	return frappe.db.get_value("Supplier", supplier, "tax_withholding_category")
+
+
+@frappe.whitelist()
+def list_withholding_categories():
+	return frappe.get_all("Tax Withholding Category", pluck="name", order_by="name asc")
 
 
 @frappe.whitelist()
