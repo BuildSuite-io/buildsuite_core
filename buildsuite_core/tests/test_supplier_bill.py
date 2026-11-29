@@ -435,6 +435,74 @@ class TestSupplierBill(BuildSuiteTestCase):
 				)
 			)
 
+	# --- TDS (withholding) -------------------------------------------------------------------
+	def _tds_category(self, rate=2):
+		from buildsuite_core.utils.subcontract_billing import _ensure_account
+
+		account = _ensure_account(self.company, "TDS Payable", "Liability", "Tax", "Duties and Taxes")
+		name = f"UAT TDS {frappe.generate_hash(length=5)}"
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Tax Withholding Category",
+					"name": name,
+					"category_name": name,
+					"tax_deduction_basis": "Net Total",
+					"disable_cumulative_threshold": 1,
+					"disable_transaction_threshold": 1,
+					"rates": [
+						{"tax_withholding_rate": rate, "from_date": "2026-01-01", "to_date": "2026-12-31"}
+					],
+					"accounts": [{"company": self.company, "account": account}],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _tds_bill(self, supp, **extra):
+		from buildsuite_core.api.supplier_bill import save_bill
+
+		return save_bill(
+			json.dumps(
+				{
+					"supplier": supp,
+					"project": self.project,
+					"date": "2026-07-20",
+					"items": [{"description": "Formwork hire", "qty": 1, "rate": 100000}],
+					**extra,
+				}
+			)
+		)["name"]
+
+	def test_a_bill_applies_tds_in_its_category(self):
+		from buildsuite_core.api.supplier_bill import _pi_has_header_tds_category, get_bill
+
+		category = self._tds_category()
+		name = self._tds_bill(self._supplier(), apply_tds=1, tax_withholding_category=category)
+		pi = frappe.get_doc("Purchase Invoice", name)
+		self.assertTrue(pi.apply_tds)
+		if _pi_has_header_tds_category():
+			self.assertEqual(pi.tax_withholding_category, category)
+		else:  # v16: the category is on each line
+			self.assertEqual({r.tax_withholding_category for r in pi.items}, {category})
+		tds = get_bill(name)["tds"]
+		self.assertTrue(tds["apply_tds"])
+		self.assertEqual(tds["category"], category)
+		self.assertEqual(flt(tds["rate"]), 2)
+
+	def test_the_bill_s_choice_wins_over_the_supplier_s_category(self):
+		"""A supplier with a category turns TDS on in ERPNext; a bill saved without TDS keeps it off."""
+		from buildsuite_core.api.supplier_bill import get_bill, supplier_withholding_category
+
+		category = self._tds_category()
+		supp = self._supplier()
+		frappe.db.set_value("Supplier", supp, "tax_withholding_category", category)
+		self.assertEqual(supplier_withholding_category(supp), category)  # the form starts from it
+		name = self._tds_bill(supp, apply_tds=0)
+		self.assertFalse(frappe.db.get_value("Purchase Invoice", name, "apply_tds"))
+		self.assertFalse(get_bill(name)["tds"]["apply_tds"])
+
 	def test_save_bill_discount_modes(self):
 		from buildsuite_core.api.supplier_bill import save_bill
 

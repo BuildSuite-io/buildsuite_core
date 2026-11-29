@@ -6,7 +6,7 @@
 //   · Direct — no PO: pick the supplier and enter Item-master lines manually.
 // Item lines carry a real Item (qty × rate), then taxes & discount via templates + a live
 // waterfall, and terms. Mirrors the customer-invoice form.
-import { computed, defineAsyncComponent, reactive, ref, nextTick } from "vue";
+import { computed, defineAsyncComponent, reactive, ref, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { showToast } from "@/utils/appToast";
 import {
@@ -16,6 +16,7 @@ import {
 	getSupplierBillTerms,
 	getPoBillLines,
 	getSupplierBillItemDetails,
+	getSupplierWithholdingCategory,
 } from "@/data/supplierBillApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
@@ -88,6 +89,9 @@ const form = reactive({
 	discount_value: 0,
 	tc_name: "",
 	terms: "",
+	// TDS (withholding): ERPNext works the amount out from the category when the bill is saved.
+	apply_tds: false,
+	tax_withholding_category: "",
 });
 
 // The company's base currency, and whether this bill is in a different one. Amounts on the form
@@ -162,6 +166,8 @@ if (isEdit.value) {
 						: Number(b.additional_discount_percentage) || 0,
 				tc_name: b.tc_name || "",
 				terms: b.terms || "",
+				apply_tds: !!b.tds?.apply_tds,
+				tax_withholding_category: b.tds?.category || "",
 			});
 			if (!form.lines.length) form.lines = [blankLine()];
 			termsOpen.value = !!b.terms;
@@ -217,6 +223,21 @@ async function onPickPo(po) {
 		showToast(err.message || __("Failed to load PO lines"), "error");
 	}
 }
+// A new bill starts with the supplier's own withholding category, TDS on, as ERPNext does in Desk.
+watch(
+	() => form.supplier,
+	async (supplier) => {
+		if (isEdit.value || !supplier) return;
+		try {
+			const category = await getSupplierWithholdingCategory(supplier);
+			form.apply_tds = !!category;
+			form.tax_withholding_category = category || "";
+		} catch {
+			// not readable here: leave TDS as it is
+		}
+	}
+);
+
 // Opened from a submitted PO's page ("+ Create supplier bill"): ?po=<name> starts the bill
 // against that order, already filled in.
 if (!isEdit.value && route.query.po) {
@@ -354,6 +375,10 @@ function buildPayload() {
 		discount_amount: form.discount_type === "amount" ? Number(form.discount_value) || 0 : 0,
 		tc_name: form.tc_name || undefined,
 		terms: form.terms || undefined,
+		apply_tds: form.apply_tds && !!form.tax_withholding_category ? 1 : 0,
+		tax_withholding_category: form.apply_tds
+			? form.tax_withholding_category || undefined
+			: undefined,
 	};
 }
 
@@ -805,6 +830,33 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 										%
 									</button>
 								</div>
+							</div>
+						</div>
+
+						<div>
+							<h3 class="desk-section-title">{{ __("TDS") }}</h3>
+							<hr class="desk-divider" />
+							<label class="flex items-center gap-2 mt-2 text-xs text-ink-800">
+								<input
+									v-model="form.apply_tds"
+									type="checkbox"
+									class="accent-brand-600"
+								/>
+								{{ __("Apply TDS (withholding)") }}
+							</label>
+							<div v-if="form.apply_tds" class="mt-2 w-80 max-w-full">
+								<DeskLinkPicker
+									v-model="form.tax_withholding_category"
+									doctype="Tax Withholding Category"
+									:placeholder="__('TDS category…')"
+								/>
+								<p class="text-[10px] text-ink-400 mt-1">
+									{{
+										__(
+											"ERPNext works the TDS out from the category when the bill is saved, thresholds included."
+										)
+									}}
+								</p>
 							</div>
 						</div>
 
