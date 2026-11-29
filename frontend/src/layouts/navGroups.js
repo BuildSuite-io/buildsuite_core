@@ -2,7 +2,7 @@
 // every BuildSuite workspace folded into one "Workspaces" group, then the optional ERPNext group.
 // A pure function of what it is given, so DeskShell stays a template and the rules live here.
 //
-//   main        My Work (10), [extension items], Insights (40)   fixed, title "BuildSuite"
+//   main        My Work (10), Review (20), [extension items], Insights (40)   fixed, title "BuildSuite"
 //               (an extension may rename it: sdk.nav.setGroupTitle("main", "Park"))
 //   workspaces  Core's workspaces (backend registry order), then extension items
 //               collapsible: closed by default, the choice kept per person
@@ -11,6 +11,7 @@
 // Every item is { key, slug, icon?, name, to | href, external?, hint?, badge? }.
 
 export const MY_WORK_ORDER = 10;
+export const REVIEW_ORDER = 20;
 export const INSIGHTS_ORDER = 40;
 
 // Access-level hint pills (CLAUDE.md §12.3), shown beside a workspace the role can only partly use.
@@ -34,6 +35,7 @@ function byOrder(a, b) {
  * @param {boolean} p.isLeadership   shows Insights
  * @param {boolean} p.showErpnextNav the site-wide ERPNext nav toggle
  * @param {number} p.openTodoCount   the My Work badge
+ * @param {number} p.reviewCount     the Review badge: decisions waiting on me
  * @param {Array}  p.extensionItems  sdk.nav items already filtered to the ones this user may see,
  *                                   each with its badge resolved to a number
  * @param {string|null} p.mainTitle  an extension's title for the leading group
@@ -44,6 +46,7 @@ export function buildNavGroups({
 	isLeadership = false,
 	showErpnextNav = false,
 	openTodoCount = 0,
+	reviewCount = 0,
 	extensionItems = [],
 	mainTitle = null,
 	deskWorkspaceUrl = (slug) => slug,
@@ -71,6 +74,17 @@ export function buildNavGroups({
 			order: MY_WORK_ORDER,
 			hint: null,
 			badge: openTodoCount || null,
+		},
+		// Review: every decision waiting on me, and (for anyone) what I sent and who has it now.
+		{
+			key: "review",
+			slug: "review",
+			icon: "inbox",
+			name: "Review",
+			to: "/review",
+			order: REVIEW_ORDER,
+			hint: null,
+			badge: reviewCount || null,
 		},
 	];
 	// Insights — ask-a-question reporting, leadership only (Director / PM / Administrator). A

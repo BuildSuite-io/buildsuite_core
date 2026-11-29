@@ -258,6 +258,7 @@ function navItemAllowed(item) {
 }
 const badgeValues = ref({}); // nav item id -> number
 async function refreshBadges() {
+	store.loadReviewCount(); // Core's own Review badge, on the same beat
 	const next = {};
 	await Promise.all(
 		navItemsList().map(async (item) => {
@@ -288,6 +289,7 @@ const navGroups = computed(() =>
 		isLeadership: store.isLeadership,
 		showErpnextNav: store.showErpnextNav,
 		openTodoCount: store.openTodoCount,
+		reviewCount: store.reviewCount,
 		extensionItems: navItemsList()
 			.filter(navItemAllowed)
 			.map((item) => ({

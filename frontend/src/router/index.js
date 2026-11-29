@@ -34,7 +34,8 @@ const FINANCE_REPORT_TITLES = {
 // Detail pages get a generic label here; the view overrides it with the record name via
 // usePageTitle. A route an installed app adds (sdk routes.add) may set meta.title.
 const PAGE_TITLES = {
-	"app-home": "Home",
+	"app-home": "My Work",
+	review: "Review",
 	dashboard: "Dashboard",
 	todo: "To-dos",
 	"todo-detail": "To-do",
@@ -237,7 +238,9 @@ const routes = [
 		component: () => import("@/layouts/DeskShell.vue"),
 		children: [
 			{ path: "", redirect: "/home" },
-			{ path: "home", name: "app-home", component: () => import("@/views/AppHomeView.vue") },
+			// My Work: the home for every role (prototype V3). Review: the decisions waiting on me.
+			{ path: "home", name: "app-home", component: () => import("@/views/MyWorkView.vue") },
+			{ path: "review", name: "review", component: () => import("@/views/ReviewView.vue") },
 			{
 				path: "dashboard",
 				name: "dashboard",

@@ -8,6 +8,7 @@ import { seedData } from "@/data/seed";
 import { ROLES } from "@/data/roles";
 import { getVisibleWorkspaces, getErpnextNavEnabled } from "@/data/workspaceSettingApi";
 import { myUnreadTodoCount, myOpenTodoCount } from "@/data/todoApi";
+import { getReviewCount } from "@/data/reviewApi";
 import { myUnseenNotificationCount } from "@/data/notificationApi";
 import { getProjectSettings, setProjectSettings } from "@/data/projectSettingsApi";
 import { PROJECT_TYPE_TEMPLATES, templateForType } from "@/data/projectTypeTemplates";
@@ -195,6 +196,8 @@ export const useDataStore = defineStore("data", {
 		unreadTodoCount: 0,
 		// Open to-dos allocated to the current user, read or not — the side panel's My Work badge.
 		openTodoCount: 0,
+		// Decisions waiting on me: the side panel's Review badge (api.review.get_review_count).
+		reviewCount: 0,
 		// Unseen (unread) notifications for the current user — the top-nav bell badge (api.notification).
 		unseenNotificationCount: 0,
 		// Site-wide Project page-tab template (api.project_settings). { tabs: { tabId: shown } };
@@ -795,6 +798,16 @@ export const useDataStore = defineStore("data", {
 			]);
 			this.unreadTodoCount = (unread.status === "fulfilled" && unread.value) || 0;
 			this.openTodoCount = (open.status === "fulfilled" && open.value) || 0;
+		},
+
+		// Refresh the Review badge. Called on boot, on every navigation and each minute (DeskShell), and
+		// after a decision. The server caches the count for a minute, so this stays cheap.
+		async loadReviewCount() {
+			try {
+				this.reviewCount = Number(await getReviewCount()) || 0;
+			} catch {
+				this.reviewCount = 0;
+			}
 		},
 
 		// Refresh the unseen-notification badge. Called on boot, on opening a notification, and after
