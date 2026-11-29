@@ -4,6 +4,7 @@
 // statement). Backed by ERPNext Account (Bank / Cash) — balances are DERIVED (opening
 // balance ± movements), so only the opening balance is editable here.
 import { ref, computed, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { __ } from "@/utils/translate";
@@ -47,6 +48,8 @@ async function reload() {
 }
 // immediate covers first load; re-runs when the company resolves post-boot or the user switches.
 watch(activeCompany, reload, { immediate: true });
+
+const hasPettyCash = computed(() => accounts.value.some((a) => a.type === "Petty Cash"));
 
 const breadcrumbs = [
 	{ label: __("BuildSuite Core"), to: "/" },
@@ -148,6 +151,23 @@ async function del(acc) {
 				class="bg-danger-50 border border-danger-200 rounded-lg px-4 py-4 text-sm text-danger-700 mb-3"
 			>
 				{{ loadError }}
+			</div>
+			<!-- Petty cash issue, expenses and the Petty Cash statement post to/from this float. -->
+			<div
+				v-if="!loading && !loadError && !hasPettyCash"
+				class="bg-warning-50 border border-warning-200 rounded-lg px-4 py-3 text-xs text-warning-800 mb-3"
+				data-test="no-petty-cash"
+			>
+				<span class="font-medium">{{ __("No Petty Cash account is set.") }}</span>
+				{{
+					__(
+						"Petty cash issue, expenses and the Petty Cash statement need one. Add a Petty Cash account here, or choose one in"
+					)
+				}}
+				<RouterLink to="/settings/core" class="underline">{{
+					__("BuildSuite Core Settings")
+				}}</RouterLink
+				>.
 			</div>
 
 			<section class="bg-white border border-ink-200 rounded-lg overflow-hidden">

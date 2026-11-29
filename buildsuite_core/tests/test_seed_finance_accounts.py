@@ -57,6 +57,18 @@ class TestSeedFinanceAccounts(BuildSuiteTestCase):
 		self.assertTrue(value)
 		self.assertEqual(frappe.db.get_value("Account", value, "account_name"), "Petty Cash")
 
+	def test_making_a_company_the_default_sets_the_petty_cash_account(self):
+		# The setup wizard creates the company first and makes it the default after, by saving
+		# Global Defaults: that save is what sets the Petty Cash Account on a new site.
+		frappe.db.set_single_value("BuildSuite Core Settings", "default_petty_cash_account", None)
+		gd = frappe.get_doc("Global Defaults")
+		self.assertTrue(gd.default_company)
+		gd.save()
+		value = frappe.db.get_single_value("BuildSuite Core Settings", "default_petty_cash_account")
+		self.assertTrue(value)
+		self.assertEqual(frappe.db.get_value("Account", value, "company"), gd.default_company)
+		self.assertFalse(frappe.db.get_value("Account", value, "is_group"))
+
 	def test_petty_cash_account_setting_round_trip(self):
 		# The setting keys off the BuildSuite default company, so seed + assert against it.
 		from buildsuite_core.api.core_settings import get_core_settings, set_petty_cash_account

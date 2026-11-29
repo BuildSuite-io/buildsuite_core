@@ -77,7 +77,9 @@ def list_finance_accounts(company: str | None = None):
 
 
 @frappe.whitelist()
-def save_finance_account(name: str, type: str, account_no: str | None = None, opening_balance: int = 0, account: str | None = None):
+def save_finance_account(
+	name: str, type: str, account_no: str | None = None, opening_balance: int = 0, account: str | None = None
+):
 	"""Create or edit a finance account. `account` is the Account id when editing."""
 	_guard()
 	company = default_company()
@@ -112,7 +114,21 @@ def save_finance_account(name: str, type: str, account_no: str | None = None, op
 	doc.bs_opening_balance = flt(opening_balance)
 	doc.flags.ignore_permissions = True
 	doc.save()
+	if type == "Petty Cash":
+		# "Petty Cash" is the designated float, not a kind of account: make this one the Petty Cash
+		# Account that petty cash issue, expenses and the statement post to/from.
+		_set_petty_cash_account(doc.name, company)
 	return _serialize(doc, get_petty_cash_account(company), company)
+
+
+def _set_petty_cash_account(account, company):
+	from buildsuite_core.utils.petty_cash import validate_petty_cash_account
+
+	validate_petty_cash_account(account, company)
+	settings = frappe.get_single("BuildSuite Core Settings")
+	settings.default_petty_cash_account = account
+	settings.flags.ignore_permissions = True
+	settings.save()
 
 
 @frappe.whitelist()

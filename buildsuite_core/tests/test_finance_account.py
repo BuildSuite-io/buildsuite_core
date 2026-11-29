@@ -23,6 +23,17 @@ class TestFinanceAccount(BuildSuiteTestCase):
 		self.assertEqual(fa.delete_finance_account(rec["id"]), {"ok": True})
 		self.assertNotIn(rec["id"], [a["id"] for a in fa.list_finance_accounts()])
 
+	def test_a_new_petty_cash_account_becomes_the_petty_cash_float(self):
+		rec = fa.save_finance_account(name=f"UAT Float {self._n}", type="Petty Cash")
+		self.assertEqual(rec["type"], "Petty Cash")
+		self.assertEqual(
+			frappe.db.get_single_value("BuildSuite Core Settings", "default_petty_cash_account"),
+			rec["id"],
+		)
+		listed = {a["id"]: a["type"] for a in fa.list_finance_accounts()}
+		self.assertEqual(listed[rec["id"]], "Petty Cash")
+		self.assertEqual(list(listed.values()).count("Petty Cash"), 1)
+
 	def test_account_no_persists_for_bank(self):
 		rec = fa.save_finance_account(
 			name=f"UAT Bank {self._n}", type="Bank", account_no="998877", opening_balance=0

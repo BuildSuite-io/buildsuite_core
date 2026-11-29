@@ -323,6 +323,11 @@ doc_events = {
 		],
 		"after_rename": "buildsuite_core.utils.branding.rebuild_letter_head_after_company_rename",
 	},
+	# The setup wizard makes the company the default only after creating it: set the Petty Cash
+	# Account then (the Company hook above skips a company that isn't the default yet).
+	"Global Defaults": {
+		"on_update": "buildsuite_core.utils.petty_cash.seed_for_default_company",
+	},
 	# Direct-in-Desk petty cash disbursement: a Journal Entry linked to a Petty Cash Request
 	# (the `petty_cash_request` field) disburses it on submit / reverts on cancel, and carries
 	# the holder on its Petty Cash leg — mirroring the Vue app's disburse flow.
