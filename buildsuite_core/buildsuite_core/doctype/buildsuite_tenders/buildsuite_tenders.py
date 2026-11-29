@@ -49,7 +49,7 @@ class BuildSuiteTenders(Document):
 		emd_valid_until: DF.Date | None
 		envelope_structure: DF.Literal["Single", "Two-envelope", "Three-envelope"]
 		issued_by: DF.Literal["Government", "Main Contractor"]
-		issuing_body: DF.Data
+		issuing_body: DF.Link
 		items_count: DF.Int
 		margin_amount: DF.Currency
 		margin_percent: DF.Float

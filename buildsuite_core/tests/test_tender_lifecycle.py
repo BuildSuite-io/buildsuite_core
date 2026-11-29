@@ -9,6 +9,9 @@ from frappe.utils import add_days, nowdate
 from buildsuite_core.api import quotation as quotation_api
 from buildsuite_core.api import tender as tender_api
 from buildsuite_core.api.invoice import ensure_invoice_item
+from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_issuing_body import (
+	ensure_issuing_body,
+)
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
@@ -18,7 +21,7 @@ class TestTenderLifecycle(BuildSuiteTestCase):
 			{
 				"doctype": "BuildSuite Tenders",
 				"title": f"UAT bid {frappe.generate_hash(length=4)}",
-				"issuing_body": "UAT Authority",
+				"issuing_body": ensure_issuing_body("UAT Authority"),
 				"tender_reference": f"UAT/{frappe.generate_hash(length=5)}",
 				"submission_deadline": add_days(nowdate(), deadline_in),
 				"emd_amount": emd,

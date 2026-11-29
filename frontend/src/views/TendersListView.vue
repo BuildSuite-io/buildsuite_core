@@ -10,6 +10,7 @@ import { RouterLink, useRouter } from "vue-router";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
@@ -31,6 +32,7 @@ const FIELDS = ["name", "title", "issuing_body", "submission_deadline", "emd_amo
 const { selectOptions } = useDoctypeMeta("BuildSuite Tenders");
 const envelopeOptions = computed(() => selectOptions("envelope_structure"));
 
+const issuingBodyFilter = ref("");
 const envelopeFilter = ref("");
 const statusFilter = ref("");
 const fromFilter = ref("");
@@ -39,6 +41,7 @@ const toFilter = ref("");
 // The keys here are ours; filter-field-map below says which doctype field each one targets.
 // A blank value switches its filter off.
 const filterValues = computed(() => ({
+	issuing_body: issuingBodyFilter.value,
 	envelope: envelopeFilter.value,
 	status: statusFilter.value,
 	from: fromFilter.value,
@@ -181,6 +184,7 @@ const columns = [
 			:columns="columns"
 			:filter-values="filterValues"
 			:filter-field-map="{
+				issuing_body: 'issuing_body',
 				envelope: 'envelope_structure',
 				status: 'status',
 				from: { field: 'submission_deadline', op: '>=' },
@@ -194,6 +198,19 @@ const columns = [
 			@row-click="(row) => router.push(`/tenders/${row.name}`)"
 		>
 			<template #filter-chips>
+				<label class="flex items-center gap-1.5">
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Issuing body")
+					}}</span>
+					<DeskLinkPicker
+						v-model="issuingBodyFilter"
+						class="!w-52"
+						doctype="BuildSuite Issuing Body"
+						:placeholder="__('All')"
+						allow-clear
+					/>
+				</label>
+
 				<label class="flex items-center gap-1.5">
 					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
 						__("Envelope")
