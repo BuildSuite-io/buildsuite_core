@@ -7,6 +7,7 @@ import { getDoctypePermissions } from "@/data/workspaceSettingApi";
 import { getLoginUrl } from "@/utils/session";
 import { APP_ROUTE, APP_TITLE } from "@/utils/appRoute";
 import { __ } from "@/utils/translate";
+import { setRouteCheck } from "@/router/access";
 
 // The Project Finance pages behind /project-finance/:section and /project-finance/report/:slug,
 // named as their headings.
@@ -1513,35 +1514,12 @@ const GATED_REPORT_ROUTES = new Set([
 	"/reports/delay-analysis",
 ]);
 
-router.beforeEach(async (to) => {
-	const unprotected = new Set(["forbidden"]);
-	if (unprotected.has(to.name)) return true;
-
-	const sessionStore = useSessionStore();
-	const access = await sessionStore.ensureAccess({ force: false });
-
-	if (!sessionStore.authenticated) {
-		window.location.assign(getLoginUrl(to.fullPath));
-		return false;
-	}
-
-	if (!access?.allowed) {
-		return {
-			name: "forbidden",
-			query: {
-				reason: access?.reason || "missing_role",
-				target: to.fullPath,
-			},
-		};
-	}
-
-	// ----- Per-route permission guards (beyond the app-level `allowed` gate above) -----
-	// These consume the store getters that everything else now flows through, so they gate on
-	// backend truth (workspace visibility / admin role / resource caps) — a hidden route's DEEP
-	// LINK is blocked, not just its sidebar entry.
-	const dataStore = useDataStore();
-	dataStore.hydrate(); // idempotent; ensures the store is populated
-
+// The synchronous per-route guards: where to send someone who may not open `to`, or null.
+// These consume the store getters that everything else flows through, so they gate on backend
+// truth (workspace visibility / admin role / resource caps / report anchors) — a hidden route's
+// DEEP LINK is blocked, not just its sidebar entry. The side panel asks the same question through
+// canOpenRoute (router/access.js), so a menu item shows exactly when its place opens.
+function routeRedirect(to, access, dataStore) {
 	// Workspace deep-link: block a workspace route (meta.workspace = slug) the user can't see.
 	// Fail-open if the visible list hasn't populated yet (mid-boot), so a legitimate user is
 	// never false-denied. A new workspace route just declares its own meta.workspace.
@@ -1581,6 +1559,43 @@ router.beforeEach(async (to) => {
 	if (GATED_REPORT_ROUTES.has(to.path) && !(access?.reportRoutes || []).includes(to.path)) {
 		return { path: "/" };
 	}
+	return null;
+}
+
+// canOpenRoute(to) for the side panel: an unknown path (only the catch-all matches) does not open.
+setRouteCheck((to) => {
+	const resolved = router.resolve(to);
+	if (!resolved.matched.length || resolved.name === "not-found") return false;
+	return !routeRedirect(resolved, useSessionStore().access, useDataStore());
+});
+
+router.beforeEach(async (to) => {
+	const unprotected = new Set(["forbidden"]);
+	if (unprotected.has(to.name)) return true;
+
+	const sessionStore = useSessionStore();
+	const access = await sessionStore.ensureAccess({ force: false });
+
+	if (!sessionStore.authenticated) {
+		window.location.assign(getLoginUrl(to.fullPath));
+		return false;
+	}
+
+	if (!access?.allowed) {
+		return {
+			name: "forbidden",
+			query: {
+				reason: access?.reason || "missing_role",
+				target: to.fullPath,
+			},
+		};
+	}
+
+	// ----- Per-route permission guards (beyond the app-level `allowed` gate above) -----
+	const dataStore = useDataStore();
+	dataStore.hydrate(); // idempotent; ensures the store is populated
+	const redirect = routeRedirect(to, access, dataStore);
+	if (redirect) return redirect;
 
 	// Generic records browser (/records/:doctype/*) — the DocType is dynamic, so its cap
 	// isn't in the static resourcePermissions payload. Resolve it live from the backend
