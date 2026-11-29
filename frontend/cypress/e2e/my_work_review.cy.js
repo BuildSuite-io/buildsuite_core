@@ -93,11 +93,13 @@ describe("My Work", () => {
 		cy.contains("[data-test=my-work-todo]", text).should("not.exist");
 	});
 
-	it("leads the side panel with My Work, then Review", () => {
+	it("leads the side panel with My Work, Review after it", () => {
 		cy.visitApp("/home");
 		cy.dt("nav-group-main").find("[data-test^=nav-item-]").then(($items) => {
 			const keys = [...$items].map((el) => el.dataset.test);
-			expect(keys.slice(0, 2)).to.deep.equal(["nav-item-my-work", "nav-item-review"]);
+			// An extension may sit between them (Park does, second); Review follows My Work.
+			expect(keys[0]).to.equal("nav-item-my-work");
+			expect(keys.indexOf("nav-item-review")).to.be.greaterThan(0);
 		});
 		cy.dt("nav-item-review").should("have.attr", "href").and("match", /\/review$/);
 	});
