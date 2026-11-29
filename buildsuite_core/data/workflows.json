@@ -475,7 +475,8 @@
     "next_state": "Approved",
     "allowed": "BuildSuite PM",
     "allow_self_approval": 1,
-    "condition": ""
+    "condition": "",
+    "custom_project_team_only": 1
    },
    {
     "state": "Pending Approval",
@@ -507,7 +508,8 @@
     "next_state": "Rejected",
     "allowed": "BuildSuite PM",
     "allow_self_approval": 1,
-    "condition": ""
+    "condition": "",
+    "custom_project_team_only": 1
    },
    {
     "state": "Pending Approval",

@@ -17,6 +17,8 @@ Log: the BuildSuite bell and Desk, emailed per each user's notification settings
 - everyone else holding the role, as usual (a persona that does not follow the team overrides it);
 - if that leaves nobody for the role (or the document has no project, or its project has no team),
   all its holders, so an approval is never missed.
+- for a role on a "Project team only" transition (utils.team_workflow_approvals), only its holders
+  on the team, whatever their persona: nobody else may act;
 Only users who can read the document, and never the user who just moved it.
 
 Built on public Frappe mechanisms only (doc_events, the workflow's next-transition lookup,
@@ -25,6 +27,8 @@ through Frappe's document cache for the workflow and personas, so it needs no ca
 
 import frappe
 from frappe import _
+
+from buildsuite_core.utils.team_workflow_approvals import is_team_only
 
 WORKFLOW_FLAG = "custom_team_scoped_notifications"
 PERSONA_FLAG = "team_scoped_notifications"
@@ -49,13 +53,20 @@ def _project_of(doc):
 
 
 def _next_roles(doc, workflow, state):
-	"""The roles that can act on the document in this state (the workflow's own lookup)."""
+	"""The roles that can act on the document in this state, and which of them are team-only.
+
+	Frappe's own lookup evaluates each row's condition as the user who just moved the document. A
+	"Project team only" row's condition is about whoever acts next, so it would drop the role
+	whenever the mover is not on the team: those rows are taken as they are, and `recipients` keeps
+	the team rule instead."""
 	try:
 		from frappe.workflow.doctype.workflow_action.workflow_action import get_next_possible_transitions
 	except ImportError:  # a Frappe without this helper: no team-scoped notifications
-		return set()
-	transitions = get_next_possible_transitions(workflow, state, doc) or []
-	return {t.allowed for t in transitions if t.get("allowed")}
+		return set(), set()
+	roles = {t.allowed for t in get_next_possible_transitions(workflow, state, doc) or [] if t.get("allowed")}
+	wf = frappe.get_cached_doc("Workflow", workflow)
+	team_only = {t.allowed for t in wf.transitions if t.state == state and t.allowed and is_team_only(t)}
+	return roles | team_only, team_only
 
 
 def _team_scoped_users(users):
@@ -74,8 +85,9 @@ def _team_scoped_users(users):
 	return scoped
 
 
-def recipients(doc, roles):
-	"""Who is told about the document's next step: see the module docstring."""
+def recipients(doc, roles, team_only_roles=()):
+	"""Who is told about the document's next step: see the module docstring. For a team-only role
+	(a "Project team only" transition) only its holders on the team, since nobody else may act."""
 	from frappe.utils.user import get_users_with_role
 
 	project = _project_of(doc)
@@ -92,8 +104,11 @@ def recipients(doc, roles):
 		holders = {u for u in get_users_with_role(role) if u not in ("Administrator", "Guest")}
 		if not holders:
 			continue
-		scoped = _team_scoped_users(holders) if team else set()
-		chosen = {u for u in holders if u not in scoped or u in team} or holders
+		if team and role in team_only_roles:
+			chosen = holders & team
+		else:
+			scoped = _team_scoped_users(holders) if team else set()
+			chosen = {u for u in holders if u not in scoped or u in team} or holders
 		for user in chosen:
 			if user != actor and frappe.has_permission(doc.doctype, "read", doc=doc, user=user):
 				out.add(user)
@@ -118,8 +133,8 @@ def notify_on_workflow_change(doc, method=None):
 	if not any(s.state == state and s.send_email for s in wf.states):
 		return
 
-	roles = _next_roles(doc, workflow, state)
-	users = recipients(doc, roles) if roles else set()
+	roles, team_only_roles = _next_roles(doc, workflow, state)
+	users = recipients(doc, roles, team_only_roles) if roles else set()
 	if not users:
 		return
 
