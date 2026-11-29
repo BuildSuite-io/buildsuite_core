@@ -442,3 +442,19 @@ def list_expense_accounts(company: str):
 		order_by="name",
 		limit_page_length=0,
 	)
+
+
+@frappe.whitelist(methods=["POST"])
+def send_back_expense(name: str, reason: str):
+	"""Return a draft expense to whoever raised it, with a reason, instead of deleting it (what
+	cancel_expense does to a draft). Gated like submit_expense."""
+	from buildsuite_core.utils.send_back import record_send_back, require_reason
+
+	reason = require_reason(reason)
+	if not _can_submit():
+		frappe.throw(_("You are not authorised to send expense entries back."), frappe.PermissionError)
+	doc = frappe.get_doc(DOCTYPE, name)
+	if doc.docstatus != 0:
+		frappe.throw(_("Only a draft expense entry can be sent back."))
+	record_send_back(doc, reason, doc.raised_by or doc.owner, _("Expense"))
+	return {"name": doc.name}

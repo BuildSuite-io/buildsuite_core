@@ -1141,3 +1141,20 @@ def import_rows(boq: str, payload):
 		frappe.flags.boq_skip_rollup = False
 	recompute_boq(boq)
 	return {"boq": boq, "items": seeded, "groups": len(by_key)}
+
+
+@frappe.whitelist(methods=["POST"])
+def send_back_boq(boq: str, reason: str):
+	"""Submitted -> Draft with a reason, back to whoever prepared it. Gated like approve_boq."""
+	from buildsuite_core.utils.send_back import record_send_back, require_reason
+
+	reason = require_reason(reason)
+	if not set(frappe.get_roles()) & set(BOQ_APPROVE_ROLES):
+		frappe.throw(_("You are not permitted to send a BOQ back."), frappe.PermissionError)
+	doc = frappe.get_doc("BOQ", boq)
+	if doc.status != "Submitted":
+		frappe.throw(_("Only a Submitted BOQ can be sent back — this one is {0}.").format(doc.status))
+	doc.status = "Draft"
+	doc.save(ignore_permissions=True)
+	record_send_back(doc, reason, doc.prepared_by or doc.owner, _("Estimate"))
+	return doc.status
