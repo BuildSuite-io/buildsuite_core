@@ -273,6 +273,55 @@ export default function register(sdk) {
 		},
 	});
 
+	// 10. Side panel items (SDK 1.7). The first sits in the leading group between My Work and
+	//     Insights, with a badge. The second points at an admin-only Core page, so it shows only for
+	//     people who can open that page. The third points at a route that does not exist, so it
+	//     never shows.
+	sdk.nav.add({
+		key: "demo",
+		label: __("Demo extension"),
+		icon: "puzzle",
+		to: "/demo-extension",
+		order: 20,
+		badge: async () => 3,
+	});
+	sdk.nav.add({
+		key: "demo-admin",
+		label: __("Demo admin tools"),
+		icon: "wrench",
+		to: "/settings/personas", // meta.requiresAdmin
+		group: "workspaces",
+	});
+	sdk.nav.add({ key: "demo-missing", label: __("Demo missing page"), to: "/demo-no-such-page" });
+
+	// 11. An app-wide component (SDK 1.7): mounted once by the shell, outside every page. It counts
+	//     the pages it has seen, which proves it stays mounted across navigation.
+	sdk.slots.add("shell.overlay", {
+		name: "DemoOverlay",
+		props: { routeName: { type: String, default: "" } },
+		setup(props) {
+			const { ref, watch } = sdk.vue;
+			const seen = ref(1);
+			watch(
+				() => props.routeName,
+				() => seen.value++
+			);
+			return () =>
+				h(
+					"div",
+					{
+						// Position inline: a plain-JS extension only has the utility classes Core's
+						// own build happens to use.
+						class: "px-2 py-1 text-[10px] border border-ink-200 bg-white text-ink-600",
+						style: "position: fixed; right: 12px; bottom: 12px; z-index: 45; border-radius: 6px",
+						"data-test": "demo-overlay",
+						"data-pages": String(seen.value),
+					},
+					`${props.routeName} · ${seen.value}`
+				);
+		},
+	});
+
 	// 7. A component that throws while rendering — switched on from the browser console to show that
 	//    a failing extension is contained: localStorage.buildsuite_demo_break = "1", then reload.
 	let breakIt = false;
