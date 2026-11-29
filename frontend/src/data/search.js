@@ -80,6 +80,11 @@ export const DOCTYPE_META = {
 		icon: "chart-bar",
 		to: (n) => `/measurement-books/${n}`,
 	},
+	"Subcontractor Manpower Entry": {
+		label: "Subcontractor manpower",
+		icon: "hard-hat",
+		to: (n) => `/subcontractor-manpower/${n}`,
+	},
 	"Subcontractor Bill": {
 		label: "Subcontractor bill",
 		icon: "receipt",
@@ -298,6 +303,13 @@ const PLACES = [
 		words: ["measurement book", "mb", "measurement"],
 	},
 	{
+		label: "Subcontractor manpower",
+		icon: "hard-hat",
+		to: "/subcontractor-manpower",
+		cap: "subcontractorManpower",
+		words: ["manpower", "labour count", "headcount", "man-days", "subcontractor labour"],
+	},
+	{
 		label: "Subcontractors",
 		icon: "building-2",
 		to: "/subcontractors",
@@ -463,6 +475,18 @@ const REPORT_PLACES = {
 		label: "Overtime Attendance Register",
 		icon: "clipboard-list",
 		words: ["overtime", "overtime attendance"],
+	},
+	"/subcontract/report/labour-count": {
+		label: "Subcontractor Labour Count",
+		icon: "hard-hat",
+		words: [
+			"labour count",
+			"manpower",
+			"man-days",
+			"subcontractor labour",
+			"not billed",
+			"due",
+		],
 	},
 	"/workforce/labour-cost-summary": {
 		label: "Labour Cost Summary",

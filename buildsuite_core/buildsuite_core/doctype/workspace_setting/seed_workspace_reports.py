@@ -42,6 +42,15 @@ SUPPLIER_QUOTATION_COMPARISON_TILE = {
 	"description": "What each supplier quoted for a request, item by item, with the lowest rate on every line.",
 }
 
+# The Subcontract tile for the Subcontractor Labour Count (a bespoke in-app view). Named so the
+# patch that adds it to existing sites (patches.add_subcontractor_manpower) seeds the same row.
+LABOUR_COUNT_TILE = {
+	"label": "Subcontractor Labour Count",
+	"icon": "hard-hat",
+	"route": "/subcontract/report/labour-count",
+	"description": "Man-days on site by subcontractor, what they are worth, and what is billed, paid and still due.",
+}
+
 # Former hardcoded workspace tiles (functional ones only — the "coming soon" placeholder
 # tiles had no destination and are dropped). Seeded as explicit routes / report references.
 _SEED = {
@@ -84,6 +93,7 @@ _SEED = {
 			"report": "Subcontractor Bill Register",
 			"description": "Running subcontractor bills with retention + net payable rollups.",
 		},
+		LABOUR_COUNT_TILE,
 		{
 			"label": "Client Bill Register",
 			"icon": "wallet",

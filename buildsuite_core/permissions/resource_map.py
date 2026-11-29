@@ -52,6 +52,7 @@ RESOURCE_DOCTYPES = {
 	"subcontractor": "Supplier",  # Supplier of type "Subcontractor"
 	"subcontractorWorkOrder": "Subcontractor Work Order",
 	"measurementBook": "Measurement Book",
+	"subcontractorManpower": "Subcontractor Manpower Entry",
 	"subcontractorBill": "Subcontractor Bill",
 	# Workforce
 	"fieldEmployee": "Employee",
@@ -109,6 +110,7 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/subcontractors": "subcontractor",
 	"/subcontractor-work-orders": "subcontractorWorkOrder",
 	"/measurement-books": "measurementBook",
+	"/subcontractor-manpower": "subcontractorManpower",
 	"/subcontractor-bills": "subcontractorBill",
 	# Workforce
 	"/field-employees": "fieldEmployee",

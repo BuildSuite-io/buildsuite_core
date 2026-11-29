@@ -93,6 +93,7 @@ const COMPANY_SCOPED_DOCTYPES = new Set([
 	"Subcontractor Work Order",
 	"Subcontractor Bill",
 	"Measurement Book",
+	"Subcontractor Manpower Entry",
 	"Scope Change Order",
 	"Work Package",
 	"Stage Planning",

@@ -182,6 +182,21 @@ _REPORT_ANCHORS = (
 		"/workforce/labour-cost-summary",
 		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant", "BuildSuite HR Manager"),
 	),
+	# --- Subcontract ---
+	# The daily manpower count, in money: worth, billed, not yet billed, paid, still payable.
+	(
+		"Subcontractor Labour Count",
+		"Subcontractor Manpower Entry",
+		"/subcontract/report/labour-count",
+		(
+			"BuildSuite Director",
+			"BuildSuite PM",
+			"BuildSuite QS",
+			"BuildSuite Site Engineer",
+			"BuildSuite Procurement Officer",
+			"BuildSuite Accountant",
+		),
+	),
 	# --- Site Execution ---
 	(
 		"Delay Analysis",

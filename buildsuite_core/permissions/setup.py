@@ -516,6 +516,18 @@ def setup_purchase_stock_permissions():
 	_apply_role_perms("Item Group", {role: _SELECT for role in ITEM_ROLE_PERMS}, _SELECT_PTYPES)
 
 
+def grant_missing_manpower_permissions():
+	"""Existing sites: the Subcontractor Manpower Entry roles get their default rule where they have
+	none yet (a brand-new doctype, so in practice all of them). Additive only (see
+	_grant_missing_role_perms): a rule a site already has is left exactly as it is."""
+	doctype = "Subcontractor Manpower Entry"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	if not frappe.db.exists("Custom DocPerm", {"parent": doctype}):
+		_grant_system_manager(doctype)
+	_grant_missing_role_perms(doctype, SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
+
+
 def grant_missing_rfq_permissions():
 	"""Existing sites: give the Request for Quotation / Supplier Quotation roles their default rule
 	where they have none (see _grant_missing_role_perms), and the read on those two doctypes' child
@@ -711,6 +723,31 @@ SUBCONTRACT_BILL_ROLE_PERMS = {
 	# Estimator has NO Subcontractor Bill access (per the Estimator ruling) — omitted, so
 	# _apply_role_perms revokes any prior grant.
 }
+# Subcontractor Manpower Entry — the site team's daily count of a subcontractor's people
+# (submittable). Site Engineer + Foreman file and submit their own; the controller keeps them to
+# their own drafts (SubcontractorManpowerEntry._require_own_or_manager). PM, QS and admins manage:
+# edit / submit anyone's draft, cancel, amend. Everyone else in Subcontract reads it.
+_MANPOWER_FILER = {
+	"read": 1,
+	"write": 1,
+	"create": 1,
+	"delete": 1,
+	"submit": 1,
+	"amend": 1,
+	"report": 1,
+	"print": 1,
+}
+SUBCONTRACTOR_MANPOWER_ROLE_PERMS = {
+	"BuildSuite Administrator": _FULL_SUB,
+	"BuildSuite PM": _FULL_SUB,
+	"BuildSuite QS": _FULL_SUB,
+	"BuildSuite Site Engineer": _MANPOWER_FILER,
+	"BuildSuite Foreman": _MANPOWER_FILER,
+	"BuildSuite Director": _READ,
+	"BuildSuite Procurement Officer": _READ,
+	"BuildSuite Accountant": _READ,
+	"BuildSuite Estimator": _READ,
+}
 # Subcontractor Work Order — the commitment document is natively submittable (Draft →
 # Submitted → Cancelled + Amend), so the full roles get CRWDSX, not just CRWD. QS prepares
 # and submits alongside PM / Procurement / Director; Estimator / Site Engineer / Accountant
@@ -865,6 +902,7 @@ def setup_subcontract_permissions():
 	_apply_role_perms("Subcontractor Work Order", SUBCONTRACT_WO_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
+	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	# The bill's billing pickers (expense account, tax template, withholding category) read
