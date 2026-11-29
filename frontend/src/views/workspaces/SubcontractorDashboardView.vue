@@ -340,7 +340,7 @@ function woPercent(wo) {
 									:to="`/subcontractor-bills/${b.name}`"
 									class="text-sm text-ink-900 font-medium hover:text-brand-700 truncate"
 								>
-									{{ __("RA") }} {{ b.ra_no }} ·
+									{{ __("Subcontractor Bill {0}", [b.ra_no]) }} ·
 									{{ b.subcontractor_name || b.name }}
 								</RouterLink>
 								<span class="text-xs tabular-nums text-ink-700">{{
