@@ -23,6 +23,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import TenderSections from "@/components/TenderSections.vue";
 import OfferPaymentTerms from "@/components/OfferPaymentTerms.vue";
 import { copyTender, setTenderStatus } from "@/data/tenderApi";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 // Users show by full name, never by their email id.
 const { userName } = useUserNames();
@@ -42,6 +43,7 @@ watch(
 	{ immediate: true }
 );
 const doc = computed(() => resource.value?.doc || null);
+usePageTitle(() => doc.value?.title);
 // `doc` is null while the fetch is in flight too, so the empty state has to wait for it.
 const loading = computed(() => !!(resource.value?.loading ?? resource.value?.get?.loading));
 

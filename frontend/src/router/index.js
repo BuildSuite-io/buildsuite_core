@@ -6,9 +6,32 @@ import { usePermissions } from "@/composables/usePermissions";
 import { getDoctypePermissions } from "@/data/workspaceSettingApi";
 import { getLoginUrl } from "@/utils/session";
 import { APP_ROUTE, APP_TITLE } from "@/utils/appRoute";
+import { __ } from "@/utils/translate";
 
-// Per-route browser title (route name -> human label). Detail pages get a generic
-// label here; the view overrides it with the record name via usePageTitle.
+// The Project Finance pages behind /project-finance/:section and /project-finance/report/:slug,
+// named as their headings.
+const FINANCE_SECTION_TITLES = {
+	overview: "Finance Overview",
+	expenses: "Expenses",
+	invoices: "Invoices",
+	bills: "Bills",
+	payments: "Payments",
+	customers: "Customers",
+	suppliers: "Suppliers",
+};
+const FINANCE_REPORT_TITLES = {
+	pnl: "Profit & Loss",
+	position: "Financial Position",
+	aged: "Receivables & Payables",
+	petty: "Petty Cash Statement",
+	expenses: "Expense Summary",
+	cashbank: "Cash & Bank Statement",
+};
+
+// Per-route browser title (route name -> label, or a function of the route for a page whose
+// name depends on its params). Every route needs one, or its tab reads only "BuildSuite Core".
+// Detail pages get a generic label here; the view overrides it with the record name via
+// usePageTitle. A route an installed app adds (sdk routes.add) may set meta.title.
 const PAGE_TITLES = {
 	"app-home": "Home",
 	dashboard: "Dashboard",
@@ -148,6 +171,61 @@ const PAGE_TITLES = {
 	"settings-persona-detail": "Persona",
 	forbidden: "Access Denied",
 	"not-found": "Not Found",
+	// Estimation, Sales
+	"estimate-template": "Estimate Templates",
+	"estimate-template-new": "New Estimate Template",
+	"estimate-template-detail": "Estimate Template",
+	"tender-print": "Print Tender",
+	"quotation-print": "Print Quotation",
+	// Insights + reports
+	insights: "Insights",
+	"report-view": (to) => to.params.report || "Report",
+	"report-cost-vs-budget": "Cost vs Budget by Cost Code",
+	// Procurement
+	"material-requests": "Material Requests",
+	"material-request-new": "New Material Request",
+	"material-request-detail": "Material Request",
+	"material-request-edit": "Edit Material Request",
+	rfqs: "Requests for Quotation",
+	"rfq-new": "New Request for Quotation",
+	"rfq-detail": "Request for Quotation",
+	"rfq-edit": "Edit Request for Quotation",
+	"rfq-print": "Print Request for Quotation",
+	"supplier-quotations": "Supplier Quotations",
+	"supplier-quotation-new": "New Supplier Quotation",
+	"supplier-quotation-detail": "Supplier Quotation",
+	"supplier-quotation-edit": "Edit Supplier Quotation",
+	"supplier-quotation-comparison": "Supplier Quotation Comparison",
+	"purchase-orders": "Purchase Orders",
+	"purchase-order-new": "New Purchase Order",
+	"purchase-order-detail": "Purchase Order",
+	"purchase-order-edit": "Edit Purchase Order",
+	"purchase-order-print": "Print Purchase Order",
+	"procurement-supplier-bills": "Supplier Bills",
+	"purchase-receipts": "Purchase Receipts",
+	"purchase-receipt-new": "New Purchase Receipt",
+	"purchase-receipt-detail": "Purchase Receipt",
+	"purchase-receipt-edit": "Edit Purchase Receipt",
+	"procurement-report": "Procurement Report", // the view sets the report's own name
+	// Subcontract
+	"subcontractor-work-order-print": "Print Work Order",
+	// Project Finance
+	"finance-section": (to) => FINANCE_SECTION_TITLES[to.params.section] || "Project Finance",
+	"finance-report": (to) => FINANCE_REPORT_TITLES[to.params.slug] || "Finance Report",
+	"finance-invoice-new": "New Invoice",
+	"finance-invoice-edit": "Edit Invoice",
+	"finance-invoice": "Invoice",
+	"finance-invoice-print": "Print Invoice",
+	"finance-supplier-bill-new": "New Supplier Bill",
+	"finance-supplier-bill-edit": "Edit Supplier Bill",
+	"finance-supplier-bill": "Supplier Bill",
+	// Generic records (any allow-listed doctype)
+	"records-list": (to) => to.params.doctype || "Records",
+	"record-new": (to) => (to.params.doctype ? `New ${to.params.doctype}` : "New Record"),
+	"record-edit": (to) => to.params.name || to.params.doctype || "Record",
+	// Settings
+	"settings-project": "Project Settings",
+	"settings-finance-accounts": "Bank & Cash Accounts",
 };
 
 const routes = [
@@ -1526,8 +1604,9 @@ router.beforeEach(async (to) => {
 // Set a distinct browser title per route. A view may further refine it (e.g. to a
 // record name) via usePageTitle once its data loads.
 router.afterEach((to) => {
-	const label = PAGE_TITLES[to.name];
-	document.title = label ? `${label} · ${APP_TITLE}` : APP_TITLE;
+	const entry = PAGE_TITLES[to.name] ?? to.meta?.title;
+	const label = typeof entry === "function" ? entry(to) : entry;
+	document.title = label ? `${__(label)} · ${APP_TITLE}` : APP_TITLE;
 });
 
 export default router;

@@ -27,6 +27,7 @@ import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { useReportAccess } from "@/composables/useReportAccess";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
@@ -46,6 +47,7 @@ const {
 } = useWorkflow("Request for Quotation");
 
 const rfq = ref(null);
+usePageTitle(() => rfq.value?.name);
 const loading = ref(true);
 const busy = ref(false);
 
