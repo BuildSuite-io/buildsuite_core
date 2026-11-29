@@ -302,6 +302,51 @@ class TestSubcontractorBill(BuildSuiteTestCase):
 		self.assertEqual(flt(b2.lines[0].previous_qty), 40)
 		self.assertEqual(flt(b2.lines[0].this_period_qty), 30)
 
+	def _wo_bill(self, wo):
+		bill = frappe.get_doc({"doctype": "Subcontractor Bill", "work_order": wo.name, "date": "2026-07-20"})
+		bill.fetch_lines()
+		return bill.insert(ignore_permissions=True)
+
+	def test_the_same_measured_work_cannot_be_billed_twice(self):
+		"""Two drafts raised for the same measured qty (as on a live site): once one is submitted,
+		the other's stale 'previously billed' must not let it through."""
+		sub = self._subcontractor()
+		wo = self._work_order(sub, qty=100, rate=85)
+		self._certified_mb(wo, qty=40)
+		b1 = self._wo_bill(wo)
+		b2 = self._wo_bill(wo)
+		# b2 raised like the old code did: it claims the same 40, previously billed 0
+		b2.lines[0].this_period_qty = 40
+		b2.lines[0].previous_qty = 0
+		b2.lines[0].this_period_amount = 40 * 85
+		b2.save(ignore_permissions=True)
+		b1.submit()
+		with self.assertRaises(frappe.ValidationError):
+			b2.reload().submit()
+		self.assertEqual(frappe.db.get_value("Subcontractor Bill", b2.name, "docstatus"), 0)
+
+	def test_a_second_draft_leaves_out_what_the_first_claims(self):
+		sub = self._subcontractor()
+		wo = self._work_order(sub, qty=100, rate=85)
+		self._certified_mb(wo, qty=40)
+		b1 = self._wo_bill(wo)
+		self.assertEqual(flt(b1.lines[0].this_period_qty), 40)
+		b2 = self._wo_bill(wo)
+		self.assertEqual(flt(b2.lines[0].this_period_qty), 0)  # b1 already claims the 40
+		b1.reload().save(ignore_permissions=True)  # re-saving the older draft keeps its claim
+		self.assertEqual(flt(b1.reload().lines[0].this_period_qty), 40)
+
+	def test_a_bill_can_claim_what_is_still_to_bill(self):
+		sub = self._subcontractor()
+		wo = self._work_order(sub, qty=100, rate=85)
+		self._certified_mb(wo, qty=40)
+		self._wo_bill(wo).submit()
+		self._certified_mb(wo, qty=30)
+		b2 = self._wo_bill(wo)
+		b2.submit()  # the fresh 30 only
+		self.assertEqual(flt(b2.lines[0].previous_qty), 40)
+		self.assertEqual(flt(b2.lines[0].this_period_qty), 30)
+
 	def test_record_payment_reduces_outstanding(self):
 		from buildsuite_core.api.subcontractor_bill import record_payment
 

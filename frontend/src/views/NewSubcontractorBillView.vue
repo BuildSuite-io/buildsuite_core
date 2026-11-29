@@ -387,6 +387,19 @@ const breadcrumbs = computed(() => [
 					be
 					<span class="font-medium">Bill {{ woContext.next_ra_no }}</span>
 				</div>
+				<!-- Measured work another draft already claims is left out of this bill, so the same
+				     quantity is never billed twice. Submit or delete those drafts to free it. -->
+				<div
+					v-if="woContext?.open_drafts?.length"
+					class="mt-2 text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2"
+				>
+					{{
+						__(
+							"Draft bills {0} on this work order already claim measured work. This bill takes only what is left; submit or delete those drafts to bill the rest.",
+							[woContext.open_drafts.join(", ")]
+						)
+					}}
+				</div>
 
 				<section class="mt-6">
 					<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700 mb-2">
