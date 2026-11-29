@@ -711,6 +711,23 @@ CUSTOM_FIELD = {
 			"module": "BuildSuite Core",
 		},
 	],
+	# Team-scoped approvals (utils.team_workflow_approvals): a transition row ticked here can be
+	# taken only by a member of the document's project team. Saving the workflow writes the rule
+	# into the row's own Condition, so Frappe enforces it in Desk and the SPA alike.
+	"Workflow Transition": [
+		{
+			"fieldname": "custom_project_team_only",
+			"fieldtype": "Check",
+			"label": "Project team only (BuildSuite)",
+			"insert_after": "allowed",
+			"in_list_view": 1,
+			"columns": 1,
+			"description": "Only holders of this role who are on the document's project team can take this "
+			"transition. A document with no project, or whose project has no team, is not restricted. "
+			"Saving the workflow sets this row's Condition.",
+			"module": "BuildSuite Core",
+		},
+	],
 	"Purchase Order": [
 		{
 			"fieldname": "custom_rate_master_banner",
