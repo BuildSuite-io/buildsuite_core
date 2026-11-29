@@ -8,7 +8,11 @@ import frappe
 from frappe.utils import add_days, nowdate
 
 from buildsuite_core.api import subcontract
-from buildsuite_core.api.procurement_docs import po_committed_by_cost_code, save_purchase_order
+from buildsuite_core.api.procurement_docs import (
+	po_committed_by_cost_code,
+	po_uncoded_committed,
+	save_purchase_order,
+)
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
@@ -88,3 +92,20 @@ class TestPoCommitted(BuildSuiteTestCase):
 		)
 		frappe.get_doc("Purchase Order", po["name"]).submit()
 		self.assertEqual(po_committed_by_cost_code(p.name), {})
+
+	def test_uncoded_po_lines_are_reported_not_committed(self):
+		p = self._make_project(company=self.company)
+		supplier, item = self._supplier().name, self._item().name
+		coded = self._save_po(p.name, supplier, item, qty=2, rate=100, group="A")
+		uncoded = save_purchase_order(
+			supplier=supplier,
+			project=p.name,
+			schedule_date=add_days(nowdate(), 7),
+			items=frappe.as_json([{"item_code": item, "qty": 3, "rate": 50}]),
+		)
+		# Drafts count nowhere.
+		self.assertEqual(po_uncoded_committed(p.name), 0)
+		for name in (coded["name"], uncoded["name"]):
+			frappe.get_doc("Purchase Order", name).submit()
+		self.assertEqual(po_uncoded_committed(p.name), 150)
+		self.assertEqual(po_committed_by_cost_code(p.name), {"A": 200})

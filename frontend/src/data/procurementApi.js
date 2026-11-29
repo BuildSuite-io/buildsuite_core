@@ -38,6 +38,8 @@ export const deleteMaterialRequest = (name) => docCall("delete_material_request"
 
 // Purchase Order
 export const getPurchaseOrder = (name) => docCall("get_purchase_order", { name });
+// Submitted PO money on a project with no cost code (so in no BOQ group's Committed).
+export const getPoUncodedCommitted = (project) => docCall("po_uncoded_committed", { project });
 export const getPoPrintData = (name) => docCall("get_po_print_data", { name });
 export const getMrForPo = (materialRequest) =>
 	docCall("get_mr_for_po", { material_request: materialRequest });
