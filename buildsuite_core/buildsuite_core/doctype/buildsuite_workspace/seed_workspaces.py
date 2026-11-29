@@ -29,7 +29,8 @@ PERSONA_ROLE = {
 	"bsa": "BuildSuite Administrator",
 }
 
-# Canonical workspaces, in sidebar order (list index -> sort_order). `visibility` = the
+# Canonical workspaces, in sidebar order (list index -> sort_order), as in the prototype: Sales
+# right after Site Execution. `visibility` = the
 # WORKSPACE_VISIBILITY sheet: persona -> access hint (the persona is visible when present;
 # the hint is cosmetic only). admin/bsa are on every workspace as "full".
 WORKSPACES = [
@@ -53,6 +54,14 @@ WORKSPACES = [
 		},
 	},
 	{
+		"slug": "sales",
+		"label": "Sales",
+		"icon": "📈",
+		"route": "/sales",
+		"description": "Customers, quotations, tenders, and payment terms.",
+		"visibility": {"director": "full", "admin": "full", "bsa": "full"},
+	},
+	{
 		"slug": "estimation",
 		"label": "Estimation",
 		"icon": "📐",
@@ -66,14 +75,6 @@ WORKSPACES = [
 			"admin": "full",
 			"bsa": "full",
 		},
-	},
-	{
-		"slug": "sales",
-		"label": "Sales",
-		"icon": "📈",
-		"route": "/sales",
-		"description": "Customers, quotations, tenders, and payment terms.",
-		"visibility": {"director": "full", "admin": "full", "bsa": "full"},
 	},
 	{
 		"slug": "procurement",
