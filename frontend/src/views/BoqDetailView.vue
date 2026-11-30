@@ -18,6 +18,7 @@ import { showToast } from "@/utils/appToast";
 import { parseFrappeError } from "@/utils/frappeError";
 import * as boqApi from "@/utils/boqApi";
 import { getCommittedByCostCode, getCommittedForCode } from "@/data/subcontractApi";
+import { getPoUncodedCommitted } from "@/data/procurementApi";
 import StatusBadge from "@/components/StatusBadge.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -372,15 +373,24 @@ function groupTotals(groupId) {
 // Committed is a group-level column: the sum of open WO line amounts mapped to the
 // group's cost code. WP + Cost Head are per-item (already on the item).
 const committedMap = ref({}); // { cost_code_group: amount }
+// Material ordered on the project with no cost code: in no group's Committed. A cost code is
+// optional on a PO line, so the remainder is stated under the tree rather than quietly missing.
+const uncodedCommitted = ref(0);
 watch(
 	() => boq.value?.projectId,
 	async (pid) => {
 		committedMap.value = {};
+		uncodedCommitted.value = 0;
 		if (!pid) return;
 		try {
 			committedMap.value = (await getCommittedByCostCode(pid)) || {};
 		} catch {
 			committedMap.value = {};
+		}
+		try {
+			uncodedCommitted.value = Number(await getPoUncodedCommitted(pid)) || 0;
+		} catch {
+			uncodedCommitted.value = 0;
 		}
 	},
 	{ immediate: true }
@@ -2384,6 +2394,23 @@ const breadcrumbs = computed(() => {
 					</template>
 				</template>
 
+				<!-- Material ordered against no BOQ group: stated, since it is not in Committed above. -->
+				<div
+					v-if="hasProject && uncodedCommitted > 0"
+					class="px-4 py-2 border-t border-ink-200 bg-warning-50 text-[11px] text-ink-700"
+					data-test="boq-uncoded-po"
+				>
+					{{
+						__(
+							"{0} of material has been ordered on this project without a cost code, so it is not in Committed above.",
+							[fmtCompactINR(uncodedCommitted)]
+						)
+					}}
+					<RouterLink to="/procurement/purchase-orders" class="desk-link">{{
+						__("Open purchase orders")
+					}}</RouterLink>
+				</div>
+
 				<div v-if="!groups.length" class="px-4 py-12 text-center text-sm text-ink-400">
 					{{ __("This BOQ has no groups yet.") }}
 					<button
@@ -3466,7 +3493,9 @@ const breadcrumbs = computed(() => {
 							<div
 								class="grid bg-ink-50 border-b border-ink-100 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 								style="
-									grid-template-columns: 32px minmax(0, 1.4fr) 60px 70px 90px 90px 90px;
+									grid-template-columns:
+										32px minmax(0, 1.4fr)
+										60px 70px 90px 90px 90px;
 								"
 							>
 								<div class="px-2 py-1.5">#</div>
@@ -3484,7 +3513,9 @@ const breadcrumbs = computed(() => {
 									:key="i"
 									class="grid items-center"
 									style="
-										grid-template-columns: 32px minmax(0, 1.4fr) 60px 70px 90px 90px 90px;
+										grid-template-columns:
+											32px minmax(0, 1.4fr)
+											60px 70px 90px 90px 90px;
 									"
 								>
 									<div class="px-2 py-2 text-ink-400 tabular-nums">
@@ -3530,7 +3561,9 @@ const breadcrumbs = computed(() => {
 							<div
 								class="grid border-t border-ink-200 bg-ink-50 text-xs"
 								style="
-									grid-template-columns: 32px minmax(0, 1.4fr) 60px 70px 90px 90px 90px;
+									grid-template-columns:
+										32px minmax(0, 1.4fr)
+										60px 70px 90px 90px 90px;
 								"
 							>
 								<div

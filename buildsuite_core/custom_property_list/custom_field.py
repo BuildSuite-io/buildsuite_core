@@ -1082,14 +1082,25 @@ CUSTOM_FIELD = {
 	# Statements and is settable on any account (Cash/Bank included).
 	"Account": [
 		{
-			# Opening balance seed for the Bank & Cash Accounts setting (S229). The
-			# current balance shown there is this opening balance ± every recorded
-			# movement (the GL balance), so the opening is stored, not posted.
+			# Opening balance entered on the Bank & Cash Accounts setting (S229). It is posted
+			# to the ledger as an Opening Journal Entry (bs_opening_entry, below), so the GL
+			# balance and the ERPNext Balance Sheet include it.
 			"fieldname": "bs_opening_balance",
 			"fieldtype": "Currency",
 			"label": "Opening Balance (BuildSuite)",
 			"insert_after": "account_number",
 			"options": "account_currency",
+			"module": "BuildSuite Core",
+		},
+		{
+			# The Opening Journal Entry that posted bs_opening_balance (api.finance_account).
+			"fieldname": "bs_opening_entry",
+			"fieldtype": "Link",
+			"label": "Opening Entry (BuildSuite)",
+			"insert_after": "bs_opening_balance",
+			"options": "Journal Entry",
+			"read_only": 1,
+			"no_copy": 1,
 			"module": "BuildSuite Core",
 		},
 	],

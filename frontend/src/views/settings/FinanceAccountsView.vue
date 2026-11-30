@@ -1,9 +1,11 @@
 <script setup>
 // S229 — Settings › Bank & Cash Accounts. Master for the finance accounts that surface
 // across Project Finance (Overview card, disburse / receive / pay modals, Cash & Bank
-// statement). Backed by ERPNext Account (Bank / Cash) — balances are DERIVED (opening
-// balance ± movements), so only the opening balance is editable here.
+// statement). Backed by ERPNext Account (Bank / Cash). The opening balance is posted to the
+// ledger as an Opening Journal Entry on its opening date, so the current balance is the GL
+// balance, the figure ERPNext's Balance Sheet shows. Only the opening balance is editable here.
 import { ref, computed, watch } from "vue";
+import { RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { __ } from "@/utils/translate";
@@ -12,7 +14,8 @@ import DeskPaginationFooter from "@/components/desk/DeskPaginationFooter.vue";
 import DeskListCount from "@/components/desk/DeskListCount.vue";
 import { usePagination } from "@/composables/usePagination";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
-import { fmtINR } from "@/utils/format";
+import { fmtDate, fmtINR } from "@/utils/format";
+import { todayISO } from "@/data/rfqApi";
 import { useConfirm } from "@/composables/useConfirm";
 import {
 	listFinanceAccounts,
@@ -48,6 +51,8 @@ async function reload() {
 // immediate covers first load; re-runs when the company resolves post-boot or the user switches.
 watch(activeCompany, reload, { immediate: true });
 
+const hasPettyCash = computed(() => accounts.value.some((a) => a.type === "Petty Cash"));
+
 const breadcrumbs = [
 	{ label: __("BuildSuite Core"), to: "/" },
 	{ label: __("Settings"), to: "/settings" },
@@ -62,7 +67,7 @@ const error = ref("");
 const saving = ref(false);
 
 function blank() {
-	return { name: "", type: "Bank", account_no: "", opening_balance: null };
+	return { name: "", type: "Bank", account_no: "", opening_balance: null, opening_date: "" };
 }
 function openNew() {
 	editingId.value = null;
@@ -77,6 +82,7 @@ function openEdit(acc) {
 		type: acc.type,
 		account_no: acc.account_no || "",
 		opening_balance: acc.opening_balance,
+		opening_date: acc.opening_date || "",
 	};
 	error.value = "";
 	modalOpen.value = true;
@@ -95,6 +101,7 @@ async function save() {
 			type: form.value.type,
 			account_no: form.value.account_no || "",
 			opening_balance: form.value.opening_balance || 0,
+			opening_date: form.value.opening_date || undefined,
 		});
 		modalOpen.value = false;
 		await reload();
@@ -148,6 +155,23 @@ async function del(acc) {
 				class="bg-danger-50 border border-danger-200 rounded-lg px-4 py-4 text-sm text-danger-700 mb-3"
 			>
 				{{ loadError }}
+			</div>
+			<!-- Petty cash issue, expenses and the Petty Cash statement post to/from this float. -->
+			<div
+				v-if="!loading && !loadError && !hasPettyCash"
+				class="bg-warning-50 border border-warning-200 rounded-lg px-4 py-3 text-xs text-warning-800 mb-3"
+				data-test="no-petty-cash"
+			>
+				<span class="font-medium">{{ __("No Petty Cash account is set.") }}</span>
+				{{
+					__(
+						"Petty cash issue, expenses and the Petty Cash statement need one. Add a Petty Cash account here, or choose one in"
+					)
+				}}
+				<RouterLink to="/settings/core" class="underline">{{
+					__("BuildSuite Core Settings")
+				}}</RouterLink
+				>.
 			</div>
 
 			<section class="bg-white border border-ink-200 rounded-lg overflow-hidden">
@@ -217,6 +241,21 @@ async function del(acc) {
 							</td>
 							<td class="px-4 py-2.5 text-right tabular-nums text-ink-700">
 								{{ fmtINR(acc.opening_balance) }}
+								<span
+									v-if="acc.opening_balance && acc.opening_date"
+									class="block text-[10px] text-ink-400"
+									>{{ __("as of {0}", [fmtDate(acc.opening_date)]) }}</span
+								>
+								<span
+									v-if="!acc.opening_posted"
+									class="block text-[10px] text-warning-700"
+									:title="
+										__(
+											'Not in the ledger yet: open the account and save it to post the opening balance.'
+										)
+									"
+									>{{ __("not in the ledger") }}</span
+								>
 							</td>
 							<td
 								class="px-4 py-2.5 text-right tabular-nums font-semibold text-ink-900"
@@ -262,7 +301,7 @@ async function del(acc) {
 			<p class="text-[11px] text-ink-400 mt-3">
 				{{
 					__(
-						"Current balance = opening balance ± every recorded movement (receipts, payments, disbursements, advances). Accounts with history can't be deleted."
+						"Current balance is the ledger balance: the opening balance (posted as an Opening Journal Entry) ± every recorded movement (receipts, payments, disbursements, advances). Accounts with history or an opening balance can't be deleted."
 					)
 				}}
 			</p>
@@ -335,6 +374,25 @@ async function del(acc) {
 									placeholder="0"
 								/>
 							</div>
+						</div>
+						<div v-if="form.opening_balance">
+							<label
+								class="block text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1"
+								>{{ __("Opening date") }}</label
+							>
+							<input
+								v-model="form.opening_date"
+								type="date"
+								:max="todayISO()"
+								class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+							/>
+							<p class="text-[10px] text-ink-400 mt-1">
+								{{
+									__(
+										"Posted to the ledger as an Opening Journal Entry on this date, against Temporary Opening. Leave empty for the start of the fiscal year, or the account's first movement if that is earlier."
+									)
+								}}
+							</p>
 						</div>
 						<div v-if="form.type === 'Bank'">
 							<label

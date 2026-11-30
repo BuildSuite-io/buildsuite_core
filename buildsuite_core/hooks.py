@@ -322,6 +322,13 @@ doc_events = {
 			"buildsuite_core.utils.branding.rebuild_letter_head_on_company_change",
 		],
 		"after_rename": "buildsuite_core.utils.branding.rebuild_letter_head_after_company_rename",
+		# The only company can't be deleted (every project, account and document hangs off it).
+		"on_trash": "buildsuite_core.utils.company_guard.prevent_deleting_last_company",
+	},
+	# The setup wizard makes the company the default only after creating it: set the Petty Cash
+	# Account then (the Company hook above skips a company that isn't the default yet).
+	"Global Defaults": {
+		"on_update": "buildsuite_core.utils.petty_cash.seed_for_default_company",
 	},
 	# Direct-in-Desk petty cash disbursement: a Journal Entry linked to a Petty Cash Request
 	# (the `petty_cash_request` field) disburses it on submit / reverts on cancel, and carries
