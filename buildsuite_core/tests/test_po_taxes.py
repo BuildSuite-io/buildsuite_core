@@ -107,6 +107,8 @@ class TestPoTaxes(BuildSuiteTestCase):
 		self.assertEqual(flt(po["grand_total"]), 220)
 
 		defaults = po_tax_defaults(self.project)
+		# The form scopes its template and tax account pickers to this: the project's company.
+		self.assertEqual(defaults["company"], self.company)
 		self.assertEqual(defaults["taxes_and_charges"], self.template)
 		self.assertEqual(defaults["taxes"][0]["rate"], 10)
 

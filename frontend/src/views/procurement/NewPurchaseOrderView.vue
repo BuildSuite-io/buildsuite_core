@@ -27,7 +27,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
-import { activeCompanyFilter } from "@/composables/useActiveCompany";
+import { workingCompanyFilter } from "@/composables/useActiveCompany";
 import {
 	EDITABLE_CHARGE_TYPES,
 	blankTaxRow,
@@ -255,15 +255,23 @@ watch(
 // A new order (not from a quotation) starts with the company's default tax template, until the
 // taxes are changed by hand.
 let taxesTouched = false;
-const companyFilter = activeCompanyFilter();
+// The order's company is the project's (as the server sets it), so the template and tax account
+// pickers offer only that company's: a site with several companies has a template of the same
+// name for each, and another company's is refused on save.
+const orderCompany = ref("");
+const workingCompany = workingCompanyFilter();
+const companyFilter = computed(() =>
+	orderCompany.value ? [["company", "=", orderCompany.value]] : workingCompany.value
+);
 const taxAccountFilters = computed(() => [["is_group", "=", 0], ...companyFilter.value]);
 watch(
 	() => form.value.project,
 	async (project) => {
-		if (isEdit.value || route.query.sq || taxesTouched) return;
 		try {
 			const d = await getPoTaxDefaults(project);
-			if (taxesTouched) return;
+			if (project !== form.value.project) return;
+			orderCompany.value = d.company || "";
+			if (isEdit.value || route.query.sq || taxesTouched) return;
 			form.value.taxes_and_charges = d.taxes_and_charges || "";
 			form.value.taxes = d.taxes || [];
 		} catch {

@@ -610,7 +610,8 @@ def _set_po_taxes(doc, template, rows):
 @frappe.whitelist()
 def po_tax_defaults(project: str | None = None, template: str | None = None):
 	"""The taxes a new order starts with: the rows of `template` when given, else the company's
-	default Purchase Taxes and Charges Template (none when the company has no default)."""
+	default Purchase Taxes and Charges Template (none when the company has no default). Also the
+	order's company, the project's."""
 	if not (
 		frappe.has_permission(PURCHASE_ORDER, "create") or frappe.has_permission(PURCHASE_ORDER, "write")
 	):
@@ -622,6 +623,8 @@ def po_tax_defaults(project: str | None = None, template: str | None = None):
 	else:
 		template = _default_purchase_tax_template(company)
 	return {
+		# The order's company (the project's): the form offers only its templates and tax accounts.
+		"company": company,
 		"taxes_and_charges": template or "",
 		"taxes": [
 			{**r, "rate": flt(r.rate), "tax_amount": flt(r.tax_amount)}
