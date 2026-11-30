@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "scope",
+  "trade",
   "cost_code_type",
   "cost_code_group",
   "cost_code_item",
@@ -78,12 +79,18 @@
    "in_list_view": 1,
    "label": "Amount",
    "read_only": 1
+  },
+  {
+   "description": "On a Man-day work order, the trade this line pays for (Mason, Helper\u2026).",
+   "fieldname": "trade",
+   "fieldtype": "Data",
+   "label": "Trade"
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-07-13 00:00:00.000000",
+ "modified": "2026-11-29 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Work Order Line",

@@ -2,10 +2,12 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
 from buildsuite_core.utils.project import anchor_company_to_project, assert_same_company
+from buildsuite_core.utils.subcon_manpower import source_rows, sync_measurement_book_rows
 
 
 class MeasurementBook(Document):
@@ -15,6 +17,34 @@ class MeasurementBook(Document):
 		self._set_company()
 		if not self.status:
 			self.status = "Draft"
+		self._validate_manpower_sources()
+
+	def on_update(self):
+		# The rows this book was measured from carry its name, so the log knows they are measured.
+		sync_measurement_book_rows(self)
+
+	def on_trash(self):
+		# Deleting the book frees its manpower rows again.
+		sync_measurement_book_rows(self, deleting=True)
+
+	def _validate_manpower_sources(self):
+		"""An entry measured from the manpower log lists rows of THIS work order only."""
+		names = [n for e in self.entries for n in source_rows(e.source_manpower_rows)]
+		if not names:
+			return
+		foreign = frappe.db.sql(
+			"""SELECT DISTINCT e.name FROM `tabSubcontractor Manpower Entry Row` r
+			JOIN `tabSubcontractor Manpower Entry` e ON e.name = r.parent
+			WHERE r.name IN %(rows)s AND e.work_order != %(wo)s""",
+			{"rows": tuple(names), "wo": self.work_order or ""},
+			pluck=True,
+		)
+		if foreign:
+			frappe.throw(
+				_("{0} is for a different work order, so it can't be measured in this book.").format(
+					foreign[0]
+				)
+			)
 
 	def _default_project_from_wo(self):
 		if self.work_order and not self.project:

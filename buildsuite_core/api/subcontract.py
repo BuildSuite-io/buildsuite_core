@@ -26,6 +26,7 @@ def _wo_state(doc):
 
 _LINE_FIELDS = (
 	"scope",
+	"trade",
 	"cost_code_type",
 	"cost_code_group",
 	"cost_code_item",
@@ -57,6 +58,7 @@ def _serialize(doc):
 		"project_name": frappe.db.get_value("Project", doc.project, "project_name") if doc.project else None,
 		"date": str(doc.date) if doc.date else None,
 		"delivery_type": doc.delivery_type,
+		"billing_basis": doc.billing_basis or "Measured Quantity",
 		"retention_percent": doc.retention_percent,
 		"docstatus": doc.docstatus,
 		"status": _wo_state(doc),
@@ -69,6 +71,7 @@ def _serialize(doc):
 			{
 				"name": r.name,
 				"scope": r.scope,
+				"trade": r.trade,
 				"cost_code_type": r.cost_code_type,
 				"cost_code_group": r.cost_code_group,
 				"cost_code_item": r.cost_code_item,
@@ -146,6 +149,7 @@ def save_work_order(
 	project: str | None = None,
 	date: str | None = None,
 	delivery_type: str | None = None,
+	billing_basis: str | None = None,
 	retention_percent: str | float | None = None,
 	terms_template: str | None = None,
 	terms: str | None = None,
@@ -166,6 +170,8 @@ def save_work_order(
 	doc.project = project
 	doc.date = date
 	doc.delivery_type = delivery_type
+	if billing_basis:
+		doc.billing_basis = billing_basis
 	if retention_percent is not None:
 		doc.retention_percent = retention_percent
 	doc.terms_template = terms_template
@@ -425,6 +431,7 @@ _MB_ENTRY_FIELDS = (
 	"depth",
 	"quantity",
 	"is_deduction",
+	"source_manpower_rows",
 )
 
 
@@ -471,6 +478,7 @@ def _serialize_mb(doc):
 				"depth": r.depth,
 				"quantity": r.quantity,
 				"is_deduction": r.is_deduction,
+				"source_manpower_rows": r.source_manpower_rows,
 			}
 			for r in doc.entries
 		],
@@ -489,6 +497,7 @@ def get_work_order_lines(work_order: str):
 		{
 			"name": r.name,
 			"scope": r.scope,
+			"trade": r.trade,
 			"cost_code_type": r.cost_code_type,
 			"cost_code_group": r.cost_code_group,
 			"cost_code_item": r.cost_code_item,

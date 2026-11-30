@@ -95,4 +95,5 @@ buildsuite_core.patches.set_tender_status_draft # 2026-11-26 BuildSuite Tenders:
 buildsuite_core.patches.team_scoped_mr_approvals # 2026-11-29 Material Request Approval: the PM's Approve / Reject are for the project team only (rows with no condition of their own)
 buildsuite_core.patches.workspace_sort_order_sales_after_site_execution # 2026-11-29 BuildSuite workspaces: no two share a Sort Order; Sales right after Site Execution where it is still in a shipped place
 buildsuite_core.patches.issuing_bodies_from_tenders # 2026-11-29 Tender Issuing body becomes a link: each body the existing tenders name becomes a BuildSuite Issuing Body (tenders unchanged)
+buildsuite_core.patches.add_subcontractor_manpower # 2026-11-29 Subcontractor Manpower Entry: default permissions (where a role has none), the Subcontractor Labour Count report anchor and its Subcontract tile
 buildsuite_core.patches.add_opening_balance_journal_entries # 2026-11-29 Bank & Cash Accounts: opening balances entered before are posted to the ledger as Opening Journal Entries (one per account; any that can't be posted are logged and left as they were)

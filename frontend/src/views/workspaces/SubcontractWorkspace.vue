@@ -16,16 +16,40 @@ import { __, currentLang } from "@/utils/translate";
 
 const today = computed(() => {
 	const d = new Date();
-	return d.toLocaleDateString(currentLang(), { weekday: "long", month: "short", day: "numeric" });
+	return d.toLocaleDateString(currentLang(), {
+		weekday: "long",
+		month: "short",
+		day: "numeric",
+	});
 });
 
 const shortcuts = [
 	{ label: "Subcontractors", icon: "users-2", to: "/subcontractors", cap: "subcontractor" },
-	{ label: "Work Orders", icon: "clipboard-list", to: "/subcontractor-work-orders", cap: "subcontractorWorkOrder" },
-	{ label: "Measurement Books", icon: "chart-bar", to: "/measurement-books", cap: "measurementBook" },
-	{ label: "Subcontractor Bills", icon: "file-text", to: "/subcontractor-bills", cap: "subcontractorBill" },
+	{
+		label: "Work Orders",
+		icon: "clipboard-list",
+		to: "/subcontractor-work-orders",
+		cap: "subcontractorWorkOrder",
+	},
+	{
+		label: "Subcontractor Manpower",
+		icon: "hard-hat",
+		to: "/subcontractor-manpower",
+		cap: "subcontractorManpower",
+	},
+	{
+		label: "Measurement Books",
+		icon: "chart-bar",
+		to: "/measurement-books",
+		cap: "measurementBook",
+	},
+	{
+		label: "Subcontractor Bills",
+		icon: "file-text",
+		to: "/subcontractor-bills",
+		cap: "subcontractorBill",
+	},
 ];
-
 </script>
 
 <template>
@@ -72,7 +96,7 @@ const shortcuts = [
 						<div class="text-xs text-brand-700 mt-1 leading-snug">
 							{{
 								__(
-									"Open commitments, work order momentum and active subcontractors at a glance.",
+									"Open commitments, work order momentum and active subcontractors at a glance."
 								)
 							}}
 						</div>
