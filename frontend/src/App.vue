@@ -71,6 +71,7 @@ watch(
 		:message="confirmState.message"
 		:confirm-label="confirmState.confirmLabel"
 		:destructive="confirmState.destructive"
+		:require-text="confirmState.requireText"
 		@confirm="onConfirm"
 		@update:open="
 			(v) => {

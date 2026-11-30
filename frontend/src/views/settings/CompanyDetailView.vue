@@ -123,8 +123,12 @@ function onPrimary() {
 	editing.value ? saveEdit() : startEdit();
 }
 
+// The site's only company can't be deleted: every project, account and document hangs off it
+// (the server refuses too, see utils.company_guard).
+const isLastCompany = computed(() => (store.companies || []).length <= 1);
+
 async function deleteCompany() {
-	if (!store.isAdmin) return;
+	if (!store.isAdmin || isLastCompany.value) return;
 	// The backend is the authority on whether the company is still referenced (Frappe
 	// LinkExistsError across every doctype) — don't pre-judge from the local projects slice,
 	// which can't see every real link and would give a false "safe to delete".
@@ -137,6 +141,7 @@ async function deleteCompany() {
 			),
 			confirmLabel: __("Delete"),
 			destructive: true,
+			requireText: company.value.name,
 		}))
 	)
 		return;
@@ -292,8 +297,16 @@ watch(
 					<template #menu>
 						<button
 							type="button"
-							class="text-xs px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50"
+							class="text-xs px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed"
 							style="border-radius: 2px; color: #b91c1c"
+							:disabled="isLastCompany"
+							:title="
+								isLastCompany
+									? __(
+											'The only company can\'t be deleted: every project, account and document belongs to it.'
+									  )
+									: ''
+							"
 							@click="deleteCompany"
 						>
 							{{ __("Delete") }}
