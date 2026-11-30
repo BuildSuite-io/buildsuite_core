@@ -35,8 +35,19 @@ class SubcontractorWorkOrder(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		self._set_man_day_uom()
 		self._compute_totals()
 		self._set_company()
+
+	def _set_man_day_uom(self):
+		"""On a Man-day order a line's Qty is man-days, so every line is in the Man-day unit."""
+		from buildsuite_core.utils.subcon_manpower import ensure_man_day_uom, is_man_day
+
+		if not is_man_day(self):
+			return
+		uom = ensure_man_day_uom()
+		for row in self.lines:
+			row.uom = uom
 
 	def before_cancel(self):
 		# A committed WO can only be cancelled if nothing has been claimed against it — cancelling

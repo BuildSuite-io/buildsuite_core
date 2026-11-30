@@ -37,6 +37,9 @@ BILL = "Subcontractor Bill"
 BILLING_BASES = ("Measured Quantity", "Man-day", "Lump Sum")
 DEFAULT_BILLING_BASIS = "Measured Quantity"
 MAN_DAY = "Man-day"
+# The unit a Man-day order line is in. Overtime makes man-days fractional (4 people + 4 OT hours =
+# 4.5), and ERPNext's "Nos" allows whole numbers only, so the bill's Purchase Invoice refused them.
+MAN_DAY_UOM = "Man-day"
 SHIFTS = ("Day", "Night")
 
 # A bill whose claimed man-days differ from the recorded ones by more than this is flagged. A
@@ -62,6 +65,15 @@ def billing_basis(wo) -> str:
 
 def is_man_day(wo) -> bool:
 	return billing_basis(wo) == MAN_DAY
+
+
+def ensure_man_day_uom():
+	"""The fraction-allowing "Man-day" UOM, created where it is missing."""
+	if not frappe.db.exists("UOM", MAN_DAY_UOM):
+		frappe.get_doc({"doctype": "UOM", "uom_name": MAN_DAY_UOM, "must_be_whole_number": 0}).insert(
+			ignore_permissions=True
+		)
+	return MAN_DAY_UOM
 
 
 def row_man_days(headcount, overtime_hours, full_day_hours) -> float:

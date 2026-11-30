@@ -270,6 +270,50 @@ class TestSubcontractorManpower(BuildSuiteTestCase):
 		self.assertEqual(len(row["bills"]), 1)
 		self.assertEqual(row["bills"][0]["status"], "Draft")
 
+	def test_full_loop_count_book_bill_payment_report(self):
+		"""count -> Measurement Book -> bill -> payment -> report: each step agrees with the last."""
+		from buildsuite_core.api.subcontractor_bill import record_payment
+
+		wo = self._work_order()
+		d1 = self._entry(wo, add_days(nowdate(), -6), self._masons(wo, 4, ot=4, helpers=2))
+		d2 = self._entry(wo, add_days(nowdate(), -5), self._masons(wo, 3, helpers=1))
+		# Masons 4.5 + 3 = 7.5 man-days, helpers 2 + 1 = 3.
+		out = api.create_bill_from_manpower(wo.name, json.dumps([d1.name, d2.name]))
+
+		# The book measures exactly what the log recorded, line by line.
+		mb = frappe.get_doc("Measurement Book", out["measurement_book"])
+		measured = {}
+		for e in mb.entries:
+			measured[e.work_order_line] = flt(measured.get(e.work_order_line)) + flt(e.quantity)
+		self.assertEqual(measured, {wo.lines[0].name: 7.5, wo.lines[1].name: 3})
+
+		# The bill charges those man-days at the order's rates: 7.5 x 1,000 + 3 x 600.
+		bill = frappe.get_doc("Subcontractor Bill", out["bill"])
+		self.assertEqual(flt(bill.gross), 9300)
+		bill.submit()
+		bill.reload()
+		self.assertTrue(bill.purchase_invoice)
+
+		record_payment(bill.name, amount=4000, date=nowdate(), mode_of_payment="Cash")
+
+		row = next(
+			r for r in api.labour_count(project=self.project)["rows"] if r["subcontractor"] == self.sub.name
+		)
+		self.assertEqual(row["period_man_days"], 10.5)
+		self.assertEqual(row["value"], 9300)
+		self.assertEqual(row["billed"], 9300)
+		self.assertEqual(row["not_billed"], 0)
+		self.assertEqual(row["unbilled_days"], 0)
+		self.assertEqual(row["paid"], 4000)
+		self.assertEqual(row["outstanding"], flt(bill.net_payable) - 4000)
+		self.assertEqual(row["retention"], flt(bill.retention_amount))
+
+		# The drawer's bill carries the same money and lists the payment.
+		[drawer_bill] = row["bills"]
+		self.assertEqual(drawer_bill["status"], "Submitted")
+		self.assertEqual((drawer_bill["paid"], drawer_bill["outstanding"]), (4000, row["outstanding"]))
+		self.assertEqual(len(drawer_bill["payments"]), 1)
+
 	def test_the_filer_alone_edits_their_draft(self):
 		wo = self._work_order()
 		e = self._entry(wo, add_days(nowdate(), -1), self._masons(wo, 2), submit=False)

@@ -408,7 +408,12 @@ const saveLabel = computed(() =>
 									/>
 								</td>
 								<td class="px-3 py-3" style="min-width: 120px">
+									<!-- On a Man-day order Qty is man-days: the server sets the Man-day unit. -->
+									<span v-if="isManDay" class="text-xs text-ink-600">{{
+										__("Man-day")
+									}}</span>
 									<DeskLinkPicker
+										v-else
 										v-model="line.uom"
 										doctype="UOM"
 										label-field="name"
