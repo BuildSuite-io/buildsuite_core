@@ -62,7 +62,11 @@ function openEdit(row) {
 </script>
 
 <template>
-	<DeskPage :title="__('Item')" :breadcrumbs="breadcrumbs">
+	<DeskPage
+		:title="__('Items')"
+		:subtitle="__('The item master behind material requests, purchase orders and receipts.')"
+		:breadcrumbs="breadcrumbs"
+	>
 		<template #actions>
 			<button
 				v-if="canCreate('item')"
