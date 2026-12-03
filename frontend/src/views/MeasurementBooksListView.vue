@@ -69,7 +69,16 @@ onMounted(async () => {
 	}
 });
 
-const FIELDS = ["name", "project", "work_order", "date", "measured_total", "status"];
+// subcontractor_name is fetched onto the MB from its work order, so it comes with the list query.
+const FIELDS = [
+	"name",
+	"project",
+	"work_order",
+	"subcontractor_name",
+	"date",
+	"measured_total",
+	"status",
+];
 
 const columns = [
 	{ key: "name", label: __("MB ID") },
@@ -107,10 +116,10 @@ function onRowClick(row) {
 			doctype="Measurement Book"
 			:field-order="FIELDS"
 			:columns="columns"
-			:search-fields="['name', 'work_order', 'project']"
+			:search-fields="['name', 'work_order', 'subcontractor_name', 'project']"
 			cache-key="buildsuite-measurement-book-list"
 			row-key="name"
-			:search-placeholder="__('Search MB, WO, project…')"
+			:search-placeholder="__('Search MB, WO, subcontractor, project…')"
 			:empty-message="__('No measurement books recorded yet.')"
 			:filter-values="filterValues"
 			:filter-field-map="filterFieldMap"
@@ -162,12 +171,17 @@ function onRowClick(row) {
 				<span class="text-xs text-ink-700">{{ projectName(row.project) }}</span>
 			</template>
 			<template #cell-work_order="{ row }">
-				<DeskLink
-					:to="`/subcontractor-work-orders/${encodeURIComponent(row.work_order)}`"
-					class="font-mono text-xs"
-					@click.stop
-					>{{ row.work_order }}</DeskLink
-				>
+				<div>
+					<DeskLink
+						:to="`/subcontractor-work-orders/${encodeURIComponent(row.work_order)}`"
+						class="font-mono text-xs"
+						@click.stop
+						>{{ row.work_order }}</DeskLink
+					>
+				</div>
+				<div v-if="row.subcontractor_name" class="text-[11px] text-ink-500">
+					{{ row.subcontractor_name }}
+				</div>
 			</template>
 			<template #cell-date="{ row }">
 				<span class="text-xs text-ink-500">{{ fmtDate(row.date) }}</span>

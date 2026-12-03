@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "work_order",
+  "subcontractor_name",
   "project",
   "column_break_hdr",
   "date",
@@ -29,6 +30,13 @@
    "label": "Work Order",
    "options": "Subcontractor Work Order",
    "reqd": 1
+  },
+  {
+   "fetch_from": "work_order.subcontractor_name",
+   "fieldname": "subcontractor_name",
+   "fieldtype": "Data",
+   "label": "Subcontractor Name",
+   "read_only": 1
   },
   {
    "fieldname": "project",
@@ -112,7 +120,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-13 00:00:00.000000",
+ "modified": "2026-12-03 13:30:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Measurement Book",
