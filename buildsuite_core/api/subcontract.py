@@ -92,6 +92,11 @@ def get_work_order(name: str):
 	doc = frappe.get_doc(WORK_ORDER, name)
 	doc.check_permission("read")
 	out = _serialize(doc)
+	# The detail page's Subcontractor card shows the trade under the name. Read live from the
+	# Supplier so a changed trade shows without re-saving the WO.
+	out["subcontractor_trade"] = (
+		frappe.db.get_value("Supplier", doc.subcontractor, "custom_trade") if doc.subcontractor else None
+	) or ""
 	out["actions"] = _available_actions(doc)
 	return out
 

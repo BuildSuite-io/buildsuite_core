@@ -328,6 +328,9 @@ const tabs = computed(() => [
 				<div class="text-sm text-ink-900 mt-0.5 truncate">
 					{{ wo.subcontractor_name || "—" }}
 				</div>
+				<div v-if="wo.subcontractor_trade" class="text-[10px] text-ink-500">
+					{{ wo.subcontractor_trade }}
+				</div>
 			</div>
 			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
