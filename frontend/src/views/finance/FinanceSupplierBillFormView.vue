@@ -451,7 +451,7 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 		<DeskForm v-else>
 			<template #action-bar>
 				<DeskActionBar
-					:save-label="isEdit ? __('Save bill') : __('Create bill')"
+					:save-label="__('Save')"
 					:saving="saving"
 					@save="save"
 					@cancel="router.back()"
