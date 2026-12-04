@@ -150,7 +150,7 @@ async function onSave() {
 				cost_code: l.cost_code || null,
 			})),
 		});
-		showToast(isEdit.value ? __("Request saved.") : __("Request raised."));
+		showToast(isEdit.value ? __("Request saved.") : __("Draft saved."));
 		router.push(`/procurement/material-requests/${mr.name}`);
 	} catch (err) {
 		showToast(err.message || __("Failed to save request"), "error");
@@ -175,7 +175,7 @@ const pageTitle = computed(() =>
 	isEdit.value ? __("Edit {0}", [editingId.value]) : __("New Material Request")
 );
 const saveLabel = computed(() =>
-	saving.value ? __("Saving…") : isEdit.value ? __("Save changes") : __("Raise request")
+	saving.value ? __("Saving…") : isEdit.value ? __("Save changes") : __("Save draft")
 );
 </script>
 

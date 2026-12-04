@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import flt
 
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils.amend import amended_copy
 
 BILL = "Subcontractor Bill"
 WORK_ORDER = "Subcontractor Work Order"
@@ -244,9 +245,11 @@ def list_bills(project: str | None = None):
 @frappe.whitelist()
 def get_wo_bill_context(work_order: str):
 	"""Everything the New (Work Order) bill screen needs: WO header, the derived this-period
-	lines (measured - previously billed), and the next RA number."""
+	lines (measured - previously billed - claimed by the WO's other drafts), those drafts, and
+	the next RA number."""
 	from buildsuite_core.api.subcontract import _wo_state, get_wo_measurements
 	from buildsuite_core.buildsuite_core.doctype.subcontractor_bill.subcontractor_bill import (
+		claimed_in_other_drafts,
 		previously_billed_by_line,
 	)
 
@@ -254,12 +257,13 @@ def get_wo_bill_context(work_order: str):
 	wo.check_permission("read")
 	measured = get_wo_measurements(work_order).get("measured_by_line", {})
 	previous = previously_billed_by_line(work_order)
+	in_drafts, open_drafts = claimed_in_other_drafts(work_order)
 
 	lines = []
 	for row in wo.lines:
 		m = flt(measured.get(row.name, 0))
 		p = flt(previous.get(row.name, 0))
-		tpq = max(0.0, m - p)
+		tpq = max(0.0, m - p - flt(in_drafts.get(row.name, 0)))
 		lines.append(
 			{
 				"work_order_line": row.name,
@@ -271,6 +275,7 @@ def get_wo_bill_context(work_order: str):
 				"previous_qty": p,
 				"this_period_qty": tpq,
 				"this_period_amount": tpq * flt(row.rate),
+				"in_other_drafts": flt(in_drafts.get(row.name, 0)),
 			}
 		)
 	existing = frappe.get_all(BILL, filters={"work_order": work_order, "docstatus": ["<", 2]}, pluck="ra_no")
@@ -287,6 +292,8 @@ def get_wo_bill_context(work_order: str):
 		"status": _wo_state(wo),
 		"total_value": wo.total_value,
 		"next_ra_no": max([r for r in existing if r] or [0]) + 1,
+		# Draft bills on this WO: what they claim is left out of this bill's this-period qty.
+		"open_drafts": open_drafts,
 		"lines": lines,
 	}
 
@@ -460,9 +467,7 @@ def amend_bill(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled bill can be amended."))
-	amended = frappe.copy_doc(src)
-	amended.amended_from = name
-	amended.docstatus = 0
+	amended = amended_copy(src)
 	amended.purchase_invoice = None  # a fresh Purchase Invoice is generated on resubmit
 	amended.flags.ignore_permissions = True
 	amended.insert()

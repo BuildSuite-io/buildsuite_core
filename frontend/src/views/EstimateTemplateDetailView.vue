@@ -22,6 +22,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 // 7 columns — no Group column on item rows (the group is structural).
 const GRID_COLS = "minmax(200px, 1.4fr) 60px 120px 110px 130px 150px 44px";
@@ -38,6 +39,7 @@ const groupKeyOf = (row) => (row?.group_name || "").trim().toLowerCase();
 // ===== Data reads =====
 const resource = adapter.read("Estimate Template", props.id, { fields: ["*"] });
 const doc = computed(() => resource?.doc || null);
+usePageTitle(() => doc.value?.template_name);
 const rawRows = computed(() => doc.value?.rows || []);
 const rawGroups = computed(() => doc.value?.groups || []);
 

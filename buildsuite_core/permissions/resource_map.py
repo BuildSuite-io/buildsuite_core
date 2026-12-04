@@ -37,6 +37,8 @@ RESOURCE_DOCTYPES = {
 	"sco": "Scope Change Order",
 	# Procurement
 	"materialRequest": "Material Request",
+	"rfq": "Request for Quotation",
+	"supplierQuotation": "Supplier Quotation",
 	"purchaseOrder": "Purchase Order",
 	"purchaseReceipt": "Purchase Receipt",
 	"materialConsumption": "Stock Entry",  # type "Material Issue"
@@ -50,6 +52,7 @@ RESOURCE_DOCTYPES = {
 	"subcontractor": "Supplier",  # Supplier of type "Subcontractor"
 	"subcontractorWorkOrder": "Subcontractor Work Order",
 	"measurementBook": "Measurement Book",
+	"subcontractorManpower": "Subcontractor Manpower Entry",
 	"subcontractorBill": "Subcontractor Bill",
 	# Workforce
 	"fieldEmployee": "Employee",
@@ -58,6 +61,9 @@ RESOURCE_DOCTYPES = {
 	# Equipment
 	"machinery": "Machinery",
 	"machineryUsage": "Machinery Usage",
+	# Sales
+	"lead": "Lead",
+	"quotation": "Quotation",
 	# Project Finance
 	"supplier": "Supplier",
 	"customer": "Customer",
@@ -69,12 +75,12 @@ RESOURCE_DOCTYPES = {
 }
 
 
-# SPA list-route path → the resource key whose READ permission gates a workspace shortcut
-# pointing there. Shortcuts (BuildSuite Workspace Shortcut) store a route, not a doctype, so
-# this is the seam that lets ``get_workspace_shortcuts`` hide a tile a persona can't read —
-# mirroring ``_resolve_doctype`` for the curated DocType tiles. Routes with no doctype behind
-# them (dashboards, schedule, reports, workspace landings) are intentionally ABSENT here, so
-# they are never gated. Values are validated against RESOURCE_DOCTYPES by test_workspace_registry.
+# SPA route path → the resource key whose READ permission decides whether a workspace shortcut
+# pointing there is shown (get_workspace_shortcuts). Shortcuts store a route, not a doctype, so
+# this is the seam between them and Frappe permissions. Custom report routes are gated by their
+# report anchor instead (report_access), and a route with neither (a dashboard, a workspace
+# landing) is shown to anyone who sees the workspace. Values are validated against
+# RESOURCE_DOCTYPES by test_workspace_registry.
 SHORTCUT_ROUTE_RESOURCES = {
 	# Site execution
 	"/projects": "project",
@@ -83,6 +89,7 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/progress-entries": "taskProgressEntry",
 	"/stage-plannings": "stagePlanning",
 	"/sco": "sco",
+	"/schedule": "task",  # the schedule is the project's tasks on a timeline
 	# Estimation
 	"/boq": "boq",
 	"/rate-master": "rateMaster",
@@ -90,6 +97,8 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/estimate-template": "estimateTemplate",
 	# Procurement
 	"/procurement/material-requests": "materialRequest",
+	"/procurement/rfqs": "rfq",
+	"/procurement/supplier-quotations": "supplierQuotation",
 	"/procurement/purchase-orders": "purchaseOrder",
 	"/procurement/receipts": "purchaseReceipt",
 	"/items": "item",
@@ -101,6 +110,7 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/subcontractors": "subcontractor",
 	"/subcontractor-work-orders": "subcontractorWorkOrder",
 	"/measurement-books": "measurementBook",
+	"/subcontractor-manpower": "subcontractorManpower",
 	"/subcontractor-bills": "subcontractorBill",
 	# Workforce
 	"/field-employees": "fieldEmployee",

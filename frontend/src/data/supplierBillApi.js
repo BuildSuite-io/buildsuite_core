@@ -17,6 +17,9 @@ async function call(method, args) {
 export const listPayables = (args = {}) => call("list_payables", args);
 export const payablesSummary = () => call("payables_summary", {});
 export const getSupplierBill = (name) => call("get_bill", { name });
+// {bill: [purchase orders]} for the supplier bills a list is showing (the PO lives on the lines).
+export const getSupplierBillPurchaseOrders = (names) =>
+	call("supplier_bill_purchase_orders", { names: JSON.stringify(names || []) });
 export const saveSupplierBill = (payload) =>
 	call("save_bill", { payload: JSON.stringify(payload) });
 export const submitSupplierBill = (name) => call("submit_bill", { name });
@@ -39,3 +42,6 @@ export const getPoBillLines = (purchaseOrder) =>
 	call("get_po_bill_lines", { purchase_order: purchaseOrder });
 export const getSupplierBillItemDetails = (itemCode) =>
 	call("get_item_details", { item_code: itemCode });
+// The withholding category set on a supplier (or null): a new bill starts with TDS on, in it.
+export const getSupplierWithholdingCategory = (supplier) =>
+	call("supplier_withholding_category", { supplier });

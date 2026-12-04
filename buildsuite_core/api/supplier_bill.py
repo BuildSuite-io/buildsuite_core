@@ -231,6 +231,50 @@ def _linked_advances(doc):
 	return out
 
 
+def _pi_has_header_tds_category():
+	"""Older ERPNext keeps the withholding category on the Purchase Invoice; v16 moved it to each
+	line (with the computed TDS in Tax Withholding Entries)."""
+	return frappe.get_meta(PI).has_field("tax_withholding_category")
+
+
+def _tds_summary(doc):
+	"""TDS as ERPNext computed it on the bill: { apply_tds, category, rate, amount, note }.
+	Older ERPNext adds the TDS as a tax row (is_tax_withholding_account), already deducted from the
+	grand total; v16 records it in Tax Withholding Entries, outside the invoice. `note` says why
+	nothing is withheld when the category applies but the amount is 0 (e.g. under its threshold)."""
+	if _pi_has_header_tds_category():
+		category = doc.get("tax_withholding_category")
+	else:
+		category = next(
+			(r.get("tax_withholding_category") for r in doc.items if r.get("tax_withholding_category")), None
+		)
+	in_taxes = sum(flt(t.tax_amount) for t in doc.taxes if t.get("is_tax_withholding_account"))
+	entries = doc.get("tax_withholding_entries") or []
+	in_entries = sum(flt(e.get("withholding_amount")) for e in entries)
+	rate = next((flt(e.get("tax_rate")) for e in entries if e.get("tax_rate")), 0)
+	if not rate and category:
+		rate = flt(
+			frappe.db.get_value(
+				"Tax Withholding Rate",
+				{"parent": category},
+				"tax_withholding_rate",
+				order_by="from_date desc",
+			)
+		)
+	amount = in_taxes or in_entries
+	note = ""
+	if doc.get("apply_tds") and category and not amount:
+		note = next((e.get("under_withheld_reason") for e in entries if e.get("under_withheld_reason")), "")
+	return {
+		"apply_tds": bool(doc.get("apply_tds")),
+		"category": category,
+		"rate": rate,
+		"amount": amount,
+		"in_taxes": bool(in_taxes),  # already deducted in the grand total (older ERPNext)
+		"note": note,
+	}
+
+
 def _serialize(doc):
 	advances = _linked_advances(doc)
 	adjusted = sum(a["allocated"] for a in advances)
@@ -286,6 +330,7 @@ def _serialize(doc):
 			}
 			for r in doc.items
 		],
+		# Taxes and Charges, without the TDS row older ERPNext adds: TDS is shown on its own (tds).
 		"taxes": [
 			{
 				"charge_type": t.charge_type,
@@ -295,7 +340,10 @@ def _serialize(doc):
 				"tax_amount": t.tax_amount,
 			}
 			for t in doc.taxes
+			if not t.get("is_tax_withholding_account")
 		],
+		"total": doc.total,
+		"tds": _tds_summary(doc),
 		"payment": pay,
 	}
 
@@ -501,11 +549,77 @@ def list_billable_purchase_orders(company: str | None = None):
 	)
 
 
+def _billed_qty_by_po_item(purchase_order, exclude_bill=None):
+	"""Quantity already on the PO's live bills (Draft or Submitted, not Cancelled), per PO item.
+	Drafts count too, so a second bill started while one is in progress can't bill the same
+	quantity again."""
+	filters = {"purchase_order": purchase_order, "docstatus": ["<", 2], "parenttype": "Purchase Invoice"}
+	if exclude_bill:
+		filters["parent"] = ["!=", exclude_bill]
+	out = {}
+	for row in frappe.get_all("Purchase Invoice Item", filters=filters, fields=["po_detail", "qty"]):
+		if row.po_detail:
+			out[row.po_detail] = out.get(row.po_detail, 0) + flt(row.qty)
+	return out
+
+
+def has_billable_quantity(po):
+	"""Whether a submitted PO (a Purchase Order doc) still has quantity to bill — the same count
+	get_po_bill_lines makes, without building the lines. Drives the PO page's "+ Create supplier
+	bill"."""
+	if po.docstatus != 1 or po.status == "Closed":
+		return False
+	basis = "receipt" if flt(po.per_received) > 0 else "order"
+	billed = _billed_qty_by_po_item(po.name)
+	return any(
+		(flt(row.received_qty) if basis == "receipt" else flt(row.qty)) - billed.get(row.name, 0) > 1e-6
+		for row in po.items
+	)
+
+
+def _check_po_bill_limits(items, exclude_bill=None):
+	"""A bill line linked to a PO line may not take it past what is left: the larger of ordered
+	and received, less what the PO's other live bills hold (_billed_qty_by_po_item)."""
+	asked = {}
+	for r in items:
+		if r.get("purchase_order") and r.get("po_detail"):
+			key = (r["purchase_order"], r["po_detail"])
+			asked[key] = asked.get(key, 0) + (flt(r.get("qty")) or 1)
+	billed_by_po = {}
+	for (po_name, po_detail), qty in asked.items():
+		row = frappe.db.get_value(
+			"Purchase Order Item",
+			{"name": po_detail, "parent": po_name},
+			["qty", "received_qty", "uom", "item_name"],
+			as_dict=True,
+		)
+		if not row:
+			frappe.throw(_("Line {0} is not on purchase order {1}.").format(po_detail, po_name))
+		if po_name not in billed_by_po:
+			billed_by_po[po_name] = _billed_qty_by_po_item(po_name, exclude_bill)
+		left = max(flt(row.qty), flt(row.received_qty)) - billed_by_po[po_name].get(po_detail, 0)
+		if qty > left + 1e-6:
+			frappe.throw(
+				_("Only {0} {1} of {2} is left to bill on {3}.").format(
+					frappe.format(max(left, 0), {"fieldtype": "Float"}), row.uom, row.item_name, po_name
+				)
+			)
+
+
 @frappe.whitelist()
-def get_po_bill_lines(purchase_order: str):
-	"""Confirm-don't-construct: map a Purchase Order to its unbilled bill lines (item, remaining
-	qty, uom, PO rate) via ERPNext's native mapper, so the covered PO lines flip billed on submit.
-	Returns the supplier + project too, to lock the bill header to the PO."""
+def get_po_bill_lines(purchase_order: str, exclude_bill: str | None = None):
+	"""Everything a supplier bill raised from a Purchase Order starts with: its supplier, project
+	and currency, its taxes, and one line per PO item with what is left to bill, at the PO rate
+	and linked to the PO line (po_detail), so the PO is marked billed when the bill is submitted.
+
+	What is left to bill (`basis`):
+	- "receipt": once anything has been received, what was received and is not yet billed;
+	- "order": with nothing received, the ordered quantity not yet billed — as ERPNext's own
+	  PO -> Purchase Invoice does.
+	Billed means on any of the PO's live bills (_billed_qty_by_po_item), so nothing is billed
+	twice. `max_qty` is a line's ceiling: the larger of ordered and received, less billed.
+	`exclude_bill` leaves out a bill being edited, so its own quantities are not counted against it.
+	"""
 	# ERPNext moved make_purchase_invoice into a `mapper` submodule in newer versions;
 	# older versions keep it in purchase_order.py. Support both.
 	try:
@@ -515,25 +629,53 @@ def get_po_bill_lines(purchase_order: str):
 
 	po = frappe.get_doc("Purchase Order", purchase_order)
 	po.check_permission("read")
-	mapped = make_purchase_invoice(purchase_order)  # unsaved Purchase Invoice, unbilled qty only
-	lines = [
-		{
-			"item_code": it.item_code,
-			"description": it.item_name or it.description,
-			"qty": flt(it.qty),
-			"uom": it.uom,
-			"rate": flt(it.rate),
-			"purchase_order": it.get("purchase_order") or purchase_order,
-			"po_detail": it.get("po_detail"),
-		}
-		for it in mapped.items
-		if flt(it.qty) > 0
-	]
+	if po.docstatus != 1:
+		frappe.throw(_("Only a submitted purchase order can be billed."))
+
+	basis = "receipt" if flt(po.per_received) > 0 else "order"
+	billed = _billed_qty_by_po_item(po.name, exclude_bill)
+	# Rates, UOMs, item names and the order's taxes, as ERPNext maps a PO to a Purchase Invoice.
+	mapped = make_purchase_invoice(purchase_order)
+	mapped_by_detail = {it.get("po_detail"): it for it in mapped.items}
+
+	lines = []
+	for row in po.items:
+		done = billed.get(row.name, 0)
+		left = (flt(row.received_qty) if basis == "receipt" else flt(row.qty)) - done
+		ceiling = max(flt(row.qty), flt(row.received_qty)) - done
+		if left <= 0:
+			continue
+		it = mapped_by_detail.get(row.name)
+		lines.append(
+			{
+				"item_code": row.item_code,
+				"description": (it.item_name if it else None) or row.item_name or row.description,
+				"qty": left,
+				"max_qty": ceiling,
+				"uom": row.uom,
+				"rate": flt(it.rate if it else row.rate),
+				"purchase_order": po.name,
+				"po_detail": row.name,
+			}
+		)
 	return {
 		"purchase_order": po.name,
 		"supplier": po.supplier,
 		"supplier_name": po.supplier_name,
 		"project": po.project,
+		"currency": po.currency,
+		"basis": basis,
+		# The bill starts with the order's taxes, as ERPNext copies them.
+		"taxes_and_charges": mapped.get("taxes_and_charges") or po.get("taxes_and_charges") or "",
+		"taxes": [
+			{
+				"charge_type": t.charge_type,
+				"account_head": t.account_head,
+				"rate": flt(t.rate),
+				"description": t.description,
+			}
+			for t in (mapped.get("taxes") or po.get("taxes") or [])
+		],
 		"lines": lines,
 	}
 
@@ -607,7 +749,14 @@ def save_bill(payload: str):
 	pi.project = project or None
 	pi.update_stock = 0
 
+	# TDS (withholding): the category ERPNext computes it from. Set on the bill on older ERPNext,
+	# on each line on v16; ERPNext works the amount out (thresholds included) when it saves.
+	apply_tds = bool(data.get("apply_tds")) and bool(data.get("tax_withholding_category"))
+	tds_category = data.get("tax_withholding_category") if apply_tds else None
+	header_tds = _pi_has_header_tds_category()
+
 	fallback_item = ensure_bill_item()
+	_check_po_bill_limits(items, exclude_bill=pi.name if not pi.is_new() else None)
 	expense = _expense_account(company)
 	cost_center = frappe.db.get_value("Company", company, "cost_center")
 	for r in items:
@@ -628,6 +777,8 @@ def save_bill(payload: str):
 		}
 		if r.get("uom"):
 			row["uom"] = r.get("uom")
+		if tds_category and not header_tds:
+			row["tax_withholding_category"] = tds_category  # v16: TDS is per line
 		# Link back to the Purchase Order line so ERPNext tracks billed qty on the PO.
 		if r.get("purchase_order") and r.get("po_detail"):
 			row["purchase_order"] = r.get("purchase_order")
@@ -675,8 +826,12 @@ def save_bill(payload: str):
 	# restore the real owner (owner-based permissions still apply to the finished draft).
 	actual_user = frappe.session.user
 	was_new = pi.is_new()
+	if header_tds:
+		pi.tax_withholding_category = tds_category
 	with as_administrator():
 		pi.set_missing_values()
+		# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
+		pi.apply_tds = 1 if apply_tds else 0
 		pi.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
@@ -1087,6 +1242,19 @@ def get_tax_template_rows(template: str):
 
 
 @frappe.whitelist()
+def supplier_withholding_category(supplier: str):
+	"""The withholding category set on a supplier: a new bill starts with TDS on, in it, as in Desk."""
+	if not supplier or not frappe.has_permission("Supplier", "read", doc=supplier):
+		return None
+	return frappe.db.get_value("Supplier", supplier, "tax_withholding_category")
+
+
+@frappe.whitelist()
+def list_withholding_categories():
+	return frappe.get_all("Tax Withholding Category", pluck="name", order_by="name asc")
+
+
+@frappe.whitelist()
 def get_terms(name: str):
 	from buildsuite_core.api.invoice import _html_to_text
 
@@ -1096,3 +1264,27 @@ def get_terms(name: str):
 @frappe.whitelist()
 def list_payment_modes():
 	return frappe.get_all("Mode of Payment", fields=["name"], order_by="name", pluck="name")
+
+
+@frappe.whitelist()
+def supplier_bill_purchase_orders(names: str | list | None = None):
+	"""{bill: [purchase orders]} for the supplier bills a list is showing. ERPNext keeps the order on
+	each bill LINE (a bill can take lines from several orders), not on the bill. Only bills the user
+	may read are answered; a bill raised directly (no order) maps to []."""
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	names = [n for n in (names or []) if isinstance(n, str)][:500]
+	if not names:
+		return {}
+	readable = frappe.get_list(PI, filters={"name": ["in", names]}, pluck="name", limit_page_length=0)
+	out = {n: [] for n in readable}
+	if not readable:
+		return out
+	for row in frappe.get_all(
+		"Purchase Invoice Item",
+		filters={"parent": ["in", readable], "parenttype": PI},
+		fields=["parent", "purchase_order"],
+		order_by="parent, idx",
+	):
+		if row.purchase_order and row.purchase_order not in out[row.parent]:
+			out[row.parent].append(row.purchase_order)
+	return out

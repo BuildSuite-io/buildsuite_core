@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Project Finance › Bills — the supplier bill (Purchase Invoice) wrapper: create, submit, pay,
+"""Project Finance > Bills — the supplier bill (Purchase Invoice) wrapper: create, submit, pay,
 and the unified payables list."""
 
 import json
@@ -105,8 +105,8 @@ class TestSupplierBill(BuildSuiteTestCase):
 		# Document currency + rate are what we sent; ERPNext derived the base total — not us.
 		self.assertEqual(pi.currency, foreign)
 		self.assertAlmostEqual(flt(pi.conversion_rate), 1500, places=2)
-		self.assertAlmostEqual(flt(pi.grand_total), 400, places=2)  # 2 × 200, in USD
-		self.assertAlmostEqual(flt(pi.base_grand_total), 600000, places=2)  # × 1500, in company ccy
+		self.assertAlmostEqual(flt(pi.grand_total), 400, places=2)  # 2 x 200, in USD
+		self.assertAlmostEqual(flt(pi.base_grand_total), 600000, places=2)  # x 1500, in company ccy
 
 		bill = get_bill(name)
 		self.assertEqual(bill["currency"], foreign)
@@ -189,7 +189,7 @@ class TestSupplierBill(BuildSuiteTestCase):
 		name = self._draft_bill(supp, rate=50000)
 
 		self.assertAlmostEqual(
-			[a for a in available_advances(name) if a["payment_entry"] == pe][0]["unallocated"],
+			next(a for a in available_advances(name) if a["payment_entry"] == pe)["unallocated"],
 			30000,
 			places=2,
 		)
@@ -202,7 +202,7 @@ class TestSupplierBill(BuildSuiteTestCase):
 		)
 		# 10000 left, not the full 30000
 		self.assertAlmostEqual(
-			[a for a in available_advances(name) if a["payment_entry"] == pe][0]["unallocated"],
+			next(a for a in available_advances(name) if a["payment_entry"] == pe)["unallocated"],
 			10000,
 			places=2,
 		)
@@ -434,6 +434,74 @@ class TestSupplierBill(BuildSuiteTestCase):
 					}
 				)
 			)
+
+	# --- TDS (withholding) -------------------------------------------------------------------
+	def _tds_category(self, rate=2):
+		from buildsuite_core.utils.subcontract_billing import _ensure_account
+
+		account = _ensure_account(self.company, "TDS Payable", "Liability", "Tax", "Duties and Taxes")
+		name = f"UAT TDS {frappe.generate_hash(length=5)}"
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Tax Withholding Category",
+					"name": name,
+					"category_name": name,
+					"tax_deduction_basis": "Net Total",
+					"disable_cumulative_threshold": 1,
+					"disable_transaction_threshold": 1,
+					"rates": [
+						{"tax_withholding_rate": rate, "from_date": "2026-01-01", "to_date": "2026-12-31"}
+					],
+					"accounts": [{"company": self.company, "account": account}],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _tds_bill(self, supp, **extra):
+		from buildsuite_core.api.supplier_bill import save_bill
+
+		return save_bill(
+			json.dumps(
+				{
+					"supplier": supp,
+					"project": self.project,
+					"date": "2026-07-20",
+					"items": [{"description": "Formwork hire", "qty": 1, "rate": 100000}],
+					**extra,
+				}
+			)
+		)["name"]
+
+	def test_a_bill_applies_tds_in_its_category(self):
+		from buildsuite_core.api.supplier_bill import _pi_has_header_tds_category, get_bill
+
+		category = self._tds_category()
+		name = self._tds_bill(self._supplier(), apply_tds=1, tax_withholding_category=category)
+		pi = frappe.get_doc("Purchase Invoice", name)
+		self.assertTrue(pi.apply_tds)
+		if _pi_has_header_tds_category():
+			self.assertEqual(pi.tax_withholding_category, category)
+		else:  # v16: the category is on each line
+			self.assertEqual({r.tax_withholding_category for r in pi.items}, {category})
+		tds = get_bill(name)["tds"]
+		self.assertTrue(tds["apply_tds"])
+		self.assertEqual(tds["category"], category)
+		self.assertEqual(flt(tds["rate"]), 2)
+
+	def test_the_bill_s_choice_wins_over_the_supplier_s_category(self):
+		"""A supplier with a category turns TDS on in ERPNext; a bill saved without TDS keeps it off."""
+		from buildsuite_core.api.supplier_bill import get_bill, supplier_withholding_category
+
+		category = self._tds_category()
+		supp = self._supplier()
+		frappe.db.set_value("Supplier", supp, "tax_withholding_category", category)
+		self.assertEqual(supplier_withholding_category(supp), category)  # the form starts from it
+		name = self._tds_bill(supp, apply_tds=0)
+		self.assertFalse(frappe.db.get_value("Purchase Invoice", name, "apply_tds"))
+		self.assertFalse(get_bill(name)["tds"]["apply_tds"])
 
 	def test_save_bill_discount_modes(self):
 		from buildsuite_core.api.supplier_bill import save_bill
@@ -809,3 +877,213 @@ class TestSupplierBill(BuildSuiteTestCase):
 		pi_item = frappe.get_doc("Purchase Invoice", res["name"]).items[0]
 		self.assertEqual(pi_item.purchase_order, po.name)
 		self.assertEqual(pi_item.po_detail, line["po_detail"])
+
+	# --- H: a bill raised straight from a submitted PO (the PO page's "+ Create supplier bill") ---
+	# What get_po_bill_lines offers, and what save_bill will accept.
+
+	def _receive(self, po, qty):
+		# What a goods receipt leaves on the order: the line's received quantity and per_received.
+		row = po.items[0]
+		frappe.db.set_value("Purchase Order Item", row.name, "received_qty", qty)
+		frappe.db.set_value("Purchase Order", po.name, "per_received", 100.0 * qty / flt(row.qty))
+
+	def _bill_line(self, line, qty):
+		return {
+			"item_code": line["item_code"],
+			"description": line["description"],
+			"qty": qty,
+			"uom": line["uom"],
+			"rate": line["rate"],
+			"purchase_order": line["purchase_order"],
+			"po_detail": line["po_detail"],
+		}
+
+	def _draft(self, supp, line, qty, name=None):
+		from buildsuite_core.api.supplier_bill import save_bill
+
+		payload = {"supplier": supp, "project": self.project, "date": "2026-07-20"}
+		if name:
+			payload["name"] = name
+		payload["items"] = [self._bill_line(line, qty)]
+		return save_bill(json.dumps(payload))["name"]
+
+	def test_with_nothing_received_it_bills_the_ordered_quantity(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		po = self._submitted_po(self._supplier(), qty=10, rate=1000)
+		data = get_po_bill_lines(po.name)
+		self.assertEqual(data["basis"], "order")
+		self.assertEqual(flt(data["lines"][0]["qty"]), 10)
+		self.assertEqual(flt(data["lines"][0]["max_qty"]), 10)
+		self.assertEqual(data["currency"], po.currency)
+
+	def test_once_goods_are_received_it_bills_what_was_received(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		po = self._submitted_po(self._supplier(), qty=10, rate=1000)
+		self._receive(po, 4)
+		data = get_po_bill_lines(po.name)
+		self.assertEqual(data["basis"], "receipt")
+		self.assertEqual(flt(data["lines"][0]["qty"]), 4)
+		self.assertEqual(flt(data["lines"][0]["max_qty"]), 10)
+
+	def test_a_draft_bill_counts_so_nothing_is_billed_twice(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		supp = self._supplier()
+		po = self._submitted_po(supp, qty=10, rate=1000)
+		line = get_po_bill_lines(po.name)["lines"][0]
+		self._draft(supp, line, 6)
+		self.assertEqual(flt(get_po_bill_lines(po.name)["lines"][0]["qty"]), 4)
+		self._draft(supp, line, 4)
+		self.assertEqual(get_po_bill_lines(po.name)["lines"], [])
+
+	def test_a_line_cannot_go_past_what_is_left(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		supp = self._supplier()
+		po = self._submitted_po(supp, qty=10, rate=1000)
+		line = get_po_bill_lines(po.name)["lines"][0]
+		with self.assertRaises(frappe.ValidationError):
+			self._draft(supp, line, 11)
+		first = self._draft(supp, line, 7)
+		with self.assertRaises(frappe.ValidationError):
+			self._draft(supp, line, 4)  # 7 + 4 > 10
+		# Editing the draft itself doesn't count its own quantity against it.
+		self.assertEqual(self._draft(supp, line, 10, name=first), first)
+
+	def test_the_orders_taxes_come_across(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		tax_account = frappe.db.get_value(
+			"Account", {"company": self.company, "account_type": "Tax", "is_group": 0}, "name"
+		)
+		if not tax_account:
+			self.skipTest("no tax account on this company")
+		supp = self._supplier()
+		item = self._item()
+		due = frappe.utils.add_days(frappe.utils.nowdate(), 7)
+		wh = frappe.db.get_value("Warehouse", {"is_group": 0, "company": self.company}, "name")
+		po = frappe.get_doc(
+			{
+				"doctype": "Purchase Order",
+				"supplier": supp,
+				"company": self.company,
+				"project": self.project,
+				"transaction_date": "2026-07-01",
+				"schedule_date": due,
+				"items": [
+					{"item_code": item.name, "qty": 2, "rate": 500, "schedule_date": due, "warehouse": wh}
+				],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": tax_account,
+						"rate": 18,
+						"description": "GST 18%",
+						"category": "Total",
+						"add_deduct_tax": "Add",
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
+		po.submit()
+		data = get_po_bill_lines(po.name)
+		self.assertEqual([(t["account_head"], t["rate"]) for t in data["taxes"]], [(tax_account, 18)])
+
+	def test_a_draft_order_is_refused(self):
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		po = self._submitted_po(self._supplier())
+		frappe.db.set_value("Purchase Order", po.name, "docstatus", 0)
+		with self.assertRaises(frappe.ValidationError):
+			get_po_bill_lines(po.name)
+
+	def test_the_po_page_offers_a_bill_only_while_quantity_is_left(self):
+		from buildsuite_core.api.procurement_docs import get_purchase_order
+		from buildsuite_core.api.supplier_bill import get_po_bill_lines
+
+		supp = self._supplier()
+		po = self._submitted_po(supp, qty=10, rate=1000)
+		self.assertTrue(get_purchase_order(po.name)["billable"])
+		line = get_po_bill_lines(po.name)["lines"][0]
+		self._draft(supp, line, 10)  # all of it on a draft bill
+		self.assertFalse(get_purchase_order(po.name)["billable"])
+
+
+class TestReceivablesPayablesCompanies(BuildSuiteTestCase):
+	"""Project Finance > Reports > Receivables & Payables lists the same bills as the Bills list:
+	every company's while multi-company is off, the working company's while it is on. A bill
+	follows its project's company, so a project under another company must not drop its bills."""
+
+	def setUp(self):
+		super().setUp()
+		self.company = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
+		self.project = self._make_project(company=self.company).name
+
+	_supplier = TestSupplierBill._supplier
+
+	def _open_bill(self, company):
+		from buildsuite_core.api.supplier_bill import save_bill, submit_bill
+
+		name = save_bill(
+			json.dumps(
+				{
+					"supplier": self._supplier(),
+					"project": self.project,
+					"date": "2026-07-20",
+					"items": [{"description": "Steel", "qty": 1, "rate": 5000}],
+				}
+			)
+		)["name"]
+		submit_bill(name)
+		# The report only reads the company on the row; another company's bill, posted, looks so.
+		frappe.db.set_value("Purchase Invoice", name, "company", company, update_modified=False)
+		return name
+
+	def _payable_ids(self):
+		from buildsuite_core.api.finance_report import receivables_and_payables
+
+		return {r["id"] for r in receivables_and_payables()["payables"]}
+
+	def test_other_companies_bills_shown_when_multi_company_off(self):
+		frappe.db.set_single_value("BuildSuite Core Settings", "multi_company_enabled", 0)
+		own, other = self._open_bill(self.company), self._open_bill("_Test Other Company")
+		ids = self._payable_ids()
+		self.assertIn(own, ids)
+		self.assertIn(other, ids)
+
+	def test_a_supplier_bill_reads_supplier_even_in_the_subcontractor_group(self):
+		"""The kind follows the bill, not the supplier's group: a site whose only (or default)
+		supplier group is "Subcontractor" puts ordinary suppliers in it, and their bills must still
+		read as supplier bills. Only a Subcontractor Bill's generated invoice is a subcontractor row."""
+		from buildsuite_core.api.finance_report import receivables_and_payables
+
+		frappe.db.set_single_value("BuildSuite Core Settings", "multi_company_enabled", 0)
+		bill = self._open_bill(self.company)
+		supplier = frappe.db.get_value("Purchase Invoice", bill, "supplier")
+		if not frappe.db.exists("Supplier Group", "Subcontractor"):
+			frappe.get_doc(
+				{
+					"doctype": "Supplier Group",
+					"supplier_group_name": "Subcontractor",
+					"parent_supplier_group": "All Supplier Groups",
+				}
+			).insert(ignore_permissions=True)
+		frappe.db.set_value("Supplier", supplier, "supplier_group", "Subcontractor")
+
+		kinds = {r["id"]: r["kind"] for r in receivables_and_payables()["payables"]}
+		self.assertEqual(kinds[bill], "supplier")
+
+		frappe.db.set_value(
+			"Purchase Invoice", bill, "subcontractor_bill", "SB-TEST-0001", update_modified=False
+		)
+		kinds = {r["id"]: r["kind"] for r in receivables_and_payables()["payables"]}
+		self.assertEqual(kinds[bill], "subcontractor")
+
+	def test_working_company_only_when_multi_company_on(self):
+		frappe.db.set_single_value("BuildSuite Core Settings", "multi_company_enabled", 1)
+		own, other = self._open_bill(self.company), self._open_bill("_Test Other Company")
+		ids = self._payable_ids()
+		self.assertIn(own, ids)
+		self.assertNotIn(other, ids)

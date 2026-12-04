@@ -8,7 +8,14 @@ import { useRouter } from "vue-router";
 import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { useConfirm } from "@/composables/useConfirm";
-import { getPersona, savePersona, deletePersona, listAssignableRoles } from "@/data/personaApi";
+import {
+	getPersona,
+	savePersona,
+	deletePersona,
+	listAssignableRoles,
+	PROJECT_VISIBILITY_OPTIONS,
+	DEFAULT_PROJECT_VISIBILITY,
+} from "@/data/personaApi";
 import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
@@ -16,6 +23,7 @@ import DeskActionBar from "@/components/desk/DeskActionBar.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskSelect from "@/components/desk/DeskSelect.vue";
 import PersonaRolesField from "@/components/PersonaRolesField.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
@@ -29,8 +37,13 @@ const form = reactive({
 	enabled: true,
 	description: "",
 	roles: [],
+	projectVisibility: DEFAULT_PROJECT_VISIBILITY,
+	// On for a persona scoped to its teams' projects (the seed default), off for "All projects".
+	teamScopedNotifications: true,
 });
 const errors = ref({});
+const visibilityHint = () =>
+	__(PROJECT_VISIBILITY_OPTIONS.find((o) => o.value === form.projectVisibility)?.hint || "");
 const isDefault = ref(false);
 const saving = ref(false);
 const loading = ref(true);
@@ -48,6 +61,8 @@ async function load() {
 		form.enabled = !!data.enabled;
 		form.description = data.description || "";
 		form.roles = data.roles || [];
+		form.projectVisibility = data.project_visibility || DEFAULT_PROJECT_VISIBILITY;
+		form.teamScopedNotifications = !!data.team_scoped_notifications;
 		isDefault.value = !!data.is_default;
 	} catch (err) {
 		loadError.value = err.message || __("Could not load persona.");
@@ -72,6 +87,8 @@ async function save() {
 			enabled: form.enabled ? 1 : 0,
 			sort_order: Number(form.sortOrder) || 0,
 			roles: form.roles,
+			project_visibility: form.projectVisibility,
+			team_scoped_notifications: form.teamScopedNotifications ? 1 : 0,
 		});
 		showToast(__("Persona saved"));
 		router.push("/settings/personas");
@@ -177,6 +194,52 @@ onMounted(() => {
 					>
 						<PersonaRolesField v-model="form.roles" :available="assignableRoles" />
 					</DeskField>
+				</DeskSection>
+
+				<DeskSection id="project-access" :title="__('Project access')" :cols="1">
+					<DeskField
+						:label="__('Project visibility')"
+						:hint="
+							visibilityHint() +
+							' ' +
+							__(
+								'Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.'
+							)
+						"
+					>
+						<DeskSelect
+							v-model="form.projectVisibility"
+							data-test="project-visibility"
+						>
+							<option
+								v-for="o in PROJECT_VISIBILITY_OPTIONS"
+								:key="o.value"
+								:value="o.value"
+							>
+								{{ __(o.label) }}
+							</option>
+						</DeskSelect>
+					</DeskField>
+					<label
+						class="flex items-start gap-2 text-xs text-ink-700 mt-3 cursor-pointer"
+						data-test="team-scoped-notifications"
+					>
+						<input
+							v-model="form.teamScopedNotifications"
+							type="checkbox"
+							class="mt-0.5 accent-brand-600"
+						/>
+						<span>
+							<span class="font-medium text-ink-900">{{
+								__("Workflow notifications follow the project team")
+							}}</span>
+							<span class="block text-[11px] text-ink-500 mt-0.5">{{
+								__(
+									"For workflows marked \"Team-scoped notifications\": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected."
+								)
+							}}</span>
+						</span>
+					</label>
 				</DeskSection>
 
 				<DeskSection id="description" :title="__('Description')" :cols="1">

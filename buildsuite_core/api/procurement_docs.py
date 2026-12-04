@@ -14,8 +14,9 @@ its lines for display."""
 
 import frappe
 from frappe import _
-from frappe.utils import flt, nowdate
+from frappe.utils import flt, getdate, nowdate
 
+from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.project import default_company
 
 MATERIAL_REQUEST = "Material Request"
@@ -111,6 +112,10 @@ def get_material_request(name: str):
 	doc.check_permission("read")
 	out = _serialize_mr(doc)
 	out["actions"] = _mr_actions(doc)
+	# Requests for quotation raised from this request (empty for a role that may not read them).
+	from buildsuite_core.api.rfq import rfqs_for_material_request
+
+	out["rfqs"] = rfqs_for_material_request(doc.name)
 	return out
 
 
@@ -202,9 +207,7 @@ def amend_material_request(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled request can be amended."))
-	amended = frappe.copy_doc(src)
-	amended.amended_from = name
-	amended.docstatus = 0
+	amended = amended_copy(src)
 	amended.insert()
 	return get_material_request(amended.name)
 
@@ -252,6 +255,17 @@ def _po_cost_code_obj(it):
 	}
 
 
+def _site_contact(user):
+	"""The PO's site contact with their name and mobile. Read here rather than by the SPA: users
+	who aren't admins can list Users but don't get their mobile numbers."""
+	if not user:
+		return None
+	row = frappe.db.get_value("User", user, ["full_name", "mobile_no"], as_dict=True)
+	if not row:
+		return None
+	return {"user": user, "full_name": row.full_name or user, "mobile_no": row.mobile_no or ""}
+
+
 def _serialize_po(doc):
 	return {
 		"name": doc.name,
@@ -264,6 +278,25 @@ def _serialize_po(doc):
 		"currency": doc.currency,
 		"grand_total": flt(doc.grand_total),
 		"total": flt(doc.total),
+		"total_taxes_and_charges": flt(doc.total_taxes_and_charges),
+		"taxes_and_charges": doc.taxes_and_charges or "",
+		"taxes": [
+			{
+				"charge_type": t.charge_type,
+				"account_head": t.account_head,
+				"description": t.description,
+				"rate": flt(t.rate),
+				"tax_amount": flt(t.tax_amount),
+				"row_id": t.row_id,
+				"category": t.category,
+				"add_deduct_tax": t.add_deduct_tax,
+			}
+			for t in doc.get("taxes") or []
+		],
+		# The supplier quotation the order was raised from, when it was (the line link is ERPNext's).
+		"supplier_quotation": next(
+			(it.supplier_quotation for it in doc.items if it.supplier_quotation), None
+		),
 		"per_received": flt(doc.per_received),
 		"per_billed": flt(doc.per_billed),
 		"docstatus": doc.docstatus,
@@ -273,6 +306,7 @@ def _serialize_po(doc):
 		"terms": doc.terms,
 		"tc_name": doc.tc_name,
 		"company": doc.company,
+		"site_contact": _site_contact(doc.get("custom_site_contact")),
 		"items": [
 			{
 				"name": it.name,
@@ -289,6 +323,8 @@ def _serialize_po(doc):
 				"cost_code": _po_cost_code_obj(it),
 				"material_request": it.material_request,
 				"material_request_item": it.material_request_item,
+				"supplier_quotation": it.supplier_quotation,
+				"supplier_quotation_item": it.supplier_quotation_item,
 			}
 			for it in doc.items
 		],
@@ -312,6 +348,11 @@ def get_purchase_order(name: str):
 	doc.check_permission("read")
 	out = _serialize_po(doc)
 	out["actions"] = _po_actions(doc)
+	# Something left to bill (received less billed, or ordered less billed with nothing received),
+	# counting draft bills too — the PO page offers "+ Create supplier bill" only then.
+	from buildsuite_core.api.supplier_bill import has_billable_quantity
+
+	out["billable"] = has_billable_quantity(doc)
 	return out
 
 
@@ -403,20 +444,40 @@ def save_purchase_order(
 	terms: str | None = None,
 	tc_name: str | None = None,
 	material_request: str | None = None,
+	supplier_quotation: str | None = None,
+	site_contact: str | None = None,
+	taxes_and_charges: str | None = None,
+	taxes: str | list | None = None,
 ):
 	"""Create / update a draft Purchase Order. Rate is entered by hand (single
 	company currency, conversion 1); line amounts are computed by the controller.
 
+	`transaction_date` is the order's own date: today unless the order was placed earlier, never
+	a day still to come. `supplier_quotation` names the quotation a NEW order is raised from: its
+	lines carry the quotation line links (api.rfq counts what is ordered from the quotation through
+	them) and the order starts with the taxes the supplier quoted.
+
 	`terms` is the PO's own Terms & conditions (rich text, copied from a Terms and Conditions
 	template or typed) and `tc_name` the template it came from. Left out (None), the PO keeps the
-	terms it has; an empty string clears them."""
+	terms it has; an empty string clears them.
+
+	`site_contact` is the optional User printed on the PO with their mobile. Likewise, None keeps
+	it and an empty string clears it.
+
+	`taxes` are the order's Taxes and Charges rows and `taxes_and_charges` the Purchase Taxes and
+	Charges Template they came from. Left out (None), an order keeps the taxes it has, and a new
+	one starts with the quotation's taxes or else the company's default template (see
+	po_tax_defaults); an empty list clears them."""
 	items = frappe.parse_json(items) or []
 	if not supplier:
 		frappe.throw(_("Pick a supplier."))
 	if not project:
 		frappe.throw(_("Pick a project."))
+	if transaction_date and getdate(transaction_date) > getdate(nowdate()):
+		frappe.throw(_("The order date cannot be in the future."))
 
-	if name and frappe.db.exists(PURCHASE_ORDER, name):
+	is_new = not (name and frappe.db.exists(PURCHASE_ORDER, name))
+	if not is_new:
 		doc = frappe.get_doc(PURCHASE_ORDER, name)
 		doc.check_permission("write")
 	else:
@@ -434,6 +495,10 @@ def save_purchase_order(
 	if terms is not None:
 		doc.terms = terms
 		doc.tc_name = tc_name or None
+	if site_contact is not None:
+		if site_contact and not frappe.db.get_value("User", site_contact, "enabled"):
+			frappe.throw(_("Pick an active user as the site contact."))
+		doc.custom_site_contact = site_contact or None
 
 	# Stock lines need a delivery warehouse (see save_material_request); default it to the
 	# project's site store (or the company default).
@@ -457,14 +522,112 @@ def save_purchase_order(
 				# Material Request through the line link, not the request name alone.
 				"material_request": row.get("material_request") or material_request or None,
 				"material_request_item": row.get("material_request_item") or None,
+				# The Supplier Quotation line it was ordered from: api.rfq counts what is already
+				# ordered from a quotation through this link (ERPNext keeps no such total).
+				"supplier_quotation": row.get("supplier_quotation") or None,
+				"supplier_quotation_item": row.get("supplier_quotation_item") or None,
 				**_po_cost_code_fields(row.get("cost_code")),
 			},
 		)
 	if not doc.get("items"):
 		frappe.throw(_("Add at least one item with a quantity."))
 
+	if taxes is not None:
+		_set_po_taxes(doc, taxes_and_charges, frappe.parse_json(taxes) or [])
+	elif is_new and supplier_quotation:
+		from buildsuite_core.api.rfq import copy_sq_taxes_to_po
+
+		copy_sq_taxes_to_po(doc, supplier_quotation)
+	elif is_new:
+		template = _default_purchase_tax_template(company)
+		_set_po_taxes(doc, template, _purchase_tax_template_rows(template))
+
 	doc.save()
 	return _serialize_po(doc)
+
+
+_TAX_ROW_FIELDS = (
+	"charge_type",
+	"account_head",
+	"description",
+	"rate",
+	"tax_amount",
+	"row_id",
+	"category",
+	"add_deduct_tax",
+)
+
+
+def _default_purchase_tax_template(company):
+	"""The company's default Purchase Taxes and Charges Template (ERPNext's `is_default`), if any."""
+	if not company:
+		return None
+	return frappe.db.get_value(
+		"Purchase Taxes and Charges Template", {"company": company, "is_default": 1, "disabled": 0}
+	)
+
+
+def _purchase_tax_template_rows(template):
+	if not template:
+		return []
+	return frappe.get_all(
+		"Purchase Taxes and Charges",
+		filters={"parent": template, "parenttype": "Purchase Taxes and Charges Template"},
+		fields=list(_TAX_ROW_FIELDS),
+		order_by="idx",
+	)
+
+
+def _set_po_taxes(doc, template, rows):
+	"""Replace the order's Taxes and Charges. A template must belong to the order's company; a row
+	with no tax account is skipped."""
+	if template:
+		tpl_company = frappe.db.get_value("Purchase Taxes and Charges Template", template, "company")
+		if not tpl_company:
+			frappe.throw(_("Tax template {0} does not exist.").format(template))
+		if tpl_company != doc.company:
+			frappe.throw(_("Tax template {0} belongs to another company.").format(template))
+	doc.taxes_and_charges = template or None
+	doc.set("taxes", [])
+	for row in rows:
+		if not row.get("account_head"):
+			continue
+		doc.append(
+			"taxes",
+			{
+				"charge_type": row.get("charge_type") or "On Net Total",
+				"account_head": row.get("account_head"),
+				"description": row.get("description") or row.get("account_head"),
+				"rate": flt(row.get("rate")),
+				"tax_amount": flt(row.get("tax_amount")) if row.get("charge_type") == "Actual" else 0,
+				"row_id": row.get("row_id") or None,
+				"category": row.get("category") or "Total",
+				"add_deduct_tax": row.get("add_deduct_tax") or "Add",
+			},
+		)
+
+
+@frappe.whitelist()
+def po_tax_defaults(project: str | None = None, template: str | None = None):
+	"""The taxes a new order starts with: the rows of `template` when given, else the company's
+	default Purchase Taxes and Charges Template (none when the company has no default)."""
+	if not (
+		frappe.has_permission(PURCHASE_ORDER, "create") or frappe.has_permission(PURCHASE_ORDER, "write")
+	):
+		frappe.throw(_("You are not permitted to raise purchase orders."), frappe.PermissionError)
+	company = _company_for(project)
+	if template:
+		if frappe.db.get_value("Purchase Taxes and Charges Template", template, "company") != company:
+			frappe.throw(_("Tax template {0} belongs to another company.").format(template))
+	else:
+		template = _default_purchase_tax_template(company)
+	return {
+		"taxes_and_charges": template or "",
+		"taxes": [
+			{**r, "rate": flt(r.rate), "tax_amount": flt(r.tax_amount)}
+			for r in _purchase_tax_template_rows(template)
+		],
+	}
 
 
 @frappe.whitelist()
@@ -491,9 +654,7 @@ def amend_purchase_order(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled order can be amended."))
-	amended = frappe.copy_doc(src)
-	amended.amended_from = name
-	amended.docstatus = 0
+	amended = amended_copy(src)
 	amended.insert()
 	return get_purchase_order(amended.name)
 
@@ -525,6 +686,26 @@ def po_committed_by_cost_code(project: str):
 			continue
 		out[code] = out.get(code, 0) + (r.amount or 0)
 	return out
+
+
+@frappe.whitelist()
+def po_uncoded_committed(project: str):
+	"""Money on SUBMITTED Purchase Order lines of a project that carry no cost code, so are in no
+	BOQ group's Committed (po_committed_by_cost_code). A cost code is optional on a PO line
+	(general consumables have no place in the estimate), so the BOQ states this remainder
+	rather than dropping it silently."""
+	if not project:
+		return 0
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	pos = frappe.get_all(PURCHASE_ORDER, filters={"project": project, "docstatus": 1}, pluck="name")
+	if not pos:
+		return 0
+	rows = frappe.get_all(
+		"Purchase Order Item",
+		filters={"parent": ["in", pos], "custom_cost_code_group": ["is", "not set"]},
+		fields=["amount"],
+	)
+	return flt(sum(flt(r.amount) for r in rows))
 
 
 @frappe.whitelist()
@@ -710,6 +891,32 @@ def save_purchase_receipt(
 
 
 @frappe.whitelist()
+def receipt_purchase_orders(names: str | list | None = None):
+	"""{receipt: [purchase orders]} for the receipts the list is showing: ERPNext keeps the PO on
+	each receipt LINE (a receipt can take lines from several orders), not on the receipt. Only the
+	receipts the user may read are answered; a receipt with no PO maps to []."""
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	names = [n for n in (names or []) if isinstance(n, str)][:500]
+	if not names:
+		return {}
+	readable = frappe.get_list(
+		PURCHASE_RECEIPT, filters={"name": ["in", names]}, pluck="name", limit_page_length=0
+	)
+	out = {n: [] for n in readable}
+	if not readable:
+		return out
+	for row in frappe.get_all(
+		"Purchase Receipt Item",
+		filters={"parent": ["in", readable], "parenttype": PURCHASE_RECEIPT},
+		fields=["parent", "purchase_order"],
+		order_by="parent, idx",
+	):
+		if row.purchase_order and row.purchase_order not in out[row.parent]:
+			out[row.parent].append(row.purchase_order)
+	return out
+
+
+@frappe.whitelist()
 def get_purchase_receipt(name: str):
 	doc = frappe.get_doc(PURCHASE_RECEIPT, name)
 	doc.check_permission("read")
@@ -747,9 +954,7 @@ def amend_purchase_receipt(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled receipt can be amended."))
-	amended = frappe.copy_doc(src)
-	amended.amended_from = name
-	amended.docstatus = 0
+	amended = amended_copy(src)
 	amended.insert()
 	return get_purchase_receipt(amended.name)
 

@@ -15,12 +15,15 @@ import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
 import { usePermissions } from "@/composables/usePermissions";
 import { getWorkOrder, saveWorkOrder } from "@/data/subcontractApi";
+import { getTradeSuggestions } from "@/data/subcontractorManpowerApi";
+import { BILLING_BASES, DEFAULT_BILLING_BASIS } from "@/utils/subconManpower";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
 import DeskActionBar from "@/components/desk/DeskActionBar.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import { activeCompanyFilter } from "@/composables/useActiveCompany";
@@ -44,7 +47,7 @@ const canSaveForm = computed(() =>
 );
 
 function emptyLine() {
-	return { scope: "", cost_code: null, uom: "", qty: 0, rate: 0 };
+	return { scope: "", trade: "", cost_code: null, uom: "", qty: 0, rate: 0 };
 }
 
 function todayIso() {
@@ -56,6 +59,7 @@ const form = ref({
 	project: route.query.project || "",
 	date: todayIso(),
 	delivery_type: "",
+	billing_basis: DEFAULT_BILLING_BASIS,
 	retention_percent: 5,
 	terms_template: "",
 	terms: "",
@@ -91,11 +95,13 @@ watch(
 				project: wo.project || "",
 				date: wo.date || todayIso(),
 				delivery_type: wo.delivery_type || "",
+				billing_basis: wo.billing_basis || DEFAULT_BILLING_BASIS,
 				retention_percent: wo.retention_percent ?? 5,
 				terms_template: wo.terms_template || "",
 				terms: wo.terms || "",
 				lines: (wo.lines || []).map((l) => ({
 					scope: l.scope || "",
+					trade: l.trade || "",
 					cost_code: costCodeFromLine(l),
 					uom: l.uom || "",
 					qty: l.qty || 0,
@@ -150,11 +156,23 @@ async function onPickTermsTemplate(id) {
 	}
 }
 
+// How the order is paid. On a Man-day order each line is a trade at a man-day rate, and the
+// daily manpower count is what it is billed on.
+const isManDay = computed(() => form.value.billing_basis === "Man-day");
+const tradeSuggestions = ref([]);
+getTradeSuggestions()
+	.then((t) => (tradeSuggestions.value = t))
+	.catch(() => {});
+
 function validate() {
 	const e = {};
 	if (!form.value.subcontractor) e.subcontractor = __("Pick a subcontractor.");
 	if (!form.value.project) e.project = __("Pick a project.");
 	if (!form.value.lines.length) e.lines = __("Add at least one schedule-of-values line.");
+	else if (isManDay.value && form.value.lines.some((l) => !(l.trade || "").trim()))
+		e.lines = __(
+			"A man-day work order needs a trade on every line: it is what the site team counts."
+		);
 	errors.value = e;
 	return Object.keys(e).length === 0;
 }
@@ -164,6 +182,7 @@ function lineForSave(line) {
 	const cc = line.cost_code;
 	const out = {
 		scope: line.scope,
+		trade: isManDay.value ? (line.trade || "").trim() : line.trade || "",
 		uom: line.uom,
 		qty: Number(line.qty) || 0,
 		rate: Number(line.rate) || 0,
@@ -191,6 +210,7 @@ async function onSave() {
 			project: form.value.project,
 			date: form.value.date,
 			delivery_type: form.value.delivery_type || null,
+			billing_basis: form.value.billing_basis || DEFAULT_BILLING_BASIS,
 			retention_percent: form.value.retention_percent,
 			terms_template: form.value.terms_template || null,
 			terms: form.value.terms,
@@ -297,6 +317,20 @@ const saveLabel = computed(() =>
 						:placeholder="__('Pick a delivery type…')"
 					/>
 				</DeskField>
+				<DeskField
+					name="billing_basis"
+					:label="__('Billing basis')"
+					required
+					:hint="
+						__(
+							'Man-day: paid on the daily manpower count. Measured Quantity: paid on measured work; manpower is a cross-check.'
+						)
+					"
+				>
+					<DeskSelect v-model="form.billing_basis">
+						<option v-for="b in BILLING_BASES" :key="b" :value="b">{{ __(b) }}</option>
+					</DeskSelect>
+				</DeskField>
 				<DeskField name="retention_percent" :label="__('Retention %')"
 					><DeskInput
 						v-model.number="form.retention_percent"
@@ -327,6 +361,9 @@ const saveLabel = computed(() =>
 							<tr>
 								<th class="text-left px-3 py-2">{{ __("Scope") }}</th>
 								<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
+								<th v-if="isManDay" class="text-left px-3 py-2 w-40">
+									{{ __("Trade") }}
+								</th>
 								<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
 								<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
 								<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
@@ -352,6 +389,14 @@ const saveLabel = computed(() =>
 										v-model="line.cost_code"
 										:project-id="form.project"
 										:placeholder="__('Pick code…')"
+									/>
+								</td>
+								<td v-if="isManDay" class="px-3 py-3" style="min-width: 140px">
+									<input
+										v-model="line.trade"
+										list="wo-line-trades"
+										class="w-full bg-transparent text-xs py-1.5 focus:outline-none"
+										:placeholder="__('Mason, helper…')"
 									/>
 								</td>
 								<td class="px-3 py-3">
@@ -400,7 +445,7 @@ const saveLabel = computed(() =>
 						<tfoot>
 							<tr class="border-t-2 border-ink-200 bg-ink-50">
 								<td
-									colspan="5"
+									:colspan="isManDay ? 6 : 5"
 									class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
 								>
 									{{ __("Total") }}
@@ -415,6 +460,16 @@ const saveLabel = computed(() =>
 						</tfoot>
 					</table>
 				</div>
+				<datalist id="wo-line-trades">
+					<option v-for="t in tradeSuggestions" :key="t" :value="t" />
+				</datalist>
+				<p v-if="isManDay" class="text-[10px] text-ink-400 mt-1">
+					{{
+						__(
+							"Man-day order: Qty is the man-days awarded, Rate the price of one man-day of that trade."
+						)
+					}}
+				</p>
 				<p v-if="errors.lines" class="text-xs text-danger-700 mt-1">{{ errors.lines }}</p>
 			</section>
 

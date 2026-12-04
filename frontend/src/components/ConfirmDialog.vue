@@ -9,14 +9,20 @@
  *   confirmLabel {String}  Confirm button label (default "Confirm")
  *   destructive {Boolean}  When true the confirm button uses danger colours (default false)
  *   loading     {Boolean}  Shows spinner on confirm button and disables both buttons
+ *   requireText {String}   When set, the confirm button stays disabled until this exact text is
+ *                          typed (for a permanent action, e.g. deleting a company by its name)
  */
-defineProps({
+import { computed, ref, watch } from "vue";
+import { __ } from "@/utils/translate";
+
+const props = defineProps({
 	open: { type: Boolean, required: true },
 	title: { type: String, default: "Are you sure?" },
 	message: { type: String, default: "" },
 	confirmLabel: { type: String, default: "Confirm" },
 	destructive: { type: Boolean, default: false },
 	loading: { type: Boolean, default: false },
+	requireText: { type: String, default: "" },
 });
 
 const emit = defineEmits(["update:open", "confirm"]);
@@ -24,7 +30,14 @@ const emit = defineEmits(["update:open", "confirm"]);
 function close() {
 	emit("update:open", false);
 }
+const typed = ref("");
+watch(
+	() => props.open,
+	() => (typed.value = "")
+);
+const blocked = computed(() => !!props.requireText && typed.value.trim() !== props.requireText);
 function confirm() {
+	if (blocked.value) return;
 	emit("confirm");
 }
 </script>
@@ -60,8 +73,21 @@ function confirm() {
 				</header>
 
 				<!-- Body -->
-				<div class="px-5 py-4 text-sm text-ink-700 leading-relaxed">
+				<div class="px-5 py-4 text-sm text-ink-700 leading-relaxed whitespace-pre-line">
 					{{ message }}
+					<label v-if="requireText" class="block mt-3 whitespace-normal">
+						<span class="block text-xs text-ink-600 mb-1">{{
+							__("Type {0} to confirm.", [requireText])
+						}}</span>
+						<input
+							v-model="typed"
+							data-test="confirm-require-text"
+							type="text"
+							autocomplete="off"
+							class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-danger-200"
+							@keydown.enter="confirm"
+						/>
+					</label>
 				</div>
 
 				<!-- Footer -->
@@ -89,7 +115,7 @@ function confirm() {
 								? 'border-danger-600 bg-danger-500 hover:bg-danger-600'
 								: 'border-brand-600 bg-brand-600 hover:bg-brand-700'
 						"
-						:disabled="loading"
+						:disabled="loading || blocked"
 						@click="confirm"
 					>
 						<svg

@@ -630,7 +630,7 @@ Purchase rate vs estimate,Tarif d’achat vs estimation
 Purchase receipt not found.,Réception introuvable.
 Purchase register,Registre des achats
 Raise a Purchase Order from this request,Créer un bon de commande à partir de cette demande
-Raise request,Créer la demande
+Save draft,Enregistrer le brouillon
 Rate,Tarif
 Receipt,Réception
 Receipt cancelled.,Réception annulée.
@@ -647,7 +647,7 @@ Record a goods receipt against this order,Enregistrer une réception de marchand
 Report not found,Rapport introuvable
 Request,Demande
 Request cancelled.,Demande annulée.
-Request raised.,Demande créée.
+Draft saved.,Brouillon enregistré.
 Request saved.,Demande enregistrée.
 Request submitted.,Demande soumise.
 "Request, project…","Demande, projet…"

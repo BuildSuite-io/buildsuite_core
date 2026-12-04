@@ -13,6 +13,7 @@ const today = computed(() =>
 );
 
 const SHORTCUTS = [
+	{ to: "/leads", icon: "users", label: "Leads", cap: "lead" },
 	{ to: "/customers", icon: "users-round", label: "Customers", cap: "customer" },
 	{ to: "/quotations", icon: "file-text", label: "Quotations" },
 	{ to: "/tenders", icon: "clipboard-list", label: "Tenders" },
@@ -21,8 +22,8 @@ const SETUP = [
 	{
 		to: "/payment-term-templates",
 		icon: "calendar",
-		label: "Payment Term Templates",
-		description: "Reusable payment schedules for quotations and tenders.",
+		label: "Payment terms templates",
+		description: "Reusable payment schedules to load into a quotation or tender.",
 	},
 ];
 </script>

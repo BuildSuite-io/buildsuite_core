@@ -23,6 +23,19 @@ const shortcuts = [
 		to: "/procurement/material-requests",
 		cap: "materialRequest",
 	},
+	// Ask suppliers to quote, record what they answer; both hide for a role that can't read them.
+	{
+		label: "Requests for Quotation",
+		icon: "clipboard-list",
+		to: "/procurement/rfqs",
+		cap: "rfq",
+	},
+	{
+		label: "Supplier Quotations",
+		icon: "tag",
+		to: "/procurement/supplier-quotations",
+		cap: "supplierQuotation",
+	},
 	{
 		label: "Purchase Orders",
 		icon: "file-text",
@@ -35,9 +48,14 @@ const shortcuts = [
 		to: "/procurement/receipts",
 		cap: "purchaseReceipt",
 	},
-	// Supplier bills (money out) — opens the Bills register, where direct supplier bills
-	// are listed and a new one can be raised. Matches the prototype's "Supplier Bills" tile.
-	{ label: "Supplier Bills", icon: "wallet", to: "/project-finance/bills", cap: "supplierBill" },
+	// Supplier bills — Procurement's own list of direct supplier bills (no subcontractor bills,
+	// which belong to Subcontract). Matches the prototype's "Supplier Bills" tile.
+	{
+		label: "Supplier Bills",
+		icon: "wallet",
+		to: "/procurement/supplier-bills",
+		cap: "supplierBill",
+	},
 	{
 		label: "Material Consumption",
 		icon: "stock",

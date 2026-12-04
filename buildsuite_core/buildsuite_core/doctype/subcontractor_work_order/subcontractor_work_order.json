@@ -12,6 +12,7 @@
   "column_break_hdr",
   "date",
   "delivery_type",
+  "billing_basis",
   "retention_percent",
   "sov_section",
   "lines",
@@ -123,12 +124,20 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "default": "Measured Quantity",
+   "description": "How the subcontractor is paid. Man-day: the daily manpower count is the quantity, and each line is a trade at a man-day rate.",
+   "fieldname": "billing_basis",
+   "fieldtype": "Select",
+   "label": "Billing Basis",
+   "options": "Measured Quantity\nMan-day\nLump Sum"
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-07-31 22:32:40.022080",
+ "modified": "2026-11-29 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Work Order",

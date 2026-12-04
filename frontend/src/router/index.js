@@ -6,9 +6,32 @@ import { usePermissions } from "@/composables/usePermissions";
 import { getDoctypePermissions } from "@/data/workspaceSettingApi";
 import { getLoginUrl } from "@/utils/session";
 import { APP_ROUTE, APP_TITLE } from "@/utils/appRoute";
+import { __ } from "@/utils/translate";
 
-// Per-route browser title (route name -> human label). Detail pages get a generic
-// label here; the view overrides it with the record name via usePageTitle.
+// The Project Finance pages behind /project-finance/:section and /project-finance/report/:slug,
+// named as their headings.
+const FINANCE_SECTION_TITLES = {
+	overview: "Finance Overview",
+	expenses: "Expenses",
+	invoices: "Invoices",
+	bills: "Bills",
+	payments: "Payments",
+	customers: "Customers",
+	suppliers: "Suppliers",
+};
+const FINANCE_REPORT_TITLES = {
+	pnl: "Profit & Loss",
+	position: "Financial Position",
+	aged: "Receivables & Payables",
+	petty: "Petty Cash Statement",
+	expenses: "Expense Summary",
+	cashbank: "Cash & Bank Statement",
+};
+
+// Per-route browser title (route name -> label, or a function of the route for a page whose
+// name depends on its params). Every route needs one, or its tab reads only "BuildSuite Core".
+// Detail pages get a generic label here; the view overrides it with the record name via
+// usePageTitle. A route an installed app adds (sdk routes.add) may set meta.title.
 const PAGE_TITLES = {
 	"app-home": "Home",
 	dashboard: "Dashboard",
@@ -53,7 +76,7 @@ const PAGE_TITLES = {
 	assembly: "Assemblies",
 	"assembly-new": "New Assembly",
 	"assembly-detail": "Assembly",
-	"payment-term-templates": "Payment Term Templates",
+	"payment-term-templates": "Payment terms templates",
 	"site-execution": "Site Execution",
 	"project-dashboard": "Project Dashboard",
 	"report-stub": "Report",
@@ -61,6 +84,8 @@ const PAGE_TITLES = {
 	estimation: "Estimation",
 	sales: "Sales",
 	customers: "Customers",
+	leads: "Leads",
+	"lead-detail": "Lead",
 	procurement: "Procurement",
 	"procurement-dashboard": "Procurement Dashboard",
 	items: "Items",
@@ -89,6 +114,11 @@ const PAGE_TITLES = {
 	"measurement-book-new": "New Measurement Book",
 	"measurement-book-detail": "Measurement Book",
 	"measurement-book-edit": "Edit Measurement Book",
+	"subcontractor-manpower": "Subcontractor Manpower",
+	"subcontractor-manpower-new": "New Subcontractor Manpower",
+	"subcontractor-manpower-detail": "Subcontractor Manpower",
+	"subcontractor-manpower-edit": "Edit Subcontractor Manpower",
+	"subcontract-labour-count": "Subcontractor Labour Count",
 	"subcontractor-bills": "Subcontractor Bills",
 	"subcontractor-bill-new": "New Subcontractor Bill",
 	"subcontractor-bill-detail": "Subcontractor Bill",
@@ -146,6 +176,61 @@ const PAGE_TITLES = {
 	"settings-persona-detail": "Persona",
 	forbidden: "Access Denied",
 	"not-found": "Not Found",
+	// Estimation, Sales
+	"estimate-template": "Estimate Templates",
+	"estimate-template-new": "New Estimate Template",
+	"estimate-template-detail": "Estimate Template",
+	"tender-print": "Print Tender",
+	"quotation-print": "Print Quotation",
+	// Insights + reports
+	insights: "Insights",
+	"report-view": (to) => to.params.report || "Report",
+	"report-cost-vs-budget": "Cost vs Budget by Cost Code",
+	// Procurement
+	"material-requests": "Material Requests",
+	"material-request-new": "New Material Request",
+	"material-request-detail": "Material Request",
+	"material-request-edit": "Edit Material Request",
+	rfqs: "Requests for Quotation",
+	"rfq-new": "New Request for Quotation",
+	"rfq-detail": "Request for Quotation",
+	"rfq-edit": "Edit Request for Quotation",
+	"rfq-print": "Print Request for Quotation",
+	"supplier-quotations": "Supplier Quotations",
+	"supplier-quotation-new": "New Supplier Quotation",
+	"supplier-quotation-detail": "Supplier Quotation",
+	"supplier-quotation-edit": "Edit Supplier Quotation",
+	"supplier-quotation-comparison": "Supplier Quotation Comparison",
+	"purchase-orders": "Purchase Orders",
+	"purchase-order-new": "New Purchase Order",
+	"purchase-order-detail": "Purchase Order",
+	"purchase-order-edit": "Edit Purchase Order",
+	"purchase-order-print": "Print Purchase Order",
+	"procurement-supplier-bills": "Supplier Bills",
+	"purchase-receipts": "Purchase Receipts",
+	"purchase-receipt-new": "New Purchase Receipt",
+	"purchase-receipt-detail": "Purchase Receipt",
+	"purchase-receipt-edit": "Edit Purchase Receipt",
+	"procurement-report": "Procurement Report", // the view sets the report's own name
+	// Subcontract
+	"subcontractor-work-order-print": "Print Work Order",
+	// Project Finance
+	"finance-section": (to) => FINANCE_SECTION_TITLES[to.params.section] || "Project Finance",
+	"finance-report": (to) => FINANCE_REPORT_TITLES[to.params.slug] || "Finance Report",
+	"finance-invoice-new": "New Invoice",
+	"finance-invoice-edit": "Edit Invoice",
+	"finance-invoice": "Invoice",
+	"finance-invoice-print": "Print Invoice",
+	"finance-supplier-bill-new": "New Supplier Bill",
+	"finance-supplier-bill-edit": "Edit Supplier Bill",
+	"finance-supplier-bill": "Supplier Bill",
+	// Generic records (any allow-listed doctype)
+	"records-list": (to) => to.params.doctype || "Records",
+	"record-new": (to) => (to.params.doctype ? `New ${to.params.doctype}` : "New Record"),
+	"record-edit": (to) => to.params.name || to.params.doctype || "Record",
+	// Settings
+	"settings-project": "Project Settings",
+	"settings-finance-accounts": "Bank & Cash Accounts",
 };
 
 const routes = [
@@ -457,6 +542,20 @@ const routes = [
 				meta: { cap: "customer" },
 				component: () => import("@/views/sales/SalesCustomersView.vue"),
 			},
+			// Sales › Leads — enquiries that are not customers yet (ERPNext Lead).
+			{
+				path: "leads",
+				name: "leads",
+				meta: { cap: "lead" },
+				component: () => import("@/views/sales/LeadsView.vue"),
+			},
+			{
+				path: "leads/:id",
+				name: "lead-detail",
+				meta: { cap: "lead" },
+				component: () => import("@/views/sales/LeadDetailView.vue"),
+				props: true,
+			},
 			{
 				path: "procurement",
 				name: "procurement",
@@ -507,6 +606,61 @@ const routes = [
 				component: () => import("@/views/records/DocTypeRecordsListView.vue"),
 				props: true,
 			},
+			// Request for Quotation, Supplier Quotation and their comparison.
+			{
+				path: "procurement/rfqs",
+				name: "rfqs",
+				component: () => import("@/views/procurement/RfqListView.vue"),
+			},
+			{
+				path: "procurement/rfqs/new",
+				name: "rfq-new",
+				component: () => import("@/views/procurement/NewRfqView.vue"),
+			},
+			{
+				path: "procurement/rfqs/:id",
+				name: "rfq-detail",
+				component: () => import("@/views/procurement/RfqDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "procurement/rfqs/:id/edit",
+				name: "rfq-edit",
+				component: () => import("@/views/procurement/NewRfqView.vue"),
+			},
+			{
+				path: "procurement/rfqs/:id/print",
+				name: "rfq-print",
+				component: () => import("@/views/procurement/RfqPrintView.vue"),
+				props: true,
+			},
+			{
+				path: "procurement/supplier-quotations",
+				name: "supplier-quotations",
+				component: () => import("@/views/procurement/SupplierQuotationsListView.vue"),
+			},
+			{
+				path: "procurement/supplier-quotations/new",
+				name: "supplier-quotation-new",
+				component: () => import("@/views/procurement/NewSupplierQuotationView.vue"),
+			},
+			{
+				path: "procurement/supplier-quotations/:id",
+				name: "supplier-quotation-detail",
+				component: () => import("@/views/procurement/SupplierQuotationDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "procurement/supplier-quotations/:id/edit",
+				name: "supplier-quotation-edit",
+				component: () => import("@/views/procurement/NewSupplierQuotationView.vue"),
+			},
+			// A bespoke report: gated by its Report anchor (GATED_REPORT_ROUTES), like the others.
+			{
+				path: "procurement/supplier-quotation-comparison",
+				name: "supplier-quotation-comparison",
+				component: () => import("@/views/procurement/SupplierQuotationComparisonView.vue"),
+			},
 			{
 				path: "procurement/purchase-orders",
 				name: "purchase-orders",
@@ -533,6 +687,13 @@ const routes = [
 				name: "purchase-order-print",
 				component: () => import("@/views/procurement/PurchaseOrderPrintView.vue"),
 				props: true,
+			},
+			{
+				// Procurement's own supplier bill list: direct supplier bills only (no subcontractor
+				// bills, which live under Subcontract). A row opens the supplier bill screens.
+				path: "procurement/supplier-bills",
+				name: "procurement-supplier-bills",
+				component: () => import("@/views/procurement/SupplierBillsListView.vue"),
 			},
 			{
 				path: "procurement/receipts",
@@ -705,6 +866,33 @@ const routes = [
 				name: "measurement-book-edit",
 				component: () => import("@/views/NewMeasurementBookView.vue"),
 				props: true,
+			},
+			{
+				path: "subcontractor-manpower",
+				name: "subcontractor-manpower",
+				component: () => import("@/views/SubcontractorManpowerListView.vue"),
+			},
+			{
+				path: "subcontractor-manpower/new",
+				name: "subcontractor-manpower-new",
+				component: () => import("@/views/NewSubcontractorManpowerView.vue"),
+			},
+			{
+				path: "subcontractor-manpower/:id/edit",
+				name: "subcontractor-manpower-edit",
+				component: () => import("@/views/NewSubcontractorManpowerView.vue"),
+				props: true,
+			},
+			{
+				path: "subcontractor-manpower/:id",
+				name: "subcontractor-manpower-detail",
+				component: () => import("@/views/SubcontractorManpowerDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "subcontract/report/labour-count",
+				name: "subcontract-labour-count",
+				component: () => import("@/views/SubcontractLabourCountView.vue"),
 			},
 			{
 				path: "subcontractor-bills",
@@ -1222,11 +1410,22 @@ const ROUTE_CAPS = {
 	"material-request-new": "materialRequest",
 	"material-request-detail": "materialRequest",
 	"material-request-edit": "materialRequest",
+	rfqs: "rfq",
+	"rfq-new": "rfq",
+	"rfq-detail": "rfq",
+	"rfq-edit": "rfq",
+	"rfq-print": "rfq",
+	"supplier-quotations": "supplierQuotation",
+	"supplier-quotation-new": "supplierQuotation",
+	"supplier-quotation-detail": "supplierQuotation",
+	"supplier-quotation-edit": "supplierQuotation",
+	"supplier-quotation-comparison": "supplierQuotation",
 	"purchase-orders": "purchaseOrder",
 	"purchase-order-new": "purchaseOrder",
 	"purchase-order-detail": "purchaseOrder",
 	"purchase-order-edit": "purchaseOrder",
 	"purchase-order-print": "purchaseOrder",
+	"procurement-supplier-bills": "supplierBill",
 	"purchase-receipts": "purchaseReceipt",
 	"purchase-receipt-new": "purchaseReceipt",
 	"purchase-receipt-detail": "purchaseReceipt",
@@ -1256,6 +1455,10 @@ const ROUTE_CAPS = {
 	"measurement-book-new": "measurementBook",
 	"measurement-book-detail": "measurementBook",
 	"measurement-book-edit": "measurementBook",
+	"subcontractor-manpower": "subcontractorManpower",
+	"subcontractor-manpower-new": "subcontractorManpower",
+	"subcontractor-manpower-detail": "subcontractorManpower",
+	"subcontractor-manpower-edit": "subcontractorManpower",
 	"subcontractor-bills": "subcontractorBill",
 	"subcontractor-bill-new": "subcontractorBill",
 	"subcontractor-bill-detail": "subcontractorBill",
@@ -1281,6 +1484,8 @@ const ROUTE_CAPS = {
 	"timesheet-detail": "fieldAttendance",
 	"timesheet-edit": "fieldAttendance",
 	customers: "customer",
+	leads: "lead",
+	"lead-detail": "lead",
 	// Project Finance (invoices → Sales Invoice, supplier bills → Purchase Invoice)
 	"finance-invoice-new": "salesInvoice",
 	"finance-invoice-edit": "salesInvoice",
@@ -1334,12 +1539,14 @@ const GATED_REPORT_ROUTES = new Set([
 	"/procurement/report/delivery-followup",
 	"/procurement/report/site-stock",
 	"/procurement/report/rate-check",
+	"/procurement/supplier-quotation-comparison",
 	"/procurement/report/purchase-register",
 	"/procurement/report/consumption-by-cost-code",
 	"/labour-attendance",
 	"/overtime-attendance",
 	"/workforce/attendance-summary",
 	"/workforce/labour-cost-summary",
+	"/subcontract/report/labour-count",
 	"/reports/delay-analysis",
 ]);
 
@@ -1434,8 +1641,9 @@ router.beforeEach(async (to) => {
 // Set a distinct browser title per route. A view may further refine it (e.g. to a
 // record name) via usePageTitle once its data loads.
 router.afterEach((to) => {
-	const label = PAGE_TITLES[to.name];
-	document.title = label ? `${label} · ${APP_TITLE}` : APP_TITLE;
+	const entry = PAGE_TITLES[to.name] ?? to.meta?.title;
+	const label = typeof entry === "function" ? entry(to) : entry;
+	document.title = label ? `${__(label)} · ${APP_TITLE}` : APP_TITLE;
 });
 
 export default router;

@@ -187,6 +187,17 @@ override_doctype_class = {  # nosemgrep: override-doctype-class -- intentional, 
 # Hook on document methods and events
 
 doc_events = {
+	# Team-scoped workflow notifications (utils.team_workflow_notifications): for a workflow ticked
+	# "Team-scoped notifications", the next step's users are notified, following their persona's
+	# project-team setting. A document type without such a workflow returns at once.
+	"*": {"on_change": "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"},
+	"Workflow": {
+		"validate": [
+			"buildsuite_core.utils.team_workflow_notifications.workflow_validate",
+			# Team-scoped approvals: a transition row ticked "Project team only" gets the team condition.
+			"buildsuite_core.utils.team_workflow_approvals.workflow_validate",
+		]
+	},
 	# Resend as an Email Account service: pin the account to Resend's SMTP relay before core's
 	# validate tests the connection.
 	"Email Account": {"before_validate": "buildsuite_core.resend.account.apply_resend_defaults"},
@@ -204,10 +215,19 @@ doc_events = {
 	"Payment Entry": {"before_validate": "buildsuite_core.utils.payment.default_bank_reference"},
 	# ERPNext stamps the global default company; BuildSuite resolves the working one (which
 	# follows the topbar switcher), and the print's letter head is picked from it.
+	# A lead's status follows its quotations — drafts included (see utils.lead).
 	"Quotation": {
 		"before_insert": "buildsuite_core.utils.quotation.set_company",
 		"validate": "buildsuite_core.utils.quotation.clear_milestone_timing",
+		"after_insert": "buildsuite_core.utils.lead.sync_quotation_leads",
+		"on_update": "buildsuite_core.utils.lead.sync_quotation_leads",
+		"on_submit": "buildsuite_core.utils.lead.sync_quotation_leads",
+		"on_cancel": "buildsuite_core.utils.lead.sync_quotation_leads",
+		"on_trash": "buildsuite_core.utils.lead.sync_quotation_leads_on_delete",
 	},
+	# ERPNext re-derives a Lead's status on save from SUBMITTED quotations only; re-apply the
+	# BuildSuite rule (draft quotations count) after it.
+	"Lead": {"validate": "buildsuite_core.utils.lead.apply_quotation_status"},
 	# Petty Cash Request + Expense Entry: the beneficiary (requested_by / holder Employee's user)
 	# becomes `owner` so native "Only If Creator" DocPerms scope to them; the real entry-maker is
 	# kept in `raised_by`. owner must be swapped after_insert (insert() force-sets owner=session.user).
@@ -302,6 +322,13 @@ doc_events = {
 			"buildsuite_core.utils.branding.rebuild_letter_head_on_company_change",
 		],
 		"after_rename": "buildsuite_core.utils.branding.rebuild_letter_head_after_company_rename",
+		# The only company can't be deleted (every project, account and document hangs off it).
+		"on_trash": "buildsuite_core.utils.company_guard.prevent_deleting_last_company",
+	},
+	# The setup wizard makes the company the default only after creating it: set the Petty Cash
+	# Account then (the Company hook above skips a company that isn't the default yet).
+	"Global Defaults": {
+		"on_update": "buildsuite_core.utils.petty_cash.seed_for_default_company",
 	},
 	# Direct-in-Desk petty cash disbursement: a Journal Entry linked to a Petty Cash Request
 	# (the `petty_cash_request` field) disburses it on submit / reverts on cancel, and carries

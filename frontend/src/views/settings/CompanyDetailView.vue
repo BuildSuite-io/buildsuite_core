@@ -79,14 +79,12 @@ async function saveEdit() {
 	const colourChanged = wantedColour !== company.value.colourName;
 	const wantedFullDay = Number(form.value.fullDayHours);
 	const fullDayChanged = wantedFullDay !== company.value.fullDayHours;
-	// Name (company_name) and Short name (abbr) are the real editable identity fields; the brand
-	// colour is saved on the Company too (only when changed, so a derived default isn't pinned).
-	// Description isn't a Company field, so it doesn't persist.
+	// Name (company_name) is the editable identity field: changing it renames the company, and its
+	// ID follows. Short name (abbr) is set once, so it isn't sent. The brand colour is saved on the
+	// Company too (only when changed, so a derived default isn't pinned). Description isn't a
+	// Company field, so it doesn't persist.
 	try {
-		const saved = await store.updateCompany(props.id, {
-			name: form.value.name,
-			shortName: form.value.shortName,
-		});
+		const saved = await store.updateCompany(props.id, { name: form.value.name });
 		// A rename changes the id: carry on from the renamed company.
 		const id = saved?.id || props.id;
 		if (fullDayChanged) {
@@ -98,17 +96,39 @@ async function saveEdit() {
 			await store.loadCompanies(); // the top-bar pill picks the new colour up
 		}
 		editing.value = false;
-		if (id !== props.id) router.replace(`/settings/companies/${encodeURIComponent(id)}`);
+		if (id !== props.id) {
+			showToast(__("Company renamed. Its ID is now {0}.", [id]));
+			router.replace(`/settings/companies/${encodeURIComponent(id)}`);
+		} else {
+			showToast(__("Saved."));
+		}
 	} catch (err) {
-		showToast(err.message || __("Could not save the company."), "error");
+		showToast(onScreenLabels(err.message) || __("Could not save the company."), "error");
 	}
 }
+// ERPNext's errors name Company fields by its own labels; say them as this screen does.
+const SCREEN_LABELS = {
+	"Company Name": __("Name"),
+	Abbr: __("Short name"),
+	abbr: __("Short name"),
+};
+function onScreenLabels(message) {
+	return Object.entries(SCREEN_LABELS).reduce(
+		(m, [field, label]) => m.replace(new RegExp(`\\b${field}\\b`, "g"), label),
+		message || ""
+	);
+}
+
 function onPrimary() {
 	editing.value ? saveEdit() : startEdit();
 }
 
+// The site's only company can't be deleted: every project, account and document hangs off it
+// (the server refuses too, see utils.company_guard).
+const isLastCompany = computed(() => (store.companies || []).length <= 1);
+
 async function deleteCompany() {
-	if (!store.isAdmin) return;
+	if (!store.isAdmin || isLastCompany.value) return;
 	// The backend is the authority on whether the company is still referenced (Frappe
 	// LinkExistsError across every doctype) — don't pre-judge from the local projects slice,
 	// which can't see every real link and would give a false "safe to delete".
@@ -121,6 +141,7 @@ async function deleteCompany() {
 			),
 			confirmLabel: __("Delete"),
 			destructive: true,
+			requireText: company.value.name,
 		}))
 	)
 		return;
@@ -276,8 +297,16 @@ watch(
 					<template #menu>
 						<button
 							type="button"
-							class="text-xs px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50"
+							class="text-xs px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed"
 							style="border-radius: 2px; color: #b91c1c"
+							:disabled="isLastCompany"
+							:title="
+								isLastCompany
+									? __(
+											'The only company can\'t be deleted: every project, account and document belongs to it.'
+									  )
+									: ''
+							"
 							@click="deleteCompany"
 						>
 							{{ __("Delete") }}
@@ -304,7 +333,7 @@ watch(
 					</DeskField>
 					<DeskField
 						:label="__('ID')"
-						:hint="__('Stable identifier — locked after create.')"
+						:hint="__('Follows the name: renaming the company changes it.')"
 					>
 						<div class="text-sm text-ink-500 py-1 font-mono">{{ company.id }}</div>
 					</DeskField>
@@ -318,12 +347,17 @@ watch(
 					<DeskField :label="__('Name')" required>
 						<DeskInput v-model="form.name" />
 					</DeskField>
-					<DeskField :label="__('Short name')" required :hint="__('Topbar pill text.')">
-						<DeskInput v-model="form.shortName" />
+					<!-- Set once: ERPNext puts it in the company's account, cost centre and warehouse names
+					     ("Cash - XC") and refuses to change it after the company is created. -->
+					<DeskField
+						:label="__('Short name')"
+						:hint="__('Set when the company was created; it can\'t be changed.')"
+					>
+						<div class="text-sm text-ink-500 py-1">{{ company.shortName }}</div>
 					</DeskField>
 					<DeskField
 						:label="__('ID')"
-						:hint="__('Locked after create per Frappe Naming Series convention.')"
+						:hint="__('Follows the name: renaming the company changes it.')"
 					>
 						<DeskInput :model-value="company.id" disabled class="font-mono" />
 					</DeskField>

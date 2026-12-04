@@ -38,11 +38,20 @@ export const deleteMaterialRequest = (name) => docCall("delete_material_request"
 
 // Purchase Order
 export const getPurchaseOrder = (name) => docCall("get_purchase_order", { name });
+// Submitted PO money on a project with no cost code (so in no BOQ group's Committed).
+export const getPoUncodedCommitted = (project) => docCall("po_uncoded_committed", { project });
 export const getPoPrintData = (name) => docCall("get_po_print_data", { name });
 export const getMrForPo = (materialRequest) =>
 	docCall("get_mr_for_po", { material_request: materialRequest });
 export const savePurchaseOrder = (payload) =>
-	docCall("save_purchase_order", { ...payload, items: JSON.stringify(payload.items || []) });
+	docCall("save_purchase_order", {
+		...payload,
+		items: JSON.stringify(payload.items || []),
+		...(payload.taxes ? { taxes: JSON.stringify(payload.taxes) } : {}),
+	});
+// The taxes a new order starts with: the template's rows, else the company's default template.
+export const getPoTaxDefaults = (project, template) =>
+	docCall("po_tax_defaults", { project: project || undefined, template: template || undefined });
 export const submitPurchaseOrder = (name) => docCall("submit_purchase_order", { name });
 export const cancelPurchaseOrder = (name) => docCall("cancel_purchase_order", { name });
 export const amendPurchaseOrder = (name) => docCall("amend_purchase_order", { name });
@@ -53,6 +62,9 @@ export const getOpenPurchaseOrders = () => docCall("get_open_purchase_orders");
 export const getReceiptDraft = (purchaseOrder) =>
 	docCall("get_receipt_draft", { purchase_order: purchaseOrder });
 export const getPurchaseReceipt = (name) => docCall("get_purchase_receipt", { name });
+// {receipt: [purchase orders]} for the receipts a list is showing (the PO lives on the lines).
+export const getReceiptPurchaseOrders = (names) =>
+	docCall("receipt_purchase_orders", { names: JSON.stringify(names || []) });
 export const savePurchaseReceipt = (payload) =>
 	docCall("save_purchase_receipt", { ...payload, items: JSON.stringify(payload.items || []) });
 export const submitPurchaseReceipt = (name) => docCall("submit_purchase_receipt", { name });

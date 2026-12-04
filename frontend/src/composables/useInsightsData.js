@@ -13,6 +13,7 @@ import { frappeRequest } from "frappe-ui-frappe-request";
 import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
+import { useUserNames } from "@/composables/useUserNames";
 
 const toArr = (res) =>
 	Array.isArray(res.data) ? res.data : Array.isArray(res.data?.value) ? res.data.value : [];
@@ -21,6 +22,7 @@ export function useInsightsData() {
 	const store = useDataStore();
 	const adapter = createDataAdapter(store);
 	const { canRead } = usePermissions();
+	const { userName } = useUserNames(); // people by name, never by their email id
 
 	const can = {
 		projects: canRead("project"),
@@ -47,32 +49,76 @@ export function useInsightsData() {
 
 	// --- Core-5 (unchanged) ------------------------------------------------
 	const projectsRes = adapter.list("Project", {
-		fields: ["name", "project_name", "custom_project_id", "parent_project", "project_status", "company", "expected_start_date"],
+		fields: [
+			"name",
+			"project_name",
+			"custom_project_id",
+			"parent_project",
+			"project_status",
+			"company",
+			"expected_start_date",
+		],
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.projects,
 	});
 	const tasksRes = adapter.list("Task", {
-		fields: ["name", "subject", "project", "task_status", "status", "progress", "priority", "exp_end_date"],
+		fields: [
+			"name",
+			"subject",
+			"project",
+			"task_status",
+			"status",
+			"progress",
+			"priority",
+			"exp_end_date",
+			"_assign",
+		],
+		// Real project work only, as the Home "Open tasks" tile counts it: a project template's tasks
+		// are a blueprint copied into new projects, not work on site.
+		filters: { is_template: 0, project: ["is", "set"] },
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.tasks,
 	});
 	const stagesRes = adapter.list("Stage Planning", {
-		fields: ["name", "stage_name", "project", "workflow_state", "planned_end", "planned_start"],
+		fields: [
+			"name",
+			"stage_name",
+			"project",
+			"workflow_state",
+			"planned_end",
+			"planned_start",
+		],
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.stages,
 	});
 	const subBillsRes = adapter.list("Subcontractor Bill", {
-		fields: ["name", "project", "subcontractor", "subcontractor_name", "date", "status", "gross"],
+		fields: [
+			"name",
+			"project",
+			"subcontractor",
+			"subcontractor_name",
+			"date",
+			"status",
+			"gross",
+		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.subBills,
 	});
 	const poRes = adapter.list("Purchase Order", {
-		fields: ["name", "supplier", "supplier_name", "status", "grand_total", "transaction_date", "project"],
+		fields: [
+			"name",
+			"supplier",
+			"supplier_name",
+			"status",
+			"grand_total",
+			"transaction_date",
+			"project",
+		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,
 		orderBy: "modified desc",
@@ -81,25 +127,60 @@ export function useInsightsData() {
 
 	// --- Flat (header-level) datasets -------------------------------------
 	const progressRes = adapter.list("Task Progress Entry", {
-		fields: ["name", "task", "entry_date", "cumulative_progress", "skilled", "unskilled", "blocker"],
+		fields: [
+			"name",
+			"task",
+			"entry_date",
+			"cumulative_progress",
+			"skilled",
+			"unskilled",
+			"blocker",
+		],
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.progress,
 	});
 	const wpRes = adapter.list("Work Package", {
-		fields: ["name", "project", "code", "work_package_name", "status", "progress", "start_date", "end_date", "budget"],
+		fields: [
+			"name",
+			"project",
+			"code",
+			"work_package_name",
+			"status",
+			"progress",
+			"start_date",
+			"end_date",
+			"budget",
+		],
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.workPackages,
 	});
 	const scoRes = adapter.list("Scope Change Order", {
-		fields: ["name", "project", "project_name", "title", "type", "impact", "status", "raised_date"],
+		fields: [
+			"name",
+			"project",
+			"project_name",
+			"title",
+			"type",
+			"impact",
+			"status",
+			"raised_date",
+		],
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.scos,
 	});
 	const woRes = adapter.list("Subcontractor Work Order", {
-		fields: ["name", "subcontractor", "subcontractor_name", "project", "date", "delivery_type", "total_value"],
+		fields: [
+			"name",
+			"subcontractor",
+			"subcontractor_name",
+			"project",
+			"date",
+			"delivery_type",
+			"total_value",
+		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,
 		orderBy: "modified desc",
@@ -113,14 +194,30 @@ export function useInsightsData() {
 		auto: can.measurementBooks,
 	});
 	const invoiceRes = adapter.list("Sales Invoice", {
-		fields: ["name", "customer", "customer_name", "project", "posting_date", "grand_total", "status"],
+		fields: [
+			"name",
+			"customer",
+			"customer_name",
+			"project",
+			"posting_date",
+			"grand_total",
+			"status",
+		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,
 		orderBy: "modified desc",
 		auto: can.invoices,
 	});
 	const billRes = adapter.list("Purchase Invoice", {
-		fields: ["name", "supplier", "supplier_name", "project", "posting_date", "grand_total", "status"],
+		fields: [
+			"name",
+			"supplier",
+			"supplier_name",
+			"project",
+			"posting_date",
+			"grand_total",
+			"status",
+		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,
 		orderBy: "modified desc",
@@ -151,7 +248,15 @@ export function useInsightsData() {
 		auto: can.machineryUsage,
 	});
 	const fieldEmpRes = adapter.list("Employee", {
-		fields: ["name", "employee_name", "custom_trade", "custom_wage", "custom_contractor", "status", "date_of_joining"],
+		fields: [
+			"name",
+			"employee_name",
+			"custom_trade",
+			"custom_wage",
+			"custom_contractor",
+			"status",
+			"date_of_joining",
+		],
 		filters: { is_labour: 1 },
 		pageLength: 0,
 		orderBy: "modified desc",
@@ -220,6 +325,7 @@ export function useInsightsData() {
 		projectById: (id) => projectMap.value[id] || null,
 		taskProject: (taskId) => taskProjectMap.value[taskId] || null,
 		machineryName: (id) => machineryMap.value[id] || id || "—",
+		userName: (id) => (id ? userName(id) || id : ""),
 		// raw / flattened rows
 		tasks: toArr(tasksRes),
 		stagePlannings: toArr(stagesRes),
@@ -264,8 +370,23 @@ export function useInsightsData() {
 	}));
 
 	const resources = [
-		projectsRes, tasksRes, stagesRes, subBillsRes, poRes, progressRes, wpRes, scoRes, woRes, mbRes,
-		invoiceRes, billRes, pettyCashRes, itemsRes, machineryUsageRes, machineryRes, fieldEmpRes,
+		projectsRes,
+		tasksRes,
+		stagesRes,
+		subBillsRes,
+		poRes,
+		progressRes,
+		wpRes,
+		scoRes,
+		woRes,
+		mbRes,
+		invoiceRes,
+		billRes,
+		pettyCashRes,
+		itemsRes,
+		machineryUsageRes,
+		machineryRes,
+		fieldEmpRes,
 	];
 	const loading = computed(() => lineLoading.value || resources.some((r) => r.loading));
 

@@ -17,6 +17,9 @@
   "supplier_invoice_no",
   "supplier_invoice_date",
   "bill_type",
+  "source_measurement_book",
+  "manpower_from",
+  "manpower_to",
   "retention_percent",
   "status",
   "company",
@@ -52,17 +55,17 @@
  ],
  "fields": [
   {
+   "depends_on": "eval:!doc.is_direct",
    "fieldname": "work_order",
    "fieldtype": "Link",
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Work Order",
-   "options": "Subcontractor Work Order",
-   "depends_on": "eval:!doc.is_direct"
+   "options": "Subcontractor Work Order"
   },
   {
    "default": "0",
-   "description": "A direct bill has no Work Order / Measurement Book — lines are free-text charges.",
+   "description": "A direct bill has no Work Order / Measurement Book \u2014 lines are free-text charges.",
    "fieldname": "is_direct",
    "fieldtype": "Check",
    "label": "Direct Bill"
@@ -111,7 +114,7 @@
    "reqd": 1
   },
   {
-   "description": "The subcontractor's own invoice / bill number — carries to the Purchase Invoice.",
+   "description": "The subcontractor's own invoice / bill number \u2014 carries to the Purchase Invoice.",
    "fieldname": "supplier_invoice_no",
    "fieldtype": "Data",
    "label": "Subcontractor Invoice No"
@@ -328,12 +331,34 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
+  },
+  {
+   "fieldname": "source_measurement_book",
+   "fieldtype": "Link",
+   "label": "Measurement Book",
+   "no_copy": 1,
+   "options": "Measurement Book",
+   "read_only": 1
+  },
+  {
+   "fieldname": "manpower_from",
+   "fieldtype": "Date",
+   "label": "Manpower From",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "manpower_to",
+   "fieldtype": "Date",
+   "label": "Manpower To",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-07-20 00:00:00.000000",
+ "modified": "2026-11-29 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Bill",

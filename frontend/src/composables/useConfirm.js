@@ -6,7 +6,7 @@
 //   const ok = await confirmDialog({ title, message, confirmLabel, destructive })
 //   if (!ok) return
 //
-// Props mirror ConfirmDialog.vue (title / message / confirmLabel / destructive).
+// Props mirror ConfirmDialog.vue (title / message / confirmLabel / destructive / requireText).
 // Only one dialog is shown at a time; opening a new one settles any pending
 // promise as false.
 
@@ -18,6 +18,7 @@ const state = reactive({
 	message: "",
 	confirmLabel: "Confirm",
 	destructive: false,
+	requireText: "",
 });
 
 let resolver = null;
@@ -53,6 +54,8 @@ export function useConfirm() {
 		state.message = opts.message || "";
 		state.confirmLabel = opts.confirmLabel || "Confirm";
 		state.destructive = !!opts.destructive;
+		// A permanent action can ask for a word (e.g. the record's name) to be typed first.
+		state.requireText = opts.requireText || "";
 		state.open = true;
 		return new Promise((resolve) => {
 			resolver = resolve;

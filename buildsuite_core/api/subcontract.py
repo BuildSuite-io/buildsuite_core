@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import flt
 
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils.amend import amended_copy
 
 WORK_ORDER = "Subcontractor Work Order"
 
@@ -25,6 +26,7 @@ def _wo_state(doc):
 
 _LINE_FIELDS = (
 	"scope",
+	"trade",
 	"cost_code_type",
 	"cost_code_group",
 	"cost_code_item",
@@ -56,6 +58,7 @@ def _serialize(doc):
 		"project_name": frappe.db.get_value("Project", doc.project, "project_name") if doc.project else None,
 		"date": str(doc.date) if doc.date else None,
 		"delivery_type": doc.delivery_type,
+		"billing_basis": doc.billing_basis or "Measured Quantity",
 		"retention_percent": doc.retention_percent,
 		"docstatus": doc.docstatus,
 		"status": _wo_state(doc),
@@ -68,6 +71,7 @@ def _serialize(doc):
 			{
 				"name": r.name,
 				"scope": r.scope,
+				"trade": r.trade,
 				"cost_code_type": r.cost_code_type,
 				"cost_code_group": r.cost_code_group,
 				"cost_code_item": r.cost_code_item,
@@ -88,6 +92,11 @@ def get_work_order(name: str):
 	doc = frappe.get_doc(WORK_ORDER, name)
 	doc.check_permission("read")
 	out = _serialize(doc)
+	# The detail page's Subcontractor card shows the trade under the name. Read live from the
+	# Supplier so a changed trade shows without re-saving the WO.
+	out["subcontractor_trade"] = (
+		frappe.db.get_value("Supplier", doc.subcontractor, "custom_trade") if doc.subcontractor else None
+	) or ""
 	out["actions"] = _available_actions(doc)
 	return out
 
@@ -145,6 +154,7 @@ def save_work_order(
 	project: str | None = None,
 	date: str | None = None,
 	delivery_type: str | None = None,
+	billing_basis: str | None = None,
 	retention_percent: str | float | None = None,
 	terms_template: str | None = None,
 	terms: str | None = None,
@@ -165,6 +175,8 @@ def save_work_order(
 	doc.project = project
 	doc.date = date
 	doc.delivery_type = delivery_type
+	if billing_basis:
+		doc.billing_basis = billing_basis
 	if retention_percent is not None:
 		doc.retention_percent = retention_percent
 	doc.terms_template = terms_template
@@ -205,9 +217,7 @@ def amend_work_order(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled work order can be amended."))
-	amended = frappe.copy_doc(src)
-	amended.amended_from = name
-	amended.docstatus = 0
+	amended = amended_copy(src)
 	amended.flags.ignore_permissions = True
 	amended.insert()
 	return get_work_order(amended.name)
@@ -426,6 +436,7 @@ _MB_ENTRY_FIELDS = (
 	"depth",
 	"quantity",
 	"is_deduction",
+	"source_manpower_rows",
 )
 
 
@@ -472,6 +483,7 @@ def _serialize_mb(doc):
 				"depth": r.depth,
 				"quantity": r.quantity,
 				"is_deduction": r.is_deduction,
+				"source_manpower_rows": r.source_manpower_rows,
 			}
 			for r in doc.entries
 		],
@@ -490,6 +502,7 @@ def get_work_order_lines(work_order: str):
 		{
 			"name": r.name,
 			"scope": r.scope,
+			"trade": r.trade,
 			"cost_code_type": r.cost_code_type,
 			"cost_code_group": r.cost_code_group,
 			"cost_code_item": r.cost_code_item,

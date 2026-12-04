@@ -82,3 +82,19 @@ buildsuite_core.patches.set_register_day_type_regular # 2026-11-12 Labour Attend
 buildsuite_core.patches.refresh_purchase_order_print_format # 2026-11-12 Purchase Order print: company address/GSTIN/CIN/phone/email in Ordered by, PO terms printed (only if the format was never edited)
 buildsuite_core.patches.move_subcontractor_charges_to_direct_expenses # 2026-11-12 Subcontractor Charges moves from the root Expenses group to Direct Expenses (only when still on the root)
 buildsuite_core.patches.fix_default_petty_cash_account # 2026-11-16 Petty Cash Account setting must be a ledger: clear a stored group, fill the single candidate, else leave for the admin to choose
+buildsuite_core.patches.set_persona_project_visibility # 2026-11-17 Persona.project_visibility: the default personas keep the project team scoping they had when it was hard-coded per role
+buildsuite_core.patches.drop_workspace_shortcut_role_restrictions # 2026-11-17 workspace shortcuts follow Frappe permissions: remove their now-unused Restrict To Roles rows (nothing else touched)
+buildsuite_core.patches.setup_lead_permissions # 2026-11-10 Sales › Leads: Lead + UTM Source DocPerms, lead sources
+buildsuite_core.patches.backfill_petty_cash_paid_on # 2026-11-17 Petty Cash Request Paid On: disbursed requests take their Journal Entry's posting date (empty values only; no ledger change)
+buildsuite_core.patches.grant_hr_manager_attendance_registers # 2026-11-17 HR Manager may create + delete Labour / Overtime Attendance Registers (adds those two flags to its rule only)
+buildsuite_core.patches.add_po_site_contact_to_print_format # 2026-11-18 Purchase Order print: the optional site contact (name + mobile) under Deliver to project (only if the format was never edited)
+buildsuite_core.patches.add_rfq_supplier_quotation # 2026-11-20 Request for Quotation + Supplier Quotation: default permissions (where a role has none, or only the pick-only rule a link brings), the comparison report anchor and its Procurement tile
+buildsuite_core.patches.give_report_anchors_their_roles # 2026-11-23 bespoke report anchors created on a fresh site with admin roles only get their persona roles (only anchors with no persona role at all)
+buildsuite_core.patches.default_persona_team_scoped_notifications # 2026-11-23 Persona: workflow notifications follow the project team, on for team-scoped personas (does nothing until a workflow is marked Team-scoped notifications)
+buildsuite_core.patches.set_tender_status_draft # 2026-11-26 BuildSuite Tenders: a lifecycle status (Draft / Submitted / Under Evaluation / Awarded / Rejected); existing tenders are drafts (empty values only)
+buildsuite_core.patches.team_scoped_mr_approvals # 2026-11-29 Material Request Approval: the PM's Approve / Reject are for the project team only (rows with no condition of their own)
+buildsuite_core.patches.workspace_sort_order_sales_after_site_execution # 2026-11-29 BuildSuite workspaces: no two share a Sort Order; Sales right after Site Execution where it is still in a shipped place
+buildsuite_core.patches.issuing_bodies_from_tenders # 2026-11-29 Tender Issuing body becomes a link: each body the existing tenders name becomes a BuildSuite Issuing Body (tenders unchanged)
+buildsuite_core.patches.add_subcontractor_manpower # 2026-11-29 Subcontractor Manpower Entry: default permissions (where a role has none), the Subcontractor Labour Count report anchor and its Subcontract tile
+buildsuite_core.patches.add_opening_balance_journal_entries # 2026-11-29 Bank & Cash Accounts: opening balances entered before are posted to the ledger as Opening Journal Entries (one per account; any that can't be posted are logged and left as they were)
+buildsuite_core.patches.backfill_measurement_book_subcontractor_name # 2026-12-03 Measurement Book: the subcontractor name is fetched from its work order so the list can show it; existing books take their work order's name (empty values only)

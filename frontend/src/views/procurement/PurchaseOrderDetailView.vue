@@ -20,13 +20,14 @@ import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
 
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const { canEdit, canSubmit, canCreate, canDelete } = usePermissions();
+const { canEdit, canSubmit, canCreate, canDelete, canRead } = usePermissions();
 
 // Defer to an active Frappe Workflow on Purchase Order when one is configured — the
 // transition that submits still runs the doc's on_submit, so PO submit side effects are
@@ -40,6 +41,7 @@ const {
 } = useWorkflow("Purchase Order");
 
 const po = ref(null);
+usePageTitle(() => po.value?.name);
 const loading = ref(true);
 const busy = ref(false);
 
@@ -60,6 +62,11 @@ const isDraft = computed(() => po.value?.state === "Draft");
 const isSubmitted = computed(() => po.value?.state === "Submitted");
 const isCancelled = computed(() => po.value?.state === "Cancelled");
 const canReceive = computed(() => isSubmitted.value && (po.value?.per_received || 0) < 100);
+// A supplier bill straight from the order: on any submitted PO with something left to bill,
+// received or not. With nothing received it bills the ordered quantity not yet billed, as
+// ERPNext's PO -> Purchase Invoice does; once goods are in, what was received and not yet billed.
+// `billable` counts draft bills too, so the button goes once everything is on a bill.
+const canBill = computed(() => isSubmitted.value && !!po.value?.billable);
 
 function onEdit() {
 	router.push(`/procurement/purchase-orders/${po.value.name}/edit`);
@@ -71,6 +78,9 @@ function onPrint() {
 }
 function onCreateReceipt() {
 	router.push(`/procurement/receipts/new?po=${po.value.name}`);
+}
+function onCreateBill() {
+	router.push(`/project-finance/supplier-bills/new?po=${encodeURIComponent(po.value.name)}`);
 }
 
 async function onSubmit() {
@@ -226,6 +236,21 @@ const breadcrumbs = computed(() => [
 				+ {{ __("Create Receipt") }}
 			</button>
 			<button
+				v-if="canBill && canCreate('supplierBill')"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				style="border-radius: 6px"
+				data-test="po-create-supplier-bill"
+				:title="
+					(po.per_received || 0) > 0
+						? __('Bills what was received and not yet billed')
+						: __('Nothing received yet: bills the ordered quantity not yet billed')
+				"
+				@click="onCreateBill"
+			>
+				+ {{ __("Create supplier bill") }}
+			</button>
+			<button
 				v-if="!wfActive && isSubmitted && canSubmit('purchaseOrder')"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-warning-300 bg-warning-50 hover:bg-warning-100 text-warning-700 font-medium"
@@ -285,6 +310,16 @@ const breadcrumbs = computed(() => [
 				<div class="text-sm text-ink-900 mt-0.5 truncate">
 					{{ po.supplier_name || po.supplier }}
 				</div>
+				<!-- The supplier quotation the order was raised from. -->
+				<div v-if="po.supplier_quotation" class="text-[10px] text-ink-500">
+					{{ __("From quotation") }}
+					<DeskLink
+						v-if="canRead('supplierQuotation')"
+						:to="`/procurement/supplier-quotations/${po.supplier_quotation}`"
+						>{{ po.supplier_quotation }}</DeskLink
+					>
+					<span v-else class="font-mono">{{ po.supplier_quotation }}</span>
+				</div>
 			</div>
 			<div class="bg-white border border-ink-200 rounded-lg p-3">
 				<div class="text-[10px] uppercase tracking-wider text-ink-500">
@@ -294,11 +329,16 @@ const breadcrumbs = computed(() => [
 					po.project_name || po.project
 				}}</DeskLink>
 				<div class="text-[10px] text-ink-500">
-					{{
-						po.schedule_date
-							? __("Required by {0}", [fmtDate(po.schedule_date)])
-							: fmtDate(po.transaction_date)
-					}}
+					{{ __("Ordered {0}", [fmtDate(po.transaction_date)])
+					}}<template v-if="po.schedule_date">
+						· {{ __("required by {0}", [fmtDate(po.schedule_date)]) }}</template
+					>
+				</div>
+				<div v-if="po.site_contact" class="text-[11px] text-ink-500 mt-0.5">
+					{{ __("Site contact: {0}", [po.site_contact.full_name])
+					}}<span v-if="po.site_contact.mobile_no">
+						· {{ po.site_contact.mobile_no }}</span
+					>
 				</div>
 			</div>
 			<div class="bg-white border border-ink-200 rounded-lg p-3">
@@ -307,6 +347,12 @@ const breadcrumbs = computed(() => [
 				</div>
 				<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
 					{{ fmtINR(po.grand_total) }}
+				</div>
+				<div
+					v-if="po.total_taxes_and_charges"
+					class="text-[10px] text-ink-500 tabular-nums"
+				>
+					{{ __("incl. {0} tax", [fmtINR(po.total_taxes_and_charges)]) }}
 				</div>
 			</div>
 			<div class="bg-white border border-ink-200 rounded-lg p-3">
@@ -388,6 +434,27 @@ const breadcrumbs = computed(() => [
 					</tr>
 				</tbody>
 				<tfoot>
+					<!-- An order with taxes: show the net and the tax, so the total below adds up. -->
+					<template v-if="po.total_taxes_and_charges">
+						<tr class="border-t-2 border-ink-200 bg-ink-50">
+							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+								{{ __("Net total") }}
+							</td>
+							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+								{{ fmtINR(po.total) }}
+							</td>
+							<td></td>
+						</tr>
+						<tr class="bg-ink-50">
+							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+								{{ __("Taxes and charges") }}
+							</td>
+							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+								{{ fmtINR(po.total_taxes_and_charges) }}
+							</td>
+							<td></td>
+						</tr>
+					</template>
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="4"
@@ -404,6 +471,51 @@ const breadcrumbs = computed(() => [
 					</tr>
 				</tfoot>
 			</table>
+		</section>
+
+		<!-- Taxes and Charges (ERPNext's Purchase Taxes and Charges): set on the order's form while
+		     it is a Draft. -->
+		<section
+			v-if="po.taxes?.length"
+			class="bg-white border border-ink-200 rounded-lg overflow-hidden mt-4"
+			data-po-taxes
+		>
+			<div
+				class="px-4 py-2 bg-ink-50 border-b border-ink-200 flex items-center justify-between gap-3"
+			>
+				<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
+					{{ __("Taxes and charges") }}
+				</h3>
+				<span class="text-[11px] text-ink-500">{{
+					po.taxes_and_charges || __("No template")
+				}}</span>
+			</div>
+			<div class="overflow-x-auto">
+				<table class="w-full text-xs">
+					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
+						<tr>
+							<th class="text-left px-3 py-2 w-10">#</th>
+							<th class="text-left px-3 py-2">{{ __("Type") }}</th>
+							<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
+							<th class="text-right px-3 py-2">{{ __("Tax rate") }}</th>
+							<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr v-for="(t, i) in po.taxes" :key="i" class="border-t border-ink-100">
+							<td class="px-3 py-2 text-ink-500">{{ i + 1 }}</td>
+							<td class="px-3 py-2 text-ink-700">{{ __(t.charge_type) }}</td>
+							<td class="px-3 py-2 text-ink-900">{{ t.account_head }}</td>
+							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+								{{ t.charge_type === "Actual" ? "—" : `${t.rate}%` }}
+							</td>
+							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+								{{ fmtINR(t.tax_amount) }}
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
 		</section>
 
 		<section

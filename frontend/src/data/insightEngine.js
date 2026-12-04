@@ -19,7 +19,20 @@
 // ---------------------------------------------------------------------------
 // Helpers shared by the dataset definitions
 // ---------------------------------------------------------------------------
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = [
+	"Jan",
+	"Feb",
+	"Mar",
+	"Apr",
+	"May",
+	"Jun",
+	"Jul",
+	"Aug",
+	"Sep",
+	"Oct",
+	"Nov",
+	"Dec",
+];
 function monthOf(iso) {
 	if (!iso) return "—";
 	const [y, m] = String(iso).slice(0, 7).split("-");
@@ -27,6 +40,15 @@ function monthOf(iso) {
 }
 const n = (v) => Number(v) || 0;
 const pName = (s, id) => s.projectById(id)?.name || id || "—";
+// A task's assignee: Frappe's own `_assign` (a JSON list of users; the UI assigns one), by name.
+const taskAssignee = (r) => {
+	try {
+		const list = JSON.parse(r._assign || "[]");
+		return Array.isArray(list) && list.length ? list[0] : "";
+	} catch {
+		return "";
+	}
+};
 
 // ---------------------------------------------------------------------------
 // Datasets — the first-layer cut: Projects, Tasks, Stages, Subcontractor Bills,
@@ -75,6 +97,10 @@ export const DATASETS = {
 		dims: {
 			project: { label: "Project", get: (r, s) => pName(s, r.project) },
 			status: { label: "Status", get: (r) => r.task_status || r.status || "—" },
+			assignee: {
+				label: "Assignee",
+				get: (r, s) => (taskAssignee(r) ? s.userName(taskAssignee(r)) : "Unassigned"),
+			},
 			priority: { label: "Priority", get: (r) => r.priority || "—" },
 			month: { label: "Month", get: (r) => monthOf(r.exp_end_date) },
 		},
@@ -83,12 +109,16 @@ export const DATASETS = {
 				{ key: "name", label: "Task" },
 				{ key: "project", label: "Project" },
 				{ key: "status", label: "Status" },
+				{ key: "assignee", label: "Assignee" },
+				{ key: "due", label: "Due" },
 				{ key: "progress", label: "Progress", align: "right" },
 			],
 			row: (r, s) => ({
 				name: r.subject || r.name,
 				project: pName(s, r.project),
 				status: r.task_status || r.status || "—",
+				assignee: taskAssignee(r) ? s.userName(taskAssignee(r)) : "—",
+				due: r.exp_end_date,
 				progress: `${n(r.progress)}%`,
 			}),
 		},
@@ -126,7 +156,14 @@ export const DATASETS = {
 	subBills: {
 		label: "Subcontractor bills",
 		can: (s) => s.canReadSubBills,
-		words: ["subcontractor bill", "subcontractor bills", "ra bill", "ra bills", "sub bill", "sub bills"],
+		words: [
+			"subcontractor bill",
+			"subcontractor bills",
+			"ra bill",
+			"ra bills",
+			"sub bill",
+			"sub bills",
+		],
 		rows: (s) => s.subBills,
 		date: (r) => r.date,
 		amount: (r) => n(r.gross),
@@ -134,7 +171,10 @@ export const DATASETS = {
 		project: (r) => r.project,
 		measures: ["amount", "count"],
 		dims: {
-			subcontractor: { label: "Subcontractor", get: (r) => r.subcontractor_name || r.subcontractor || "—" },
+			subcontractor: {
+				label: "Subcontractor",
+				get: (r) => r.subcontractor_name || r.subcontractor || "—",
+			},
 			project: { label: "Project", get: (r, s) => pName(s, r.project) },
 			status: { label: "Status", get: (r) => r.status || "—" },
 			month: { label: "Month", get: (r) => monthOf(r.date) },
@@ -188,7 +228,14 @@ export const DATASETS = {
 	progress: {
 		label: "Progress entries",
 		can: (s) => s.canReadProgress,
-		words: ["progress", "progress entries", "progress entry", "site report", "site reports", "daily report"],
+		words: [
+			"progress",
+			"progress entries",
+			"progress entry",
+			"site report",
+			"site reports",
+			"daily report",
+		],
 		rows: (s) => s.taskProgressEntries,
 		date: (r) => r.entry_date,
 		amount: () => 0,
@@ -289,7 +336,10 @@ export const DATASETS = {
 		project: (r) => r.project,
 		measures: ["amount", "count"],
 		dims: {
-			subcontractor: { label: "Subcontractor", get: (r) => r.subcontractor_name || r.subcontractor || "—" },
+			subcontractor: {
+				label: "Subcontractor",
+				get: (r) => r.subcontractor_name || r.subcontractor || "—",
+			},
 			project: { label: "Project", get: (r, s) => pName(s, r.project) },
 			month: { label: "Month", get: (r) => monthOf(r.date) },
 		},
@@ -341,7 +391,16 @@ export const DATASETS = {
 	invoices: {
 		label: "Invoices",
 		can: (s) => s.canReadInvoices,
-		words: ["invoice", "invoices", "billing", "revenue", "income", "sales", "receivable", "receivables"],
+		words: [
+			"invoice",
+			"invoices",
+			"billing",
+			"revenue",
+			"income",
+			"sales",
+			"receivable",
+			"receivables",
+		],
 		rows: (s) => s.invoices,
 		date: (r) => r.posting_date,
 		amount: (r) => n(r.grand_total),
@@ -372,7 +431,14 @@ export const DATASETS = {
 	bills: {
 		label: "Supplier bills",
 		can: (s) => s.canReadBills,
-		words: ["supplier bill", "supplier bills", "purchase invoice", "payable", "payables", "supplier spend"],
+		words: [
+			"supplier bill",
+			"supplier bills",
+			"purchase invoice",
+			"payable",
+			"payables",
+			"supplier spend",
+		],
 		rows: (s) => s.bills,
 		date: (r) => r.posting_date,
 		amount: (r) => n(r.grand_total),
@@ -465,7 +531,16 @@ export const DATASETS = {
 	attendance: {
 		label: "Labour attendance",
 		can: (s) => s.canReadAttendance,
-		words: ["attendance", "labour", "labor", "manpower", "man-days", "mandays", "workers", "wages"],
+		words: [
+			"attendance",
+			"labour",
+			"labor",
+			"manpower",
+			"man-days",
+			"mandays",
+			"workers",
+			"wages",
+		],
 		rows: (s) => s.attendance,
 		date: (r) => r.date,
 		amount: () => 0,
@@ -496,7 +571,17 @@ export const DATASETS = {
 	receiptLines: {
 		label: "Items received",
 		can: (s) => s.canReadReceipts,
-		words: ["purchase receipt", "purchase receipts", "goods receipt", "goods received", "items received", "received", "grn", "delivery", "deliveries"],
+		words: [
+			"purchase receipt",
+			"purchase receipts",
+			"goods receipt",
+			"goods received",
+			"items received",
+			"received",
+			"grn",
+			"delivery",
+			"deliveries",
+		],
 		rows: (s) => s.receiptLines,
 		date: (r) => r.date,
 		amount: (r) => n(r.amount),
@@ -657,7 +742,12 @@ export function availableDatasets(store) {
 	});
 }
 
-export const MEASURE_LABEL = { count: "Count", amount: "Value", mandays: "Man-days", qty: "Quantity" };
+export const MEASURE_LABEL = {
+	count: "Count",
+	amount: "Value",
+	mandays: "Man-days",
+	qty: "Quantity",
+};
 export const VIZ = ["bar", "column", "line", "donut", "table", "kpi"];
 
 // ---------------------------------------------------------------------------
@@ -669,6 +759,7 @@ const DIM_WORDS = {
 	state: ["approval", "approval state", "workflow", "state"],
 	month: ["month", "monthly", "over time", "trend", "date", "timeline"],
 	priority: ["priority"],
+	assignee: ["assignee", "assigned", "engineer"],
 	supplier: ["supplier", "suppliers", "vendor", "vendors"],
 	subcontractor: ["subcontractor", "subcontractors"],
 	company: ["company"],
@@ -699,7 +790,19 @@ const MEASURE_WORDS = {
 	qty: ["quantity", "qty", "volume", "hours", "how much of"],
 	count: ["count", "how many", "number of", "no of"],
 };
-const LIST_WORDS = ["list", "show me the", "which ", "what were", "detail", "details", "log of", "register of", "itemised", "itemized", "line by line"];
+const LIST_WORDS = [
+	"list",
+	"show me the",
+	"which ",
+	"what were",
+	"detail",
+	"details",
+	"log of",
+	"register of",
+	"itemised",
+	"itemized",
+	"line by line",
+];
 
 function hit(text, words) {
 	return words.some((w) => text.includes(w));
@@ -713,7 +816,11 @@ function editDistance(a, b) {
 		prev[0] = i;
 		for (let j = 1; j <= b.length; j++) {
 			const tmp = prev[j];
-			prev[j] = Math.min(prev[j] + 1, prev[j - 1] + 1, diag + (a[i - 1] === b[j - 1] ? 0 : 1));
+			prev[j] = Math.min(
+				prev[j] + 1,
+				prev[j - 1] + 1,
+				diag + (a[i - 1] === b[j - 1] ? 0 : 1)
+			);
 			diag = tmp;
 		}
 	}
@@ -735,11 +842,22 @@ function fuzzyIncludes(tokens, phrase) {
 }
 
 export function parsePrompt(prompt, store, base = null) {
-	const text = ` ${String(prompt || "").toLowerCase().trim()} `;
+	const text = ` ${String(prompt || "")
+		.toLowerCase()
+		.trim()} `;
 	if (!text.trim()) return null;
 	const spec = base
 		? JSON.parse(JSON.stringify(base))
-		: { source: null, mode: "aggregate", measure: "count", dimension: null, filters: {}, viz: "bar", sort: "desc", limit: null };
+		: {
+				source: null,
+				mode: "aggregate",
+				measure: "count",
+				dimension: null,
+				filters: {},
+				viz: "bar",
+				sort: "desc",
+				limit: null,
+		  };
 	const understood = [];
 	const allowed = availableDatasets(store);
 
@@ -814,9 +932,15 @@ export function parsePrompt(prompt, store, base = null) {
 
 	for (const p of store.projects) {
 		const code = (p.code || "").toLowerCase();
-		const words = (p.name || "").toLowerCase().split(/\s+/).filter((w) => w.length > 2);
+		const words = (p.name || "")
+			.toLowerCase()
+			.split(/\s+/)
+			.filter((w) => w.length > 2);
 		const opener = words.slice(0, 2).join(" ");
-		if ((code.length > 2 && text.includes(code)) || (opener.length > 4 && text.includes(opener))) {
+		if (
+			(code.length > 2 && text.includes(code)) ||
+			(opener.length > 4 && text.includes(opener))
+		) {
 			spec.filters.project = p.id;
 			understood.push(p.name);
 			break;
@@ -829,10 +953,19 @@ export function parsePrompt(prompt, store, base = null) {
 	if (text.includes("today")) {
 		spec.filters.from = iso(now);
 		understood.push("today");
-	} else if (text.includes("last 7") || text.includes("this week") || text.includes("past week")) {
+	} else if (
+		text.includes("last 7") ||
+		text.includes("this week") ||
+		text.includes("past week")
+	) {
 		spec.filters.from = back(7);
 		understood.push("last 7 days");
-	} else if (text.includes("last month") || text.includes("last 30") || text.includes("this month") || text.includes("past month")) {
+	} else if (
+		text.includes("last month") ||
+		text.includes("last 30") ||
+		text.includes("this month") ||
+		text.includes("past month")
+	) {
 		spec.filters.from = back(30);
 		understood.push("last 30 days");
 	} else if (text.includes("last 90") || text.includes("quarter")) {
@@ -848,8 +981,10 @@ export function parsePrompt(prompt, store, base = null) {
 		spec.limit = Number(topMatch[1]);
 		understood.push(`top ${spec.limit}`);
 	}
-	if (text.includes("ascending") || text.includes("lowest") || text.includes("smallest")) spec.sort = "asc";
-	if (text.includes("descending") || text.includes("highest") || text.includes("largest")) spec.sort = "desc";
+	if (text.includes("ascending") || text.includes("lowest") || text.includes("smallest"))
+		spec.sort = "asc";
+	if (text.includes("descending") || text.includes("highest") || text.includes("largest"))
+		spec.sort = "desc";
 	if (text.includes("alphabetical") || text.includes("a-z")) spec.sort = "label";
 
 	applyValueFilters(spec, text, store, understood);
@@ -867,7 +1002,9 @@ function applyValueFilters(spec, text, store, understood) {
 		if (/\bcrore|\bcr\b/.test(text) && v < 1000) return v * 10000000;
 		return v;
 	};
-	const over = text.match(/\b(?:over|above|more than|greater than|exceeding)\s+[₹₦]?\s*([\d,]+)/);
+	const over = text.match(
+		/\b(?:over|above|more than|greater than|exceeding)\s+[₹₦]?\s*([\d,]+)/
+	);
 	if (over) {
 		const v = num(over[1]);
 		if (v != null) {
@@ -890,7 +1027,8 @@ function applyValueFilters(spec, text, store, understood) {
 		for (const v of d.values) {
 			const lv = v.toLowerCase();
 			if (lv.length < 4) continue;
-			if (text.includes(lv) && (!bestVal || lv.length > bestVal.len)) bestVal = { k, v, len: lv.length, label: d.label };
+			if (text.includes(lv) && (!bestVal || lv.length > bestVal.len))
+				bestVal = { k, v, len: lv.length, label: d.label };
 		}
 	}
 	if (bestVal && !(bestVal.k === "project" && spec.filters.project)) {
@@ -901,7 +1039,9 @@ function applyValueFilters(spec, text, store, understood) {
 }
 
 export function refineSpec(spec, prompt) {
-	const text = ` ${String(prompt || "").toLowerCase().trim()} `;
+	const text = ` ${String(prompt || "")
+		.toLowerCase()
+		.trim()} `;
 	const next = JSON.parse(JSON.stringify(spec));
 	const applied = [];
 	const ds = DATASETS[next.source];
@@ -910,7 +1050,12 @@ export function refineSpec(spec, prompt) {
 		next.mode = "list";
 		applied.push("as a list");
 	}
-	if (text.includes("summar") || text.includes("roll up") || text.includes("rollup") || text.includes("group it")) {
+	if (
+		text.includes("summar") ||
+		text.includes("roll up") ||
+		text.includes("rollup") ||
+		text.includes("group it")
+	) {
 		next.mode = "aggregate";
 		applied.push("summarised");
 	}
@@ -971,7 +1116,11 @@ export function refineSpec(spec, prompt) {
 		delete next.filters.to;
 		applied.push("all dates");
 	}
-	if (text.includes("clear filter") || text.includes("remove filter") || text.includes("no filter")) {
+	if (
+		text.includes("clear filter") ||
+		text.includes("remove filter") ||
+		text.includes("no filter")
+	) {
 		next.filters = {};
 		applied.push("filters cleared");
 	}
@@ -982,7 +1131,9 @@ export function refineSpec(spec, prompt) {
 }
 
 export function refineWithStore(spec, prompt, store) {
-	const text = ` ${String(prompt || "").toLowerCase().trim()} `;
+	const text = ` ${String(prompt || "")
+		.toLowerCase()
+		.trim()} `;
 	const base = refineSpec(spec, prompt);
 	const next = base || JSON.parse(JSON.stringify(spec));
 	const applied = base ? [...(base.understood || [])] : [];
@@ -1002,7 +1153,10 @@ export function filteredRows(spec, store) {
 	const f = spec.filters || {};
 
 	const scope = f.project
-		? new Set([f.project, ...store.projects.filter((p) => p.parentId === f.project).map((p) => p.id)])
+		? new Set([
+				f.project,
+				...store.projects.filter((p) => p.parentId === f.project).map((p) => p.id),
+		  ])
 		: null;
 	const q = (f.q || "").trim().toLowerCase();
 	const values = f.values || {};
@@ -1064,7 +1218,9 @@ export function runSpec(spec, store, window = null) {
 
 	if (spec.mode === "list") {
 		const dateOf = (r) => ds.date(r) || "";
-		const sorted = rows.slice().sort((a, b) => String(dateOf(b)).localeCompare(String(dateOf(a))));
+		const sorted = rows
+			.slice()
+			.sort((a, b) => String(dateOf(b)).localeCompare(String(dateOf(a))));
 		const offset = Math.max(0, window?.offset || 0);
 		const size = window?.pageSize || sorted.length;
 		const page = sorted.slice(offset, offset + size);
@@ -1072,7 +1228,10 @@ export function runSpec(spec, store, window = null) {
 			...base,
 			mode: "list",
 			columns: ds.list.columns,
-			records: page.map((r, i) => ({ _k: r._key || r.name || `${offset + i}`, ...ds.list.row(r, store) })),
+			records: page.map((r, i) => ({
+				_k: r._key || r.name || `${offset + i}`,
+				...ds.list.row(r, store),
+			})),
 			offset,
 			pageSize: size,
 			total: +rows.reduce((a, r) => a + measureOf(ds, r, spec.measure), 0).toFixed(2),
@@ -1088,7 +1247,10 @@ export function runSpec(spec, store, window = null) {
 		buckets.set(key, (buckets.get(key) || 0) + measureOf(ds, r, spec.measure));
 	}
 
-	let out = [...buckets.entries()].map(([label, value]) => ({ label, value: +value.toFixed(2) }));
+	let out = [...buckets.entries()].map(([label, value]) => ({
+		label,
+		value: +value.toFixed(2),
+	}));
 	if (spec.dimension === "month") out.sort((a, b) => monthKey(a.label) - monthKey(b.label));
 	else if (spec.sort === "label") out.sort((a, b) => a.label.localeCompare(b.label));
 	else if (spec.sort === "asc") out.sort((a, b) => a.value - b.value);
@@ -1113,7 +1275,8 @@ export function runSpec(spec, store, window = null) {
 function measureOf(ds, r, measure) {
 	if (measure === "amount") return ds.amount(r);
 	if (measure === "qty") return ds.qty(r);
-	if (measure === "mandays") return r.status === "Half Day" ? 0.5 : r.status === "Absent" ? 0 : 1;
+	if (measure === "mandays")
+		return r.status === "Half Day" ? 0.5 : r.status === "Absent" ? 0 : 1;
 	return 1;
 }
 
@@ -1150,18 +1313,78 @@ const P = (source, measure, dimension, viz, extra = {}) => ({
 });
 
 export const ALL_PRESETS = [
-	{ id: "spend-by-supplier", title: "Spend by supplier", prompt: "supplier bill value by supplier, top 8", spec: P("bills", "amount", "supplier", "bar", { limit: 8 }) },
-	{ id: "revenue-by-month", title: "Revenue by month", prompt: "invoice value by month", spec: P("invoices", "amount", "month", "line") },
-	{ id: "tasks-by-status", title: "Tasks by status", prompt: "tasks by status as a pie", spec: P("tasks", "count", "status", "donut") },
-	{ id: "cost-by-type", title: "Expenses by cost type", prompt: "expense value by cost type", spec: P("expenses", "amount", "costType", "donut") },
-	{ id: "manpower", title: "Man-days by project", prompt: "man-days by project", spec: P("attendance", "mandays", "project", "bar") },
-	{ id: "sub-billing", title: "Subcontractor billing", prompt: "subcontractor bill value by subcontractor", spec: P("subBills", "amount", "subcontractor", "bar") },
-	{ id: "received-by-item", title: "Material received", prompt: "items received by item", spec: P("receiptLines", "qty", "item", "bar") },
-	{ id: "received-detail", title: "Deliveries — detail", prompt: "list items received last month", spec: P("receiptLines", "qty", "item", "table", { mode: "list" }) },
-	{ id: "consumed-by-item", title: "Material consumed", prompt: "consumption by item", spec: P("consumptionLines", "qty", "item", "bar") },
-	{ id: "po-by-status", title: "POs by status", prompt: "purchase order value by status", spec: P("purchaseOrders", "amount", "status", "bar") },
-	{ id: "reporting", title: "Site reporting by month", prompt: "progress entries by month", spec: P("progress", "count", "month", "line") },
-	{ id: "variations", title: "Scope changes", prompt: "scope change value by status", spec: P("scos", "amount", "status", "bar") },
+	{
+		id: "spend-by-supplier",
+		title: "Spend by supplier",
+		prompt: "supplier bill value by supplier, top 8",
+		spec: P("bills", "amount", "supplier", "bar", { limit: 8 }),
+	},
+	{
+		id: "revenue-by-month",
+		title: "Revenue by month",
+		prompt: "invoice value by month",
+		spec: P("invoices", "amount", "month", "line"),
+	},
+	{
+		id: "tasks-by-status",
+		title: "Tasks by status",
+		prompt: "tasks by status as a pie",
+		spec: P("tasks", "count", "status", "donut"),
+	},
+	{
+		id: "cost-by-type",
+		title: "Expenses by cost type",
+		prompt: "expense value by cost type",
+		spec: P("expenses", "amount", "costType", "donut"),
+	},
+	{
+		id: "manpower",
+		title: "Man-days by project",
+		prompt: "man-days by project",
+		spec: P("attendance", "mandays", "project", "bar"),
+	},
+	{
+		id: "sub-billing",
+		title: "Subcontractor billing",
+		prompt: "subcontractor bill value by subcontractor",
+		spec: P("subBills", "amount", "subcontractor", "bar"),
+	},
+	{
+		id: "received-by-item",
+		title: "Material received",
+		prompt: "items received by item",
+		spec: P("receiptLines", "qty", "item", "bar"),
+	},
+	{
+		id: "received-detail",
+		title: "Deliveries — detail",
+		prompt: "list items received last month",
+		spec: P("receiptLines", "qty", "item", "table", { mode: "list" }),
+	},
+	{
+		id: "consumed-by-item",
+		title: "Material consumed",
+		prompt: "consumption by item",
+		spec: P("consumptionLines", "qty", "item", "bar"),
+	},
+	{
+		id: "po-by-status",
+		title: "POs by status",
+		prompt: "purchase order value by status",
+		spec: P("purchaseOrders", "amount", "status", "bar"),
+	},
+	{
+		id: "reporting",
+		title: "Site reporting by month",
+		prompt: "progress entries by month",
+		spec: P("progress", "count", "month", "line"),
+	},
+	{
+		id: "variations",
+		title: "Scope changes",
+		prompt: "scope change value by status",
+		spec: P("scos", "amount", "status", "bar"),
+	},
 ];
 
 export function availablePresets(store) {

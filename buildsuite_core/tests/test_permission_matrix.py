@@ -238,6 +238,13 @@ REPORT_MATRIX = {
 		"System Manager (Admin)",
 		"BuildSuite Administrator",
 	},
+	# Procurement > Supplier Quotation Comparison (an anchor for the bespoke Vue report).
+	"BuildSuite Supplier Quotation Comparison": {
+		"Director / Owner",
+		"Procurement Officer",
+		"System Manager (Admin)",
+		"BuildSuite Administrator",
+	},
 }
 
 
@@ -294,6 +301,8 @@ _NONSUB_UNIVERSE = "crwd"
 #   Payment Entry backs the Supplier/Customer "advances" (there is no Advance doctype).
 PERSONA_CRUD_MATRIX = {
 	"Director / Owner": {
+		"Request for Quotation": "crwdsx",
+		"Supplier Quotation": "crwdsx",
 		"Subcontractor Work Order": "crwdsx",
 		"Measurement Book": "r",
 		"Subcontractor Bill": "r",
@@ -309,8 +318,12 @@ PERSONA_CRUD_MATRIX = {
 		"Supplier": "crwd",
 		"Expense Entry": "crwdsx",
 		"Petty Cash Request": "crwd",
+		"Lead": "crwd",  # Sales > Leads — full
 	},
 	"Foreman / Supervisor": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
+		"Lead": "",  # Sales > Leads — no access
 		"Purchase Invoice": "",  # Supplier Bill — no access at all (not even read)
 		"Employee": "r",  # Field Employee — read-only
 		"Crew": "crw",  # maintain membership; no delete
@@ -322,6 +335,8 @@ PERSONA_CRUD_MATRIX = {
 		"Project": "r",  # must read Project or the project-field selector is empty
 	},
 	"Project Manager": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Supplier": "crw",  # Subcontractor — maintain, but no delete
 		"Subcontractor Work Order": "crwdsx",  # full — PM owns the commitment doc
 		"Subcontractor Bill": "crw",  # prepare bills; QS/Procurement submit, so no D/S/X
@@ -336,8 +351,11 @@ PERSONA_CRUD_MATRIX = {
 		"Machinery": "crw",  # register — maintain, no delete
 		"Machinery Type": "r",  # must read the type master or the selector is empty
 		"Customer": "crw",  # maintain, no delete
+		"Lead": "r",  # Sales > Leads — read-only (a quotation's lead on their project)
 	},
 	"Store Keeper": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Supplier": "r",  # read-only — Store Keeper reads suppliers in its receipt/custody context
 		"Purchase Invoice": "r",  # Supplier Bill — read-only, no create
 		"Payment Entry": "",  # advances — no access at all
@@ -345,8 +363,11 @@ PERSONA_CRUD_MATRIX = {
 		"Project": "r",  # must read Project or the project-field selector is empty
 		"Petty Cash Request": "cr",  # raises requests — create + read only
 		"Expense Entry": "cr",  # raises expenses — create + read only
+		"Lead": "",  # Sales > Leads — no access
 	},
 	"Procurement Officer": {
+		"Request for Quotation": "crwdsx",
+		"Supplier Quotation": "crwdsx",
 		"Subcontractor Work Order": "crwdsx",  # full — Procurement owns the commitment doc
 		"Measurement Book": "",  # no access at all
 		"Subcontractor Bill": "crw",  # prepares bills; QS submits, so no D/S/X
@@ -363,6 +384,8 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Supplier": "crwd",  # full — QS maintains subcontractors (per the QS ruling)
 		"Subcontractor Work Order": "crwdsx",  # full
 		"Subcontractor Bill": "crwdsx",  # full — QS raises + submits progress bills
@@ -372,8 +395,11 @@ PERSONA_CRUD_MATRIX = {
 		"Expense Entry": "cr",  # raises expenses — create + read
 		"Sales Invoice": "r",  # read-only (billing context, not raising)
 		"Project": "r",  # must read Project or the project-field selector is empty
+		"Lead": "crwd",  # Sales > Leads — manages them (converting needs Customer create: no)
 	},
 	"Site Engineer": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Measurement Book": "cr",  # raise only — create + read, no edit/delete/certify
 		"Payment Entry": "",  # advances — no access
 		"Employee": "crw",  # Field Employee — create + edit, no delete
@@ -388,8 +414,11 @@ PERSONA_CRUD_MATRIX = {
 		# test_petty_cash, and surfaced to the SPA as writeScope/deleteScope = "own".
 		"Expense Entry": "cr",
 		"Project": "r",  # must read Project or the project-field selector is empty
+		"Lead": "",  # Sales > Leads — no access
 	},
 	"Estimator": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Supplier": "r",  # read-only
 		"Subcontractor Work Order": "r",  # read-only
 		"Measurement Book": "r",  # read-only
@@ -399,15 +428,18 @@ PERSONA_CRUD_MATRIX = {
 		"Petty Cash Request": "cr",  # create + read
 		"Expense Entry": "cr",  # create + read
 		"Project": "r",
+		"Lead": "crwd",  # Sales > Leads — full (they price the enquiry)
 	},
 	# Customer + Supplier are OMITTED for HR Manager: both survive as a bare read via the
 	# linked-master read-mirror (HR reads Project/Employee), so a hard "no access" can't be
 	# asserted at the DocPerm layer — the Customer/Supplier SCREENS are hidden at the Vue layer.
 	"HR Manager": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Employee": "crwd",  # Field Employee — full
 		"Crew": "crwd",  # full
-		"Labour Attendance Register": "r",  # read-only
-		"Overtime Attendance Register": "r",  # read-only
+		"Labour Attendance Register": "crd",  # keeps the books: add + delete, no edit
+		"Overtime Attendance Register": "crd",  # keeps the books: add + delete, no edit
 		"Petty Cash Request": "cr",  # create + read
 		"Expense Entry": "cr",  # create + read
 		"Payment Entry": "",  # advances — no access
@@ -415,8 +447,11 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Invoice": "",  # supplier bill — no access
 		"Machinery": "",  # equipment — no access
 		"Subcontractor Work Order": "",  # subcontract — no access
+		"Lead": "",  # Sales > Leads — no access
 	},
 	"Accountant": {
+		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
+		"Supplier Quotation": "",
 		"Supplier": "crwd",  # full — maintains subcontractors
 		"Subcontractor Work Order": "r",  # read-only
 		"Measurement Book": "r",  # read-only
@@ -523,7 +558,8 @@ class TestPersonaCrudMatrix(_PersonaBase):
 		"Work Order",
 		"Job Card",
 		"Production Plan",
-		"Lead",
+		# Lead is NOT here: Sales > Leads is a BuildSuite surface (LEAD_ROLE_PERMS); each persona's
+		# Lead access is pinned in PERSONA_CRUD_MATRIX instead.
 		"Opportunity",
 		"Prospect",
 		"Pricing Rule",

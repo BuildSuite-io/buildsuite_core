@@ -154,6 +154,17 @@ PURCHASE_ORDER_ROLE_PERMS = {
 	"BuildSuite Store Keeper": _READ,
 	"BuildSuite Accountant": _READ,
 }
+# Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
+# and the Procurement Officer ONLY, to read as well as to write. What competing suppliers quoted
+# is narrower than a purchase order: a PM, store keeper or accountant works from the order that
+# results, not from what the others quoted. One matrix for both doctypes, so they cannot drift.
+_RFQ_FULL = {**_FULL_SUB, "email": 1}  # CRWDSX + send it to the suppliers
+RFQ_ROLE_PERMS = {
+	"BuildSuite Administrator": _RFQ_FULL,
+	"BuildSuite Director": _RFQ_FULL,
+	"BuildSuite Procurement Officer": _RFQ_FULL,
+}
+RFQ_DOCTYPES = ("Request for Quotation", "Supplier Quotation")
 PURCHASE_RECEIPT_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
 	"BuildSuite Director": _READ,
@@ -345,6 +356,9 @@ _SUBMIT_PTYPES = (*_PTYPES, "submit", "cancel", "amend")
 # Picker-only reference masters carry `select` too — include it so a _SELECT grant sets select=1
 # AND clears read/report/export/print (which are in _PTYPES).
 _SELECT_PTYPES = (*_PTYPES, "select")
+# A Request for Quotation is emailed to its suppliers from its own page, which Frappe gates on
+# the `email` ptype; RFQ_ROLE_PERMS is _FULL_SUB plus that.
+_RFQ_PTYPES = (*_SUBMIT_PTYPES, "email")
 
 
 def _ensure_role(role_name):
@@ -402,6 +416,27 @@ def _apply_role_perms(doctype, role_perms, ptypes=_PTYPES):
 		# `if_owner` scopes the whole grant to records the user owns (owner == user). Always set
 		# it (default 0) so the matrix stays authoritative — a role never keeps a stale own-scope.
 		update_permission_property(doctype, role, 0, "if_owner", perms.get("if_owner", 0), validate=False)
+
+
+def _grant_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
+	"""For a PATCH on a live site: give a role its default rule on the doctype only when it has
+	no rule there yet. A role that already has one — the shipped default or a site's own edit in
+	Role Permission Manager — is left exactly as it is, and nothing is ever deleted (unlike
+	_apply_role_perms, which makes the matrix authoritative and is for install only)."""
+	if not frappe.db.exists("DocType", doctype):
+		return
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role, perms in role_perms.items():
+		if not frappe.db.exists("Role", role):
+			continue
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}):
+			continue
+		# add_permission first copies the doctype's standard perms into Custom DocPerm when the
+		# doctype has none, so those are kept as they are.
+		add_permission(doctype, role, 0)
+		for ptype in ptypes:
+			update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
 
 
 def _upgrade_role_perms(doctype, role_perms, ptypes=_PTYPES):
@@ -467,6 +502,8 @@ def setup_purchase_stock_permissions():
 	"""BuildSuite-role DocPerms on the native ERPNext buying / stock doctypes."""
 	_apply_role_perms("Material Request", MATERIAL_REQUEST_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Purchase Order", PURCHASE_ORDER_ROLE_PERMS, _SUBMIT_PTYPES)
+	for doctype in RFQ_DOCTYPES:
+		_apply_role_perms(doctype, RFQ_ROLE_PERMS, _RFQ_PTYPES)
 	_apply_role_perms("Purchase Receipt", PURCHASE_RECEIPT_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Purchase Invoice", PURCHASE_INVOICE_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Stock Entry", STOCK_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
@@ -477,6 +514,75 @@ def setup_purchase_stock_permissions():
 	# ERPNext roles (Purchase User / Stock Manager / …) read Item Group, so a BuildSuite persona had
 	# no grant and the picker 403'd on a clean site.
 	_apply_role_perms("Item Group", {role: _SELECT for role in ITEM_ROLE_PERMS}, _SELECT_PTYPES)
+
+
+def grant_missing_manpower_permissions():
+	"""Existing sites: the Subcontractor Manpower Entry roles get their default rule where they have
+	none yet (a brand-new doctype, so in practice all of them). Additive only (see
+	_grant_missing_role_perms): a rule a site already has is left exactly as it is."""
+	doctype = "Subcontractor Manpower Entry"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	if not frappe.db.exists("Custom DocPerm", {"parent": doctype}):
+		_grant_system_manager(doctype)
+	_grant_missing_role_perms(doctype, SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
+
+
+def grant_missing_rfq_permissions():
+	"""Existing sites: give the Request for Quotation / Supplier Quotation roles their default rule
+	where they have none (see _grant_missing_role_perms), and the read on those two doctypes' child
+	tables and the pick on their link targets that the screens need. Additive only: a rule a site
+	already has, shipped or edited, is left as it is; nothing is reset, lowered or deleted."""
+	child_targets, link_targets = {}, {}
+	for doctype in RFQ_DOCTYPES:
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		had_custom = frappe.db.exists("Custom DocPerm", {"parent": doctype})
+		_raise_pick_only_rules(doctype, RFQ_ROLE_PERMS, _RFQ_PTYPES)
+		_grant_missing_role_perms(doctype, RFQ_ROLE_PERMS, _RFQ_PTYPES)
+		if not had_custom:
+			# The first Custom DocPerm on a doctype overrides its standard perms, System Manager's
+			# included (see _grant_system_manager).
+			_grant_system_manager(doctype)
+		roles = {
+			role
+			for role in RFQ_ROLE_PERMS
+			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+		}
+		meta = frappe.get_meta(doctype)
+		for df in meta.get_table_fields():
+			if df.options:
+				child_targets.setdefault(df.options, set()).update(roles)
+		for df in meta.get_link_fields():
+			if df.options and df.options not in _READ_MIRROR_DENYLIST:
+				link_targets.setdefault(df.options, set()).update(roles)
+	_grant_mirror_read(child_targets)
+	_grant_link_select(link_targets)
+
+
+def _raise_pick_only_rules(doctype, role_perms, ptypes):
+	"""For a PATCH: a role whose only rule on the doctype lets it pick the record in a link field
+	(no read, write, create, submit or delete) gets its default rights added to that rule.
+
+	_grant_missing_role_perms skips any role that already has a rule, but a pick-only rule is the
+	automatic one a link to the doctype brings (Purchase Order Item links Supplier Quotation, so
+	every persona has one there). Skipping those left no persona able to read supplier quotations
+	on existing sites. Rights are only ever raised, never lowered; a rule with any real right on
+	it, shipped or an admin's edit, is left exactly as it is."""
+	from frappe.permissions import update_permission_property
+
+	for role, perms in role_perms.items():
+		rule = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": doctype, "role": role, "permlevel": 0},
+			["read", "write", "create", "submit", "delete"],
+			as_dict=True,
+		)
+		if not rule or any(rule.values()):
+			continue
+		for ptype in ptypes:
+			if perms.get(ptype):
+				update_permission_property(doctype, role, 0, ptype, 1, validate=False)
 
 
 def _readonly_mirror(role_perms):
@@ -616,6 +722,31 @@ SUBCONTRACT_BILL_ROLE_PERMS = {
 	"BuildSuite Site Engineer": _READ,
 	# Estimator has NO Subcontractor Bill access (per the Estimator ruling) — omitted, so
 	# _apply_role_perms revokes any prior grant.
+}
+# Subcontractor Manpower Entry — the site team's daily count of a subcontractor's people
+# (submittable). Site Engineer + Foreman file and submit their own; the controller keeps them to
+# their own drafts (SubcontractorManpowerEntry._require_own_or_manager). PM, QS and admins manage:
+# edit / submit anyone's draft, cancel, amend. Everyone else in Subcontract reads it.
+_MANPOWER_FILER = {
+	"read": 1,
+	"write": 1,
+	"create": 1,
+	"delete": 1,
+	"submit": 1,
+	"amend": 1,
+	"report": 1,
+	"print": 1,
+}
+SUBCONTRACTOR_MANPOWER_ROLE_PERMS = {
+	"BuildSuite Administrator": _FULL_SUB,
+	"BuildSuite PM": _FULL_SUB,
+	"BuildSuite QS": _FULL_SUB,
+	"BuildSuite Site Engineer": _MANPOWER_FILER,
+	"BuildSuite Foreman": _MANPOWER_FILER,
+	"BuildSuite Director": _READ,
+	"BuildSuite Procurement Officer": _READ,
+	"BuildSuite Accountant": _READ,
+	"BuildSuite Estimator": _READ,
 }
 # Subcontractor Work Order — the commitment document is natively submittable (Draft →
 # Submitted → Cancelled + Amend), so the full roles get CRWDSX, not just CRWD. QS prepares
@@ -771,6 +902,7 @@ def setup_subcontract_permissions():
 	_apply_role_perms("Subcontractor Work Order", SUBCONTRACT_WO_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
+	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	# The bill's billing pickers (expense account, tax template, withholding category) read
@@ -800,7 +932,8 @@ FIELD_ATTENDANCE_ROLE_PERMS = {
 }
 # Labour / Overtime Attendance are DERIVED registers — system-written when a Field
 # Attendance is submitted. No role edits them directly (corrections go through cancel
-# + amend on the muster), so every role that can see them is read-only.
+# + amend on the muster), so every role that can see them reads them; only HR Manager may
+# also create and delete one (below).
 DERIVED_ATTENDANCE_ROLE_PERMS = {
 	role: _READ
 	for role in (
@@ -811,9 +944,12 @@ DERIVED_ATTENDANCE_ROLE_PERMS = {
 		"BuildSuite Site Engineer",
 		"BuildSuite Foreman",
 		"BuildSuite Accountant",
-		"BuildSuite HR Manager",
 	)
 }
+# HR keeps the attendance books, so it may also add a register by hand and delete one (a draft or
+# a cancelled one: Frappe never deletes a submitted record). Editing stays with the muster.
+HR_ATTENDANCE_REGISTER_PERMS = {"create": 1, "delete": 1}
+DERIVED_ATTENDANCE_ROLE_PERMS["BuildSuite HR Manager"] = {**_READ, **HR_ATTENDANCE_REGISTER_PERMS}
 
 
 # Worker master — the standard Employee doctype (BuildSuite has no separate Field Employee
@@ -939,6 +1075,93 @@ CUSTOMER_WRITE_ROLE_PERMS = {
 	"BuildSuite Accountant": _FULL,
 	"BuildSuite PM": _CRW,
 }
+
+
+# Lead — Sales > Leads, the enquiries a quotation goes to before there is a customer. The people
+# who price work (Director, Estimator, QS) and the admin tier manage them; the PM reads them (a
+# quotation's lead on a project they run). Converting a lead also needs Customer create, which
+# CUSTOMER_WRITE_ROLE_PERMS decides — so a QS manages leads but cannot convert one.
+LEAD_ROLE_PERMS = {
+	"BuildSuite Administrator": _FULL,
+	"BuildSuite Director": _FULL,
+	"BuildSuite Estimator": _FULL,
+	"BuildSuite QS": _FULL,
+	"BuildSuite PM": _READ,
+}
+
+
+# Quotations to leads and customers: whoever manages leads raises, sends (submit), accepts and
+# rejects them; the PM reads them (a quotation behind a project they run).
+QUOTATION_ROLE_PERMS = {
+	**{role: _FULL_SUB for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL},
+	"BuildSuite PM": _READ,
+}
+# The small masters the sales forms pick from. A lead's Source is a Link to UTM Source (ERPNext
+# v16); rejecting a quotation picks lost reasons and competitors, which the managers may add.
+_SALES_MASTER_PERMS = {
+	**{role: _CRW for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL},
+	"BuildSuite PM": _READ,
+}
+
+# One table for the sales area: doctype -> (role perms, ptypes). Install applies it in full
+# (setup_lead_permissions); an existing site only gets the rules it is missing
+# (grant_missing_sales_permissions), so a site's own permission edits are never undone.
+SALES_PERMS = {
+	"Lead": (LEAD_ROLE_PERMS, _PTYPES),
+	"Quotation": (QUOTATION_ROLE_PERMS, _SUBMIT_PTYPES),
+	"UTM Source": ({role: _READ for role in LEAD_ROLE_PERMS}, _PTYPES),
+	"Quotation Lost Reason": (_SALES_MASTER_PERMS, _PTYPES),
+	"Competitor": (_SALES_MASTER_PERMS, _PTYPES),
+}
+# ERPNext's own report on why quotations are lost (by reason or by competitor): the "Why we lose"
+# tile in Sales. Its roles are Sales User / Manager, so the sales personas are added.
+SALES_REPORTS = ("Lost Quotations",)
+
+
+def setup_lead_permissions():
+	"""Install: the sales area's default permissions."""
+	for doctype, (role_perms, ptypes) in SALES_PERMS.items():
+		_apply_role_perms(doctype, role_perms, ptypes)
+	# The Lost Quotations report's roles are added in restore_role_permissions, once the report
+	# tiles and the workspace registry they are checked against are seeded.
+
+
+def grant_missing_sales_permissions():
+	"""Existing sites: add only the sales rules a site does not have yet (see
+	_grant_missing_role_perms). Nothing is reset, lowered or deleted."""
+	for doctype, (role_perms, ptypes) in SALES_PERMS.items():
+		_grant_missing_role_perms(doctype, role_perms, ptypes)
+	_add_report_roles(SALES_REPORTS, LEAD_ROLE_PERMS)
+
+
+def _add_report_roles(reports, roles):
+	"""Add the roles to each report's roles where missing (never removes one). Only roles that can
+	see a workspace the report is tiled in are added — the rule report_access.validate_report_roles
+	enforces on an admin's save, so the grant is usable and the report stays saveable."""
+	from buildsuite_core.report_access import _grantable_roles
+
+	for report in reports:
+		if not frappe.db.exists("Report", report):
+			continue
+		grantable, constrained, _slugs = _grantable_roles(report)
+		have = set(
+			frappe.get_all("Has Role", filters={"parenttype": "Report", "parent": report}, pluck="role")
+		)
+		for role in roles:
+			if role in have or not frappe.db.exists("Role", role) or (constrained and role not in grantable):
+				continue
+			# A row of its own, not a save of the Report: saving re-validates every role the report
+			# already has (ERPNext's Sales User can't see the Sales workspace) and would be refused.
+			frappe.get_doc(
+				{
+					"doctype": "Has Role",
+					"parenttype": "Report",
+					"parentfield": "roles",
+					"parent": report,
+					"role": role,
+				}
+			).insert(ignore_permissions=True)
+		frappe.clear_document_cache("Report", report)
 
 
 def setup_project_finance_permissions():
@@ -1112,13 +1335,28 @@ def _grant_mirror_read(desired):
 		_upgrade_role_perms(ref, {role: {"read": 1} for role in missing}, ptypes=("read",))
 
 
+def _had_rule(doctype, roles):
+	"""The roles that already have a level-0 rule on `doctype`: a Custom DocPerm row, or, while the
+	doctype still runs on its standard permissions (no Custom DocPerm yet), a standard DocPerm row.
+	add_permission copies those standard rows in on the first change, so they count as existing."""
+	source = "Custom DocPerm" if frappe.db.exists("Custom DocPerm", {"parent": doctype}) else "DocPerm"
+	return set(
+		frappe.get_all(
+			source,
+			filters={"parent": doctype, "permlevel": 0, "role": ["in", list(roles)]},
+			pluck="role",
+		)
+	)
+
+
 def _grant_link_select(link_targets):
 	"""Grant `select` (pick-only) on each link target to the roles that lack it.
 
 	`add_permission` seeds read=1 on a fresh Custom DocPerm row — the exact over-grant we are
-	removing — so for a role that holds NO authored grant on the target (print=0) we strip that read
-	straight back off, leaving `select` alone. A role that already holds an authored grant (print=1,
-	e.g. Account, or Item/UOM via the mobile sheet) keeps its read; we only add select alongside it."""
+	removing — so on a row this call CREATES for a role with no authored grant (print=0) that read
+	is stripped straight back off, leaving `select` alone. A rule the role already had is never
+	lowered: its read stays whatever it was (an admin may have granted read without print), and
+	select is only added alongside it."""
 	if not link_targets:
 		return
 	have_select, have_authored = {}, {}
@@ -1138,8 +1376,9 @@ def _grant_link_select(link_targets):
 			continue
 		if not frappe.db.exists("DocType", ref) or frappe.get_meta(ref).issingle:
 			continue
+		existing = _had_rule(ref, missing)
 		_upgrade_role_perms(ref, {role: {"select": 1} for role in missing}, ptypes=("select",))
-		for role in missing - have_authored.get(ref, set()):
+		for role in missing - have_authored.get(ref, set()) - existing:
 			# pick-only role: drop the read add_permission seeded so this reference is select-only.
 			frappe.db.set_value(
 				"Custom DocPerm",
@@ -1237,6 +1476,7 @@ def restore_role_permissions():
 	setup_workforce_permissions()
 	setup_equipment_permissions()
 	setup_project_finance_permissions()
+	setup_lead_permissions()
 	setup_mobile_permissions()  # extra DocPerms for the companion mobile app (layered)
 	# Mirror read to child tables of everything the BuildSuite roles can read (must run AFTER
 	# all the parent grants above are in place).
@@ -1268,3 +1508,14 @@ def setup_record_permissions():
 	# The workspace registry (sidebar visibility + order + metadata). Runs after the roles
 	# above exist so each workspace's Visible-To roles resolve.
 	seed_workspaces()
+	# Sales reports for the sales personas — after the tiles and the registry above, so only roles
+	# that can see where a report is tiled are given it.
+	_add_report_roles(SALES_REPORTS, LEAD_ROLE_PERMS)
+	# The bespoke reports' Report anchors (Project Finance, Procurement, Workforce, the quotation
+	# comparison) get their persona roles here, now that the roles exist. On a fresh install the
+	# anchors are first created by seed_master_data BEFORE this runs, when no BuildSuite role exists
+	# yet, so they were left with the admin roles only and no persona could see a procurement report.
+	from buildsuite_core.report_access import reset_report_roles_to_matrix, seed_report_anchors
+
+	seed_report_anchors()
+	reset_report_roles_to_matrix()

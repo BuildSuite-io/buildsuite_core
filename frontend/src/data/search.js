@@ -27,6 +27,7 @@ export const DOCTYPE_META = {
 	BOQ: { label: "BOQ", icon: "estimation", to: (n) => `/boq/${n}` },
 	Tender: { label: "Tender", icon: "file-text", to: (n) => `/tenders/${n}` },
 	Quotation: { label: "Quotation", icon: "file-text", to: (n) => `/quotations/${n}` },
+	Lead: { label: "Lead", icon: "users", to: (n) => `/leads/${n}` },
 	"Construction Rate Master": {
 		label: "Rate",
 		icon: "chart-bar",
@@ -42,6 +43,16 @@ export const DOCTYPE_META = {
 		label: "Material request",
 		icon: "clipboard-list",
 		to: (n) => `/procurement/material-requests/${n}`,
+	},
+	"Request for Quotation": {
+		label: "Request for quotation",
+		icon: "clipboard-list",
+		to: (n) => `/procurement/rfqs/${n}`,
+	},
+	"Supplier Quotation": {
+		label: "Supplier quotation",
+		icon: "tag",
+		to: (n) => `/procurement/supplier-quotations/${n}`,
 	},
 	"Purchase Order": {
 		label: "Purchase order",
@@ -68,6 +79,11 @@ export const DOCTYPE_META = {
 		label: "Measurement book",
 		icon: "chart-bar",
 		to: (n) => `/measurement-books/${n}`,
+	},
+	"Subcontractor Manpower Entry": {
+		label: "Subcontractor manpower",
+		icon: "hard-hat",
+		to: (n) => `/subcontractor-manpower/${n}`,
 	},
 	"Subcontractor Bill": {
 		label: "Subcontractor bill",
@@ -223,6 +239,20 @@ const PLACES = [
 		words: ["material request", "mr", "requisition", "indent"],
 	},
 	{
+		label: "Requests for quotation",
+		icon: "clipboard-list",
+		to: "/procurement/rfqs",
+		cap: "rfq",
+		words: ["rfq", "rfqs", "request for quotation", "requests for quotation", "enquiry"],
+	},
+	{
+		label: "Supplier quotations",
+		icon: "tag",
+		to: "/procurement/supplier-quotations",
+		cap: "supplierQuotation",
+		words: ["supplier quotation", "supplier quotations", "supplier quote", "sqtn"],
+	},
+	{
 		label: "Purchase orders",
 		icon: "file-text",
 		to: "/procurement/purchase-orders",
@@ -235,6 +265,13 @@ const PLACES = [
 		to: "/procurement/receipts",
 		cap: "purchaseReceipt",
 		words: ["purchase receipt", "grn", "receipt", "delivery"],
+	},
+	{
+		label: "Supplier bills",
+		icon: "wallet",
+		to: "/procurement/supplier-bills",
+		cap: "supplierBill",
+		words: ["supplier bill", "supplier bills", "purchase invoice"],
 	},
 	{
 		label: "Items",
@@ -266,11 +303,26 @@ const PLACES = [
 		words: ["measurement book", "mb", "measurement"],
 	},
 	{
+		label: "Subcontractor manpower",
+		icon: "hard-hat",
+		to: "/subcontractor-manpower",
+		cap: "subcontractorManpower",
+		words: ["manpower", "labour count", "headcount", "man-days", "subcontractor labour"],
+	},
+	{
 		label: "Subcontractors",
 		icon: "building-2",
 		to: "/subcontractors",
 		cap: "supplier",
 		words: ["subcontractor", "subcontractors"],
+	},
+	// Sales
+	{
+		label: "Leads",
+		icon: "users",
+		to: "/leads",
+		cap: "lead",
+		words: ["lead", "leads", "enquiry", "enquiries", "inquiry", "prospect"],
 	},
 	// Finance
 	{
@@ -292,7 +344,7 @@ const PLACES = [
 		icon: "receipt",
 		to: "/project-finance/bills",
 		cap: "supplierBill",
-		words: ["bill", "bills", "supplier bill", "purchase invoice"],
+		words: ["bill", "bills", "payables"],
 	},
 	{
 		label: "Payments",
@@ -399,6 +451,11 @@ const REPORT_PLACES = {
 		icon: "chart-bar",
 		words: ["rate check", "rate vs estimate", "purchase rate"],
 	},
+	"/procurement/supplier-quotation-comparison": {
+		label: "Supplier quotation comparison",
+		icon: "tag",
+		words: ["supplier quotation", "comparison", "compare", "quotation", "rfq", "lowest rate"],
+	},
 	"/procurement/report/purchase-register": {
 		label: "Purchase register",
 		icon: "file-text",
@@ -418,6 +475,18 @@ const REPORT_PLACES = {
 		label: "Overtime Attendance Register",
 		icon: "clipboard-list",
 		words: ["overtime", "overtime attendance"],
+	},
+	"/subcontract/report/labour-count": {
+		label: "Subcontractor Labour Count",
+		icon: "hard-hat",
+		words: [
+			"labour count",
+			"manpower",
+			"man-days",
+			"subcontractor labour",
+			"not billed",
+			"due",
+		],
 	},
 	"/workforce/labour-cost-summary": {
 		label: "Labour Cost Summary",

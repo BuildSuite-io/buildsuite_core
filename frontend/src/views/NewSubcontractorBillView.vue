@@ -30,6 +30,9 @@ const route = useRoute();
 const router = useRouter();
 // Scope the Work Order / Project pickers to the active company; re-queries on switch.
 const companyFilter = activeCompanyFilter();
+// Only a submitted work order can be billed (SubcontractorBill._require_submitted_work_order):
+// drafts aren't committed yet and cancelled ones are void, so the picker offers neither.
+const workOrderFilters = computed(() => [["docstatus", "=", 1], ...companyFilter.value]);
 
 const editingId = computed(() => route.params.id || null);
 const isEdit = computed(() => !!editingId.value);
@@ -347,7 +350,7 @@ const breadcrumbs = computed(() => [
 							doctype="Subcontractor Work Order"
 							label-field="name"
 							value-field="name"
-							:filters="companyFilter"
+							:filters="workOrderFilters"
 							:placeholder="__('Pick a work order…')"
 							:disabled="isEdit"
 							@update:model-value="onWorkOrderChange"
@@ -383,6 +386,19 @@ const breadcrumbs = computed(() => [
 					{{ woContext.subcontractor_name }} · {{ woContext.project_name }} · This will
 					be
 					<span class="font-medium">Bill {{ woContext.next_ra_no }}</span>
+				</div>
+				<!-- Measured work another draft already claims is left out of this bill, so the same
+				     quantity is never billed twice. Submit or delete those drafts to free it. -->
+				<div
+					v-if="woContext?.open_drafts?.length"
+					class="mt-2 text-xs text-warning-800 bg-warning-50 border border-warning-200 rounded-md px-3 py-2"
+				>
+					{{
+						__(
+							"Draft bills {0} on this work order already claim measured work. This bill takes only what is left; submit or delete those drafts to bill the rest.",
+							[woContext.open_drafts.join(", ")]
+						)
+					}}
 				</div>
 
 				<section class="mt-6">

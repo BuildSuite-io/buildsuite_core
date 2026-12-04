@@ -2,7 +2,7 @@
 // Project Finance › Invoice detail — a full page over one ERPNext Sales Invoice. Summary
 // strip, item lines, taxes, receipts, and the docstatus lifecycle: Submit/Delete (Draft),
 // Receive/Cancel (Submitted). Payment is a real Payment Entry into a Bank/Cash account.
-import { computed, reactive, ref, watch } from "vue";
+import { computed, defineAsyncComponent, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
@@ -29,6 +29,9 @@ import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { usePageTitle } from "@/composables/usePageTitle";
+// Heavy (TipTap) — loaded only when the invoice has terms to show.
+const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
@@ -48,6 +51,7 @@ const {
 } = useWorkflow("Sales Invoice");
 
 const inv = ref(null);
+usePageTitle(() => inv.value?.name);
 const receipts = ref([]);
 const availableAdvances = ref([]);
 const loading = ref(true);
@@ -332,7 +336,9 @@ async function unlinkAdvance(row) {
 <template>
 	<DeskPage
 		:title="inv ? inv.name : id"
-		:subtitle="inv ? __('Invoiced {0} · due {1}', [fmtDate(inv.date), fmtDate(inv.due_date)]) : ''"
+		:subtitle="
+			inv ? __('Invoiced {0} · due {1}', [fmtDate(inv.date), fmtDate(inv.due_date)]) : ''
+		"
 		:breadcrumbs="breadcrumbs"
 	>
 		<template v-if="inv" #actions>
@@ -479,7 +485,9 @@ async function unlinkAdvance(row) {
 			<!-- summary strip -->
 			<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
 				<div class="border border-ink-200 rounded-lg p-3">
-					<div class="text-[10px] uppercase tracking-wider text-ink-500">{{ __("Customer") }}</div>
+					<div class="text-[10px] uppercase tracking-wider text-ink-500">
+						{{ __("Customer") }}
+					</div>
 					<div class="text-sm font-medium text-ink-900 mt-0.5">
 						{{ inv.customer_name }}
 					</div>
@@ -491,7 +499,9 @@ async function unlinkAdvance(row) {
 					</div>
 				</div>
 				<div class="border border-ink-200 rounded-lg p-3">
-					<div class="text-[10px] uppercase tracking-wider text-ink-500">{{ __("Project") }}</div>
+					<div class="text-[10px] uppercase tracking-wider text-ink-500">
+						{{ __("Project") }}
+					</div>
 					<DeskLink
 						v-if="inv.project"
 						:to="`/projects/${inv.project}`"
@@ -649,9 +659,9 @@ async function unlinkAdvance(row) {
 							<div
 								class="px-4 py-2 border-t border-ink-100 flex items-center justify-between text-[11px]"
 							>
-								<span class="uppercase tracking-wider text-ink-500 font-medium"
-									>{{ __("Total advance adjusted") }}</span
-								>
+								<span class="uppercase tracking-wider text-ink-500 font-medium">{{
+									__("Total advance adjusted")
+								}}</span>
 								<span class="tabular-nums font-semibold text-ink-900">{{
 									fmtINR(advanceAdjusted)
 								}}</span>
@@ -717,6 +727,38 @@ async function unlinkAdvance(row) {
 					</div>
 				</section>
 			</div>
+
+			<!-- Terms & conditions: shown here too, not only while editing the draft. -->
+			<section
+				class="bg-white border border-ink-200 rounded-lg overflow-hidden"
+				data-invoice-terms
+			>
+				<header
+					class="flex items-center justify-between px-4 py-2 bg-ink-50 border-b border-ink-200"
+				>
+					<div class="text-[11px] uppercase tracking-wider text-ink-600 font-medium">
+						{{ __("Terms & conditions") }}
+					</div>
+					<span
+						v-if="inv.terms"
+						class="text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-600"
+						style="border-radius: 9999px"
+					>
+						{{ inv.tc_name ? __("Template") : __("Manual") }}
+					</span>
+				</header>
+				<div class="p-4">
+					<RichTextEditor
+						v-if="inv.terms"
+						:model-value="inv.terms"
+						:editable="false"
+						min-height="auto"
+					/>
+					<p v-else class="text-sm text-ink-400">
+						{{ __("No terms on this invoice.") }}
+					</p>
+				</div>
+			</section>
 		</div>
 
 		<!-- Receive payment modal -->
@@ -777,7 +819,9 @@ async function unlinkAdvance(row) {
 							></DeskField
 						>
 						<DeskField :label="__('Reference no.')"
-							><DeskInput v-model="rec.reference_no" :placeholder="__('UTR / cheque no.')"
+							><DeskInput
+								v-model="rec.reference_no"
+								:placeholder="__('UTR / cheque no.')"
 						/></DeskField>
 					</div>
 				</div>
@@ -816,7 +860,9 @@ async function unlinkAdvance(row) {
 				<header
 					class="px-4 py-3 border-b border-ink-200 flex items-center justify-between flex-shrink-0"
 				>
-					<h2 class="text-sm font-semibold text-ink-900">{{ __("Link advance payment") }}</h2>
+					<h2 class="text-sm font-semibold text-ink-900">
+						{{ __("Link advance payment") }}
+					</h2>
 					<button
 						type="button"
 						class="text-ink-400 hover:text-ink-900"
@@ -879,7 +925,11 @@ async function unlinkAdvance(row) {
 									:disabled="adv.saving === a.payment_entry"
 									@click="doLink(a)"
 								>
-									{{ adv.saving === a.payment_entry ? __("Linking…") : __("Link") }}
+									{{
+										adv.saving === a.payment_entry
+											? __("Linking…")
+											: __("Link")
+									}}
 								</button>
 							</div>
 						</div>

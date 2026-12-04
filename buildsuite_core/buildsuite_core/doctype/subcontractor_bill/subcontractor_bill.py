@@ -34,7 +34,33 @@ def previously_billed_by_line(work_order, exclude_bill=None):
 	return out
 
 
-class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitting-other-method -- validate() helpers set self.* fields, persisted by the normal save (db_set not appropriate in validate)
+def claimed_in_other_drafts(work_order, exclude_bill=None):
+	"""What the WO's other DRAFT bills claim on each SOV line, and those drafts' names. A new or
+	re-derived draft leaves this out of its own this-period qty, so two drafts don't both claim
+	the same measured work (SubcontractorBill._validate_not_billed_twice is what actually stops a
+	double claim, on submit). Only drafts raised before `exclude_bill` count: the older draft keeps
+	its claim, a newer one gets what is left."""
+	filters = {"work_order": work_order, "docstatus": 0}
+	if exclude_bill and frappe.db.exists("Subcontractor Bill", exclude_bill):
+		filters["name"] = ["!=", exclude_bill]
+		filters["creation"] = ["<", frappe.db.get_value("Subcontractor Bill", exclude_bill, "creation")]
+	drafts = frappe.get_all("Subcontractor Bill", filters=filters, pluck="name", order_by="creation asc")
+	out = {}
+	if not drafts:
+		return out, []
+	for r in frappe.get_all(
+		"Subcontractor Bill Line",
+		filters={"parent": ["in", drafts]},
+		fields=["work_order_line", "this_period_qty"],
+	):
+		key = r.work_order_line or ""
+		out[key] = out.get(key, 0) + flt(r.this_period_qty)
+	return out, drafts
+
+
+class SubcontractorBill(
+	Document
+):  # nosemgrep: frappe-modifying-but-not-comitting-other-method -- validate() helpers set self.* fields, persisted by the normal save (db_set not appropriate in validate)
 	def validate(self):
 		self._sync_from_work_order()
 		if self.work_order and not self.is_direct:
@@ -89,6 +115,8 @@ class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitt
 	def before_submit(self):
 		if not self.lines:
 			frappe.throw(_("Add at least one line before submitting."))
+		if self.work_order and not self.is_direct:
+			self._validate_not_billed_twice()
 		if flt(self.gross) <= 0:
 			frappe.throw(_("Nothing to bill: this period's value is zero."))
 		if not self.subcontractor:
@@ -126,6 +154,40 @@ class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitt
 		self._sync_status()
 
 	# --- helpers ----------------------------------------------------------
+
+	def _validate_not_billed_twice(self):
+		"""A line may claim at most what is measured to date less what the WO's SUBMITTED bills have
+		already billed, worked out now, not when the draft was raised: a draft's own figures go stale
+		as soon as another bill on the same work order is submitted. The work order is locked so two
+		bills submitted at once can't both pass. Measured and previously billed are refreshed on the
+		bill so it records what it was checked against."""
+		from buildsuite_core.api.subcontract import get_wo_measurements
+
+		frappe.db.get_value(WORK_ORDER, self.work_order, "name", for_update=True)
+		measured = get_wo_measurements(self.work_order).get("measured_by_line", {})
+		previous = previously_billed_by_line(self.work_order, exclude_bill=self.name)
+		over = []
+		for row in self.lines:
+			m = flt(measured.get(row.work_order_line, 0))
+			p = flt(previous.get(row.work_order_line, 0))
+			row.measured_qty_to_date = m
+			row.previous_qty = p
+			left = max(0.0, m - p)
+			if flt(row.this_period_qty) > left + 1e-9:
+				over.append(
+					_("{0}: claims {1}, only {2} is left to bill ({3} measured, {4} already billed)").format(
+						row.scope or row.work_order_line, flt(row.this_period_qty), left, m, p
+					)
+				)
+		if over:
+			frappe.throw(
+				_("This bill claims work already billed on {0}:").format(self.work_order)
+				+ "<br>"
+				+ "<br>".join(over)
+				+ "<br>"
+				+ _("Re-open the bill to take the quantities still to bill, or delete it."),
+				title=_("Already billed"),
+			)
 
 	def _sync_from_work_order(self):
 		"""WO bills inherit party/project/retention from the Work Order. Direct bills carry
@@ -200,11 +262,15 @@ class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitt
 
 	def _compute_totals(self):
 		"""The prototype waterfall: gross → (net discount) → taxable → +taxes → grand total
-		→ (grand discount) → invoice value → −tds −retention −advance → net payable."""
+		→ (grand discount) → invoice value → minus tds, retention, advance → net payable."""
 		gross = 0.0
 		for row in self.lines:
-			# WO lines carry qty×rate; direct lines carry a typed amount only.
-			if flt(row.this_period_qty) and flt(row.rate):
+			# WO lines carry qty x rate. A direct line carries a typed amount, stored as one unit
+			# at that amount so the line reads (and posts) as qty 1, not qty 0.
+			if self.is_direct:
+				row.this_period_qty = 1
+				row.rate = flt(row.this_period_amount)
+			elif flt(row.this_period_qty) and flt(row.rate):
 				row.this_period_amount = flt(row.this_period_qty) * flt(row.rate)
 			gross += flt(row.this_period_amount)
 		self.gross = gross
@@ -264,7 +330,8 @@ class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitt
 	@frappe.whitelist()
 	def fetch_lines(self):
 		"""Rebuild the bill lines from the Work Order's schedule of values, deriving
-		this-period qty = certified measured-to-date - previously billed, per line."""
+		this-period qty = certified measured-to-date - previously billed - what the WO's other
+		drafts already claim, per line."""
 		from buildsuite_core.api.subcontract import get_wo_measurements
 
 		if not self.work_order:
@@ -272,13 +339,14 @@ class SubcontractorBill(Document):  # nosemgrep: frappe-modifying-but-not-comitt
 
 		measured = get_wo_measurements(self.work_order).get("measured_by_line", {})
 		previous = previously_billed_by_line(self.work_order, exclude_bill=self.name)
+		in_drafts, _drafts = claimed_in_other_drafts(self.work_order, exclude_bill=self.name)
 		wo = frappe.get_doc(WORK_ORDER, self.work_order)
 
 		self.set("lines", [])
 		for row in wo.lines:
 			m = flt(measured.get(row.name, 0))
 			p = flt(previous.get(row.name, 0))
-			tpq = max(0.0, m - p)
+			tpq = max(0.0, m - p - flt(in_drafts.get(row.name, 0)))
 			self.append(
 				"lines",
 				{

@@ -22,13 +22,18 @@ import {
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
+import WorkOrderManpowerTab from "@/components/subcontract/WorkOrderManpowerTab.vue";
+import { getWorkOrderManpower } from "@/data/subcontractorManpowerApi";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const { canCreate, canEdit, canDelete, canSubmit } = usePermissions();
+const { canCreate, canEdit, canDelete, canSubmit, canRead } = usePermissions();
+// The daily manpower count against this order (its own tab), for those who may read it.
+const canReadManpower = computed(() => canRead("subcontractorManpower"));
+const manpowerCount = ref(null);
 // These buttons create OTHER entities from the WO, so each follows that entity's create
 // rights — not the WO's. A WO-full persona that is read-only on Measurement Book / on
 // Subcontractor Bill (e.g. Director/Owner) can open + submit the WO but must not see the
@@ -54,6 +59,11 @@ async function load() {
 			books: [],
 			measured_by_line: {},
 		}));
+		if (canReadManpower.value) {
+			getWorkOrderManpower(props.id)
+				.then((m) => (manpowerCount.value = m.entries.length))
+				.catch(() => (manpowerCount.value = null));
+		}
 	} catch (err) {
 		showToast(err.message || __("Failed to load work order"), "error");
 	} finally {
@@ -204,6 +214,9 @@ const tab = ref("sov");
 const tabs = computed(() => [
 	{ id: "sov", label: __("Schedule of values") },
 	{ id: "measurements", label: __("Measurements"), count: mbs.value.length },
+	...(canReadManpower.value
+		? [{ id: "manpower", label: __("Manpower"), count: manpowerCount.value ?? undefined }]
+		: []),
 	{ id: "bills", label: __("Bills"), count: bills.value.length },
 	{ id: "terms", label: __("Terms") },
 ]);
@@ -215,7 +228,9 @@ const tabs = computed(() => [
 		:title="wo.subcontractor_name || wo.name"
 		:subtitle="`${wo.name} · ${wo.project_name || wo.project}`"
 		:breadcrumbs="breadcrumbs"
-		:status="wo.delivery_type ? [wo.status, wo.delivery_type] : wo.status"
+		:status="
+			[wo.status, wo.delivery_type, wo.billing_basis || 'Measured Quantity'].filter(Boolean)
+		"
 	>
 		<template #actions>
 			<button
@@ -252,7 +267,11 @@ const tabs = computed(() => [
 				type="button"
 				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium inline-flex items-center"
 				style="border-radius: 6px"
-				:title="__('Bill progress against this work order (derives this period from certified Measurement Books)')"
+				:title="
+					__(
+						'Bill progress against this work order (derives this period from certified Measurement Books)'
+					)
+				"
 				@click="onRaiseBill"
 			>
 				{{ __("+ Bill progress") }}
@@ -282,7 +301,9 @@ const tabs = computed(() => [
 				type="button"
 				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 inline-flex items-center"
 				style="border-radius: 6px"
-				:title="__('Open the printable work order (Save as PDF from the browser print dialog)')"
+				:title="
+					__('Open the printable work order (Save as PDF from the browser print dialog)')
+				"
 				@click="onPrint"
 			>
 				{{ __("Print / PDF") }}
@@ -307,6 +328,9 @@ const tabs = computed(() => [
 				<div class="text-sm text-ink-900 mt-0.5 truncate">
 					{{ wo.subcontractor_name || "—" }}
 				</div>
+				<div v-if="wo.subcontractor_trade" class="text-[10px] text-ink-500">
+					{{ wo.subcontractor_trade }}
+				</div>
 			</div>
 			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -324,7 +348,9 @@ const tabs = computed(() => [
 				<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
 					{{ fmtINR(wo.total_value) }}
 				</div>
-				<div class="text-[10px] text-ink-500">{{ __("Retention {0}%", [wo.retention_percent]) }}</div>
+				<div class="text-[10px] text-ink-500">
+					{{ __("Retention {0}%", [wo.retention_percent]) }}
+				</div>
 			</div>
 			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -406,7 +432,12 @@ const tabs = computed(() => [
 						:key="line.name"
 						class="border-t border-ink-100 align-top"
 					>
-						<td class="px-3 py-2 text-ink-900">{{ line.scope }}</td>
+						<td class="px-3 py-2 text-ink-900">
+							{{ line.scope }}
+							<span v-if="line.trade" class="block text-[10px] text-ink-500">{{
+								__("Trade: {0}", [line.trade])
+							}}</span>
+						</td>
 						<td class="px-3 py-2">
 							<span
 								v-if="line.cost_code_label"
@@ -523,6 +554,13 @@ const tabs = computed(() => [
 		</section>
 
 		<!-- Bills raised against this WO -->
+		<!-- The daily manpower count against this order -->
+		<WorkOrderManpowerTab
+			v-if="tab === 'manpower'"
+			:work-order="wo.name"
+			@count="(n) => (manpowerCount = n)"
+		/>
+
 		<section v-if="tab === 'bills'">
 			<div class="flex items-center justify-between mb-2 gap-3">
 				<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
@@ -559,9 +597,9 @@ const tabs = computed(() => [
 							@click="router.push(`/subcontractor-bills/${b.name}`)"
 						>
 							<td class="px-3 py-2">
-								<DeskLink :to="`/subcontractor-bills/${b.name}`" @click.stop
-									>{{ __("Bill {0}", [b.ra_no]) }}</DeskLink
-								>
+								<DeskLink :to="`/subcontractor-bills/${b.name}`" @click.stop>{{
+									__("Bill {0}", [b.ra_no])
+								}}</DeskLink>
 							</td>
 							<td class="px-3 py-2 text-ink-500">{{ fmtDate(b.date) }}</td>
 							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
@@ -602,7 +640,11 @@ const tabs = computed(() => [
 				{{ wo.terms }}
 			</div>
 			<div v-else class="text-xs text-ink-400 italic">
-				{{ __("No terms set. Edit the work order to import a template or type custom terms.") }}
+				{{
+					__(
+						"No terms set. Edit the work order to import a template or type custom terms."
+					)
+				}}
 			</div>
 		</section>
 	</DeskPage>

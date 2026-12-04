@@ -17,7 +17,8 @@
   "breadth",
   "depth",
   "quantity",
-  "is_deduction"
+  "is_deduction",
+  "source_manpower_rows"
  ],
  "fields": [
   {
@@ -99,12 +100,20 @@
    "fieldtype": "Check",
    "in_list_view": 1,
    "label": "Deduction"
+  },
+  {
+   "description": "The manpower rows this entry was measured from (JSON list of row names).",
+   "fieldname": "source_manpower_rows",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Source Manpower Rows",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-07-13 00:00:00.000000",
+ "modified": "2026-11-29 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Measurement Book Entry",

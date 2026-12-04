@@ -30,6 +30,7 @@ import {
 } from "@/data/subcontractApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
+import BillManpowerCheck from "@/components/subcontract/BillManpowerCheck.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import FrappeUserBadge from "@/components/FrappeUserBadge.vue";
 import { useWorkflow } from "@/composables/useWorkflow";
@@ -61,6 +62,10 @@ const showRefs = ref(false);
 const CHARGE_TYPES = ["On Net Total", "Actual", "On Previous Row Amount", "On Previous Row Total"];
 
 const bill = ref(null);
+// The manpower check re-reads after the bill changes (a save re-derives its lines).
+const checkVersion = computed(() =>
+	bill.value ? `${bill.value.docstatus}:${bill.value.gross}:${bill.value.date}` : ""
+);
 const busy = ref(false);
 const savingBilling = ref(false);
 const submitMsg = ref("");
@@ -1024,6 +1029,13 @@ const accountFilters = computed(() =>
 				</table>
 			</div>
 		</section>
+
+		<!-- Claimed against the daily manpower log -->
+		<BillManpowerCheck
+			v-if="!bill.is_direct && bill.work_order"
+			:bill="bill.name"
+			:version="checkVersion"
+		/>
 
 		<!-- Taxes and Charges -->
 		<section class="mt-6 bg-white border border-ink-200 rounded-lg overflow-hidden">
