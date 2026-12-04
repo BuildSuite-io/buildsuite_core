@@ -3147,3 +3147,247 @@ Material Status,État des matériaux
 Subcontractor Position,Situation des sous-traitants
 Raised for you,Émis pour vous
 Raised for you by {0},Émis pour vous par {0}
+My Work,Mon travail
+Workspaces,Espaces de travail
+You are not permitted to send a BOQ back.,Vous n'êtes pas autorisé à renvoyer un BOQ.
+Only a Submitted BOQ can be sent back — this one is {0}.,Seul un BOQ soumis peut être renvoyé — celui-ci est {0}.
+Estimate,Estimation
+You are not authorised to send expense entries back.,Vous n'êtes pas autorisé à renvoyer des notes de frais.
+Only a draft expense entry can be sent back.,Seule une note de frais en brouillon peut être renvoyée.
+Expense,Dépense
+This request is {0}: there is no send back open to you from it.,Cette demande est {0} : vous ne pouvez pas la renvoyer depuis cet état.
+Material request,Demande de matériel
+{0} is past its end date,{0} a dépassé sa date de fin
+{0}% done · was due {1} · {2},{0} % fait · prévu le {1} · {2}
+Update progress,Mettre à jour l'avancement
+Today's site update is not in yet,Le point de chantier du jour n'est pas encore saisi
+You have {0}. One entry per task updates its progress and the project's.,Vous avez {0}. Une saisie par tâche met à jour son avancement et celui du projet.
+open task,tâche ouverte
+File progress,Saisir l'avancement
+Today's attendance is not marked,Les présences du jour ne sont pas pointées
+Wages and labour cost both come from it.,Les salaires et le coût de la main-d'œuvre en dépendent.
+Mark attendance,Pointer les présences
+{0} is approved and not ordered,{0} est approuvé et pas encore commandé
+Raise PO,Créer un bon de commande
+Delivery due from {0},Livraison attendue de {0}
+{0} · {1} · {2}% received so far,{0} · {1} · {2} % reçu à ce jour
+Draft estimate · {0} · {1},Estimation en brouillon · {0} · {1}
+No project yet,Pas encore de projet
+not priced yet,pas encore chiffrée
+Open estimate,Ouvrir l'estimation
+{0} past due,{0} en retard de paiement
+customer invoice,facture client
+Oldest first in Receivables & Payables.,Les plus anciennes d'abord dans Créances et dettes.
+Show them,Les afficher
+{0} not submitted,{0} non soumis
+attendance sheet,feuille de présence
+Labour cost only counts submitted sheets.,Le coût de la main-d'œuvre ne compte que les feuilles soumises.
+Open attendance,Ouvrir les présences
+from {0},de {0}
+flagged delayed,signalé en retard
+overdue by {0},en retard de {0}
+{0}% behind pace,{0} % en retard sur le rythme
+Also {0}.,Aussi {0}.
+{0}% done · due {1},{0} % fait · échéance {1}
+Open project,Ouvrir le projet
+Hindrance on {0},Blocage sur {0}
+Flagged on the site update.,Signalé dans le point de chantier.
+Open task,Ouvrir la tâche
+{0} is late on {1},{0} est en retard sur {1}
+Was needed by {0} · {1}% received · {2},Attendu pour le {0} · {1} % reçu · {2}
+Open order,Ouvrir la commande
+{0} is due,{0} arrive à échéance
+{0}% done · {1},{0} % fait · {1}
+{0} stage should finish,L'étape {0} doit se terminer
+Open stage,Ouvrir l'étape
+{0} is due to hand over,{0} doit être livré
+{0}% done,{0} % fait
+Progress report,Rapport d'avancement
+{0} needed on site,{0} nécessaire sur le chantier
+Open request,Ouvrir la demande
+Quotes close on {0},Les devis de {0} se clôturent
+{0} payment due,Paiement de {0} attendu
+Open invoice,Ouvrir la facture
+Tender deadline: {0},Date limite de l'appel d'offres : {0}
+Still a draft,Encore en brouillon
+Open tender,Ouvrir l'appel d'offres
+measurement book to certify,métré à certifier
+A subcontractor bill only counts certified measurement,Une facture de sous-traitant ne compte que les métrés certifiés
+measurement books to certify,métrés à certifier
+subcontractor bill still in draft,facture de sous-traitant encore en brouillon
+Submit before the month closes,À soumettre avant la clôture du mois
+subcontractor bills still in draft,factures de sous-traitants encore en brouillon
+delivery received and not billed,livraison reçue et non facturée
+The supplier bill is still to come in,La facture du fournisseur n'est pas encore arrivée
+deliveries received and not billed,livraisons reçues et non facturées
+expense to verify,dépense à vérifier
+Draft expenses are not in the month's cost,Les dépenses en brouillon ne sont pas dans le coût du mois
+invoice past due to chase,facture en retard à relancer
+Collect before you close,À encaisser avant la clôture
+invoices past due to chase,factures en retard à relancer
+attendance sheet not submitted,feuille de présence non soumise
+Labour cost and wages read submitted sheets only,Le coût de la main-d'œuvre et les salaires ne lisent que les feuilles soumises
+attendance sheets not submitted,feuilles de présence non soumises
+timesheet not submitted,feuille de temps non soumise
+They post labour to the BOQ on submit,Elles imputent la main-d'œuvre au BOQ à la soumission
+thing,élément
+Nothing needs you right now,Rien ne vous attend pour le moment
+{0} needs you today,{0} vous attend aujourd'hui
+{0} need you today,{0} vous attendent aujourd'hui
+{0} coming up this week,{0} à venir cette semaine
+Nothing is due this week,Rien n'arrive à échéance cette semaine
+"{0} coming up, ","{0} à venir, "
+{0} to close out,{0} à clôturer
+{0} coming up this month,{0} à venir ce mois-ci
+Nothing is due this month,Rien n'arrive à échéance ce mois-ci
+Send back,Renvoyer
+Sent back,Renvoyé
+Certified,Certifié
+Verified,Vérifié
+{0} {1} of {2} is already at site,{0} {1} de {2} est déjà sur le chantier
+None of these items is already in stock at site,Aucun de ces articles n'est déjà en stock sur le chantier
+{0} is also on {1} ({2}),{0} figure aussi sur {1} ({2})
+No other open request for the same items on this project,Aucune autre demande ouverte pour les mêmes articles sur ce projet
+"{0} is estimated at {1}, {2}% over the Rate Master's {3}","{0} est estimé à {1}, {2} % au-dessus des {3} du référentiel de prix"
+"{0} has no cost code, so the cost will not reach the BOQ",{0} sans code de coût : le coût n'atteindra pas le BOQ
+Every line carries a cost code,Chaque ligne porte un code de coût
+"Needed by {0}, which has passed","Attendu pour le {0}, date dépassée"
+today,aujourd'hui
+in {0},dans {0}
+Needed by {0} ({1}),Attendu pour le {0} ({1})
+{0} planned in this stage,{0} prévue(s) dans cette étape
+No tasks are planned in this stage yet,Aucune tâche n'est encore prévue dans cette étape
+Planned end is before the planned start,La fin prévue est avant le début prévu
+Runs {0} to {1},Du {0} au {1}
+Planned dates are missing,Les dates prévues manquent
+"Depends on {0}, not approved yet","Dépend de {0}, pas encore approuvé"
+Recoverable from the client,Récupérable auprès du client
+Not recoverable: the cost stays with us,Non récupérable : le coût reste à notre charge
+Adds {0}% to the approved estimate ({1}),Ajoute {0} % à l'estimation approuvée ({1})
+Adds {0}% to the approved estimate,Ajoute {0} % à l'estimation approuvée
+The project has no approved estimate to measure this against,Le projet n'a pas d'estimation approuvée pour comparer
+"{0}, {1} in total","{0}, {1} au total"
+The estimate has no lines,L'estimation n'a aucune ligne
+{0} has no rate,{0} sans prix
+{0} recorded,{0} enregistré(s)
+measurement,mesure
+No measurements recorded,Aucune mesure enregistrée
+Carries a cost code,Porte un code de coût
+"No cost code, so it will not reach the BOQ Actual",Pas de code de coût : elle n'atteindra pas le réel du BOQ
+Booked to {0},Imputé à {0}
+No project on it,Aucun projet indiqué
+{0} is above the {1} a site spend usually runs to,{0} dépasse les {1} d'une dépense de chantier habituelle
+"Pick the account to pay it from, in Core","Choisissez le compte de paiement, dans Core"
+and {0} more,et {0} de plus
+{0} stage plan,Plan de l'étape {0}
+Scope change,Modification de périmètre
+Revision {0} · {1},Révision {0} · {1}
+Measurement book {0},Métré {0}
+Against {0},Pour {0}
+Unknown kind {0},Type inconnu {0}
+Waiting on the approver,En attente de l'approbateur
+You cannot approve this {0}.,Vous ne pouvez pas approuver cet élément ({0}).
+Certified {0}.,{0} certifié.
+Verified {0}.,{0} vérifié.
+Approved {0}.,{0} approuvé.
+You cannot send this {0} back.,Vous ne pouvez pas renvoyer cet élément ({0}).
+Sent {0} back with your note.,{0} renvoyé avec votre note.
+Unknown decision {0},Décision inconnue {0}
+About {0}: {1},À propos de {0} : {1}
+please check the points raised in Review before I decide.,merci de vérifier les points relevés dans Revue avant que je décide.
+There is nobody else to ask about this one.,Il n'y a personne d'autre à qui poser la question.
+Asked {0}: it is on their to-do list. {1} stays here until you decide.,Question posée à {0} : elle est dans sa liste de tâches. {1} reste ici jusqu'à votre décision.
+"Not clean any more, or not yours to approve","N'est plus sans réserve, ou ne relève pas de vous"
+Only a Draft measurement book can be sent back.,Seul un métré en brouillon peut être renvoyé.
+Measurement book,Métré
+Say why you are sending it back.,Indiquez pourquoi vous le renvoyez.
+{0} {1} was sent back: {2},{0} {1} a été renvoyé : {2}
+Needs you,Vous attend
+Keep an eye on,À surveiller
+Clear this from My Work,Retirer de Mon travail
+Show fewer,Afficher moins
+Show {0} more,Afficher {0} de plus
+Due today,Pour aujourd'hui
+Due this week,Pour cette semaine
+Due this month,Pour ce mois-ci
+Nothing due today.,Rien pour aujourd'hui.
+Nothing due this week.,Rien pour cette semaine.
+Nothing due this month.,Rien pour ce mois-ci.
+"Added, due {0}.","Ajoutée, échéance le {0}."
+"Added, due {0}. It is under {1}.","Ajoutée, échéance le {0}. Elle est sous {1}."
+Could not add that.,Impossible d'ajouter cela.
+No date,Sans date
+Was due {0},Prévue le {0}
+"Add a to-do, e.g. call the supplier Friday","Ajouter une tâche, p. ex. appeler le fournisseur vendredi"
+Add a to-do,Ajouter une tâche
+Mark {0} done,Marquer {0} comme faite
+{0} open in all,{0} ouvertes en tout
+{0} later,{0} plus tard
+Open the board,Ouvrir le tableau
+Core did not accept this. Open it in Core to see why.,Core n'a pas accepté. Ouvrez-le dans Core pour voir pourquoi.
+Done.,Fait.
+Sent back.,Renvoyé.
+This item is no longer waiting on you.,Cet élément ne vous attend plus.
+Back to the list,Retour à la liste
+Back to the whole list,Retour à la liste complète
+All items,Tous les éléments
+Open in Core,Ouvrir dans Core
+Review checked,Vérifié par Revue
+{0} to decide,{0} à trancher
+Nothing to decide,Rien à trancher
+Lines,Lignes
+Asked,Demandé
+"To change a quantity, open the request in Core.","Pour modifier une quantité, ouvrez la demande dans Core."
+Why are you sending it back? (required),Pourquoi le renvoyez-vous ? (obligatoire)
+Your question for {0} (optional),Votre question pour {0} (facultatif)
+the requester,le demandeur
+Say what needs to change,Indiquez ce qui doit changer
+e.g. Is the cement for the slab or the plaster?,p. ex. Le ciment est-il pour la dalle ou l'enduit ?
+Ask {0},Demander à {0}
+Finish in Core,Terminer dans Core
+Pick {0},Sélectionner {0}
+Clean,Sans réserve
+Checked,Vérifié
+Nothing to check: decide on the record.,Rien à vérifier : décidez sur la fiche.
+1 thing needs you today,1 élément vous attend aujourd'hui
+{0} things need you today,{0} éléments vous attendent aujourd'hui
+"Welcome to BuildSuite, {0}","Bienvenue dans BuildSuite, {0}"
+Welcome to BuildSuite,Bienvenue dans BuildSuite
+Three places are all you need to start. Everything else can wait.,Trois endroits suffisent pour commencer. Le reste peut attendre.
+1 · My Work,1 · Mon travail
+"This page. Today, this week, this month and your to-dos, for your role.","Cette page. Aujourd'hui, cette semaine, ce mois-ci et vos tâches, pour votre rôle."
+2 · Review,2 · Revue
+"Decisions waiting on you, checked before you decide, and what you sent for approval.","Les décisions qui vous attendent, vérifiées avant que vous décidiez, et ce que vous avez envoyé pour approbation."
+3 · Workspaces,3 · Espaces de travail
+"Every module, folded in the side panel until you need it.","Chaque module, replié dans le panneau latéral jusqu'à ce que vous en ayez besoin."
+Got it,Compris
+Horizon,Horizon
+You are all caught up. New requests and approvals will appear here.,Vous êtes à jour. Les nouvelles demandes et approbations apparaîtront ici.
+Close out the month,Clôturer le mois
+Nothing of yours falls due in the next seven days.,Rien de votre ressort n'arrive à échéance dans les sept prochains jours.
+"Nothing of yours falls due after this week, in the next thirty days.","Rien de votre ressort n'arrive à échéance après cette semaine, dans les trente prochains jours."
+Approved 1 clean item.,1 élément sans réserve approuvé.
+Approved {0} clean items.,{0} éléments sans réserve approuvés.
+Approved {0} of {1}. The rest changed or are not yours to approve; open them one by one.,{0} sur {1} approuvés. Les autres ont changé ou ne relèvent pas de vous ; ouvrez-les un par un.
+Nothing is waiting on you.,Rien ne vous attend.
+Nothing you sent is waiting on anyone.,Rien de ce que vous avez envoyé n'attend quelqu'un.
+Nothing decided yet today.,Rien de décidé aujourd'hui.
+{0} waiting on you · {1},{0} vous attendent · {1}
+All {0},Tout {0}
+Search,Rechercher
+Pick every clean item,Sélectionner tous les éléments sans réserve
+"{0} clean, nothing to decide","{0} sans réserve, rien à trancher"
+Approve {0},Approuver {0}
+Dismiss,Fermer
+"Requests, plans, changes and claims for your role arrive here.","Les demandes, plans, modifications et réclamations pour votre rôle arrivent ici."
+This week,Cette semaine
+This month,Ce mois-ci
+Waiting on me,M'attendent
+With others,Chez d'autres
+Done today,Fait aujourd'hui
+Material requests,Demandes de matériel
+Stage plans,Plans d'étape
+Estimates,Estimations
+Petty cash,Petite caisse
+Stage plan,Plan d'étape
+Petty cash request,Demande de petite caisse

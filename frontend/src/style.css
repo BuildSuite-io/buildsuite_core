@@ -489,3 +489,11 @@ html.dark {
 .border-outline-gray-4, .focus\:border-outline-gray-4:focus { border-color: var(--outline-gray-4); }
 .border-outline-gray-5 { border-color: var(--outline-gray-5); }
 .border-outline-gray-modals, .hover\:border-outline-gray-modals:hover { border-color: var(--outline-gray-modals); }
+
+/* Frappe Flow (16.60+) injects its own chat launcher into every apps-screen app, this one included
+   (frappe/flow/launcher.py), with no hook to opt out. BuildSuite's assistant comes through its own
+   extension and the shell.overlay slot, so Flow's general assistant is kept out of /core; it stays
+   available in Desk and at /flow. */
+flow-launcher {
+	display: none !important;
+}

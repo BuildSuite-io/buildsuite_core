@@ -10,10 +10,13 @@ import RoleSwitcher from "@/components/RoleSwitcher.vue";
 import CompanySwitcher from "@/components/CompanySwitcher.vue";
 import NotificationPanel from "@/components/NotificationPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
-import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
+import { getWorkspaceIconPath, getNavIconMarkup } from "@/utils/workspaceIcons";
 import { getDeskUrl, logout, getSessionUser } from "@/utils/session";
 import { __ } from "@/utils/translate";
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
+import { buildNavGroups, itemIsActive } from "@/layouts/navGroups";
+import { navItemsList, navGroupTitle } from "@/sdk/registry";
+import { canOpenRoute } from "@/router/access";
 import { searchPlaces, decorateRecord, decorateDoctype } from "@/data/search";
 import { commandPalette } from "@/data/searchApi";
 
@@ -177,18 +180,6 @@ const profileRole = computed(() => {
 	return "";
 });
 
-// Access-level hint pills (CLAUDE.md §12.3). Shown next to a workspace link when
-// the active role has restricted access (anything other than 'full').
-const ACCESS_HINTS = {
-	read: { label: "R", title: "Read-only access" },
-	approve: { label: "A", title: "Approve-only access" },
-	"create-own": { label: "C", title: "Create own work only" },
-	"self-service": { label: "SS", title: "Self-service only" },
-	"team-only": { label: "T", title: "Team-only (direct reports)" },
-	"pay-only": { label: "P", title: "Pay-only view" },
-	"mr-only": { label: "MR", title: "Material-request raise only" },
-};
-
 // ERPNext-inherited workspaces link OUT to the real Frappe desk (full-page nav), not to
 // SPA routes — the SPA doesn't reimplement Accounting/Buying/Stock/Assets/HR, so their nav
 // rows open the actual ERPNext workspaces. Routes match the standard ERPNext workspace slugs.
@@ -203,16 +194,42 @@ function deskWorkspaceUrl(slug) {
 	return `${getDeskUrl()}/${ERPNEXT_DESK_ROUTES[slug] || slug}`;
 }
 
-// Per-session collapse for the ERPNext nav group — closed by default. A construction user
-// works in the BuildSuite group all day and drops into ERPNext occasionally, so its rows are
-// hidden until asked for. State lives on the layout (survives navigation) and resets on
-// reload, keeping "closed by default" true every time the app opens.
+// Group collapse. "Workspaces" is closed by default and remembered per person (prototype S479:
+// a new person sees the short leading group, not every module). ERPNext is closed by default and
+// per session: a construction user drops into it occasionally. Either opens on its own while the
+// current page is inside it, so a closed group never hides where you are.
+const WORKSPACES_OPEN_KEY = "bs-nav-workspaces-open";
+function readFlag(key) {
+	try {
+		return localStorage.getItem(key) === "1";
+	} catch {
+		return false;
+	}
+}
+const workspacesOpen = ref(readFlag(WORKSPACES_OPEN_KEY));
+watch(workspacesOpen, (v) => {
+	try {
+		localStorage.setItem(WORKSPACES_OPEN_KEY, v ? "1" : "0");
+	} catch {
+		// private mode / storage blocked: the choice lasts for this page only
+	}
+});
 const collapsedGroups = ref({ erpnext: true });
 function toggleGroup(key) {
+	if (key === "workspaces") {
+		workspacesOpen.value = !workspacesOpen.value;
+		return;
+	}
 	collapsedGroups.value = { ...collapsedGroups.value, [key]: !collapsedGroups.value[key] };
 }
+function groupHasActive(group) {
+	return group.items.some((item) => itemIsActive(item, route.path));
+}
 function groupCollapsed(group) {
-	return !!(group.collapsible && collapsedGroups.value[group.key]);
+	if (!group.collapsible) return false;
+	const closed =
+		group.key === "workspaces" ? !workspacesOpen.value : !!collapsedGroups.value[group.key];
+	return closed && !groupHasActive(group);
 }
 // Group-collapse applies only in the expanded sidebar; the icon rail always shows every item
 // (there is no group header there to reopen a collapsed group).
@@ -220,74 +237,70 @@ function renderItems(group) {
 	return groupCollapsed(group) && !collapsed.value ? [] : group.items;
 }
 
-// Sidebar groups for the active role.
-// Home is synthesized as the first BuildSuite item and Site Execution is pinned
-// second when visible because it is the highest-frequency workspace.
-const navGroups = computed(() => {
-	const HOME_ITEM = { slug: "home", name: "Home", to: "/home", group: "buildsuite", hint: null };
-	const buildsuiteItems = [HOME_ITEM];
-	// Insights — ask-a-question reporting. First layer is leadership-only (Director /
-	// PM / Administrator); it's a standalone feature, not a workspace, so it's pinned
-	// here rather than driven off the workspace-visibility matrix.
-	if (store.isLeadership) {
-		buildsuiteItems.push({
-			slug: "insights",
-			name: "Insights",
-			to: "/insights",
-			icon: "💡",
-			group: "buildsuite",
-			hint: null,
-		});
-	}
-	const erpnextItems = [];
-	// store.workspaces is the backend registry list — role-filtered, ordered (sort_order),
-	// and carrying its own metadata (name/icon/to/group). Adding a BuildSuite Workspace record
-	// therefore flows into the sidebar with no frontend edit.
-	for (const ws of store.workspaces) {
-		const hint = ws.access && ws.access !== "full" ? ACCESS_HINTS[ws.access] : null;
-		const item = {
-			slug: ws.slug,
-			name: ws.name,
-			icon: ws.icon,
-			to: ws.to,
-			group: ws.group,
-			hint,
-		};
-		if (ws.group === "erpnext") {
-			// Link to the real ERPNext desk workspace (full-page nav), not the SPA route.
-			erpnextItems.push({ ...item, external: true, href: deskWorkspaceUrl(ws.slug) });
-		} else {
-			buildsuiteItems.push(item);
+// Items installed apps add (sdk.nav.add). One shows only when its route would open for this user
+// (the router's own guards, canOpenRoute) and its `when` allows it; a badge function is re-read
+// on every navigation and every minute.
+const navContext = computed(() => ({
+	roles: session.access?.roles || [],
+	isAdmin: !!store.isAdmin,
+	canRead,
+}));
+function navItemAllowed(item) {
+	if (item.when) {
+		try {
+			if (!item.when(navContext.value)) return false;
+		} catch (error) {
+			console.warn(`[buildsuite] extension "${item.extension}" nav condition failed`, error);
+			return false;
 		}
 	}
-
-	const groups = [];
-	if (buildsuiteItems.length) {
-		groups.push({
-			key: "buildsuite",
-			title: "BuildSuite",
-			muted: false,
-			topSeparator: false,
-			items: buildsuiteItems,
-		});
-	}
-	// The ERPNext section is shown only when the site-wide Workspace Setting toggle is on
-	// (default off). The inherited ERPNext workspaces still exist; this just hides their nav.
-	if (erpnextItems.length && store.showErpnextNav) {
-		groups.push({
-			key: "erpnext",
-			title: "ERPNext",
-			muted: true,
-			// Collapsible, closed by default — the inherited workspaces are occasional-use.
-			collapsible: true,
-			// Only render the top-border separator when there's a BuildSuite group above it;
-			// otherwise it looks like an orphan rule at the top of the nav.
-			topSeparator: groups.length > 0,
-			items: erpnextItems,
-		});
-	}
-	return groups;
+	return canOpenRoute(item.to);
+}
+const badgeValues = ref({}); // nav item id -> number
+async function refreshBadges() {
+	store.loadReviewCount(); // Core's own Review badge, on the same beat
+	const next = {};
+	await Promise.all(
+		navItemsList().map(async (item) => {
+			if (typeof item.badge !== "function") return;
+			try {
+				const value = Number(await item.badge(navContext.value));
+				next[item.id] = Number.isFinite(value) && value > 0 ? value : 0;
+			} catch (error) {
+				console.warn(`[buildsuite] extension "${item.extension}" nav badge failed`, error);
+			}
+		})
+	);
+	badgeValues.value = next;
+}
+watch(() => route.fullPath, refreshBadges);
+watch(() => [...navItemsList()], refreshBadges);
+let badgeTimer = null;
+onMounted(() => {
+	refreshBadges();
+	badgeTimer = setInterval(refreshBadges, 60000);
 });
+onBeforeUnmount(() => clearInterval(badgeTimer));
+
+// Sidebar groups for the active role (layouts/navGroups.js holds the rules).
+const navGroups = computed(() =>
+	buildNavGroups({
+		workspaces: store.workspaces,
+		isLeadership: store.isLeadership,
+		showErpnextNav: store.showErpnextNav,
+		openTodoCount: store.openTodoCount,
+		reviewCount: store.reviewCount,
+		extensionItems: navItemsList()
+			.filter(navItemAllowed)
+			.map((item) => ({
+				...item,
+				badge:
+					typeof item.badge === "number" ? item.badge : badgeValues.value[item.id] || 0,
+			})),
+		mainTitle: navGroupTitle("main"),
+		deskWorkspaceUrl,
+	})
+);
 
 // Topbar breadcrumb removed; each view already renders richer page breadcrumbs.
 </script>
@@ -435,6 +448,7 @@ const navGroups = computed(() => {
 					:key="group.key"
 					class="mb-1"
 					:class="group.topSeparator ? 'mt-4 pt-3 border-t border-ink-100' : 'mt-2'"
+					:data-test="`nav-group-${group.key}`"
 				>
 					<!-- A collapsible group's label is the toggle; a fixed one stays a plain label
 					     so it doesn't invite a click that does nothing. -->
@@ -448,6 +462,8 @@ const navGroups = computed(() => {
 								: '',
 							collapsed ? 'lg:hidden' : '',
 						]"
+						:data-test="group.collapsible ? `nav-group-toggle-${group.key}` : null"
+						:aria-expanded="group.collapsible ? String(!groupCollapsed(group)) : null"
 						@click="group.collapsible ? toggleGroup(group.key) : null"
 					>
 						<span
@@ -458,7 +474,7 @@ const navGroups = computed(() => {
 									: 'text-[11px] text-ink-500'
 							"
 						>
-							{{ group.title }}
+							{{ __(group.title) }}
 						</span>
 						<span
 							v-if="group.collapsible"
@@ -484,7 +500,8 @@ const navGroups = computed(() => {
 					<component
 						:is="item.external ? 'a' : 'RouterLink'"
 						v-for="item in renderItems(group)"
-						:key="item.slug || item.to"
+						:key="item.key"
+						:data-test="`nav-item-${item.slug}`"
 						v-bind="
 							item.external
 								? { href: item.href }
@@ -511,12 +528,21 @@ const navGroups = computed(() => {
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
-								v-html="getWorkspaceIconPath(item.slug)"
+								v-html="getNavIconMarkup(item.icon, item.slug)"
 							/>
 						</span>
 						<span class="flex-1 truncate" :class="collapsed ? 'lg:hidden' : ''">{{
 							__(item.name)
 						}}</span>
+						<!-- Count pill (My Work's open to-dos, an extension's badge): hidden at 0
+						     and in the icon rail, where the row is only an icon. -->
+						<span
+							v-if="item.badge"
+							class="text-[10px] font-semibold tabular-nums leading-none px-1.5 py-1 rounded-full bg-brand-700 text-white flex-shrink-0"
+							:class="collapsed ? 'lg:hidden' : ''"
+							data-test="nav-badge"
+							>{{ item.badge }}</span
+						>
 						<span
 							v-if="item.hint"
 							:title="__(item.hint.title)"
@@ -875,5 +901,12 @@ const navGroups = computed(() => {
 				</div>
 			</div>
 		</div>
+
+		<!-- App-wide components from installed apps (sdk.slots.add("shell.overlay", ...)): mounted
+		     once, outside every page, so they keep their state across navigation. -->
+		<ExtensionSlot
+			name="shell.overlay"
+			:context="{ routeName: String(route.name || ''), routePath: route.path }"
+		/>
 	</div>
 </template>

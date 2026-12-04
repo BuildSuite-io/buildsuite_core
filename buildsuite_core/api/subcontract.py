@@ -733,3 +733,18 @@ def measurement_book_entry_counts():
 	for r in rows:
 		out[r.parent] = out.get(r.parent, 0) + 1
 	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def send_back_measurement_book(name: str, reason: str):
+	"""Return a Draft measurement book to whoever measured it, with a reason. It stays Draft (it
+	has no submitted state); the reason is on its timeline and on their to-do list."""
+	from buildsuite_core.utils.send_back import record_send_back, require_reason
+
+	reason = require_reason(reason)
+	doc = frappe.get_doc(MEASUREMENT_BOOK, name)
+	doc.check_permission("write")
+	if doc.status != "Draft":
+		frappe.throw(_("Only a Draft measurement book can be sent back."))
+	record_send_back(doc, reason, doc.measured_by or doc.owner, _("Measurement book"))
+	return _serialize_mb(doc)

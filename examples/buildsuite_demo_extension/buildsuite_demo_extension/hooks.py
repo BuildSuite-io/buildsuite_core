@@ -13,7 +13,7 @@ buildsuite_frontend_extensions = [
 	{
 		"name": "buildsuite_demo_extension",
 		"js": "/assets/buildsuite_demo_extension/js/extension.js",
-		"min_sdk": "1.0",
+		"min_sdk": "1.7",  # uses sdk.nav and the shell.overlay slot
 	},
 ]
 

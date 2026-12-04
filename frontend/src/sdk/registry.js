@@ -218,3 +218,58 @@ export function addSettingsTile(extension, group, tile) {
 }
 
 export const settingsTilesList = () => settingsTiles;
+
+// ---- Navigation: items in the side panel (SDK 1.7) ----------------------------------------------
+// The side panel has a leading group ("main": My Work, Insights, then these) and a "workspaces"
+// group (Core's workspaces, then these). DeskShell shows an item only when its route would open
+// for the user (the router's own guards) and its `when` allows it.
+export const NAV_GROUPS = ["main", "workspaces"];
+const navItems = shallowReactive([]); // { id, extension, key, label, icon, to, order, group, badge, when }
+const navGroupTitles = shallowReactive({}); // group key -> title an extension gave it
+
+export function addNavItem(extension, item) {
+	if (!item?.key || !item?.label || !item?.to) {
+		throw new Error("nav.add needs { key, label, to }");
+	}
+	const group = item.group || "main";
+	if (!NAV_GROUPS.includes(group)) {
+		throw new Error(`nav.add: unknown group "${group}" (allowed: ${NAV_GROUPS.join(", ")})`);
+	}
+	const badge = item.badge ?? null;
+	if (badge !== null && typeof badge !== "function" && typeof badge !== "number") {
+		throw new Error("nav.add: badge must be a number or a function returning one");
+	}
+	if (item.when != null && typeof item.when !== "function") {
+		throw new Error("nav.add: when must be a function");
+	}
+	const entry = {
+		id: `${extension}:${item.key}`,
+		extension,
+		key: String(item.key),
+		label: String(item.label),
+		icon: item.icon || null,
+		to: item.to,
+		order: Number(item.order) || 0,
+		group,
+		badge,
+		when: item.when || null,
+	};
+	// Registering the same key again replaces the item, so an extension can update it.
+	const at = navItems.findIndex((n) => n.id === entry.id);
+	if (at >= 0) navItems.splice(at, 1, entry);
+	else navItems.push(entry);
+}
+
+export const navItemsList = () => navItems;
+
+export function setNavGroupTitle(extension, group, title) {
+	if (!NAV_GROUPS.includes(group) || !title) {
+		throw new Error(`nav.setGroupTitle needs a group (${NAV_GROUPS.join(", ")}) and a title`);
+	}
+	if (navGroupTitles[group] && navGroupTitles[group] !== title) {
+		console.warn(`[buildsuite] "${extension}" renames the "${group}" nav group`);
+	}
+	navGroupTitles[group] = String(title);
+}
+
+export const navGroupTitle = (group) => navGroupTitles[group] || null;
