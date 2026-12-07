@@ -892,29 +892,6 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 				</aside>
 			</div>
 
-			<!-- Comments / Attachments stub footer -->
-			<section class="mt-8 pt-4 border-t border-ink-200">
-				<div class="flex items-center gap-6 text-xs text-ink-500 flex-wrap">
-					<div class="flex items-center gap-1.5">
-						<span>💬</span
-						><span>Comments — <span class="font-medium text-ink-700">0</span></span>
-						<span class="text-ink-400 italic ml-1">{{ __("stub") }}</span>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<span>📎</span
-						><span
-							>Attachments —
-							<span class="font-medium text-ink-700">{{
-								attachedFiles.length
-							}}</span></span
-						>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<span>👥</span><span>{{ __("Entered by —") }}</span>
-						<UserAvatar :user-id="entry.enteredBy" size="xs" />
-					</div>
-				</div>
-			</section>
 		</DeskForm>
 
 		<ConfirmDialog

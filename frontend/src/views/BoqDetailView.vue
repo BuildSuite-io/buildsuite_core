@@ -3710,59 +3710,6 @@ const breadcrumbs = computed(() => {
 				</div>
 			</div>
 
-			<!-- Comments / Attachments stub footer (Frappe Desk convention) -->
-			<section class="mt-8 pt-4 border-t border-ink-200">
-				<div class="flex items-center gap-6 text-xs text-ink-500 flex-wrap">
-					<div class="flex items-center gap-1.5">
-						<svg
-							class="w-3.5 h-3.5 text-ink-500"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.8"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							v-html="getWorkspaceIconPath('message-circle')"
-						/><span
-							>{{ __("Comments") }} —
-							<span class="font-medium text-ink-700">0</span></span
-						>
-						<span class="text-ink-400 italic ml-1">{{ __("stub") }}</span>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<svg
-							class="w-3.5 h-3.5 text-ink-500"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.8"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							v-html="getWorkspaceIconPath('paperclip')"
-						/><span
-							>{{ __("Attachments") }} —
-							<span class="font-medium text-ink-700">0</span></span
-						>
-						<span class="text-ink-400 italic ml-1">{{ __("stub") }}</span>
-					</div>
-					<div class="flex items-center gap-1.5">
-						<svg
-							class="w-3.5 h-3.5 text-ink-500"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.8"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-							v-html="getWorkspaceIconPath('users')"
-						/><span>{{ __("Prepared by") }} —</span>
-						<UserAvatar :user-id="boq.preparedBy" size="xs" />
-					</div>
-				</div>
-			</section>
 		</DeskForm>
 
 		<!-- Actuals drill-down (R1) — the source documents behind a group / item Actual -->
