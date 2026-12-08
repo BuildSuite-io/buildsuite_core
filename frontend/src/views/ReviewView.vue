@@ -1,8 +1,8 @@
 <script setup>
 // Review (/review): every decision waiting on me, checked before I decide (prototype V3, S479/S484).
 // A composite inbox, list + detail, not a Desk list. Three scopes: Waiting on me, With others
-// (what I raised and who has it now), Done today. Kind chips filter the scope; search filters
-// the rows. Clean items I may approve can be approved together; anything with a check to decide is
+// (what I raised and who has it now), Done today. Kind chips and search narrow the scope on the
+// server, which orders the whole scope before sending one page. Clean items I may approve can be approved together; anything with a check to decide is
 // opened one by one. ?item=<kind>:<name> opens one (My Work's "Review" links here).
 //
 // Who may decide is the server's: each item carries its actions (api.review), and the decision
@@ -31,11 +31,21 @@ const search = ref("");
 const lists = ref({ mine: null, others: null, done: null }); // scope -> payload
 const loading = ref(true);
 const error = ref("");
+// The open scope is loaded with the kind and search; the others only for their counts.
+const filtersFor = (s) =>
+	s === scope.value
+		? { kind: kind.value === "all" ? null : kind.value, search: search.value.trim() }
+		: {};
+const seq = { mine: 0, others: 0, done: 0 }; // per scope: only its latest load lands
 async function load(which = ["mine", "others", "done"]) {
+	const ticket = which.map((s) => ++seq[s]);
 	try {
-		const res = await Promise.all(which.map((s) => getReviewQueue(s)));
+		const asked = which.map(filtersFor);
+		const res = await Promise.all(which.map((s, i) => getReviewQueue(s, asked[i])));
 		const next = { ...lists.value };
-		which.forEach((s, i) => (next[s] = res[i]));
+		which.forEach((s, i) => {
+			if (ticket[i] === seq[s]) next[s] = { ...res[i], asked: JSON.stringify(asked[i]) };
+		});
 		lists.value = next;
 		error.value = "";
 	} catch (e) {
@@ -45,9 +55,17 @@ async function load(which = ["mine", "others", "done"]) {
 	}
 }
 onMounted(() => load());
+const reloadOpen = () => load([scope.value]);
+let searchTimer;
+watch(search, () => {
+	clearTimeout(searchTimer);
+	searchTimer = setTimeout(reloadOpen, 300);
+});
+watch(kind, reloadOpen);
 
 const current = computed(() => lists.value[scope.value]?.items || []);
 const kinds = computed(() => lists.value[scope.value]?.kinds || []);
+// Narrowed here too, so a chip or a keystroke answers before the server does.
 const items = computed(() => {
 	const q = search.value.trim().toLowerCase();
 	return current.value.filter(
@@ -56,11 +74,22 @@ const items = computed(() => {
 			(!q || `${it.title} ${it.name} ${it.project_name || ""}`.toLowerCase().includes(q))
 	);
 });
-const count = (s) => lists.value[s]?.items?.length ?? "";
+// A scope's count is all of it (the kind chips' sum), not the page and not the search.
+const count = (s) => {
+	const ks = lists.value[s]?.kinds;
+	return ks ? ks.reduce((n, k) => n + k.count, 0) : "";
+};
+// More match than the page shows: say so, and how to narrow it.
+const more = computed(() => {
+	const total = lists.value[scope.value]?.total || 0;
+	return total > current.value.length ? total : 0;
+});
 function setScope(s) {
 	scope.value = s;
 	kind.value = "all";
 	picked.value = new Set();
+	// Loaded under another kind or search: load it again as it is asked for now.
+	if (lists.value[s] && lists.value[s].asked !== JSON.stringify(filtersFor(s))) reloadOpen();
 }
 
 // ---- the open item -----------------------------------------------------------------------------
@@ -165,7 +194,7 @@ const emptyText = computed(
 					"
 					@click="kind = 'all'"
 				>
-					{{ __("All {0}", [current.length]) }}
+					{{ __("All {0}", [count(scope)]) }}
 				</button>
 				<button
 					v-for="k in kinds"
@@ -301,6 +330,18 @@ const emptyText = computed(
 						@select="select"
 						@pick="togglePick"
 					/>
+					<div
+						v-if="!loading && more"
+						class="px-4 sm:px-6 py-3 text-xs text-ink-500 border-t border-ink-100"
+						data-test="review-more"
+					>
+						{{
+							__("Showing {0} of {1}. Pick a kind or search to find the rest.", [
+								current.length,
+								more,
+							])
+						}}
+					</div>
 				</div>
 			</div>
 

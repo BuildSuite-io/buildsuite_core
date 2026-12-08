@@ -3370,6 +3370,7 @@ Approved 1 clean item.,1 élément sans réserve approuvé.
 Approved {0} clean items.,{0} éléments sans réserve approuvés.
 Approved {0} of {1}. The rest changed or are not yours to approve; open them one by one.,{0} sur {1} approuvés. Les autres ont changé ou ne relèvent pas de vous ; ouvrez-les un par un.
 Nothing is waiting on you.,Rien ne vous attend.
+"Showing {0} of {1}. Pick a kind or search to find the rest.","Affichage de {0} sur {1}. Choisissez un type ou lancez une recherche pour trouver les autres."
 Nothing you sent is waiting on anyone.,Rien de ce que vous avez envoyé n'attend quelqu'un.
 Nothing decided yet today.,Rien de décidé aujourd'hui.
 {0} waiting on you · {1},{0} vous attendent · {1}

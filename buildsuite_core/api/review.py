@@ -830,7 +830,10 @@ def _clear_count():
 @frappe.whitelist()
 def get_review_queue(scope: str = "mine", kind: str | None = None, search: str | None = None) -> dict:
 	"""The inbox: items of one scope ("mine" waiting on me, "others" I raised, "done" decided by me
-	today), with checks for "mine", counts per scope and per kind."""
+	today), with checks for "mine", counts per scope and per kind.
+
+	The kind filter, the search and the order apply to the whole scope; only then is the list cut to
+	PAGE_LIMIT. `total` is how many match, so the page can say when it shows fewer."""
 	scope = scope if scope in ("mine", "others", "done") else "mine"
 	if kind and kind not in KINDS:
 		frappe.throw(_("Unknown kind {0}").format(kind))
@@ -860,27 +863,37 @@ def get_review_queue(scope: str = "mine", kind: str | None = None, search: str |
 	if kind:
 		collected = [c for c in collected if c[0] == kind]
 
+	# Search and order the whole scope on the cheap fields (no checks), then cut.
 	project_names = _project_names([c[1] for c in collected])
-	items = [
-		_item(k, r, d, a, project_names, with_checks=(scope == "mine"), sub=sub)
-		for k, r, d, a, sub in collected[: PAGE_LIMIT * 2]
+	entries = [
+		(_item(k, r, d, a, project_names, with_checks=False, sub=sub), (k, r, d, a, sub))
+		for k, r, d, a, sub in collected
 	]
-	if search:
-		q = search.strip().lower()
-		items = [
-			i
-			for i in items
+	q = (search or "").strip().lower()
+	if q:
+		entries = [
+			(i, c)
+			for i, c in entries
 			if q in (i["title"] or "").lower()
 			or q in i["name"].lower()
 			or q in (i["project_name"] or "").lower()
 		]
-	# Newest first, then (for "mine") urgent first and items with something to decide before clean ones.
-	items.sort(key=lambda i: i["at"], reverse=True)
+	# Urgent first (for "mine"), newest first within that.
+	entries.sort(key=lambda e: e[0]["at"], reverse=True)
 	if scope == "mine":
+		entries.sort(key=lambda e: not e[0]["urgent"])
+	page = entries[:PAGE_LIMIT]
+
+	if scope == "mine":
+		# Checks only for the rows on the page; on the page, those with something to decide first.
+		items = [_item(k, r, d, a, project_names, sub=sub) for _i, (k, r, d, a, sub) in page]
 		items.sort(key=lambda i: (not i["urgent"], i["to_decide"] == 0))
+	else:
+		items = [i for i, _c in page]
 	return {
 		"scope": scope,
-		"items": items[:PAGE_LIMIT],
+		"items": items,
+		"total": len(entries),
 		"kinds": [
 			{"kind": k, "label": _(SPEC[k]["label"]), "count": kinds[k]} for k in KINDS if kinds.get(k)
 		],

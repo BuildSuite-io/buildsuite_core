@@ -3,6 +3,8 @@
 """Review (api.review) and My Work (api.my_work), as the personas who use them: who sees an item,
 who may decide it, and that send back keeps a reason and hands the record back to its requester."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_days, nowdate
 
@@ -93,7 +95,30 @@ class TestReview(_PersonaBase):
 		review._clear_count()
 		count = review.get_review_count()
 		self.assertGreaterEqual(count, 2)
-		self.assertEqual(count, len(review.get_review_queue("mine")["items"]))
+		# The badge is the whole queue: the queue's total, however long the page is.
+		self.assertEqual(count, review.get_review_queue("mine")["total"])
+
+	def test_a_capped_queue_is_ordered_and_searched_before_it_is_cut(self):
+		# Earliest first: an urgent request that has waited longest, then newer, non-urgent ones.
+		urgent = self._mr()
+		urgent.db_set(
+			{"schedule_date": nowdate(), "modified": add_days(nowdate(), -10)}, update_modified=False
+		)
+		newer = [self._mr() for _ in range(3)]
+		self._as(self.pm)
+		with patch.object(review, "PAGE_LIMIT", 2):
+			# This project's four requests: more than the page holds.
+			res = review.get_review_queue("mine", search=self.project.project_name)
+			self.assertEqual(res["total"], 4)
+			self.assertEqual(len(res["items"]), 2)
+			self.assertEqual(res["items"][0]["key"], f"mr:{urgent.name}")  # sorted before the cut
+			# Search reaches past the page: the oldest non-urgent one is still found.
+			oldest = newer[0].name
+			found = review.get_review_queue("mine", search=oldest)
+			self.assertIn(f"mr:{oldest}", {i["key"] for i in found["items"]})
+			# The kind filter narrows the total too, not only the page.
+			res = review.get_review_queue("mine", kind="mr", search=self.project.project_name)
+			self.assertEqual(res["total"], 4)
 
 	def test_an_item_carries_checks_and_its_actions_from_the_workflow(self):
 		mr = self._mr()
