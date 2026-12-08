@@ -33,6 +33,9 @@ const FINANCE_REPORT_TITLES = {
 // name depends on its params). Every route needs one, or its tab reads only "BuildSuite Core".
 // Detail pages get a generic label here; the view overrides it with the record name via
 // usePageTitle. A route an installed app adds (sdk routes.add) may set meta.title.
+// The Procurement reports Stock offers too (/stock/report/:slug).
+const STOCK_REPORT_SLUGS = ["site-stock", "consumption-by-cost-code"];
+
 const PAGE_TITLES = {
 	"app-home": "My Work",
 	review: "Review",
@@ -91,10 +94,19 @@ const PAGE_TITLES = {
 	procurement: "Procurement",
 	"procurement-dashboard": "Procurement Dashboard",
 	items: "Items",
-	"material-consumption": "Material Consumption",
-	"material-consumption-new": "Record Consumption",
-	"material-consumption-detail": "Material Consumption",
-	"material-consumption-edit": "Edit Consumption",
+	"material-consumption-new": "New Material Issue",
+	"material-consumption-detail": "Material Issue",
+	"material-consumption-edit": "Edit Material Issue",
+	"stock-dashboard": "Stock Dashboard",
+	"stock-entries": "Stock Entries",
+	"stock-entry-new": "New Stock Entry",
+	"stock-entry-detail": "Stock Entry",
+	"stock-entry-edit": "Edit Stock Entry",
+	warehouses: "Warehouses",
+	"item-groups": "Item Groups",
+	"item-group-detail": "Item Group",
+	"stock-ledger": "Stock Ledger",
+	"stock-report": "Stock Report",
 	equipment: "Equipment",
 	"equipment-dashboard": "Equipment Dashboard",
 	machinery: "Machinery",
@@ -720,33 +732,24 @@ const routes = [
 				name: "purchase-receipt-edit",
 				component: () => import("@/views/procurement/NewPurchaseReceiptView.vue"),
 			},
-			{
-				path: "items",
-				name: "items",
-				component: () => import("@/views/ItemsListView.vue"),
-			},
+			// The Stock workspace's old addresses (Items and consumption were under Procurement):
+			// bookmarks, notifications and saved tiles keep working, each landing on a guarded route.
+			{ path: "items", redirect: (to) => ({ path: "/stock/items", query: to.query }) },
 			{
 				path: "material-consumption",
-				name: "material-consumption",
-				component: () => import("@/views/ConsumptionListView.vue"),
+				redirect: (to) => ({
+					path: "/stock/stock-entries",
+					query: { ...to.query, purpose: "Material Issue" },
+				}),
 			},
-			// `new` must stay above `:id`, or it is read as a record id.
-			{
-				path: "material-consumption/new",
-				name: "material-consumption-new",
-				component: () => import("@/views/NewConsumptionView.vue"),
-			},
+			{ path: "material-consumption/new", redirect: "/stock/material-issue/new" },
 			{
 				path: "material-consumption/:id/edit",
-				name: "material-consumption-edit",
-				component: () => import("@/views/NewConsumptionView.vue"),
-				props: true,
+				redirect: (to) => `/stock/material-issue/${to.params.id}/edit`,
 			},
 			{
 				path: "material-consumption/:id",
-				name: "material-consumption-detail",
-				component: () => import("@/views/ConsumptionDetailView.vue"),
-				props: true,
+				redirect: (to) => `/stock/material-issue/${to.params.id}`,
 			},
 			{
 				path: "equipment",
@@ -1103,6 +1106,13 @@ const routes = [
 				props: true,
 			},
 			{
+				path: "procurement/report/consumption-by-cost-code",
+				redirect: (to) => ({
+					path: "/stock/report/consumption-by-cost-code",
+					query: to.query,
+				}),
+			},
+			{
 				path: "procurement/report/:slug",
 				name: "procurement-report",
 				component: () => import("@/views/procurement/reports/ProcurementReportView.vue"),
@@ -1138,16 +1148,99 @@ const routes = [
 					desc: "Suppliers, purchase orders and request-for-quotation flows.",
 				},
 			},
+			// The Stock workspace (prototype S480/S481): every stock movement by purpose, the Item,
+			// Item Group and Warehouse masters, and the stock reports.
 			{
 				path: "stock",
 				name: "stock",
 				meta: { workspace: "stock" },
-				component: () => import("@/views/PlaceholderView.vue"),
-				props: {
-					title: "Stock",
-					icon: "📦",
-					desc: "Items, stock entries, warehouses and inventory.",
-				},
+				component: () => import("@/views/workspaces/StockWorkspace.vue"),
+			},
+			{
+				path: "stock-dashboard",
+				name: "stock-dashboard",
+				meta: { workspace: "stock" },
+				component: () => import("@/views/workspaces/StockDashboardView.vue"),
+			},
+			{
+				path: "stock/stock-entries",
+				name: "stock-entries",
+				component: () => import("@/views/stock/StockEntriesListView.vue"),
+			},
+			// `new` must stay above `:id`, or it is read as a record id.
+			{
+				path: "stock/stock-entries/new",
+				name: "stock-entry-new",
+				component: () => import("@/views/stock/NewStockEntryView.vue"),
+			},
+			{
+				path: "stock/stock-entries/:id/edit",
+				name: "stock-entry-edit",
+				component: () => import("@/views/stock/NewStockEntryView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/stock-entries/:id",
+				name: "stock-entry-detail",
+				component: () => import("@/views/stock/StockEntryDetailView.vue"),
+				props: true,
+			},
+			// A Material Issue (site consumption) keeps its own form and detail.
+			{
+				path: "stock/material-issue/new",
+				name: "material-consumption-new",
+				component: () => import("@/views/NewConsumptionView.vue"),
+			},
+			{
+				path: "stock/material-issue/:id/edit",
+				name: "material-consumption-edit",
+				component: () => import("@/views/NewConsumptionView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/material-issue/:id",
+				name: "material-consumption-detail",
+				component: () => import("@/views/ConsumptionDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/items",
+				name: "items",
+				component: () => import("@/views/ItemsListView.vue"),
+			},
+			{
+				path: "stock/warehouses",
+				name: "warehouses",
+				component: () => import("@/views/stock/WarehousesView.vue"),
+			},
+			{
+				path: "stock/item-groups",
+				name: "item-groups",
+				component: () => import("@/views/stock/ItemGroupsView.vue"),
+			},
+			{
+				path: "stock/item-groups/:id",
+				name: "item-group-detail",
+				component: () => import("@/views/stock/ItemGroupDetailView.vue"),
+				props: true,
+			},
+			// The Stock Ledger is its own screen; before :slug, which would take it.
+			{
+				path: "stock/report/stock-ledger",
+				name: "stock-ledger",
+				component: () => import("@/views/stock/StockLedgerView.vue"),
+			},
+			// Reports offered on Stock as well as Procurement open at the Stock address here.
+			// Only those: any other slug goes to its Procurement address, where its own gate applies.
+			{
+				path: "stock/report/:slug",
+				name: "stock-report",
+				component: () => import("@/views/procurement/reports/ProcurementReportView.vue"),
+				props: true,
+				beforeEnter: (to) =>
+					STOCK_REPORT_SLUGS.includes(to.params.slug)
+						? true
+						: { path: `/procurement/report/${to.params.slug}`, query: to.query },
 			},
 			{
 				path: "assets",
@@ -1435,10 +1528,16 @@ const ROUTE_CAPS = {
 	"purchase-receipt-detail": "purchaseReceipt",
 	"purchase-receipt-edit": "purchaseReceipt",
 	items: "item",
-	"material-consumption": "materialConsumption",
 	"material-consumption-new": "materialConsumption",
 	"material-consumption-edit": "materialConsumption",
 	"material-consumption-detail": "materialConsumption",
+	"stock-entries": "stockEntry",
+	"stock-entry-new": "stockEntry",
+	"stock-entry-edit": "stockEntry",
+	"stock-entry-detail": "stockEntry",
+	warehouses: "warehouse",
+	"item-groups": "itemGroup",
+	"item-group-detail": "itemGroup",
 	// Equipment
 	machinery: "machinery",
 	"machinery-new": "machinery",
@@ -1546,6 +1645,10 @@ const GATED_REPORT_ROUTES = new Set([
 	"/procurement/supplier-quotation-comparison",
 	"/procurement/report/purchase-register",
 	"/procurement/report/consumption-by-cost-code",
+	"/stock/report/site-stock",
+	"/stock/report/consumption-by-cost-code",
+	"/stock/report/stock-ledger",
+	"/stock-dashboard",
 	"/labour-attendance",
 	"/overtime-attendance",
 	"/workforce/attendance-summary",

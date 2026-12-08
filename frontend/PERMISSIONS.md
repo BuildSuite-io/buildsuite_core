@@ -22,10 +22,10 @@ lists in a component to decide what to show. Ask the backend-derived helpers bel
 
 ## Two kinds of gate
 
-| Gate | Question it answers | Where it comes from |
-|---|---|---|
-| **Resource caps** | "Can this user create/read/edit/delete/submit *this doctype*?" | `usePermissions()` → backend `frappe.has_permission` |
-| **Workspace / route visibility** | "Can this user open *this screen*?" | route `meta` + the backend workspace registry |
+| Gate                             | Question it answers                                            | Where it comes from                                  |
+| -------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| **Resource caps**                | "Can this user create/read/edit/delete/submit _this doctype_?" | `usePermissions()` → backend `frappe.has_permission` |
+| **Workspace / route visibility** | "Can this user open _this screen_?"                            | route `meta` + the backend workspace registry        |
 
 Both are computed once at boot (in `get_access_context`) and cached on the session store.
 Everything reads from there — you never call Frappe permission APIs directly in a component.
@@ -50,7 +50,7 @@ const { canCreate, canRead, canEdit, canDelete, canSubmit } = usePermissions();
 
 - `canRead(key)` — user can list/open it.
 - `canCreate(key)` — user can make a new one (unconditional).
-- `canEdit(key)` / `canDelete(key)` — **coarse**: true for full-access *and* own-scope
+- `canEdit(key)` / `canDelete(key)` — **coarse**: true for full-access _and_ own-scope
   personas. Good for list-level buttons. On a **detail page where you hold the record**,
   prefer the record-aware pair so an "own-scope" user (e.g. a Site Engineer who may only edit
   their own records) sees the button only on records they created:
@@ -58,9 +58,11 @@ const { canCreate, canRead, canEdit, canDelete, canSubmit } = usePermissions();
 ```js
 const { canEditRecord, canDeleteRecord } = usePermissions();
 ```
+
 ```vue
 <button v-if="canEditRecord('task', task)" @click="startEdit">Edit</button>
 ```
+
 The record must carry Frappe's `owner` (the detail read transforms already keep it).
 
 - `canSubmit(key)` — submit/cancel a submittable doctype (distinct from create).
@@ -73,6 +75,7 @@ camelCase keys, defined once in **`buildsuite_core/permissions/resource_map.py`*
 ```
 project · workPackage · task · taskProgressEntry · stagePlanning · sco
 materialRequest · rfq · supplierQuotation · purchaseOrder · purchaseReceipt · materialConsumption · item
+stockEntry · warehouse · itemGroup · stockLedger
 boq · assembly · estimateTemplate · rateMaster
 subcontractor · subcontractorWorkOrder · measurementBook · subcontractorBill
 fieldEmployee · crew · fieldAttendance · machinery · machineryUsage
@@ -82,6 +85,26 @@ supplier · customer · supplierBill · salesInvoice · advance · pettyCash · 
 An unknown key resolves to **no access** (safe default), so a typo hides the button rather
 than leaking it.
 
+### Stock Entry purposes — `useStockEntryPurposes()`
+
+A Stock Entry's DocPerm is the union of what each **purpose** allows, so `stockEntry` caps
+alone can't tell a Material Issue from a Material Transfer. Who may record and read each purpose
+is `buildsuite_core/permissions/stock_entry.py` (enforced by its `has_permission` and list query
+hooks) and reaches the SPA in the access context as `stock_entry_purposes`:
+
+| Purpose           | Records it                                                             | Reads it                    |
+| ----------------- | ---------------------------------------------------------------------- | --------------------------- |
+| Material Issue    | Director, Admin, Store Keeper, Procurement, PM, Site Engineer, Foreman | + Accountant                |
+| Material Transfer | Director, Admin, Store Keeper, Procurement, PM                         | + Site Engineer, Accountant |
+| Material Receipt  | Director, Admin, Store Keeper, Procurement                             | + PM, Accountant            |
+
+```js
+const { creatable, readable, canCreatePurpose, canReadPurpose } =
+  useStockEntryPurposes();
+```
+
+Gate a purpose's New button and filter chips on these, on top of `canCreate("stockEntry")`.
+
 ---
 
 ## 2. Screens — route guards
@@ -89,11 +112,11 @@ than leaking it.
 Route guards live in `src/router/index.js` (`router.beforeEach`). You gate a screen by
 adding `meta` to its route — you don't write guard logic in the component.
 
-| Put on the route | Effect |
-|---|---|
-| `meta: { workspace: "<slug>" }` | Only users who can see that workspace can open it. |
-| `meta: { requiresAdmin: true }` | Admin (System Manager / BuildSuite Administrator) only. |
-| `meta: { requiresBSA: true }` | BuildSuite Administrator only. |
+| Put on the route                 | Effect                                                        |
+| -------------------------------- | ------------------------------------------------------------- |
+| `meta: { workspace: "<slug>" }`  | Only users who can see that workspace can open it.            |
+| `meta: { requiresAdmin: true }`  | Admin (System Manager / BuildSuite Administrator) only.       |
+| `meta: { requiresBSA: true }`    | BuildSuite Administrator only.                                |
 | `meta: { cap: "<resourceKey>" }` | Gate on a resource cap (read, unless the action is inferred). |
 
 **You usually don't even need `meta.cap`.** Resource routes are auto-gated by the
@@ -148,10 +171,14 @@ A picker resolves its options through `frappe.get_list`, so **read permission al
 what a user can pick** — a persona who can't read Supplier gets an empty Supplier picker.
 You don't add a permission check.
 
-What you *do* pass is a **scope filter** (business rule, not security), e.g. company-scoping:
+What you _do_ pass is a **scope filter** (business rule, not security), e.g. company-scoping:
 
 ```vue
-<DeskLinkPicker :doctype="'BOQ'" :filters="activeCompanyFilter()" v-model="form.boq" />
+<DeskLinkPicker
+  :doctype="'BOQ'"
+  :filters="activeCompanyFilter()"
+  v-model="form.boq"
+/>
 ```
 
 `:filters` is `[[field, op, value], …]` (or an object). Company-partitioned pickers use
@@ -188,9 +215,12 @@ don't hardcode which state-transition buttons to show. Ask the workflow:
 ```js
 import { useWorkflow } from "@/composables/useWorkflow";
 const { transitions, refresh } = useWorkflow("Scope Change Order");
-const wfActions = computed(() => new Set((transitions.value || []).map((t) => t.action)));
+const wfActions = computed(
+  () => new Set((transitions.value || []).map((t) => t.action)),
+);
 // then in the detail view, after loading the doc: refresh(doc.name)
 ```
+
 ```vue
 <button v-if="wfActions.has('Approve')" @click="onApprove">Approve</button>
 ```
@@ -208,10 +238,10 @@ backend-derived flags — again, never a hardcoded role check:
 ```js
 import { useDataStore } from "@/stores";
 const store = useDataStore();
-store.isAdmin          // System Manager or BuildSuite Administrator
-store.isBSA            // BuildSuite Administrator
-store.isLeadership     // Director / PM / Admin / BSA
-store.hasRole("BuildSuite Accountant")   // explicit role check when unavoidable
+store.isAdmin; // System Manager or BuildSuite Administrator
+store.isBSA; // BuildSuite Administrator
+store.isLeadership; // Director / PM / Admin / BSA
+store.hasRole("BuildSuite Accountant"); // explicit role check when unavoidable
 ```
 
 Prefer a **resource cap** over a role flag whenever the thing you're gating is really
@@ -251,7 +281,7 @@ the map and ships it in the boot payload.
    add the gate so users aren't shown dead buttons.
 3. **Don't filter lists/pickers "for security"** — the backend already scopes them. Filters you
    pass are business rules (e.g. company), not access control.
-4. The dev **RoleSwitcher is cosmetic** — it changes the previewed persona label, *not* your
+4. The dev **RoleSwitcher is cosmetic** — it changes the previewed persona label, _not_ your
    actual permissions (those come from your logged-in user). To test a persona's real gates,
    log in as that persona's user.
 5. When unsure, **omit the `v-if` and let the backend enforce** — better a button that errors
@@ -261,13 +291,13 @@ the map and ships it in the boot payload.
 
 ## Where things live
 
-| Piece | File |
-|---|---|
-| CRUD caps composable | `src/composables/usePermissions.js` |
-| Resource key → doctype map | `buildsuite_core/permissions/resource_map.py` |
-| Backend cap payload | `buildsuite_core/api/permission.py` (`get_resource_permissions`) |
-| Route guards + `ROUTE_CAPS` | `src/router/index.js` |
-| Workflow buttons | `src/composables/useWorkflow.js` |
-| Store flags/getters | `src/stores/index.js`, `src/stores/session.js` (`access.*`) |
-| Authoritative DocPerm matrices | `buildsuite_core/permissions/setup.py` |
-| Row-level scoping (teams/own) | `buildsuite_core/permissions/{project,task,…}.py` |
+| Piece                          | File                                                             |
+| ------------------------------ | ---------------------------------------------------------------- |
+| CRUD caps composable           | `src/composables/usePermissions.js`                              |
+| Resource key → doctype map     | `buildsuite_core/permissions/resource_map.py`                    |
+| Backend cap payload            | `buildsuite_core/api/permission.py` (`get_resource_permissions`) |
+| Route guards + `ROUTE_CAPS`    | `src/router/index.js`                                            |
+| Workflow buttons               | `src/composables/useWorkflow.js`                                 |
+| Store flags/getters            | `src/stores/index.js`, `src/stores/session.js` (`access.*`)      |
+| Authoritative DocPerm matrices | `buildsuite_core/permissions/setup.py`                           |
+| Row-level scoping (teams/own)  | `buildsuite_core/permissions/{project,task,…}.py`                |

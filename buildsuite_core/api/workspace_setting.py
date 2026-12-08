@@ -30,6 +30,7 @@ WORKSPACES = (
 	{"slug": "estimation", "label": "Estimation"},
 	{"slug": "sales", "label": "Sales"},
 	{"slug": "procurement", "label": "Procurement"},
+	{"slug": "stock", "label": "Stock"},
 	{"slug": "subcontract", "label": "Subcontract"},
 	{"slug": "project-finance", "label": "Project Finance"},
 	{"slug": "workforce", "label": "Workforce"},

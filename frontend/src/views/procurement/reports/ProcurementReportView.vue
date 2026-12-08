@@ -291,9 +291,15 @@ const counts = computed(() =>
 		: { shown: null, total: null, noun: __("rows"), date: "", find: __("Search…") }
 );
 
+// A report offered on Stock too opens at /stock/report/:slug and sits under Stock there.
+const home = computed(() =>
+	route.path.startsWith("/stock/")
+		? { label: __("Stock"), to: "/stock" }
+		: { label: __("Procurement"), to: "/procurement" }
+);
 const breadcrumbs = computed(() => [
 	{ label: "BuildSuite Core", to: "/" },
-	{ label: __("Procurement"), to: "/procurement" },
+	home.value,
 	{ label: meta.value?.title || __("Reports") },
 ]);
 
@@ -313,8 +319,8 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 			class="border border-ink-200 px-5 py-10 text-center text-sm text-ink-500 rounded-lg"
 		>
 			{{ __("No report is registered under that name.") }}
-			<RouterLink to="/procurement" class="text-brand-700 hover:underline ml-1">{{
-				__("Back to Procurement →")
+			<RouterLink :to="home.to" class="text-brand-700 hover:underline ml-1">{{
+				__("Back to {0} →", [home.label])
 			}}</RouterLink>
 		</div>
 
@@ -846,7 +852,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								  )
 						}}
 						Linking the item to a Rate Master entry under
-						<RouterLink to="/items" class="text-brand-700 hover:underline"
+						<RouterLink to="/stock/items" class="text-brand-700 hover:underline"
 							>Items</RouterLink
 						>
 						brings it into this report.

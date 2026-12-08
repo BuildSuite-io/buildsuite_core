@@ -56,14 +56,8 @@ const shortcuts = [
 		to: "/procurement/supplier-bills",
 		cap: "supplierBill",
 	},
-	{
-		label: "Material Consumption",
-		icon: "stock",
-		to: "/material-consumption",
-		cap: "materialConsumption",
-	},
+	// Material consumption (a Material Issue) and Items moved to the Stock workspace (prototype S480).
 	{ label: "Suppliers", icon: "building-2", to: "/project-finance/suppliers", cap: "supplier" },
-	{ label: "Items", icon: "tag", to: "/items", cap: "item" },
 ];
 
 // Report tiles are configured per workspace in Workspace Setting.

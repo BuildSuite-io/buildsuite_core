@@ -3392,3 +3392,215 @@ Estimates,Estimations
 Petty cash,Petite caisse
 Stage plan,Plan d'étape
 Petty cash request,Demande de petite caisse
+Back to {0} →,Retour à {0} →
+Stock Dashboard,Tableau de bord du stock
+"Items in stock, this week's stock entries, transfers waiting to go and issues not yet cost-coded, at a glance.","Articles en stock, mouvements de stock de la semaine, transferts en attente de départ et sorties pas encore imputées à un code de coût, en un coup d’œil."
+Stock Entry,Mouvement de stock
+Warehouse,Entrepôt
+Purchase Receipt,Réception d’achat
+New Material Issue,Nouvelle sortie de matériel
+Material Issue,Sortie de matériel
+Edit Material Issue,Modifier la sortie de matériel
+Stock Entries,Mouvements de stock
+New Stock Entry,Nouveau mouvement de stock
+Edit Stock Entry,Modifier le mouvement de stock
+Warehouses,Entrepôts
+Item Groups,Groupes d’articles
+Item Group,Groupe d’articles
+Stock Ledger,Grand livre des stocks
+Stock Report,Rapport de stock
+Stock entries,Mouvements de stock
+Item groups,Groupes d’articles
+"Stock entries, items, stock balance and ledger.","Mouvements de stock, articles, solde et grand livre des stocks."
+"Received minus consumed, per item, at each project store or warehouse.","Reçu moins consommé, par article, dans chaque magasin de projet ou entrepôt."
+"Every movement of every item, line by line, with the balance after it and the document behind it.","Chaque mouvement de chaque article, ligne par ligne, avec le solde qui en résulte et le document d’origine."
+Could not load stock entries.,Impossible de charger les mouvements de stock.
+{0} +{1} more,{0} +{1} de plus
+Material Transfer,Transfert de matériel
+Material Receipt,Réception de matériel
+Material used at site,Matériel utilisé sur chantier
+From one project to another,D'un projet à un autre
+"Opening stock, or material received with no purchase order","Stock d'ouverture, ou matériel reçu sans bon de commande"
+Project / warehouse,Projet / entrepôt
+BuildSuite Core,BuildSuite Core
+"Every stock movement: material issued at site, transferred between projects, and received without a purchase order.","Tous les mouvements de stock : matériel sorti sur chantier, transféré entre projets et reçu sans bon de commande."
++ New {0},+ Nouveau : {0}
+"Search ID, item, project, warehouse…","Rechercher ID, article, projet, entrepôt…"
+Purpose: {0},Objet : {0}
+All purposes,Tous les objets
+Project: {0},Projet : {0}
+No stock entries match.,Aucun mouvement de stock ne correspond.
+Record a material issue →,Enregistrer une sortie de matériel →
+Site stores,Magasins de chantier
+Company warehouses,Entrepôts de la société
+{0} {1} available · {2},{0} {1} disponibles · {2}
+"Stock Entry · moves material from one warehouse to another: site to site, or a central store to a site. Nothing moves until it is submitted.","Mouvement de stock · déplace du matériel d'un entrepôt à un autre : de chantier à chantier, ou d'un magasin central vers un chantier. Rien ne bouge tant qu'il n'est pas validé."
+"Stock Entry · stock coming in with no purchase order: opening stock, or material the client supplied.","Mouvement de stock · stock entrant sans bon de commande : stock d'ouverture, ou matériel fourni par le client."
+You don't have permission to record a stock transfer or receipt.,Vous n'avez pas l'autorisation d'enregistrer un transfert ou une réception de stock.
+Movement,Mouvement
+Fixed once the entry exists.,Fixé une fois le mouvement créé.
+The day the material moved. Not a future date.,Le jour où le matériel a bougé. Pas une date future.
+From warehouse,Entrepôt d'origine
+Where the material is now: a project's site store or a company warehouse.,Où se trouve le matériel : le magasin de chantier d'un projet ou un entrepôt de la société.
+Search warehouses…,Rechercher des entrepôts…
+To warehouse,Entrepôt de destination
+A warehouse of the same company as the source.,Un entrepôt de la même société que l'origine.
+Where it is going.,Où il va.
+The warehouse whose stock this adds to.,L'entrepôt dont le stock augmente.
+"Why it is moving, the vehicle, who is carrying it.","Pourquoi il bouge, le véhicule, qui le transporte."
+"Where it came from: opening count, client free-issue, and so on.","D'où il vient : inventaire d'ouverture, fourniture gratuite du client, etc."
++ Add item: search name or code…,+ Ajouter un article : rechercher par nom ou code…
+Search stock at the source…,Rechercher dans le stock d'origine…
+Only what is in stock at the source warehouse can be moved.,Seul ce qui est en stock dans l'entrepôt d'origine peut être déplacé.
+Stock items only. Fixed assets (items under Assets) are not stock.,Articles stockés uniquement. Les immobilisations (articles sous Actifs) ne sont pas du stock.
+In stock,En stock
+Transfer,Transfert
+Left after,Reste après
+More than is in stock.,Plus que ce qui est en stock.
+Quantity of {0},Quantité de {0}
+Remove {0},Retirer {0}
+Nothing added yet. Use the picker above.,Rien d'ajouté pour l'instant. Utilisez le sélecteur ci-dessus.
+the source warehouse,l'entrepôt d'origine
+the warehouse,l'entrepôt
+"The quantities leave {0} and arrive at {1}. A submitted entry is cancelled, not edited.","Les quantités quittent {0} et arrivent à {1}. Un mouvement validé s'annule, il ne se modifie pas."
+"The quantities are added to the stock in {0}. A submitted entry is cancelled, not edited.","Les quantités s'ajoutent au stock de {0}. Un mouvement validé s'annule, il ne se modifie pas."
+Stock entry submitted,Mouvement de stock validé
+Cancel this stock entry?,Annuler ce mouvement de stock ?
+Cancelling reverses it: the quantities go back to the source warehouse. Amend afterwards to raise a corrected copy.,L'annulation l'inverse : les quantités retournent à l'entrepôt d'origine. Modifiez ensuite pour créer une copie corrigée.
+Cancelling reverses it: the quantities come back out of the warehouse. Amend afterwards to raise a corrected copy.,L'annulation l'inverse : les quantités ressortent de l'entrepôt. Modifiez ensuite pour créer une copie corrigée.
+Cancel entry,Annuler le mouvement
+Stock entry cancelled,Mouvement de stock annulé
+Delete stock entry?,Supprimer le mouvement de stock ?
+Stock entry deleted,Mouvement de stock supprimé
+Failed to delete,Échec de la suppression
+Stock Entry · {0} · {1},Mouvement de stock · {0} · {1}
+Draft. Nothing has moved yet. Submit to post it.,Brouillon. Rien n'a encore bougé. Validez pour le comptabiliser.
+This entry is cancelled: the stock is as it was before it.,Ce mouvement est annulé : le stock est tel qu'il était avant.
+Click Amend to create a corrected Draft.,Cliquez sur Rectifier pour créer un brouillon corrigé.
+Amended from,Rectifié à partir de
+Company warehouse,Entrepôt de la société
+Recorded by,Enregistré par
+Only {0} in stock at the source now. It cannot be submitted as it stands.,Seulement {0} en stock à l'origine actuellement. Il ne peut pas être validé en l'état.
+Stock Ledger for {0} →,Grand livre de stock pour {0} →
+Stock entry not found.,Mouvement de stock introuvable.
+Back to Stock Entry →,Retour aux mouvements de stock →
+Material issue updated,Sortie de matériel mise à jour
+Material issue recorded,Sortie de matériel enregistrée
+Failed to save the material issue,Échec de l'enregistrement de la sortie de matériel
+"Stock Entry · material used at site, taken out of the project's stock. Cost-code it against the BOQ if you want it costed.","Mouvement de stock · matériel utilisé sur chantier, sorti du stock du projet. Affectez-lui un code de coût du BOQ pour le chiffrer."
+You don't have permission to edit this material issue.,Vous n'avez pas l'autorisation de modifier cette sortie de matériel.
+You don't have permission to record a material issue.,Vous n'avez pas l'autorisation d'enregistrer une sortie de matériel.
+Record issue,Enregistrer la sortie
+You can't issue more than is at the project: quantities cap at what has come in less what has already gone out.,Vous ne pouvez pas sortir plus que ce qui est au projet : les quantités sont plafonnées à ce qui est entré moins ce qui est déjà sorti.
+"Nothing in stock at this project. Material shows up here once a delivery is received, or it is transferred in or received as opening stock.","Rien en stock pour ce projet. Le matériel apparaît ici dès qu'une livraison est reçue, qu'il est transféré ou reçu comme stock d'ouverture."
+{0} of 1 item in site stock still to pick from. Availability shows as you search.,{0} sur 1 article du stock de chantier reste à choisir. La disponibilité s'affiche pendant la recherche.
+{0} of {1} items in site stock still to pick from. Availability shows as you search.,{0} sur {1} articles du stock de chantier restent à choisir. La disponibilité s'affiche pendant la recherche.
+Submit material issue?,Valider la sortie de matériel ?
+"Submitting posts it: the quantities deduct from site stock, and book against the cost code if one is set. A submitted record is cancelled, not edited.","La validation la comptabilise : les quantités sont déduites du stock de chantier et imputées au code de coût s'il y en a un. Un enregistrement validé s'annule, il ne se modifie pas."
+Material issue submitted,Sortie de matériel validée
+Cancel material issue?,Annuler la sortie de matériel ?
+Cancelling reverses it: the quantities return to site stock. Amend later to raise a corrected copy.,L'annulation l'inverse : les quantités retournent au stock de chantier. Rectifiez ensuite pour créer une copie corrigée.
+Cancel record,Annuler l'enregistrement
+Material issue cancelled,Sortie de matériel annulée
+Delete material issue?,Supprimer la sortie de matériel ?
+Material issue deleted,Sortie de matériel supprimée
+Stock Entry · Material Issue · {0},Mouvement de stock · Sortie de matériel · {0}
+Draft — not posted; nothing is deducted from site stock yet. Submit to post it.,Brouillon — non comptabilisé ; rien n'est encore déduit du stock de chantier. Validez pour le comptabiliser.
+Qty issued,Qté sortie
++ New Item Group,+ Nouveau groupe d'articles
++ New Warehouse,+ Nouvel entrepôt
+1 group,1 groupe
+1 match,1 résultat
+A company warehouse has no project. Stock reaches it by a Material Receipt or a transfer. Site stores are made with their project.,Un entrepôt de l'entreprise n'a pas de projet. Le stock y arrive par une réception de matériel ou un transfert. Les magasins de chantier sont créés avec leur projet.
+A parent group (it can have groups under it),Un groupe parent (il peut contenir d'autres groupes)
+A site store goes when its project is deleted; it cannot be deleted here.,Un magasin de chantier disparaît avec son projet ; il ne peut pas être supprimé ici.
+A warehouse named {0} already exists.,Un entrepôt nommé {0} existe déjà.
+Add a group under {0},Ajouter un groupe sous {0}
+An item group named {0} already exists.,Un groupe d'articles nommé {0} existe déjà.
+Back to Item Groups →,Retour aux groupes d'articles →
+Collapse {0},Replier {0}
+Delete item group?,Supprimer le groupe d'articles ?
+Delete warehouse?,Supprimer l'entrepôt ?
+Edit Warehouse,Modifier l'entrepôt
+Edit warehouse,Modifier l'entrepôt
+Expand {0},Déplier {0}
+Fixed asset,Immobilisation
+Fixed once the warehouse exists.,Fixée une fois l'entrepôt créé.
+Group name,Nom du groupe
+Group name is required.,Le nom du groupe est obligatoire.
+Groups under it ({0}),Groupes en dessous ({0})
+Hide the groups under it,Masquer les groupes en dessous
+"How items are grouped. Materials holds what a site uses; Assets holds fixed assets, which are bought but never held as stock.",Comment les articles sont regroupés. Matériaux contient ce qu'un chantier utilise ; Immobilisations contient les biens achetés mais jamais tenus en stock.
+Item group,Groupe d'articles
+Item group not found.,Groupe d'articles introuvable.
+Items in stock,Articles en stock
+Items in this group ({0}),Articles de ce groupe ({0})
+"Items in this group are fixed assets, not stock: they can be requested and ordered, but they never appear on a stock entry or in the stock reports.","Les articles de ce groupe sont des immobilisations, pas du stock : ils peuvent être demandés et commandés, mais n'apparaissent jamais sur une écriture de stock ni dans les rapports de stock."
+Material moves only between warehouses of one company.,Le matériel ne circule qu'entre les entrepôts d'une même entreprise.
+New Item Group,Nouveau groupe d'articles
+New Warehouse,Nouvel entrepôt
+New item group,Nouveau groupe d'articles
+New warehouse,Nouvel entrepôt
+No item group matches.,Aucun groupe d'articles ne correspond.
+No items are in this group itself.,Aucun article n'est directement dans ce groupe.
+No warehouse matches.,Aucun entrepôt ne correspond.
+Not permitted to create a warehouse,Vous n'êtes pas autorisé à créer un entrepôt
+Not permitted to create an item group,Vous n'êtes pas autorisé à créer un groupe d'articles
+Not permitted to read item groups,Vous n'êtes pas autorisé à consulter les groupes d'articles
+Not permitted to read warehouses,Vous n'êtes pas autorisé à consulter les entrepôts
+Parent group,Groupe parent
+Search groups…,Rechercher des groupes…
+Search item groups,Rechercher des groupes d'articles
+Search item groups…,Rechercher des groupes d'articles…
+Search warehouse or project…,Rechercher un entrepôt ou un projet…
+Show the groups under it,Afficher les groupes en dessous
+Site store,Magasin de chantier
+Standard,Standard
+Standard group,Groupe standard
+The group it sits beneath.,Le groupe sous lequel il se trouve.
+The groups under it hold them.,Les groupes en dessous les contiennent.
+"The item master behind material requests, purchase orders and receipts.","Le référentiel d'articles derrière les demandes de matériel, les bons de commande et les réceptions."
+"This is a standard group. It cannot be renamed, moved or deleted. The groups under it can.","C'est un groupe standard. Il ne peut être ni renommé, ni déplacé, ni supprimé. Les groupes en dessous le peuvent."
+"This is the site store of {0}. Purchase receipts and material issues on that project use it. It can be renamed, and it goes when the project is deleted.",C'est le magasin de chantier de {0}. Les réceptions d'achat et les sorties de matériel de ce projet l'utilisent. Il peut être renommé et disparaît quand le projet est supprimé.
+Under,Sous
+Warehouse name,Nom de l'entrepôt
+Warehouse name is required.,Le nom de l'entrepôt est obligatoire.
+Where stock is held. Every project has its own site store; company warehouses are shared stores such as a central store or a yard.,"Où le stock est conservé. Chaque projet a son propre magasin de chantier ; les entrepôts de l'entreprise sont des magasins partagés, comme un magasin central ou un parc."
+e.g. Central Store,ex. Magasin central
+e.g. Waterproofing,ex. Étanchéité
+{0} groups,{0} groupes
+"{0} has groups under it, so it must stay a parent group.","{0} contient des groupes, il doit donc rester un groupe parent."
+{0} has groups under it. Move or delete them first.,{0} contient des groupes. Déplacez-les ou supprimez-les d'abord.
+{0} is a standard group. It cannot be deleted.,{0} est un groupe standard. Il ne peut pas être supprimé.
+"{0} is a standard group. It cannot be renamed, moved or changed.","{0} est un groupe standard. Il ne peut être ni renommé, ni déplacé, ni modifié."
+{0} is not a parent group.,{0} n'est pas un groupe parent.
+{0} name is required.,Le nom de {0} est obligatoire.
+{0} still holds items. Move them to another group first.,{0} contient encore des articles. Déplacez-les d'abord vers un autre groupe.
+Document,Document
+All warehouses,Tous les entrepôts
+Search items…,Rechercher des articles…
+Not sent yet,Pas encore envoyé
+{0} of {1} movement,{0} sur {1} mouvement
+{0} of {1} movements,{0} sur {1} mouvements
+Total for {0} in {1},Total pour {0} dans {1}
+No movements match these filters.,Aucun mouvement ne correspond à ces filtres.
+No stock has moved yet.,Aucun stock n'a encore bougé.
+Newer,Plus récents
+Older,Plus anciens
+Page {0} of {1},Page {0} sur {1}
+Submitted documents only. A transfer shows twice: out of one warehouse and into the other. Balance is the item's quantity in that warehouse after the movement.,Documents validés uniquement. Un transfert apparaît deux fois : sortie d'un entrepôt et entrée dans l'autre. Le solde est la quantité de l'article dans cet entrepôt après le mouvement.
+"What is in stock, what moved this week, and what still needs attention.","Ce qui est en stock, ce qui a bougé cette semaine et ce qui demande encore de l'attention."
+Across all project stores,Sur tous les magasins de projet
+Stock entries this week,Mouvements de stock cette semaine
+Submitted in the last 7 days,Validés au cours des 7 derniers jours
+Transfers in draft,Transferts en brouillon
+Issues without a cost code,Sorties sans code de coût
+Not costed to the estimate,Non imputées à l'estimation
+Recent stock entries,Mouvements de stock récents
+No stock entries yet.,Aucun mouvement de stock pour l'instant.
+Stock by warehouse,Stock par entrepôt
+{0} run out,{0} épuisé(s)
+Nothing in stock in any warehouse.,Rien en stock dans aucun entrepôt.
+You are not permitted to open the Stock Ledger.,Vous n'êtes pas autorisé à ouvrir le grand livre des stocks.
+You are not permitted to open the Stock Dashboard.,Vous n'êtes pas autorisé à ouvrir le tableau de bord des stocks.
+Filtered from a link,Filtré depuis un lien

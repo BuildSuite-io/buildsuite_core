@@ -19,6 +19,7 @@ OLD_DEFAULT = [
 	"estimation",
 	"sales",
 	"procurement",
+	"stock",  # a BuildSuite workspace since the Stock workspace (patches.add_stock_workspace)
 	"subcontract",
 	"workforce",
 	"equipment",
@@ -87,6 +88,7 @@ class TestWorkspaceSortOrder(BuildSuiteTestCase):
 			"estimation",
 			"procurement",
 			"sales",
+			"stock",
 			"subcontract",
 			"workforce",
 			"equipment",

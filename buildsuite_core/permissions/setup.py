@@ -183,25 +183,90 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 	"BuildSuite Store Keeper": _READ,  # reads supplier bills (custody/receipt context), never edits
 	"BuildSuite Accountant": _FULL_SUB,  # Accountant owns invoicing
 }
+# Stock workspace (prototype S480/S481). Stock Entry is the union over its purposes; who may record
+# and read each purpose (Material Issue / Transfer / Receipt) is narrowed in permissions/stock_entry.py.
 STOCK_ENTRY_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
+	"BuildSuite Director": _FULL_SUB,
+	"BuildSuite PM": _CRWS,  # issues and transfers
 	"BuildSuite Site Engineer": _CRWS,  # posts Material Issue for consumption
+	"BuildSuite Foreman": _CRWS,  # posts Material Issue from site
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _FULL_SUB,
 	"BuildSuite Accountant": _READ,
 }
 ITEM_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
+	"BuildSuite Director": _FULL,
+	"BuildSuite PM": _FULL,
 	"BuildSuite Estimator": _READ,
 	"BuildSuite QS": _READ,
+	"BuildSuite Site Engineer": _READ,
 	"BuildSuite Procurement Officer": _FULL,  # maintains Item.rate_master
-	"BuildSuite Store Keeper": _FULL,
+	"BuildSuite Store Keeper": _CRW,  # creates and edits items, never deletes them
 	"BuildSuite Accountant": _READ,
 	"BuildSuite Foreman": _SELECT_READ,  # picks + views items on requests / issues
+}
+# Item Group and Warehouse: the stock owners maintain them, the readers below browse them, and
+# everyone else may still pick them in a link field (select).
+_STOCK_OWNER_ROLES = (
+	"BuildSuite Administrator",
+	"BuildSuite Director",
+	"BuildSuite Store Keeper",
+	"BuildSuite Procurement Officer",
+)
+_MASTER_FULL = {**_FULL, "select": 1}
+_MASTER_READ = {**_READ, "select": 1}
+
+
+def _stock_master_perms(readers, pickers):
+	return {
+		**{role: _SELECT for role in pickers},
+		**{role: _MASTER_READ for role in readers},
+		**{role: _MASTER_FULL for role in _STOCK_OWNER_ROLES},
+	}
+
+
+ITEM_GROUP_ROLE_PERMS = _stock_master_perms(
+	readers=("BuildSuite PM", "BuildSuite Accountant", "BuildSuite Estimator", "BuildSuite QS"),
+	pickers=("BuildSuite Site Engineer", "BuildSuite Foreman"),
+)
+WAREHOUSE_ROLE_PERMS = _stock_master_perms(
+	readers=("BuildSuite PM", "BuildSuite Site Engineer", "BuildSuite Accountant"),
+	pickers=(
+		"BuildSuite Estimator",
+		"BuildSuite QS",
+		"BuildSuite Foreman",
+		"BuildSuite HR Manager",
+	),
+)
+# Bin (what is on hand per warehouse): whoever records stock movements picks from it, and whoever
+# reads the stock reports reads it. Without it the Material Issue form can't list the site stock.
+BIN_ROLE_PERMS = {
+	role: _READ
+	for role in (
+		"BuildSuite Administrator",
+		"BuildSuite Director",
+		"BuildSuite PM",
+		"BuildSuite Site Engineer",
+		"BuildSuite Foreman",
+		"BuildSuite Procurement Officer",
+		"BuildSuite Store Keeper",
+		"BuildSuite Accountant",
+	)
+}
+# The Stock Ledger and the stock reports: quantities, so whoever reads the stock balance.
+STOCK_LEDGER_ROLE_PERMS = {
+	role: _READ
+	for role in (
+		"BuildSuite Administrator",
+		"BuildSuite Director",
+		"BuildSuite PM",
+		"BuildSuite Site Engineer",
+		"BuildSuite Procurement Officer",
+		"BuildSuite Store Keeper",
+		"BuildSuite Accountant",
+	)
 }
 
 # Roles that may confirm a Rate Master rate update from the PO-submit dialog. The
@@ -439,6 +504,31 @@ def _grant_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
 			update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
 
 
+def _raise_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
+	"""For a PATCH on a live site that widens a role's access: give a role with no rule its default
+	one (as _grant_missing_role_perms), and turn ON each permission the matrix grants that the role's
+	existing rule lacks. A permission is never turned off and no rule is deleted, so a site's own
+	extra grants stay."""
+	if not frappe.db.exists("DocType", doctype):
+		return
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role, perms in role_perms.items():
+		if not frappe.db.exists("Role", role):
+			continue
+		rule = frappe.db.get_value(
+			"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}, list(ptypes), as_dict=True
+		)
+		if not rule:
+			add_permission(doctype, role, 0)
+			for ptype in ptypes:
+				update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
+			continue
+		for ptype in ptypes:
+			if perms.get(ptype) and not rule.get(ptype):
+				update_permission_property(doctype, role, 0, ptype, 1, validate=False)
+
+
 def _upgrade_role_perms(doctype, role_perms, ptypes=_PTYPES):
 	"""Raise perms for specific roles WITHOUT revoking anyone else — layer write/delete on top
 	of a read mirror. Customer and Employee are readable by many roles (link pickers), but only
@@ -508,12 +598,32 @@ def setup_purchase_stock_permissions():
 	_apply_role_perms("Purchase Invoice", PURCHASE_INVOICE_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Stock Entry", STOCK_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Item", ITEM_ROLE_PERMS)
-	# Item Group backs the Item form's item_group picker (and item-group filters on item lists /
-	# pickers). Every role that can touch an Item must resolve it, so grant `select` — pick in the
-	# link field, never read / list / report — to the same roles that have Item access. Natively only
-	# ERPNext roles (Purchase User / Stock Manager / …) read Item Group, so a BuildSuite persona had
-	# no grant and the picker 403'd on a clean site.
-	_apply_role_perms("Item Group", {role: _SELECT for role in ITEM_ROLE_PERMS}, _SELECT_PTYPES)
+	# Item Group backs the Item form's item_group picker and Warehouse every stock form's; a role
+	# that only picks them gets `select` (natively only ERPNext roles read them, so a BuildSuite
+	# persona's picker 403'd on a clean site). The Stock workspace's masters add read and manage.
+	_apply_role_perms("Item Group", ITEM_GROUP_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Warehouse", WAREHOUSE_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Stock Ledger Entry", STOCK_LEDGER_ROLE_PERMS)
+	_apply_role_perms("Bin", BIN_ROLE_PERMS)
+
+
+STOCK_WORKSPACE_PERMS = (
+	("Stock Entry", STOCK_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES),
+	("Item", ITEM_ROLE_PERMS, _PTYPES),
+	("Item Group", ITEM_GROUP_ROLE_PERMS, _SELECT_PTYPES),
+	("Warehouse", WAREHOUSE_ROLE_PERMS, _SELECT_PTYPES),
+	("Stock Ledger Entry", STOCK_LEDGER_ROLE_PERMS, _PTYPES),
+	("Bin", BIN_ROLE_PERMS, _PTYPES),
+)
+
+
+def grant_missing_stock_permissions():
+	"""Existing sites: the Stock workspace's grants (STOCK_WORKSPACE_PERMS). A role with no rule on
+	the doctype gets its default one; a role that has a rule only gains the permissions it lacks
+	(_raise_missing_role_perms). Nothing is lowered or removed."""
+	for doctype, role_perms, ptypes in STOCK_WORKSPACE_PERMS:
+		_raise_missing_role_perms(doctype, role_perms, ptypes)
+		frappe.clear_cache(doctype=doctype)
 
 
 def grant_missing_manpower_permissions():
