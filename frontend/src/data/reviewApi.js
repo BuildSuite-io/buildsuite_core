@@ -20,9 +20,15 @@ async function call(method, args, post = false) {
 
 // How many decisions wait on me (the side panel's Review badge; cached a minute on the server).
 export const getReviewCount = () => call("get_review_count");
-// { scope, items, kinds: [{kind, label, count}], counts: {mine} } — scope mine | others | done.
-export const getReviewQueue = (scope = "mine", kind = null) =>
-	call("get_review_queue", kind ? { scope, kind } : { scope });
+// { scope, items, total, kinds: [{kind, label, count}], counts: {mine} } — scope mine | others |
+// done. kind and search narrow the whole scope on the server; items holds at most a page of them and
+// total says how many matched.
+export const getReviewQueue = (scope = "mine", { kind = null, search = "" } = {}) =>
+	call("get_review_queue", {
+		scope,
+		...(kind ? { kind } : {}),
+		...(search ? { search } : {}),
+	});
 // One item with its checks (and a material request's lines with what is already at site).
 export const getReviewItem = (kind, name) => call("get_review_item", { kind, name });
 // decision: approve | send_back (send_back needs a reason).
