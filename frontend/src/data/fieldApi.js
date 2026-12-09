@@ -1,0 +1,30 @@
+import { frappeRequest } from "frappe-ui-frappe-request";
+
+import { parseFrappeError } from "@/utils/frappeError";
+
+// Thin wrappers over buildsuite_core.api.field.* — BuildSuite Field, the phone app at /field.
+
+async function call(method, args) {
+	try {
+		return await frappeRequest({
+			url: `buildsuite_core.api.field.${method}`,
+			method: "GET",
+			params: args || {},
+		});
+	} catch (err) {
+		throw new Error(parseFrappeError(err).summary || "Request failed.");
+	}
+}
+
+// { me: {user, full_name, first_name, image, persona},
+//   review: {count, kinds: [{kind, count, label}]},
+//   tasks: {count, overdue, due_today},
+//   projects: {count, only, signal},
+//   money: null | {petty_cash, expenses, balance, draft_expenses} }
+export const getFieldHome = () => call("get_home");
+
+// My projects: [{ name, project_name, customer, signal }]
+export const getFieldProjects = () => call("get_projects");
+// One project's home: { name, project_name, customer, tiles: { tasks, attendance_done,
+//   material_requests, deliveries, stock_items, documents, subcontractors: null | {total, left} } }
+export const getFieldProject = (project) => call("get_project", { project });

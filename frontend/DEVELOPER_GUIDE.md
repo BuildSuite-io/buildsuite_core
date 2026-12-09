@@ -398,6 +398,25 @@ yarn test     # Cypress e2e (real backend); yarn test:open for the GUI runner
   `frappe-ui-file-upload-handler` / `feather-icons` aliases, and the dev-host `define` —
   live in `vite.config.js`.
 
+### 11.1 BuildSuite Field (`/field`)
+
+The phone app for the site team is the build's **second page**: `field.html` →
+`src/field/main.js`, with its own router (base `/field`), shell (`src/field/FieldApp.vue`) and
+screens (`src/field/views/`). It shares the session store, permissions, translations, API clients
+and components with `/core`, but loads none of the desktop screens.
+
+- Frappe serves it from `www/field.{py,html}` (signed-out visitors go to login and back). Both
+  pages read their scripts and styles from the build manifest (`www/core.py` `page_assets`).
+- It is an installable PWA. `buildsuite_core/field_app` serves the web manifest at
+  `/field.webmanifest` and the service worker at `/field-sw.js` (scope `/field`). The worker keeps
+  only the field page's build files and shows an offline page; it never keeps API answers.
+- In dev, `yarn dev` serves it at `http://localhost:5173/field`. The worker registers only in a
+  production build.
+- **Adding a Field screen:** add the route in `src/field/router.js`, its title and its parent
+  ("Back" goes to the level above, never through history) in `FieldApp.vue`, and point the home
+  card at it instead of the full app's page (`FULL_APP` in `src/field/route.js`). Lay the screen out
+  in `.field-col`; bottom bars use `.field-action-bar` (`src/field/field.css`).
+
 ---
 
 ## 12. Key file reference

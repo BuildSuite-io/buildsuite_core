@@ -10,6 +10,9 @@
 		{% for stylesheet in frontend_assets.styles %}
 		<link rel="stylesheet" href="{{ stylesheet }}" />
 		{% endfor %}
+		{% for script in frontend_assets.preloads %}
+		<link rel="modulepreload" href="{{ script }}" />
+		{% endfor %}
 		{% endif %}
 		<style>
 			body {

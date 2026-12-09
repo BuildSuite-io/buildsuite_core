@@ -1,0 +1,46 @@
+import { frappeRequest } from "frappe-ui-frappe-request";
+
+import { parseFrappeError } from "@/utils/frappeError";
+
+// Thin wrappers over buildsuite_core.api.field_deliveries.* — deliveries in BuildSuite Field
+// (/field). A delivery is confirmed with confirmFieldDelivery (built as the desk's
+// save_purchase_receipt builds a receipt) and posted with procurementApi's submitPurchaseReceipt.
+
+async function call(method, args, httpMethod = "GET") {
+	try {
+		return await frappeRequest({
+			url: `buildsuite_core.api.field_deliveries.${method}`,
+			method: httpMethod,
+			params: args || {},
+		});
+	} catch (err) {
+		throw new Error(parseFrappeError(err).summary || "Request failed.");
+	}
+}
+
+// { project, project_name, orders: [{ name, supplier, supplier_name, schedule_date,
+//   per_received, status, item_count, first_item }] } — the open orders the Deliveries tile counts.
+export const getFieldDeliveries = (project) => call("get_deliveries", { project });
+
+// One order to confirm: { name, supplier, supplier_name, project, project_name, schedule_date,
+//   status, per_received, blocked, items: [{ name, item_code, item_name, uom, qty, received_qty,
+//   remaining }] }.
+export const getFieldDelivery = (purchaseOrder) =>
+	call("get_delivery", { purchase_order: purchaseOrder });
+
+// A draft Purchase Receipt against the order: { name, purchase_order, project }.
+// items: [{ item_code, received_qty, purchase_order_item }].
+export const confirmFieldDelivery = ({ purchase_order, items }) =>
+	call("confirm_delivery", { purchase_order, items: JSON.stringify(items || []) }, "POST");
+
+// [{ value, label }] — suppliers ("Supplier") or items ("Item") matching txt.
+export const searchDeliveryMasters = (doctype, txt) =>
+	call("search_delivery_masters", { doctype, txt: txt || "" });
+
+// A draft Purchase Receipt with no purchase order, for the office: { name, items }.
+export const captureUnmatchedDelivery = ({ project, supplier, items }) =>
+	call(
+		"capture_unmatched_delivery",
+		{ project, supplier, items: JSON.stringify(items || []) },
+		"POST"
+	);
