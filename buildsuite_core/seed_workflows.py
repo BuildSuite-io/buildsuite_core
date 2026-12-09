@@ -36,4 +36,8 @@ def seed_workflows():
 		# after_install), so create any role the definition needs first; that setup finds them in place.
 		for role in sorted(_roles_of(definition)):
 			_ensure_role(role)
-		frappe.get_doc(definition).insert(ignore_permissions=True)
+		workflow = frappe.get_doc(definition)
+		# Its roles get their permissions later in after_install, so the approver read check
+		# (utils.team_workflow_notifications) is skipped here; the shipped definitions are tested.
+		workflow.flags.skip_role_read_check = True
+		workflow.insert(ignore_permissions=True)
