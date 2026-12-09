@@ -199,11 +199,15 @@ class TestFieldHome(_FieldData):
 					pluck="name",
 					limit=0,
 				)
-				names = [p["name"] for p in get_projects()]
-				self.assertEqual(sorted(names), sorted(web))
-				self.assertIn(active.name, names)
-				self.assertNotIn(closed.name, names)
+				page = get_projects()
+				self.assertEqual(page["total"], len(web))
 				self.assertEqual(get_home()["projects"]["count"], len(web))
+				self.assertTrue({p["name"] for p in page["rows"]} <= set(web))
+				found = get_projects(search=active.project_name)["rows"]
+				self.assertIn(active.name, [p["name"] for p in found])
+				self.assertNotIn(
+					closed.name, [p["name"] for p in get_projects(search=closed.project_name)["rows"]]
+				)
 
 	def test_review_kinds_add_up_to_the_count(self):
 		frappe.set_user(self._make_user("Project Manager"))
@@ -250,7 +254,7 @@ class TestFieldProjects(_FieldData):
 		self._team(mine, engineer)
 		self._task(mine, engineer, start=add_days(self.today, -3), end=add_days(self.today, -1))
 		frappe.set_user(engineer)
-		rows = get_projects()
+		rows = get_projects()["rows"]
 		self.assertEqual([r["name"] for r in rows], [mine.name])
 		self.assertTrue(rows[0]["signal"].startswith("1 task due"), rows[0]["signal"])
 
@@ -274,3 +278,28 @@ class TestFieldProjects(_FieldData):
 		frappe.set_user(engineer)
 		with self.assertRaises(frappe.PermissionError):
 			get_project(elsewhere.name)
+
+
+class TestFieldPaging(_FieldData):
+	def test_pages_follow_each_other_and_search_reaches_past_the_first_page(self):
+		"""A page at a time, in order, with no row twice; a search finds a project that is not on
+		the first page (searched on the server, not among the loaded rows)."""
+		director = self._make_user("Director / Owner")
+		made = [self._make_project() for _ in range(3)]
+		frappe.set_user(director)
+		first = get_projects(page_length=2)
+		self.assertEqual(len(first["rows"]), 2)
+		self.assertTrue(first["has_more"])
+		second = get_projects(start=2, page_length=2)
+		self.assertFalse({p["name"] for p in first["rows"]} & {p["name"] for p in second["rows"]})
+		last = made[-1]
+		found = get_projects(page_length=1, search=last.project_name)
+		self.assertEqual([p["name"] for p in found["rows"]], [last.name])
+		self.assertEqual(found["total"], 1)
+		self.assertFalse(found["has_more"])
+
+	def test_page_length_is_capped(self):
+		from buildsuite_core.utils.field_paging import MAX_PAGE_LENGTH, page_args
+
+		self.assertEqual(page_args(-5, 10_000), (0, MAX_PAGE_LENGTH))
+		self.assertEqual(page_args(None, None), (0, 20))

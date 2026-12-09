@@ -21,7 +21,13 @@ import { projectName, rememberProject } from "../useProjectName";
 import { useAttendanceSheet } from "@/composables/useAttendanceSheet";
 import { usePermissions } from "@/composables/usePermissions";
 import { saveFieldAttendance, submitFieldAttendance } from "@/data/fieldAttendanceApi";
-import { getAttendanceContext, searchWorkers } from "@/data/fieldAttendanceAppApi";
+import {
+	getAttendanceContext,
+	listAttendanceSheets,
+	searchWorkers,
+} from "@/data/fieldAttendanceAppApi";
+import { usePagedList } from "../usePagedList";
+import FieldLoadMore from "../components/FieldLoadMore.vue";
 import { deleteRecord } from "@/data/doctypeRecordApi";
 import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
@@ -33,10 +39,13 @@ const route = useRoute();
 const { canCreate } = usePermissions();
 const creating = computed(() => route.query.new === "1");
 
-// ---- what the server knows about this project ------------------------------
+// ---- the project's sheets, a page at a time ------------------------------------
+const sheets = usePagedList((page) => listAttendanceSheets(props.projectId, page));
+
+// ---- what the form starts from (roster, crews, last day), read when the form opens ----
 const ctx = ref(null);
 const loadError = ref("");
-async function load() {
+async function loadContext() {
 	loadError.value = "";
 	try {
 		ctx.value = await getAttendanceContext(props.projectId);
@@ -45,7 +54,19 @@ async function load() {
 		loadError.value = err.message;
 	}
 }
-watch(() => props.projectId, load, { immediate: true });
+watch(
+	() => props.projectId,
+	() => {
+		ctx.value = null;
+		sheets.load();
+	},
+	{ immediate: true }
+);
+watch(
+	() => creating.value && !ctx.value,
+	(need) => need && loadContext(),
+	{ immediate: true }
+);
 
 const today = computed(() => ctx.value?.today || "");
 const roster = computed(() => ctx.value?.roster || []);
@@ -149,39 +170,21 @@ const crewName = computed(() => {
 
 // ---- add one worker (searched on the server, the roster first) -------------------
 const addOpen = ref(false);
-const addSearch = ref("");
-const found = ref([]);
-const searching = ref(false);
-let searchToken = 0;
-let searchTimer = null;
-async function runSearch() {
-	const token = ++searchToken;
-	searching.value = true;
-	try {
-		const rows = await searchWorkers(props.projectId, addSearch.value.trim());
-		if (token === searchToken) found.value = rows;
-	} catch (err) {
-		if (token === searchToken) {
-			found.value = [];
-			showToast(err.message, "error");
-		}
-	} finally {
-		if (token === searchToken) searching.value = false;
-	}
-}
+// A page at a time, searched on the server; the workers already on the sheet are left out there,
+// so "Showing 20 of 134" counts only who can still be added.
+const workers = usePagedList((page) =>
+	searchWorkers(props.projectId, { exclude: [...inTable.value], ...page })
+);
 watch(addOpen, (open) => {
 	if (!open) return;
-	addSearch.value = "";
-	runSearch();
+	if (workers.search.value) workers.search.value = ""; // reloads through the search watcher
+	else workers.load();
 });
-watch(addSearch, () => {
-	clearTimeout(searchTimer);
-	searchTimer = setTimeout(runSearch, 250);
-});
-const addable = computed(() => found.value.filter((e) => !inTable.value.has(e.employee)));
 function addOne(e) {
 	addWorkers([e]);
-	addSearch.value = "";
+	// Gone from the picker here and, as it is now excluded, from the next page too.
+	workers.rows.value = workers.rows.value.filter((w) => w.employee !== e.employee);
+	workers.total.value = Math.max(workers.total.value - 1, 0);
 }
 
 // ---- summary + submit -------------------------------------------------------
@@ -245,7 +248,8 @@ async function submit() {
 	busy.value = false;
 	showToast(__("Attendance submitted for {0} workers", [form.employee_list.length]));
 	await router.replace({ path: route.path }); // back to the sheets, today's on top
-	load();
+	ctx.value = null; // today's sheet changes tomorrow's "last day"
+	sheets.load();
 }
 
 // ---- past sheets on this project (a sheet is the project's, not one person's) --
@@ -256,7 +260,7 @@ const SHEET_PILL = {
 	2: "bg-danger-50 text-danger-700",
 };
 const pastRows = computed(() =>
-	(ctx.value?.sheets || []).map((a) => ({
+	sheets.rows.value.map((a) => ({
 		key: a.name,
 		headline: fmtDate(a.date),
 		subs: [
@@ -282,8 +286,12 @@ const pastRows = computed(() =>
 		:rows="pastRows"
 		:new-label="__('+ Mark today\'s attendance')"
 		:can-create="canCreate('fieldAttendance')"
-		:empty-title="loadError || __('No attendance on this project yet')"
-		:loading="!ctx && !loadError"
+		:empty-title="sheets.error.value || __('No attendance on this project yet')"
+		:loading="sheets.loading.value"
+		:total="sheets.total.value"
+		:has-more="sheets.hasMore.value"
+		:loading-more="sheets.loadingMore.value"
+		@more="sheets.loadMore"
 	/>
 	<template v-else>
 		<div>
@@ -563,14 +571,18 @@ const pastRows = computed(() =>
 			>
 				<div class="px-4 pt-3 pb-2 sticky top-0 bg-white">
 					<input
-						v-model="addSearch"
+						v-model="workers.search.value"
 						type="search"
 						:placeholder="__('Name, code or trade')"
 						class="w-full h-12 px-4 text-base border border-ink-200 rounded-xl bg-white text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 					/>
 				</div>
 				<ul class="pb-3">
-					<li v-for="e in addable" :key="e.employee" class="border-b border-ink-100">
+					<li
+						v-for="e in workers.rows.value"
+						:key="e.employee"
+						class="border-b border-ink-100"
+					>
 						<button
 							type="button"
 							class="w-full flex items-center gap-3 text-left px-4 py-3 min-h-[56px] active:bg-brand-50"
@@ -593,18 +605,33 @@ const pastRows = computed(() =>
 						</button>
 					</li>
 					<li
-						v-if="searching && !addable.length"
+						v-if="workers.loading.value && !workers.rows.value.length"
 						class="px-4 py-8 text-center text-sm text-ink-500"
 					>
 						{{ __("Loading…") }}
 					</li>
 					<li
-						v-else-if="!addable.length"
+						v-else-if="workers.error.value"
+						class="px-4 py-8 text-center text-sm text-danger-700"
+					>
+						{{ workers.error.value }}
+					</li>
+					<li
+						v-else-if="!workers.rows.value.length"
 						class="px-4 py-8 text-center text-sm text-ink-500"
 					>
 						{{ __("Nobody else matches.") }}
 					</li>
 				</ul>
+				<div class="px-4 pb-3">
+					<FieldLoadMore
+						:shown="workers.rows.value.length"
+						:total="workers.total.value"
+						:has-more="workers.hasMore.value"
+						:loading="workers.loadingMore.value"
+						@more="workers.loadMore"
+					/>
+				</div>
 				<template #footer>
 					<button
 						type="button"

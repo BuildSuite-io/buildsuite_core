@@ -18,7 +18,13 @@ import {
 	getFieldDocuments,
 	getFieldTaskDocuments,
 	initialsOf,
+	listFieldProjectFiles,
+	listFieldTaskFiles,
+	listFieldTaskFolders,
+	listFieldTaskPhotos,
 } from "@/data/fieldDocumentsApi";
+import FieldLoadMore from "../components/FieldLoadMore.vue";
+import { usePagedList } from "../usePagedList";
 import { rememberProject } from "../useProjectName";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
@@ -32,53 +38,74 @@ function go(f) {
 	router.replace({ query: f ? { folder: f } : {} });
 }
 
-// The top level and the task folders list come from one read.
+// The counts (over every file, not a page): the project's files and the Task files folder.
 const data = ref(null);
 const error = ref("");
-async function load() {
+async function loadCounts() {
 	error.value = "";
 	try {
 		data.value = await getFieldDocuments(props.projectId);
 		rememberProject(data.value.project, data.value.project_name);
 	} catch (err) {
 		error.value = err.message;
-		data.value = { files: [], task_folders: [] };
+		data.value = { project_files: 0, task_files: 0, task_photos: 0, task_folders: 0 };
 	}
 }
-watch(() => props.projectId, load, { immediate: true });
 
-const projectFiles = computed(() => data.value?.files || []);
-const taskFolders = computed(() => data.value?.task_folders || []);
-const taskFileCount = computed(() => taskFolders.value.reduce((a, f) => a + f.files, 0));
-const taskPhotoCount = computed(() => taskFolders.value.reduce((a, f) => a + f.photos, 0));
+// Each folder's list is read a page at a time, when that folder is opened.
+const files = usePagedList((args) => listFieldProjectFiles(props.projectId, args));
+const folders = usePagedList((args) => listFieldTaskFolders(props.projectId, args));
 
-// One task's folder, read when it is opened.
+// One task's folder: its name and counts, then its files and photos a page at a time.
 const openTask = computed(() => (folder.value && folder.value !== "tasks" ? folder.value : ""));
 const taskData = ref(null);
 const taskError = ref("");
+const taskFiles = usePagedList((args) =>
+	listFieldTaskFiles(props.projectId, openTask.value, args)
+);
+const taskPhotos = usePagedList((args) =>
+	listFieldTaskPhotos(props.projectId, openTask.value, args)
+);
+async function loadTask(task) {
+	taskData.value = null;
+	taskError.value = "";
+	try {
+		const r = await getFieldTaskDocuments(props.projectId, task);
+		if (openTask.value !== task) return;
+		taskData.value = r;
+		taskFiles.load();
+		taskPhotos.load();
+	} catch (err) {
+		if (openTask.value === task) taskError.value = err.message;
+	}
+}
+
 watch(
-	openTask,
-	async (task) => {
-		taskData.value = null;
-		taskError.value = "";
-		if (!task) return;
-		try {
-			const r = await getFieldTaskDocuments(props.projectId, task);
-			if (openTask.value === task) taskData.value = r;
-		} catch (err) {
-			if (openTask.value === task) taskError.value = err.message;
+	() => props.projectId,
+	() => {
+		loadCounts();
+		files.loaded.value = false;
+		folders.loaded.value = false;
+	},
+	{ immediate: true }
+);
+watch(
+	[folder, () => props.projectId],
+	() => {
+		if (!folder.value) {
+			if (!files.loaded.value) files.load();
+		} else if (folder.value === "tasks") {
+			if (!folders.loaded.value) folders.load();
+		} else {
+			loadTask(openTask.value);
 		}
 	},
 	{ immediate: true }
 );
 
-const search = ref("");
-const shownFiles = computed(() => {
-	const t = search.value.trim().toLowerCase();
-	return t
-		? projectFiles.value.filter((f) => (f.file_name || "").toLowerCase().includes(t))
-		: projectFiles.value;
-});
+// The search box shows once the project has more than a handful of files, as in the prototype;
+// it searches the server, so it finds a file on any page.
+const searchable = computed(() => (data.value?.project_files || 0) > 5 || !!files.search.value);
 
 function openFile(f) {
 	if (f.is_image) {
@@ -153,9 +180,9 @@ function plural(n, kind) {
 						__("Task files")
 					}}</span>
 					<span class="block text-sm text-ink-500"
-						>{{ plural(taskFileCount, "file") }} ·
-						{{ plural(taskPhotoCount, "photo") }} ·
-						{{ plural(taskFolders.length, "task") }}</span
+						>{{ plural(data.task_files, "file") }} ·
+						{{ plural(data.task_photos, "photo") }} ·
+						{{ plural(data.task_folders, "task") }}</span
 					>
 				</span>
 				<span class="text-ink-400 text-xl">›</span>
@@ -163,19 +190,19 @@ function plural(n, kind) {
 
 			<div class="flex items-baseline justify-between mt-5 mb-2">
 				<p class="text-sm font-medium text-ink-700">
-					{{ __("Project files ({0})", [projectFiles.length]) }}
+					{{ __("Project files ({0})", [data.project_files]) }}
 				</p>
 			</div>
 			<input
-				v-if="projectFiles.length > 5"
-				v-model="search"
+				v-if="searchable"
+				v-model="files.search.value"
 				type="search"
 				:placeholder="__('Search files')"
 				class="w-full h-12 px-4 mb-3 text-base border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 			/>
 			<div class="border border-ink-200 rounded-2xl overflow-hidden">
 				<button
-					v-for="f in shownFiles"
+					v-for="f in files.rows.value"
 					:key="f.name"
 					type="button"
 					class="w-full flex items-start gap-3 px-4 py-3 min-h-[64px] text-left border-b border-ink-100 last:border-0 active:bg-brand-50"
@@ -203,10 +230,26 @@ function plural(n, kind) {
 						</span>
 					</span>
 				</button>
-				<p v-if="!shownFiles.length" class="px-4 py-8 text-center text-sm text-ink-500">
-					{{ search ? __("No file matches.") : __("No project files yet.") }}
+				<p
+					v-if="files.loading.value && !files.rows.value.length"
+					class="px-4 py-8 text-center text-sm text-ink-500"
+				>
+					{{ __("Loading…") }}
+				</p>
+				<p
+					v-else-if="!files.rows.value.length"
+					class="px-4 py-8 text-center text-sm text-ink-500"
+				>
+					{{ files.search.value ? __("No file matches.") : __("No project files yet.") }}
 				</p>
 			</div>
+			<FieldLoadMore
+				:shown="files.rows.value.length"
+				:total="files.total.value"
+				:has-more="files.hasMore.value"
+				:loading="files.loadingMore.value"
+				@more="files.loadMore()"
+			/>
 		</template>
 
 		<!-- Task files: a folder per task -->
@@ -216,7 +259,7 @@ function plural(n, kind) {
 			</p>
 			<div class="grid gap-2 md:grid-cols-2">
 				<button
-					v-for="f in taskFolders"
+					v-for="f in folders.rows.value"
 					:key="f.task"
 					type="button"
 					class="w-full flex items-center gap-3 border border-ink-200 rounded-2xl px-4 py-3 min-h-[64px] text-left active:bg-brand-50"
@@ -236,22 +279,35 @@ function plural(n, kind) {
 					<span class="text-ink-400 text-xl">›</span>
 				</button>
 				<p
-					v-if="!taskFolders.length"
+					v-if="folders.loading.value && !folders.rows.value.length"
+					class="text-sm text-ink-500"
+				>
+					{{ __("Loading…") }}
+				</p>
+				<p
+					v-else-if="!folders.rows.value.length"
 					class="bg-ink-50 rounded-2xl px-4 py-8 text-center text-sm text-ink-500"
 				>
 					{{ __("No task on this project has files or progress photos yet.") }}
 				</p>
 			</div>
+			<FieldLoadMore
+				:shown="folders.rows.value.length"
+				:total="folders.total.value"
+				:has-more="folders.hasMore.value"
+				:loading="folders.loadingMore.value"
+				@more="folders.loadMore()"
+			/>
 		</template>
 
 		<!-- one task's folder -->
 		<template v-else-if="taskData">
 			<p class="text-sm font-medium text-ink-700 mb-2">
-				{{ __("Files ({0})", [taskData.files.length]) }}
+				{{ __("Files ({0})", [taskData.files]) }}
 			</p>
 			<div class="border border-ink-200 rounded-2xl overflow-hidden">
 				<button
-					v-for="f in taskData.files"
+					v-for="f in taskFiles.rows.value"
 					:key="f.name"
 					type="button"
 					class="w-full flex items-start gap-3 px-4 py-3 min-h-[60px] text-left border-b border-ink-100 last:border-0 active:bg-brand-50"
@@ -268,23 +324,27 @@ function plural(n, kind) {
 						>
 					</span>
 				</button>
-				<p
-					v-if="!taskData.files.length"
-					class="px-4 py-6 text-center text-sm text-ink-500"
-				>
+				<p v-if="!taskData.files" class="px-4 py-6 text-center text-sm text-ink-500">
 					{{ __("No files on this task.") }}
 				</p>
 			</div>
+			<FieldLoadMore
+				:shown="taskFiles.rows.value.length"
+				:total="taskFiles.total.value"
+				:has-more="taskFiles.hasMore.value"
+				:loading="taskFiles.loadingMore.value"
+				@more="taskFiles.loadMore()"
+			/>
 
 			<p class="text-sm font-medium text-ink-700 mt-5 mb-2">
-				{{ __("Progress photos ({0})", [taskData.photos.length]) }}
+				{{ __("Progress photos ({0})", [taskData.photos]) }}
 			</p>
 			<div
-				v-if="taskData.photos.length"
+				v-if="taskData.photos"
 				class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2"
 			>
 				<button
-					v-for="p in taskData.photos"
+					v-for="p in taskPhotos.rows.value"
 					:key="p.name"
 					type="button"
 					class="text-left rounded-xl overflow-hidden border border-ink-200 active:opacity-80"
@@ -307,6 +367,13 @@ function plural(n, kind) {
 			<p v-else class="bg-ink-50 rounded-2xl px-4 py-6 text-center text-sm text-ink-500">
 				{{ __("No progress photos yet.") }}
 			</p>
+			<FieldLoadMore
+				:shown="taskPhotos.rows.value.length"
+				:total="taskPhotos.total.value"
+				:has-more="taskPhotos.hasMore.value"
+				:loading="taskPhotos.loadingMore.value"
+				@more="taskPhotos.loadMore()"
+			/>
 		</template>
 		<p v-else-if="taskError" class="text-sm text-ink-500">
 			{{ __("That task is not on this project.") }}

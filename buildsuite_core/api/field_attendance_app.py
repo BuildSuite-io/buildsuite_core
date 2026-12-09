@@ -17,14 +17,19 @@ from buildsuite_core.buildsuite_core.doctype.field_attendance.field_attendance i
 	_labour_filters,
 	get_assigned_employees,
 )
+from buildsuite_core.utils.field_paging import (
+	PAGE_LENGTH,
+	count,
+	get_page,
+	like_or_filters,
+	page_args,
+	page_of,
+)
 
 FIELD_ATTENDANCE = "Field Attendance"
 SHEET_ROW = "Field Attendance Employee"
 
-# How many past sheets the list shows, and how many workers a search returns. A phone list, so
-# both are bounded.
-SHEETS_SHOWN = 30
-WORKERS_SHOWN = 40
+# "Load a crew" lists the crews whole; a site has a handful, this only guards a runaway list.
 CREWS_SHOWN = 100
 
 
@@ -123,62 +128,49 @@ def _crews():
 	]
 
 
-@frappe.whitelist()
-def get_attendance_context(project: str) -> dict:
-	"""Everything the phone's Attendance screen shows for one project: its latest sheets with their
-	counts, the project roster, the crews and the last sheet before today (for "Same as last day")."""
-	_require(FIELD_ATTENDANCE, "read")
+def _require_project(project):
 	if not project:
 		frappe.throw(_("Project is required."))
 	frappe.get_doc("Project", project).check_permission("read")
 
-	today = getdate(nowdate())
-	sheets = frappe.get_list(
-		FIELD_ATTENDANCE,
-		filters={"project": project},
-		fields=["name", "date", "docstatus", "crew"],
-		order_by="date desc, creation desc",
-		limit=SHEETS_SHOWN,
-	)
-	rows = _sheet_rows([s.name for s in sheets])
-	crew_names = _crew_names([s.crew for s in sheets])
 
-	can_create = frappe.has_permission(FIELD_ATTENDANCE, "create")
+@frappe.whitelist()
+def get_attendance_context(project: str) -> dict:
+	"""What the phone's attendance form starts from: the project roster, the crews and the last
+	sheet before today (for "Same as last day"). The sheets themselves are list_attendance_sheets.
+	The roster and a crew are bounded by the project and the crew, so they come whole."""
+	_require(FIELD_ATTENDANCE, "read")
+	_require_project(project)
+
+	today = getdate(nowdate())
 	roster, crews, last = [], [], None
-	if can_create:
+	if frappe.has_permission(FIELD_ATTENDANCE, "create"):
 		ids = get_assigned_employees(project)
 		roster = _workers({"name": ["in", ids]}) if ids else []
 		crews = _crews()
 		# The latest sheet before today that is not cancelled: what "Same as last day" copies.
-		prev = next(
-			(s for s in sheets if s.docstatus < 2 and getdate(s.date) < today),
-			None,
+		prev = frappe.get_list(
+			FIELD_ATTENDANCE,
+			filters={"project": project, "date": ["<", today], "docstatus": ["<", 2]},
+			fields=["name", "date", "crew"],
+			order_by="date desc, creation desc",
+			limit=1,
 		)
 		if prev:
+			prev = prev[0]
 			last = {
 				"name": prev.name,
 				"date": str(prev.date),
 				"crew": prev.crew or "",
 				"employees": [
 					{"employee": r.employee, "employee_name": r.employee_name or r.employee}
-					for r in rows.get(prev.name, [])
+					for r in _sheet_rows([prev.name]).get(prev.name, [])
 				],
 			}
 
 	return {
 		"today": str(today),
 		"project_name": frappe.db.get_value("Project", project, "project_name") or project,
-		"sheets": [
-			{
-				"name": s.name,
-				"date": str(s.date),
-				"docstatus": cint(s.docstatus),
-				"crew": s.crew or "",
-				"crew_name": crew_names.get(s.crew) or s.crew or "",
-				**_counts(rows.get(s.name, [])),
-			}
-			for s in sheets
-		],
 		"roster": roster,
 		"crews": crews,
 		"last_sheet": last,
@@ -186,61 +178,121 @@ def get_attendance_context(project: str) -> dict:
 
 
 @frappe.whitelist()
-def search_workers(project: str, txt: str | None = None) -> list[dict]:
-	"""Active labour workers for "Add a worker", the project's roster first, at most WORKERS_SHOWN.
-	Searched on the server so a phone never loads every worker."""
-	_require(FIELD_ATTENDANCE, "create")
-	filters = {"status": "Active", **_labour_filters()}
-	trade = _trade_field()
-	fields = ["name", "employee_name"] + ([trade] if trade else [])
-	or_filters = None
-	t = (txt or "").strip()
-	if t:
-		like = f"%{t}%"
-		or_filters = {f: ["like", like] for f in fields}
-	on_roster = set(get_assigned_employees(project)) if project else set()
-
-	def page(extra, limit):
-		return frappe.get_list(
-			"Employee",
-			filters={**filters, **extra},
-			or_filters=or_filters,
-			fields=fields,
-			order_by="employee_name asc",
-			limit=limit,
-		)
-
-	# The roster first, then everyone else, so a short page still shows the project's own people.
-	found = page({"name": ["in", list(on_roster)]}, WORKERS_SHOWN) if on_roster else []
-	if len(found) < WORKERS_SHOWN:
-		others = {"name": ["not in", list(on_roster)]} if on_roster else {}
-		found += page(others, WORKERS_SHOWN - len(found))
-	return [
+def list_attendance_sheets(project: str, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
+	"""One page of the project's attendance sheets, newest first, with each sheet's present, absent
+	and overtime counts and its crew's name (worked out for the page's rows only)."""
+	_require(FIELD_ATTENDANCE, "read")
+	_require_project(project)
+	page = get_page(
+		FIELD_ATTENDANCE,
+		fields=["name", "date", "docstatus", "crew"],
+		filters={"project": project},
+		order_by="date desc, creation desc",
+		start=start,
+		page_length=page_length,
+	)
+	sheets = page["rows"]
+	rows = _sheet_rows([s.name for s in sheets])
+	crew_names = _crew_names([s.crew for s in sheets])
+	page["rows"] = [
 		{
-			"employee": r.name,
-			"employee_name": r.employee_name or r.name,
-			"trade": (r.get(trade) if trade else "") or "",
-			"on_roster": r.name in on_roster,
+			"name": s.name,
+			"date": str(s.date),
+			"docstatus": cint(s.docstatus),
+			"crew": s.crew or "",
+			"crew_name": crew_names.get(s.crew) or s.crew or "",
+			**_counts(rows.get(s.name, [])),
 		}
-		for r in found
+		for s in sheets
 	]
+	return page
 
 
 @frappe.whitelist()
-def get_subcontractor_day(project: str) -> dict:
-	"""The phone's Subcontractors screen for one project and today: each subcontractor with a
-	submitted work order here (the same set the project home's tile counts), whether today's
-	headcount is already submitted, the work orders with their lines, and the trade suggestions.
+def search_workers(
+	project: str,
+	search: str | None = None,
+	exclude: str | None = None,
+	start: int = 0,
+	page_length: int = PAGE_LENGTH,
+) -> dict:
+	"""Active labour workers for "Add a worker", a page at a time, searched on the server: the
+	project's roster first, then everyone else, each by name. `exclude` (a JSON list) leaves out
+	the workers already on the sheet, so the total is what can still be added."""
+	_require(FIELD_ATTENDANCE, "create")
+	start, page_length = page_args(start, page_length)
+	trade = _trade_field()
+	fields = ["name", "employee_name"] + ([trade] if trade else [])
+	or_filters = like_or_filters(fields, search)
+	skip = [e for e in (frappe.parse_json(exclude) or []) if isinstance(e, str)] if exclude else []
+	base = {"status": "Active", **_labour_filters()}
+	on_roster = set(get_assigned_employees(project)) if project else set()
+	roster_ids = list(on_roster - set(skip))
+
+	def filters(on):
+		f = dict(base)
+		if on:
+			f["name"] = ["in", roster_ids]
+		elif on_roster or skip:
+			f["name"] = ["not in", list(on_roster | set(skip))]
+		return f
+
+	def read(on, offset, limit):
+		return frappe.get_list(
+			"Employee",
+			filters=filters(on),
+			or_filters=or_filters,
+			fields=fields,
+			order_by="employee_name asc, name asc",
+			limit_start=offset,
+			limit=limit,
+		)
+
+	# Two ordered runs, the roster then the rest; a page may straddle them.
+	n_roster = count("Employee", filters(True), or_filters) if roster_ids else 0
+	n_rest = count("Employee", filters(False), or_filters)
+	want = page_length + 1  # one more than the page tells whether there is another
+	found = []
+	if start < n_roster:
+		found += read(True, start, want)
+	if len(found) < want:
+		found += read(False, max(start - n_roster, 0), want - len(found))
+	return {
+		"rows": [
+			{
+				"employee": r.name,
+				"employee_name": r.employee_name or r.name,
+				"trade": (r.get(trade) if trade else "") or "",
+				"on_roster": r.name in on_roster,
+			}
+			for r in found[:page_length]
+		],
+		"has_more": len(found) > page_length,
+		"total": n_roster + n_rest,
+	}
+
+
+@frappe.whitelist()
+def get_subcontractor_day(
+	project: str,
+	subcontractor: str | None = None,
+	start: int = 0,
+	page_length: int = PAGE_LENGTH,
+) -> dict:
+	"""The phone's Subcontractors screen for one project and today, a page at a time: each
+	subcontractor with a submitted work order here (the same set the project home's tile counts),
+	whether today's headcount is already submitted, and its work orders with their lines; plus the
+	trade suggestions. `recorded` and `count` cover ALL of them, for "X of Y recorded".
+	`subcontractor` narrows the page to that one (the form opened from a link).
 
 	Work orders are read like the full app's form_context: the site team file headcounts but may
-	not read work orders themselves."""
+	not read work orders themselves. The set is bounded by the project's work orders, so it is
+	worked out whole and paged in Python; lines are read only for the page's rows."""
 	from buildsuite_core.api.subcontractor_manpower import _wo_lines, manpower_trade_suggestions
 	from buildsuite_core.utils.subcon_manpower import ENTRY, WORK_ORDER, billing_basis
 
 	_require(ENTRY, "create")
-	if not project:
-		frappe.throw(_("Project is required."))
-	frappe.get_doc("Project", project).check_permission("read")
+	_require_project(project)
 
 	today = nowdate()
 	wos = frappe.get_all(
@@ -250,19 +302,7 @@ def get_subcontractor_day(project: str) -> dict:
 		order_by="date desc",
 	)
 	subs = list(dict.fromkeys(w.subcontractor for w in wos if w.subcontractor))
-	trades = (
-		dict(
-			frappe.get_all(
-				"Supplier", filters={"name": ["in", subs]}, fields=["name", "custom_trade"], as_list=True
-			)
-		)
-		if subs and frappe.get_meta("Supplier").has_field("custom_trade")
-		else {}
-	)
-	for w in wos:
-		w["billing_basis"] = billing_basis(w)
-		w["lines"] = _wo_lines(w.name)
-		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
+	names = {w.subcontractor: w.subcontractor_name or w.subcontractor for w in wos}
 
 	# The same "done" as the tile: a submitted entry for the subcontractor on this project today.
 	done = {}
@@ -273,20 +313,47 @@ def get_subcontractor_day(project: str) -> dict:
 	):
 		done[e.subcontractor] = done.get(e.subcontractor, 0) + cint(e.total_headcount)
 
-	names = {w.subcontractor: w.subcontractor_name or w.subcontractor for w in wos}
-	return {
-		"today": today,
-		"project_name": frappe.db.get_value("Project", project, "project_name") or project,
-		"subcontractors": [
-			{
-				"subcontractor": s,
-				"subcontractor_name": names.get(s) or s,
-				"trade": trades.get(s) or "",
-				"done": s in done,
-				"headcount": done.get(s, 0),
-			}
-			for s in subs
-		],
-		"work_orders": wos,
-		"trades": manpower_trade_suggestions(),
-	}
+	listed = [s for s in subs if s == subcontractor] if subcontractor else subs
+	listed.sort(key=lambda s: (names.get(s) or s).lower())
+	page = page_of(listed, start, page_length)
+	on_page = page["rows"]
+
+	trades = (
+		dict(
+			frappe.get_all(
+				"Supplier", filters={"name": ["in", on_page]}, fields=["name", "custom_trade"], as_list=True
+			)
+		)
+		if on_page and frappe.get_meta("Supplier").has_field("custom_trade")
+		else {}
+	)
+	by_sub = {}
+	for w in wos:
+		if w.subcontractor not in on_page:
+			continue
+		w["billing_basis"] = billing_basis(w)
+		w["lines"] = _wo_lines(w.name)
+		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
+		by_sub.setdefault(w.subcontractor, []).append(w)
+
+	page["rows"] = [
+		{
+			"subcontractor": s,
+			"subcontractor_name": names.get(s) or s,
+			"trade": trades.get(s) or "",
+			"done": s in done,
+			"headcount": done.get(s, 0),
+			"work_orders": by_sub.get(s, []),
+		}
+		for s in on_page
+	]
+	page.update(
+		{
+			"today": today,
+			"project_name": frappe.db.get_value("Project", project, "project_name") or project,
+			"count": len(subs),
+			"recorded": sum(1 for s in subs if s in done),
+			"trades": manpower_trade_suggestions(),
+		}
+	)
+	return page

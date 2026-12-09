@@ -15,6 +15,8 @@ import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
 import { projectName, rememberProject } from "../useProjectName";
 import { getSubcontractorDay } from "@/data/fieldAttendanceAppApi";
+import { usePagedList } from "../usePagedList";
+import FieldLoadMore from "../components/FieldLoadMore.vue";
 import {
 	deleteManpowerEntry,
 	getLastManpowerEntry,
@@ -35,27 +37,22 @@ const props = defineProps({ projectId: { type: String, required: true } });
 const router = useRouter();
 const route = useRoute();
 
+// The day's header (today, "X of Y recorded" over ALL the subcontractors, the trade suggestions),
+// from whichever page or form read came last.
 const day = ref(null);
-const loadError = ref("");
-async function load() {
-	loadError.value = "";
-	try {
-		day.value = await getSubcontractorDay(props.projectId);
-		rememberProject(props.projectId, day.value.project_name);
-	} catch (err) {
-		loadError.value = err.message;
-	}
+function keep(res) {
+	day.value = res;
+	rememberProject(props.projectId, res.project_name);
+	return res;
 }
-watch(() => props.projectId, load, { immediate: true });
+// The subcontractors, a page at a time.
+const list = usePagedList(async (page) => keep(await getSubcontractorDay(props.projectId, page)));
+watch(() => props.projectId, list.load, { immediate: true });
 
 const today = computed(() => day.value?.today || "");
-const subs = computed(() => day.value?.subcontractors || []);
-const wos = computed(() => day.value?.work_orders || []);
-const doneCount = computed(() => subs.value.filter((s) => s.done).length);
 
 // ---- which subcontractor (the route holds it, so Back returns to the list) ----
 const picked = computed(() => (route.query.new === "1" && route.query.sub) || null);
-const pickedSub = computed(() => subs.value.find((s) => s.subcontractor === picked.value) || null);
 function pick(s) {
 	if (s.done) return;
 	router.push({ path: route.path, query: { new: "1", sub: s.subcontractor } });
@@ -63,6 +60,11 @@ function pick(s) {
 function backToList() {
 	router.replace({ path: route.path });
 }
+// The form reads its subcontractor afresh (it may not be on a loaded page, and may have been
+// recorded since).
+const pickedSub = ref(null);
+const formError = ref("");
+const wos = computed(() => pickedSub.value?.work_orders || []);
 
 const woId = ref("");
 const rows = ref([]);
@@ -76,21 +78,33 @@ const subWos = computed(() => wos.value.filter((w) => w.subcontractor === picked
 const wo = computed(() => wos.value.find((w) => w.name === woId.value) || null);
 
 // Opening the form for a subcontractor: a man-day order first, as it is the one paid on this count.
-async function openForm() {
+async function openForm(sub) {
 	errors.value = [];
+	formError.value = "";
 	addingTrade.value = false;
 	showOt.value = false;
 	yesterday.value = null;
-	const s = pickedSub.value;
-	if (!s || s.done) {
-		// Recorded already, or not one of this project's: back to the list.
-		if (day.value) backToList();
+	pickedSub.value = null;
+	let s = null;
+	try {
+		const res = keep(
+			await getSubcontractorDay(props.projectId, { subcontractor: sub, page_length: 1 })
+		);
+		s = res.rows[0] || null;
+	} catch (err) {
+		formError.value = err.message;
 		return;
 	}
+	if (picked.value !== sub) return; // left meanwhile
+	if (!s || s.done) {
+		// Recorded already, or not one of this project's: back to the list.
+		backToList();
+		return;
+	}
+	pickedSub.value = s;
 	const first = subWos.value.find(isManDayBasis) || subWos.value[0];
 	woId.value = first?.name || "";
 	rows.value = defaultRowsForWorkOrder(first).map(keyed);
-	const sub = s.subcontractor;
 	try {
 		const last = await getLastManpowerEntry(props.projectId, sub, today.value);
 		if (picked.value === sub) yesterday.value = last;
@@ -196,7 +210,7 @@ async function submit() {
 	busy.value = false;
 	showToast(__("{0} people recorded for {1}", [people, name]));
 	backToList();
-	load();
+	list.load();
 }
 
 const primaryLabel = computed(() =>
@@ -205,57 +219,69 @@ const primaryLabel = computed(() =>
 		: __("Submit — {0} people", [total.value])
 );
 // Last, so everything openForm touches is declared before the immediate run.
-watch(
-	() => [picked.value, !!day.value],
-	([p, ready]) => p && ready && openForm(),
-	{ immediate: true }
-);
+watch(picked, (p) => p && openForm(p), { immediate: true });
 </script>
 
 <template>
 	<div>
-		<p v-if="loadError" class="px-4 py-5 text-sm text-danger-700">{{ loadError }}</p>
-		<p v-else-if="!day" class="px-4 py-5 text-sm text-ink-500">{{ __("Loading…") }}</p>
-
 		<!-- Step 1: who is on site today -->
-		<div v-else-if="!pickedSub" class="px-4 py-5 space-y-3">
-			<p class="text-sm text-ink-600">
-				{{ fmtDate(today) }} · {{ __("{0} of {1} recorded", [doneCount, subs.length]) }}
+		<template v-if="!picked">
+			<p v-if="list.error.value" class="px-4 py-5 text-sm text-danger-700">
+				{{ list.error.value }}
 			</p>
-			<button
-				v-for="s in subs"
-				:key="s.subcontractor"
-				type="button"
-				class="w-full flex items-center gap-3 border rounded-2xl px-4 py-3 min-h-[64px] text-left"
-				:class="
-					s.done
-						? 'border-success-200 bg-success-50'
-						: 'border-ink-200 bg-white active:bg-ink-50'
-				"
-				@click="pick(s)"
-			>
-				<span class="flex-1 min-w-0">
-					<span class="block text-base font-medium text-ink-900 truncate">{{
-						s.subcontractor_name
-					}}</span>
-					<span class="block text-sm text-ink-500">{{
-						s.done ? __("{0} people recorded", [s.headcount]) : s.trade
-					}}</span>
-				</span>
-				<span
-					class="text-sm font-semibold px-3 py-1.5 rounded-full"
+			<p v-else-if="!list.loaded.value" class="px-4 py-5 text-sm text-ink-500">
+				{{ __("Loading…") }}
+			</p>
+			<div v-else class="px-4 py-5 space-y-3">
+				<p class="text-sm text-ink-600">
+					{{ fmtDate(today) }} ·
+					{{ __("{0} of {1} recorded", [day?.recorded || 0, day?.count || 0]) }}
+				</p>
+				<button
+					v-for="s in list.rows.value"
+					:key="s.subcontractor"
+					type="button"
+					class="w-full flex items-center gap-3 border rounded-2xl px-4 py-3 min-h-[64px] text-left"
 					:class="
 						s.done
-							? 'bg-success-100 text-success-700'
-							: 'bg-warning-50 text-warning-700'
+							? 'border-success-200 bg-success-50'
+							: 'border-ink-200 bg-white active:bg-ink-50'
 					"
-					>{{ s.done ? __("Done") : __("Record") }}</span
+					@click="pick(s)"
 				>
-			</button>
-			<p v-if="!subs.length" class="text-sm text-ink-500 text-center py-6">
-				{{ __("No subcontractor has a submitted work order on this project.") }}
-			</p>
-		</div>
+					<span class="flex-1 min-w-0">
+						<span class="block text-base font-medium text-ink-900 truncate">{{
+							s.subcontractor_name
+						}}</span>
+						<span class="block text-sm text-ink-500">{{
+							s.done ? __("{0} people recorded", [s.headcount]) : s.trade
+						}}</span>
+					</span>
+					<span
+						class="text-sm font-semibold px-3 py-1.5 rounded-full"
+						:class="
+							s.done
+								? 'bg-success-100 text-success-700'
+								: 'bg-warning-50 text-warning-700'
+						"
+						>{{ s.done ? __("Done") : __("Record") }}</span
+					>
+				</button>
+				<p v-if="!list.rows.value.length" class="text-sm text-ink-500 text-center py-6">
+					{{ __("No subcontractor has a submitted work order on this project.") }}
+				</p>
+				<FieldLoadMore
+					:shown="list.rows.value.length"
+					:total="list.total.value"
+					:has-more="list.hasMore.value"
+					:loading="list.loadingMore.value"
+					@more="list.loadMore"
+				/>
+			</div>
+		</template>
+
+		<p v-else-if="formError" class="px-4 py-5 text-sm text-danger-700">{{ formError }}</p>
+		<p v-else-if="!pickedSub" class="px-4 py-5 text-sm text-ink-500">{{ __("Loading…") }}</p>
 
 		<!-- Step 2: the count -->
 		<FieldForm
@@ -263,7 +289,7 @@ watch(
 			:context="[
 				{
 					label: __('Project'),
-					value: day.project_name || projectName(projectId) || projectId,
+					value: day?.project_name || projectName(projectId) || projectId,
 				},
 				{ label: __('Subcontractor'), value: pickedSub.subcontractor_name },
 				{ label: __('Date'), value: fmtDate(today) },

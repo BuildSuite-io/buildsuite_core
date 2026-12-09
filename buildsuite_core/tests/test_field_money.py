@@ -83,21 +83,37 @@ class TestFieldPettyCash(_MoneyData):
 		data = field_money.get_petty_cash()
 		self.assertEqual(data["balance"], get_home()["money"]["balance"])
 		self.assertTrue(data["can_request"])
-		self.assertEqual([r["name"] for r in data["requests"]], [mine["name"]])
-		self.assertEqual(data["requests"][0]["status"], "Requested")
-		self.assertIsNone(data["requests"][0]["paid_on"])
+		page = field_money.list_petty_cash_requests()
+		self.assertEqual([r["name"] for r in page["rows"]], [mine["name"]])
+		self.assertEqual((page["total"], page["has_more"]), (1, False))
+		self.assertEqual(page["rows"][0]["status"], "Requested")
+		self.assertIsNone(page["rows"][0]["paid_on"])
+
+	def test_my_requests_page_without_overlap(self):
+		me = self._holder()
+		frappe.set_user(me)
+		for amount in (100, 200, 300):
+			save_request(json.dumps({"amount": amount, "purpose": f"Spend {amount}"}))
+		first = field_money.list_petty_cash_requests(start=0, page_length=2)
+		second = field_money.list_petty_cash_requests(start=2, page_length=2)
+		self.assertEqual((first["total"], first["has_more"]), (3, True))
+		self.assertEqual((len(second["rows"]), second["has_more"]), (1, False))
+		names = {r["name"] for r in first["rows"]} | {r["name"] for r in second["rows"]}
+		self.assertEqual(len(names), 3)
 
 	def test_someone_with_no_employee_may_not_request(self):
 		frappe.set_user(self._make_user("Site Engineer"))
 		data = field_money.get_petty_cash()
 		self.assertFalse(data["can_request"])
-		self.assertEqual(data["requests"], [])
+		self.assertEqual(field_money.list_petty_cash_requests()["rows"], [])
 
 	def test_someone_who_may_not_read_petty_cash_is_refused(self):
 		refused = self._refused_persona("Petty Cash Request")
 		frappe.set_user(refused)
 		with self.assertRaises(frappe.PermissionError):
 			field_money.get_petty_cash()
+		with self.assertRaises(frappe.PermissionError):
+			field_money.list_petty_cash_requests()
 
 
 class TestFieldExpenses(_MoneyData):
@@ -130,14 +146,43 @@ class TestFieldExpenses(_MoneyData):
 
 		data = field_money.get_expenses()
 		self.assertTrue(data["can_log"])
-		self.assertEqual(data["default_project"], project.name)
-		self.assertIn(project.name, [p["name"] for p in data["projects"]])
-		self.assertEqual([e["name"] for e in data["expenses"]], [name])
-		row = data["expenses"][0]
+		# One project on their team: it is the form's default.
+		self.assertEqual(data["default_project"]["name"], project.name)
+		self.assertEqual(data["default_project"]["company"], self.company)
+		page = field_money.list_my_expenses()
+		self.assertEqual([e["name"] for e in page["rows"]], [name])
+		self.assertEqual(page["total"], 1)
+		row = page["rows"][0]
 		self.assertEqual((row["status"], row["description"]), ("Draft", "Diesel for the mixer"))
 		self.assertEqual(row["project_name"], project.project_name)
-		drafts = sum(1 for e in data["expenses"] if e["status"] == "Draft")
+		drafts = sum(1 for e in page["rows"] if e["status"] == "Draft")
 		self.assertEqual(drafts, get_home()["money"]["draft_expenses"])
+
+	def test_my_expenses_page_and_the_project_search_finds_any_page(self):
+		me = self._holder()
+		self._n = "aaa" + frappe.generate_hash(length=5)
+		first_project = self._make_project(company=self.company)
+		self._n = "zzz" + frappe.generate_hash(length=5)
+		last_project = self._make_project(company=self.company)
+		self._team(first_project, me)
+		self._team(last_project, me)
+		frappe.set_user(me)
+		names = [self._log(first_project.name, f"Spend {i}") for i in range(3)]
+
+		first = field_money.list_my_expenses(start=0, page_length=2)
+		second = field_money.list_my_expenses(start=2, page_length=2)
+		self.assertEqual((first["total"], first["has_more"]), (3, True))
+		self.assertEqual((len(second["rows"]), second["has_more"]), (1, False))
+		self.assertEqual(sorted(e["name"] for e in first["rows"] + second["rows"]), sorted(names))
+
+		# Two projects: no default; the search finds the one the first page does not show.
+		self.assertIsNone(field_money.get_expenses()["default_project"])
+		page = field_money.search_projects(page_length=1)
+		self.assertEqual((page["total"], page["has_more"]), (2, True))
+		self.assertEqual(page["rows"][0]["name"], first_project.name)
+		found = field_money.search_projects(search=last_project.project_name, page_length=1)
+		self.assertEqual([p["name"] for p in found["rows"]], [last_project.name])
+		self.assertEqual(found["rows"][0]["company"], self.company)
 
 	def test_someone_with_no_employee_may_not_log(self):
 		frappe.set_user(self._make_user("Site Engineer"))
@@ -148,3 +193,5 @@ class TestFieldExpenses(_MoneyData):
 		frappe.set_user(refused)
 		with self.assertRaises(frappe.PermissionError):
 			field_money.get_expenses()
+		with self.assertRaises(frappe.PermissionError):
+			field_money.list_my_expenses()

@@ -19,6 +19,7 @@ import FieldStepper from "../components/FieldStepper.vue";
 import FieldSheet from "../components/FieldSheet.vue";
 import FieldCostCodePicker from "../components/FieldCostCodePicker.vue";
 import { projectName } from "../useProjectName";
+import { usePagedList } from "../usePagedList";
 import { saveMaterialRequest } from "@/data/procurementApi";
 import { applyWorkflowAction, getWorkflowInfo } from "@/data/workflowApi";
 import {
@@ -49,7 +50,12 @@ const found = ref([]);
 const searching = ref(false);
 const lines = ref([]); // { item_code, item_name, uom, qty, description, cost_code, rate, noteOpen }
 const chosen = computed(() => new Set(lines.value.map((l) => l.item_code)));
-const results = computed(() => found.value.filter((i) => !chosen.value.has(i.name)));
+// The typeahead shows at most ITEM_CAP matches; one more is asked for so the screen knows the
+// list was cut and can say to keep typing.
+const ITEM_CAP = 8;
+const matches = computed(() => found.value.filter((i) => !chosen.value.has(i.name)));
+const results = computed(() => matches.value.slice(0, ITEM_CAP));
+const moreMatches = computed(() => matches.value.length > ITEM_CAP);
 
 let searchReq = 0;
 watchDebounced(
@@ -64,7 +70,7 @@ watchDebounced(
 		}
 		searching.value = true;
 		try {
-			const rows = await searchItems(t, 8 + chosen.value.size);
+			const rows = await searchItems(t, ITEM_CAP + 1 + chosen.value.size);
 			if (my === searchReq) found.value = rows || [];
 		} catch (err) {
 			if (my === searchReq) found.value = [];
@@ -204,23 +210,14 @@ async function submit() {
 }
 
 // ---- my past requests on this project ----------------------------------------
-const past = ref([]);
-const loading = ref(false);
-async function load() {
-	loading.value = true;
-	try {
-		past.value = await listMyMaterialRequests(props.projectId);
-	} catch (err) {
-		past.value = [];
-		showToast(err.message, "error");
-	} finally {
-		loading.value = false;
-	}
-}
+// A page at a time (utils/field_paging); reloaded on return from the form so the new one shows.
+const list = usePagedList((args) => listMyMaterialRequests({ project: props.projectId, ...args }));
+const { rows: past, total, hasMore, loading, loadingMore } = list;
+watch(list.error, (msg) => msg && showToast(msg, "error"));
 watch(
 	() => [props.projectId, creating.value],
 	([, isNew]) => {
-		if (!isNew) load();
+		if (!isNew) list.load();
 	},
 	{ immediate: true }
 );
@@ -272,6 +269,10 @@ const primaryLabel = computed(() => {
 		:title="__('My material requests')"
 		:rows="pastRows"
 		:loading="loading"
+		:total="total"
+		:has-more="hasMore"
+		:loading-more="loadingMore"
+		@more="list.loadMore"
 		:new-label="__('+ New material request')"
 		:can-create="canRequest"
 		:empty-title="__('No requests from you on this project')"
@@ -321,6 +322,13 @@ const primaryLabel = computed(() => {
 						</span>
 						<span class="text-brand-700 text-xl">+</span>
 					</button>
+					<p
+						v-if="moreMatches"
+						class="px-4 py-2 bg-ink-50 text-xs text-ink-500"
+						data-mr-narrow
+					>
+						{{ __("Keep typing to narrow") }}
+					</p>
 				</div>
 				<p v-else-if="search.trim() && searching" class="mt-2 text-sm text-ink-500 px-1">
 					{{ __("Searching…") }}

@@ -5,7 +5,12 @@
 // the same page.
 //
 // rows: [{ key, headline, subs: [..], pill, pillClass, to? }] (a row with `to` opens it)
+//
+// Paged (usePagedList): pass total / has-more / loading-more and handle @more; the foot shows
+// "Showing 20 of 134" and Load more. With `searchable`, v-model:search is a search box whose text
+// the parent sends to the server, so it finds a match anywhere in the list.
 import { useRoute, useRouter } from "vue-router";
+import FieldLoadMore from "./FieldLoadMore.vue";
 
 defineProps({
 	title: { type: String, required: true }, // "My material requests"
@@ -16,7 +21,14 @@ defineProps({
 	emptyTitle: { type: String, default: "" },
 	emptyText: { type: String, default: "" },
 	loading: { type: Boolean, default: false },
+	total: { type: Number, default: 0 },
+	hasMore: { type: Boolean, default: false },
+	loadingMore: { type: Boolean, default: false },
+	searchable: { type: Boolean, default: false },
+	search: { type: String, default: "" },
+	searchPlaceholder: { type: String, default: "" },
 });
+defineEmits(["more", "update:search"]);
 const router = useRouter();
 const route = useRoute();
 function startNew() {
@@ -27,6 +39,16 @@ function startNew() {
 <template>
 	<div class="px-4 pt-4 field-page-pad" data-field-record-list>
 		<slot name="top" />
+		<input
+			v-if="searchable"
+			:value="search"
+			type="search"
+			autocomplete="off"
+			:placeholder="searchPlaceholder || __('Search')"
+			class="w-full h-12 px-4 mb-3 text-base border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+			data-field-list-search
+			@input="$emit('update:search', $event.target.value)"
+		/>
 		<p class="text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-2 px-1">
 			{{ title }}
 		</p>
@@ -64,10 +86,22 @@ function startNew() {
 				>
 			</component>
 		</div>
+		<p v-else-if="search.trim()" class="text-sm text-ink-500 px-1">
+			{{ __("Nothing matches “{0}”.", [search.trim()]) }}
+		</p>
 		<div v-else class="bg-ink-50 rounded-2xl px-4 py-10 text-center">
 			<p class="text-base font-medium text-ink-900">{{ emptyTitle || __("Nothing yet") }}</p>
 			<p v-if="emptyText" class="mt-1 text-sm text-ink-600">{{ emptyText }}</p>
 		</div>
+
+		<FieldLoadMore
+			v-if="rows.length"
+			:shown="rows.length"
+			:total="total"
+			:has-more="hasMore"
+			:loading="loadingMore"
+			@more="$emit('more')"
+		/>
 
 		<div class="fixed bottom-0 inset-x-0 z-40">
 			<div class="field-col bg-white border-t border-ink-200 field-action-bar">

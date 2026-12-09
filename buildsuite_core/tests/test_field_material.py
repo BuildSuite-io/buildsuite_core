@@ -5,14 +5,19 @@
 - a site engineer sees the requests they raised on the project (through the desktop's
   save_material_request), each with its first item and line count, and not someone else's;
 - a request sent back carries the reason it was sent back;
-- someone who may not read material requests is refused."""
+- someone who may not read material requests is refused;
+- both "my entries" lists page: two pages never overlap, and has_more / total are right (the
+  consumption list through the desktop's list_material_consumption, scoped to the owner as the
+  phone asks for it). Neither screen has a search box, so there is no search to test."""
 
 import frappe
 
 from buildsuite_core.api.field_material import list_my_material_requests
+from buildsuite_core.api.material_consumption import list_material_consumption, save_material_consumption
 from buildsuite_core.api.procurement_docs import save_material_request
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 from buildsuite_core.utils.send_back import PREFIX
+from buildsuite_core.utils.stock_entry import get_warehouse_from_project
 
 
 class TestFieldMaterialRequests(_PersonaBase):
@@ -51,7 +56,7 @@ class TestFieldMaterialRequests(_PersonaBase):
 		frappe.set_user(engineer)
 		mine = self._raise([self.cement, self.sand])
 
-		rows = list_my_material_requests(self.project)
+		rows = list_my_material_requests(self.project)["rows"]
 
 		self.assertEqual([r["name"] for r in rows], [mine["name"]])
 		row = rows[0]
@@ -72,7 +77,7 @@ class TestFieldMaterialRequests(_PersonaBase):
 		frappe.db.set_value("Material Request", mr["name"], "workflow_state", "Rejected")
 
 		frappe.set_user(engineer)
-		row = list_my_material_requests(self.project)[0]
+		row = list_my_material_requests(self.project)["rows"][0]
 
 		self.assertEqual(row["workflow_state"], "Rejected")
 		self.assertEqual(row["rejection_reason"], "Wrong grade of cement")
@@ -86,3 +91,51 @@ class TestFieldMaterialRequests(_PersonaBase):
 		frappe.set_user(self._make_user("Estimator"))
 		with self.assertRaises(frappe.PermissionError):
 			list_my_material_requests(self.project)
+
+	def test_my_requests_page_without_overlap(self):
+		engineer = self._make_user("Site Engineer")
+		frappe.set_user(engineer)
+		made = {self._raise([self.cement])["name"] for _ in range(3)}
+
+		first = list_my_material_requests(self.project, start=0, page_length=2)
+		second = list_my_material_requests(self.project, start=2, page_length=2)
+
+		self.assertEqual(len(first["rows"]), 2)
+		self.assertTrue(first["has_more"])
+		self.assertEqual(first["total"], 3)
+		self.assertEqual(len(second["rows"]), 1)
+		self.assertFalse(second["has_more"])
+		names = [r["name"] for r in first["rows"] + second["rows"]]
+		self.assertEqual(set(names), made)
+		self.assertEqual(len(names), 3)
+
+	def test_my_consumption_pages_and_is_mine_only(self):
+		if not get_warehouse_from_project(self.project):
+			self.skipTest("the test project has no store")
+		frappe.db.set_value("Item", self.cement, "valuation_rate", 10)  # a draft issue is valued at save
+
+		def issue():
+			return save_material_consumption(
+				project=self.project, items=frappe.as_json([{"item_code": self.cement, "qty": 1}])
+			)["name"]
+
+		other = issue()  # Administrator's
+		engineer = self._make_user("Site Engineer")
+		frappe.set_user(engineer)
+		made = {issue() for _ in range(3)}
+
+		def page(start):
+			return list_material_consumption(
+				start=start,
+				page_length=2,
+				project=self.project,
+				filters=frappe.as_json([["owner", "=", engineer]]),
+			)
+
+		first, second = page(0), page(2)
+		self.assertEqual(first["total_count"], 3)
+		self.assertEqual(len(first["rows"]), 2)
+		self.assertEqual(len(second["rows"]), 1)
+		names = [r.name for r in first["rows"] + second["rows"]]
+		self.assertEqual(set(names), made)
+		self.assertNotIn(other, names)

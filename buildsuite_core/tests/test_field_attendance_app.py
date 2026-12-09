@@ -3,11 +3,12 @@
 """The Field app's Attendance and Subcontractors screens (api.field_attendance_app), as the
 personas who use them:
 
-- a site engineer gets the project's sheets with their counts, the roster, the last sheet before
-  today; a quantity surveyor (no Field Attendance) is refused;
-- the worker search puts the project's roster first and is bounded;
+- a site engineer gets the project's sheets a page at a time with their counts, the roster and
+  the last sheet before today; a quantity surveyor (no Field Attendance) is refused;
+- the worker search is paged and searched on the server, the project's roster first;
 - the subcontractors of the day are the ones the project home's tile counts, with today's
-  submitted headcount; someone who may only read headcounts is refused."""
+  submitted headcount, paged, with "X of Y recorded" over all of them; someone who may only read
+  headcounts is refused."""
 
 import frappe
 from frappe.utils import add_days, nowdate
@@ -17,6 +18,7 @@ from buildsuite_core.api.field_attendance import save_field_attendance, submit_f
 from buildsuite_core.api.field_attendance_app import (
 	get_attendance_context,
 	get_subcontractor_day,
+	list_attendance_sheets,
 	search_workers,
 )
 from buildsuite_core.api.field_employee import ensure_labour_employment_type
@@ -87,11 +89,26 @@ class TestFieldAttendanceApp(_FieldBase):
 		ctx = get_attendance_context(self.project)
 
 		self.assertEqual(ctx["today"], self.today)
-		sheet = next(s for s in ctx["sheets"] if s["name"] == yesterday)
+		sheet = next(s for s in list_attendance_sheets(self.project)["rows"] if s["name"] == yesterday)
 		self.assertEqual((sheet["present"], sheet["absent"], sheet["overtime_hours"]), (1, 1, 2))
 		self.assertEqual([w["employee"] for w in ctx["roster"]], [on_roster])
 		self.assertEqual(ctx["last_sheet"]["name"], yesterday)
 		self.assertEqual({w["employee"] for w in ctx["last_sheet"]["employees"]}, {on_roster, other})
+
+	def test_the_sheets_come_a_page_at_a_time(self):
+		worker = self._worker("Paged", [self.project])
+		names = [
+			self._sheet(add_days(self.today, -d), [{"employee": worker, "status": "Present"}])
+			for d in (1, 2, 3)
+		]
+		frappe.set_user(self._engineer())
+		first = list_attendance_sheets(self.project, start=0, page_length=2)
+		second = list_attendance_sheets(self.project, start=2, page_length=2)
+		self.assertEqual([r["name"] for r in first["rows"]], names[:2])  # newest first
+		self.assertEqual([r["name"] for r in second["rows"]], names[2:])
+		self.assertTrue(first["has_more"])
+		self.assertFalse(second["has_more"])
+		self.assertEqual(first["total"], 3)
 
 	def test_todays_sheet_is_not_the_last_day(self):
 		worker = self._worker("Today", [self.project])
@@ -99,22 +116,45 @@ class TestFieldAttendanceApp(_FieldBase):
 		frappe.set_user(self._engineer())
 		self.assertIsNone(get_attendance_context(self.project)["last_sheet"])
 
-	def test_the_search_puts_the_roster_first(self):
+	def test_the_search_puts_the_roster_first_and_pages(self):
 		tag = frappe.generate_hash(length=5)
 		elsewhere = self._worker(f"Aaa {tag}")
 		on_roster = self._worker(f"Zzz {tag}", [self.project])
 		frappe.set_user(self._engineer())
-		found = search_workers(self.project, tag)
-		self.assertEqual([w["employee"] for w in found], [on_roster, elsewhere])
-		self.assertTrue(found[0]["on_roster"])
-		self.assertFalse(found[1]["on_roster"])
+		first = search_workers(self.project, search=tag, start=0, page_length=1)
+		second = search_workers(self.project, search=tag, start=1, page_length=1)
+		self.assertEqual([w["employee"] for w in first["rows"]], [on_roster])
+		self.assertTrue(first["rows"][0]["on_roster"])
+		self.assertEqual([w["employee"] for w in second["rows"]], [elsewhere])
+		self.assertFalse(second["rows"][0]["on_roster"])
+		self.assertEqual((first["total"], first["has_more"], second["has_more"]), (2, True, False))
+
+	def test_the_search_finds_a_worker_beyond_the_first_page(self):
+		tag = frappe.generate_hash(length=5)
+		self._worker(f"Aaa {tag}")
+		wanted = self._worker(f"Zzz {tag} Needle")
+		frappe.set_user(self._engineer())
+		self.assertTrue(search_workers(self.project, search=tag, page_length=1)["has_more"])
+		found = search_workers(self.project, search=f"{tag} Needle", page_length=1)
+		self.assertEqual([w["employee"] for w in found["rows"]], [wanted])
+
+	def test_workers_on_the_sheet_are_left_out(self):
+		tag = frappe.generate_hash(length=5)
+		kept = self._worker(f"Aaa {tag}", [self.project])
+		dropped = self._worker(f"Bbb {tag}", [self.project])
+		frappe.set_user(self._engineer())
+		found = search_workers(self.project, search=tag, exclude=frappe.as_json([dropped]))
+		self.assertEqual([w["employee"] for w in found["rows"]], [kept])
+		self.assertEqual(found["total"], 1)
 
 	def test_a_quantity_surveyor_is_refused(self):
 		frappe.set_user(self._make_user("Quantity Surveyor"))
 		with self.assertRaises(frappe.PermissionError):
 			get_attendance_context(self.project)
 		with self.assertRaises(frappe.PermissionError):
-			search_workers(self.project, "")
+			list_attendance_sheets(self.project)
+		with self.assertRaises(frappe.PermissionError):
+			search_workers(self.project)
 
 
 class TestFieldSubcontractorDay(_FieldBase):
@@ -168,16 +208,32 @@ class TestFieldSubcontractorDay(_FieldBase):
 
 		frappe.set_user(self._engineer())
 		day = get_subcontractor_day(self.project)
-		by_sub = {s["subcontractor"]: s for s in day["subcontractors"]}
+		by_sub = {s["subcontractor"]: s for s in day["rows"]}
 		self.assertEqual(set(by_sub), {done_sub.name, open_sub.name})
 		self.assertTrue(by_sub[done_sub.name]["done"])
 		self.assertEqual(by_sub[done_sub.name]["headcount"], 6)
 		self.assertFalse(by_sub[open_sub.name]["done"])
-		self.assertEqual(len(day["work_orders"][0]["lines"]), 1)
+		self.assertEqual(len(by_sub[open_sub.name]["work_orders"][0]["lines"]), 1)
 
 		tile = get_project(self.project)["tiles"]["subcontractors"]
-		left = sum(1 for s in day["subcontractors"] if not s["done"])
-		self.assertEqual((tile["total"], tile["left"]), (len(day["subcontractors"]), left))
+		self.assertEqual((tile["total"], tile["left"]), (day["count"], day["count"] - day["recorded"]))
+
+	def test_the_day_is_paged_but_counts_all(self):
+		subs = [self._sub() for _ in range(3)]
+		for sub in subs:
+			self._work_order(sub)
+		frappe.set_user(self._engineer())
+		first = get_subcontractor_day(self.project, start=0, page_length=2)
+		second = get_subcontractor_day(self.project, start=2, page_length=2)
+		got = [r["subcontractor"] for r in first["rows"] + second["rows"]]
+		self.assertEqual(sorted(got), sorted(s.name for s in subs))
+		self.assertEqual(len(set(got)), 3)
+		self.assertEqual((first["has_more"], second["has_more"], first["total"]), (True, False, 3))
+		self.assertEqual((second["count"], second["recorded"]), (3, 0))  # the header counts all
+
+		one = get_subcontractor_day(self.project, subcontractor=subs[2].name, page_length=1)
+		self.assertEqual([r["subcontractor"] for r in one["rows"]], [subs[2].name])
+		self.assertEqual(one["count"], 3)
 
 	def test_someone_who_only_reads_headcounts_is_refused(self):
 		frappe.set_user(self._make_user("Accountant"))

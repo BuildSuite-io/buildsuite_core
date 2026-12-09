@@ -33,6 +33,7 @@ from buildsuite_core.api.procurement_docs import (
 	_make_purchase_receipt,
 	_project_name,
 )
+from buildsuite_core.utils.field_paging import PAGE_LENGTH, page_args
 from buildsuite_core.utils.session import as_administrator
 
 # An order still awaiting delivery. Kept identical to api.field.get_project's Deliveries tile,
@@ -42,9 +43,9 @@ OPEN_ORDER_FILTERS = {
 	"per_received": ["<", 100],
 	"status": ["not in", ["On Hold", "Closed", "Completed", "Cancelled"]],
 }
-# A project rarely has this many orders open at once; the cap keeps the phone's list bounded.
-MAX_ORDERS = 200
 MAX_LINES = 100
+# How many suppliers or items a typeahead offers at once.
+SEARCH_HITS = 10
 
 # What the unmatched-delivery pickers may search, and the field each shows as its label.
 _MASTERS = {"Supplier": "supplier_name", "Item": "item_name"}
@@ -72,9 +73,10 @@ def _receives_on(project):
 	)
 
 
-def _open_orders(project, **query):
-	"""The project's open orders, or None when the person may not see its deliveries."""
-	query["filters"] = {**OPEN_ORDER_FILTERS, "project": project}
+def _open_orders(project, extra=None, **query):
+	"""The project's open orders (narrowed by `extra` filters), or None when the person may not see
+	its deliveries."""
+	query["filters"] = {**OPEN_ORDER_FILTERS, **(extra or {}), "project": project}
 	if _sees_all_orders():
 		return frappe.get_list(PURCHASE_ORDER, **query)
 	if _receives_on(project):
@@ -91,28 +93,77 @@ def count_open_deliveries(project: str) -> int | None:
 	filters as get_deliveries, so the tile's number is the list's length."""
 	if not frappe.has_permission("Project", "read", doc=project):
 		return None
-	rows = _open_orders(project, fields=[{"COUNT": "name", "as": "n"}])
+	return _count_open(project)
+
+
+def _count_open(project, extra=None):
+	rows = _open_orders(project, extra, fields=[{"COUNT": "name", "as": "n"}])
 	if rows is None:
 		return None
 	return cint(rows[0].n) if rows else 0
 
 
+_DATED = {"schedule_date": ["is", "set"]}
+_UNDATED = {"schedule_date": ["is", "not set"]}
+_ORDER_FIELDS = ["name", "supplier", "supplier_name", "schedule_date", "per_received", "status"]
+
+
+def _page_of_orders(project, start, page_length):
+	"""One page of the open orders, earliest expected first and those with no expected date last
+	(as on the prototype). The query builder takes no expression in ORDER BY, so the dated and the
+	undated orders are read as two runs, one after the other. Asks for one row more than the page
+	to know whether there is another."""
+	want = page_length + 1
+	order_by = "schedule_date asc, name asc"
+	dated_total = _count_open(project, _DATED) or 0
+	rows = []
+	if start < dated_total:
+		rows = _open_orders(
+			project,
+			_DATED,
+			fields=_ORDER_FIELDS,
+			order_by=order_by,
+			limit_start=start,
+			limit_page_length=want,
+		)
+	if len(rows) < want:
+		rows += _open_orders(
+			project,
+			_UNDATED,
+			fields=_ORDER_FIELDS,
+			order_by="name asc",
+			limit_start=max(start - dated_total, 0),
+			limit_page_length=want - len(rows),
+		)
+	return rows
+
+
 @frappe.whitelist()
-def get_deliveries(project: str) -> dict:
-	"""The project's open purchase orders, earliest expected first (no date last), each with its
-	item count and first item. For whoever reads purchase orders, or may record a receipt on this
-	project; anyone else gets none, as the tile shows none."""
+def get_deliveries(project: str, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
+	"""A page of the project's open purchase orders, earliest expected first (no date last), each
+	with its item count and first item: {project, project_name, rows, has_more, total}. For whoever
+	reads purchase orders, or may record a receipt on this project; anyone else gets none, as the
+	tile shows none. `total` is count_open_deliveries, the tile's number."""
 	doc = _project(project)
-	out = {"project": doc.name, "project_name": doc.project_name or doc.name, "orders": []}
-	orders = _open_orders(
-		project,
-		fields=["name", "supplier", "supplier_name", "schedule_date", "per_received", "status"],
-		order_by="schedule_date asc, name asc",
-		limit=MAX_ORDERS,
-	)
+	out = {
+		"project": doc.name,
+		"project_name": doc.project_name or doc.name,
+		"rows": [],
+		"has_more": False,
+		"total": 0,
+	}
+	total = count_open_deliveries(project)
+	if not total:
+		return out
+	start, page_length = page_args(start, page_length)
+	orders = _page_of_orders(project, start, page_length)
+	out["has_more"] = len(orders) > page_length
+	out["total"] = total
+	orders = orders[:page_length]
 	if not orders:
 		return out
-	# The orders were just read under the rule above, so their lines may be read too.
+	# The orders were just read under the rule above, so their lines may be read too; only the
+	# page's orders are looked at.
 	lines = {}
 	for row in frappe.get_all(
 		"Purchase Order Item",
@@ -124,7 +175,7 @@ def get_deliveries(project: str) -> dict:
 	for o in orders:
 		items = lines.get(o.name, [])
 		first = items[0] if items else None
-		out["orders"].append(
+		out["rows"].append(
 			{
 				"name": o.name,
 				"supplier": o.supplier,
@@ -136,8 +187,6 @@ def get_deliveries(project: str) -> dict:
 				"first_item": (first.item_name or first.item_code) if first else "",
 			}
 		)
-	# Orders with no expected date go last, as on the prototype.
-	out["orders"].sort(key=lambda o: o["schedule_date"] or "9999-12-31")
 	return out
 
 
@@ -211,9 +260,11 @@ def confirm_delivery(purchase_order: str, items: str | list, posting_date: str |
 
 
 @frappe.whitelist()
-def search_delivery_masters(doctype: str, txt: str = "") -> list[dict]:
-	"""Suppliers or items matching what the person typed, for the unmatched-delivery form. Read
-	with their permissions (frappe.get_list); select access is enough, as for a link field."""
+def search_delivery_masters(doctype: str, txt: str = "") -> dict:
+	"""Suppliers or items matching what the person typed, for the unmatched-delivery form:
+	{rows: [{value, label}], has_more}. A typeahead, so at most SEARCH_HITS rows; has_more tells the
+	screen to ask the person to keep typing. Read with their permissions (frappe.get_list); select
+	access is enough, as for a link field."""
 	if doctype not in _MASTERS:
 		frappe.throw(_("Not allowed."), frappe.PermissionError)
 	if not (frappe.has_permission(doctype, "select") or frappe.has_permission(doctype, "read")):
@@ -231,9 +282,12 @@ def search_delivery_masters(doctype: str, txt: str = "") -> list[dict]:
 		or_filters=or_filters,
 		fields=["name", label],
 		order_by=f"{label} asc",
-		limit=10,
+		limit=SEARCH_HITS + 1,
 	)
-	return [{"value": r.name, "label": r.get(label) or r.name} for r in rows]
+	return {
+		"rows": [{"value": r.name, "label": r.get(label) or r.name} for r in rows[:SEARCH_HITS]],
+		"has_more": len(rows) > SEARCH_HITS,
+	}
 
 
 @frappe.whitelist()

@@ -828,12 +828,26 @@ def _clear_count():
 
 
 @frappe.whitelist()
-def get_review_queue(scope: str = "mine", kind: str | None = None, search: str | None = None) -> dict:
+def get_review_queue(
+	scope: str = "mine",
+	kind: str | None = None,
+	search: str | None = None,
+	start: int = 0,
+	page_length: int | None = None,
+	order: str | None = None,
+) -> dict:
 	"""The inbox: items of one scope ("mine" waiting on me, "others" I raised, "done" decided by me
 	today), with checks for "mine", counts per scope and per kind.
 
 	The kind filter, the search and the order apply to the whole scope; only then is the list cut to
-	PAGE_LIMIT. `total` is how many match, so the page can say when it shows fewer."""
+	PAGE_LIMIT. `total` is how many match, so the page can say when it shows fewer.
+
+	With page_length (the Field app's Load more), the page is that slice of the same ordered scope
+	from `start` instead, and `has_more` says whether another page follows.
+
+	`order`: "urgent" (the default: urgent first, then newest) or "oldest" (oldest first: what has
+	waited longest, the prototype's order). Either applies to the whole scope before the cut, so
+	appended pages read on from each other."""
 	scope = scope if scope in ("mine", "others", "done") else "mine"
 	if kind and kind not in KINDS:
 		frappe.throw(_("Unknown kind {0}").format(kind))
@@ -878,22 +892,35 @@ def get_review_queue(scope: str = "mine", kind: str | None = None, search: str |
 			or q in i["name"].lower()
 			or q in (i["project_name"] or "").lower()
 		]
-	# Urgent first (for "mine"), newest first within that.
-	entries.sort(key=lambda e: e[0]["at"], reverse=True)
-	if scope == "mine":
-		entries.sort(key=lambda e: not e[0]["urgent"])
-	page = entries[:PAGE_LIMIT]
+	if order == "oldest":
+		# What has waited longest first (name breaks ties, so pages never shuffle).
+		entries.sort(key=lambda e: (e[0]["at"] or "", e[0]["name"]))
+	else:
+		# Urgent first (for "mine"), newest first within that.
+		entries.sort(key=lambda e: e[0]["at"], reverse=True)
+		if scope == "mine":
+			entries.sort(key=lambda e: not e[0]["urgent"])
+	if page_length:
+		from buildsuite_core.utils.field_paging import page_args
+
+		start, page_length = page_args(start, page_length)
+		page = entries[start : start + page_length]
+	else:
+		start, page = 0, entries[:PAGE_LIMIT]
 
 	if scope == "mine":
 		# Checks only for the rows on the page; on the page, those with something to decide first.
+		# A paged list keeps the scope's order, so the pages it appends read on from each other.
 		items = [_item(k, r, d, a, project_names, sub=sub) for _i, (k, r, d, a, sub) in page]
-		items.sort(key=lambda i: (not i["urgent"], i["to_decide"] == 0))
+		if not page_length:
+			items.sort(key=lambda i: (not i["urgent"], i["to_decide"] == 0))
 	else:
 		items = [i for i, _c in page]
 	return {
 		"scope": scope,
 		"items": items,
 		"total": len(entries),
+		"has_more": len(entries) > start + len(page),
 		"kinds": [
 			{"kind": k, "label": _(SPEC[k]["label"]), "count": kinds[k]} for k in KINDS if kinds.get(k)
 		],

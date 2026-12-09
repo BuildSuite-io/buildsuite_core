@@ -13,11 +13,15 @@ async function call(url, params) {
 	}
 }
 
-// My Material Requests on a project, newest first:
-// [{ name, transaction_date, schedule_date, status, docstatus, workflow_state, first_item,
-//    item_count, rejection_reason }]
-export const listMyMaterialRequests = (project) =>
-	call("buildsuite_core.api.field_material.list_my_material_requests", { project });
+// One page of my Material Requests on a project, newest first ({ project, start, page_length }):
+// { rows: [{ name, transaction_date, schedule_date, status, docstatus, workflow_state,
+//   first_item, item_count, rejection_reason }], has_more, total }
+export const listMyMaterialRequests = ({ project, start, page_length }) =>
+	call("buildsuite_core.api.field_material.list_my_material_requests", {
+		project,
+		start,
+		page_length,
+	});
 
 // Items from the Item master matching what was typed (name or code), as the desktop line picker
 // reads them: enabled, not fixed assets.

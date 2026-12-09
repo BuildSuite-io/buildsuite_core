@@ -5,11 +5,12 @@
 //
 // A request is saved through the full app's endpoint (api.petty_cash.save_request): the requester
 // is the holder, and only someone linked to an Employee may hold petty cash.
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
 import FieldRecordList from "../components/FieldRecordList.vue";
-import { getFieldPettyCash } from "@/data/fieldMoneyApi";
+import { usePagedList } from "../usePagedList";
+import { getFieldPettyCash, listFieldPettyCashRequests } from "@/data/fieldMoneyApi";
 import { savePettyCash } from "@/data/pettyCashApi";
 import { showToast } from "@/utils/appToast";
 import { currencySymbol, fmtDate } from "@/utils/format";
@@ -31,7 +32,13 @@ async function load() {
 		loading.value = false;
 	}
 }
-onMounted(load);
+// My requests, a page at a time.
+const requests = usePagedList((args) => listFieldPettyCashRequests(args));
+onMounted(() => {
+	load();
+	requests.load();
+});
+watch(requests.error, (msg) => msg && showToast(msg, "error"));
 
 const NO_EMPLOYEE = __(
 	"Your user account isn't linked to an Employee, so you cannot hold petty cash. Ask an administrator to set the Employee's User ID."
@@ -55,8 +62,8 @@ async function submit() {
 			amount: Number(amount.value),
 			purpose: reason.value.trim(),
 		});
-		await load();
-		const row = data.value?.requests?.find((r) => r.name === rec?.name);
+		await Promise.all([load(), requests.load()]);
+		const row = requests.rows.value.find((r) => r.name === rec?.name);
 		showToast(__("Requested {0}", [row?.amount || amount.value]));
 		amount.value = null;
 		reason.value = "";
@@ -75,7 +82,7 @@ const STATE_PILL = {
 };
 
 const pastRows = computed(() =>
-	(data.value?.requests || []).map((r) => ({
+	requests.rows.value.map((r) => ({
 		key: r.name,
 		headline: r.amount,
 		subs: [
@@ -95,11 +102,15 @@ const pastRows = computed(() =>
 		v-if="!creating"
 		:title="__('My petty cash requests')"
 		:rows="pastRows"
-		:loading="loading"
+		:loading="loading || requests.loading.value"
+		:total="requests.total.value"
+		:has-more="requests.hasMore.value"
+		:loading-more="requests.loadingMore.value"
 		:new-label="__('+ Request petty cash')"
 		:can-create="canRequest"
 		:block-note="blockNote"
 		:empty-title="__('No requests from you yet')"
+		@more="requests.loadMore()"
 	>
 		<template #top>
 			<div

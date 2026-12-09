@@ -55,27 +55,77 @@ class TestFieldDocuments(_PersonaBase):
 			}
 		).insert(ignore_permissions=True)
 
-	def test_the_top_level_lists_the_tiles_files(self):
+	def test_the_top_level_counts_add_up_to_the_tile(self):
 		frappe.set_user(self.engineer)
 		data = docs.get_documents(self.project.name)
-		self.assertEqual([f["name"] for f in data["files"]], [self.drawing.name])
 		self.assertEqual(
-			data["files"][0]["owner_name"], frappe.db.get_value("User", "Administrator", "full_name")
+			(data["project_files"], data["task_files"], data["task_photos"], data["task_folders"]),
+			(1, 1, 1, 1),
 		)
 		self.assertEqual(
-			[(f["task"], f["files"], f["photos"]) for f in data["task_folders"]],
+			data["project_files"] + data["task_files"],
+			get_project(self.project.name)["tiles"]["documents"],
+		)
+
+	def test_the_projects_files_and_task_folders(self):
+		frappe.set_user(self.engineer)
+		files = docs.list_project_files(self.project.name)
+		self.assertEqual([f["name"] for f in files["rows"]], [self.drawing.name])
+		self.assertEqual((files["total"], files["has_more"]), (1, False))
+		self.assertEqual(
+			files["rows"][0]["owner_name"], frappe.db.get_value("User", "Administrator", "full_name")
+		)
+		folders = docs.list_task_folders(self.project.name)
+		self.assertEqual(
+			[(f["task"], f["files"], f["photos"]) for f in folders["rows"]],
 			[(self.task.name, 1, 1)],
 		)
-		files = len(data["files"]) + sum(f["files"] for f in data["task_folders"])
-		self.assertEqual(files, get_project(self.project.name)["tiles"]["documents"])
+
+	def test_project_files_page_without_overlap_and_search_finds_any_page(self):
+		frappe.set_user("Administrator")
+		extra = [self._file(f"sheet-{i}.dwg", "Project", self.project.name) for i in range(2)]
+		frappe.set_user(self.engineer)
+		first = docs.list_project_files(self.project.name, start=0, page_length=2)
+		second = docs.list_project_files(self.project.name, start=2, page_length=2)
+		self.assertEqual((first["total"], first["has_more"]), (3, True))
+		self.assertEqual((len(second["rows"]), second["has_more"]), (1, False))
+		names = [f["name"] for f in first["rows"] + second["rows"]]
+		self.assertEqual(sorted(names), sorted([self.drawing.name] + [f.name for f in extra]))
+		# The oldest file is on the last page; a search finds it from the first.
+		found = docs.list_project_files(self.project.name, page_length=1, search="drawing")
+		self.assertNotIn(self.drawing.name, [f["name"] for f in first["rows"][:1]])
+		self.assertEqual([f["name"] for f in found["rows"]], [self.drawing.name])
+		self.assertEqual(found["total"], 1)
+
+	def test_task_folders_and_a_tasks_files_page(self):
+		frappe.set_user("Administrator")
+		second_task = self._make_task(self.project.name)
+		self._file("note.txt", "Task", second_task.name)
+		self._file("spec-2.txt", "Task", self.task.name)
+		frappe.set_user(self.engineer)
+		first = docs.list_task_folders(self.project.name, page_length=1)
+		rest = docs.list_task_folders(self.project.name, start=1, page_length=1)
+		self.assertEqual((first["total"], first["has_more"], rest["has_more"]), (2, True, False))
+		self.assertNotEqual(first["rows"][0]["task"], rest["rows"][0]["task"])
+		self.assertEqual(docs.get_documents(self.project.name)["task_folders"], 2)
+
+		files = docs.list_task_files(self.project.name, self.task.name, page_length=1)
+		more = docs.list_task_files(self.project.name, self.task.name, start=1, page_length=1)
+		self.assertEqual((files["total"], files["has_more"], more["has_more"]), (2, True, False))
+		self.assertNotEqual(files["rows"][0]["name"], more["rows"][0]["name"])
+		self.assertEqual(docs.get_task_documents(self.project.name, self.task.name)["files"], 2)
 
 	def test_a_tasks_folder_holds_its_files_and_progress_photos(self):
 		frappe.set_user(self.engineer)
 		data = docs.get_task_documents(self.project.name, self.task.name)
-		self.assertEqual([f["name"] for f in data["files"]], [self.spec.name])
-		self.assertEqual([p["name"] for p in data["photos"]], [self.photo.name])
-		self.assertTrue(data["photos"][0]["is_image"])
-		self.assertEqual(data["photos"][0]["progress"], 40)
+		self.assertEqual((data["files"], data["photos"]), (1, 1))
+		files = docs.list_task_files(self.project.name, self.task.name)
+		self.assertEqual([f["name"] for f in files["rows"]], [self.spec.name])
+		photos = docs.list_task_photos(self.project.name, self.task.name)
+		self.assertEqual([p["name"] for p in photos["rows"]], [self.photo.name])
+		self.assertEqual(photos["total"], 1)
+		self.assertTrue(photos["rows"][0]["is_image"])
+		self.assertEqual(photos["rows"][0]["progress"], 40)
 
 	def test_a_task_of_another_project_is_not_in_its_folders(self):
 		frappe.set_user("Administrator")
@@ -96,5 +146,7 @@ class TestFieldDocuments(_PersonaBase):
 		frappe.set_user(self.engineer)
 		with self.assertRaises(frappe.PermissionError):
 			docs.get_documents(self.elsewhere.name)
+		with self.assertRaises(frappe.PermissionError):
+			docs.list_project_files(self.elsewhere.name)
 		with self.assertRaises(frappe.PermissionError):
 			docs.get_document(self.elsewhere.name, self.other.name)

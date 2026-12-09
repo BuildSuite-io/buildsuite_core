@@ -1,8 +1,9 @@
 <script setup>
 // /money/expenses (prototype SiteExpensesView, S231/S493). The screen opens on my expenses; ?new=1
 // is the form: amount + what it was for + project + receipt photo. Paid from my petty cash float,
-// with me as the holder (read-only context). The project defaults to my first project but stays
-// editable: universal in the UI, project-tagged in the data.
+// with me as the holder (read-only context). The project defaults to mine when I see exactly one
+// active project, and stays editable: universal in the UI, project-tagged in the data. The
+// project picker searches the server (someone may see thousands of projects).
 //
 // Saved through the full app's endpoint (api.expense_entry.save_expense) as a draft awaiting
 // verification; the receipt photos are then attached to the Expense Entry as files, which the
@@ -12,11 +13,16 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
 import FieldPhotoStrip from "../components/FieldPhotoStrip.vue";
+import FieldLoadMore from "../components/FieldLoadMore.vue";
 import FieldRecordList from "../components/FieldRecordList.vue";
+import { usePagedList } from "../usePagedList";
 import { uploadSitePhotos } from "../photos";
-import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import { listExpenseAccounts, saveExpense } from "@/data/expenseEntryApi";
-import { getFieldExpenses } from "@/data/fieldMoneyApi";
+import {
+	getFieldExpenses,
+	listFieldExpenses,
+	searchFieldExpenseProjects,
+} from "@/data/fieldMoneyApi";
 import { showToast } from "@/utils/appToast";
 import { currencySymbol, fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
@@ -37,7 +43,13 @@ async function load() {
 		loading.value = false;
 	}
 }
-onMounted(load);
+// My expenses, a page at a time.
+const expenses = usePagedList((args) => listFieldExpenses(args));
+onMounted(() => {
+	load();
+	expenses.load();
+});
+watch(expenses.error, (msg) => msg && showToast(msg, "error"));
 
 const NO_EMPLOYEE = __(
 	"Your user account isn't linked to an Employee, so spend can't be logged. Ask an administrator to set the Employee's User ID."
@@ -46,32 +58,35 @@ const canLog = computed(() => !!data.value?.can_log);
 const blockNote = computed(() => (data.value && !canLog.value ? NO_EMPLOYEE : ""));
 const symbol = computed(() => currencySymbol(data.value?.currency || undefined));
 
-const projects = computed(() => data.value?.projects || []);
-const projectOptions = computed(() =>
-	projects.value.map((p) => ({
-		value: p.name,
-		label: p.project_name || p.name,
-		hint: p.customer || "",
-	}))
-);
-const defaultProject = computed(
-	() => projects.value.find((p) => p.name === data.value?.default_project) || null
-);
+const defaultProject = computed(() => data.value?.default_project || null);
 
 const amount = ref(null);
 const description = ref("");
-const projectId = ref("");
+const picked = ref(null); // { name, project_name, company } chosen in the picker
 const expenseAccount = ref("");
 const photos = ref([]);
 const saving = ref(false);
 
-// Default project from context (my first project) but editable.
-const effectiveProject = computed(() => projectId.value || defaultProject.value?.name || "");
+// The project: the one picked, else the default (my only project).
+const project = computed(() => picked.value || defaultProject.value);
+const effectiveProject = computed(() => project.value?.name || "");
+
+// The project picker: a search on the server, opened from the field.
+const pickerOpen = ref(false);
+const projectSearch = usePagedList((args) => searchFieldExpenseProjects(args));
+function openPicker() {
+	pickerOpen.value = true;
+	if (!projectSearch.loaded.value) projectSearch.load();
+}
+function pick(p) {
+	picked.value = p
+		? { name: p.name, project_name: p.project_name || p.name, company: p.company }
+		: null;
+	pickerOpen.value = false;
+}
 
 // The expense accounts of the project's company (an account must belong to it).
-const company = computed(
-	() => projects.value.find((p) => p.name === effectiveProject.value)?.company || ""
-);
+const company = computed(() => project.value?.company || "");
 const accounts = ref([]);
 watch(
 	company,
@@ -125,8 +140,8 @@ async function submit() {
 	} catch {
 		showToast(__("Expense saved, but the receipt photo could not be uploaded."), "error");
 	}
-	await load();
-	const row = data.value?.expenses?.find((e) => e.name === saved.name);
+	await expenses.load();
+	const row = expenses.rows.value.find((e) => e.name === saved.name);
 	showToast(__("Expense logged — {0}", [row?.amount || amount.value]));
 	amount.value = null;
 	description.value = "";
@@ -142,7 +157,7 @@ const STATUS_PILL = {
 };
 
 const pastRows = computed(() =>
-	(data.value?.expenses || []).map((e) => ({
+	expenses.rows.value.map((e) => ({
 		key: e.name,
 		headline: e.amount,
 		subs: [e.description, [fmtDate(e.date), e.project_name].filter(Boolean).join(" · ")],
@@ -157,12 +172,16 @@ const pastRows = computed(() =>
 		v-if="!creating"
 		:title="__('My expenses')"
 		:rows="pastRows"
-		:loading="loading"
+		:loading="loading || expenses.loading.value"
+		:total="expenses.total.value"
+		:has-more="expenses.hasMore.value"
+		:loading-more="expenses.loadingMore.value"
 		:new-label="__('+ New expense')"
 		:can-create="canLog"
 		:block-note="blockNote"
 		:empty-title="__('No expenses from you yet')"
 		:empty-text="__('Site spend you log from your petty cash is listed here.')"
+		@more="expenses.loadMore()"
 	/>
 	<FieldForm
 		v-else
@@ -206,20 +225,92 @@ const pastRows = computed(() =>
 		</div>
 		<div>
 			<p class="block text-sm font-medium text-ink-700 mb-2">{{ __("Project") }}</p>
-			<div class="field-select">
-				<DeskSearchableSelect
-					v-model="projectId"
-					:options="projectOptions"
-					:placeholder="
-						defaultProject
-							? __('{0} (default)', [
-									defaultProject.project_name || defaultProject.name,
-							  ])
-							: __('— none —')
-					"
-					:search-placeholder="__('Search projects…')"
-					allow-clear
+			<button
+				v-if="!pickerOpen"
+				type="button"
+				class="w-full h-12 px-4 text-left text-base bg-white border border-ink-200 rounded-xl flex items-center gap-2 active:bg-ink-50"
+				data-field-exp-project
+				@click="openPicker"
+			>
+				<span
+					class="flex-1 min-w-0 truncate"
+					:class="project ? 'text-ink-900' : 'text-ink-400'"
+				>
+					{{
+						picked
+							? picked.project_name
+							: defaultProject
+							? __("{0} (default)", [defaultProject.project_name])
+							: __("— none —")
+					}}
+				</span>
+				<span class="text-ink-400" aria-hidden="true">▾</span>
+			</button>
+			<div v-else class="border border-ink-200 rounded-xl p-2" data-field-exp-project-picker>
+				<input
+					v-model="projectSearch.search.value"
+					type="search"
+					autocomplete="off"
+					:placeholder="__('Search projects…')"
+					class="w-full h-12 px-4 text-base border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 				/>
+				<p
+					v-if="projectSearch.loading.value && !projectSearch.rows.value.length"
+					class="px-2 py-3 text-sm text-ink-500"
+				>
+					{{ __("Loading…") }}
+				</p>
+				<p
+					v-else-if="!projectSearch.rows.value.length"
+					class="px-2 py-3 text-sm text-ink-500"
+				>
+					{{
+						projectSearch.search.value.trim()
+							? __("No project matches “{0}”.", [projectSearch.search.value.trim()])
+							: __("No projects assigned")
+					}}
+				</p>
+				<div class="mt-1 max-h-72 overflow-y-auto">
+					<button
+						v-for="p in projectSearch.rows.value"
+						:key="p.name"
+						type="button"
+						class="w-full text-left px-3 py-2 min-h-[48px] rounded-lg active:bg-brand-50"
+						:class="p.name === effectiveProject ? 'bg-brand-50' : ''"
+						@click="pick(p)"
+					>
+						<span class="block text-base text-ink-900">{{
+							p.project_name || p.name
+						}}</span>
+						<span v-if="p.customer" class="block text-xs text-ink-500">{{
+							p.customer
+						}}</span>
+					</button>
+				</div>
+				<FieldLoadMore
+					:shown="projectSearch.rows.value.length"
+					:total="projectSearch.total.value"
+					:has-more="projectSearch.hasMore.value"
+					:loading="projectSearch.loadingMore.value"
+					@more="projectSearch.loadMore()"
+				/>
+				<div class="flex gap-2 mt-2">
+					<button
+						v-if="picked"
+						type="button"
+						class="flex-1 h-11 rounded-xl border border-ink-200 text-sm text-ink-700 active:bg-ink-50"
+						@click="pick(null)"
+					>
+						{{ __("Clear") }}
+					</button>
+					<button
+						type="button"
+						class="flex-1 h-11 rounded-xl border border-ink-200 text-sm text-ink-700 active:bg-ink-50"
+						@click="pickerOpen = false"
+					>
+						{{ __("Cancel") }}
+					</button>
+				</div>
 			</div>
 		</div>
 		<div>
@@ -242,11 +333,3 @@ const pastRows = computed(() =>
 		</div>
 	</FieldForm>
 </template>
-
-<style scoped>
-.field-select :deep(.desk-input) {
-	min-height: 48px;
-	font-size: 16px;
-	border-radius: 12px;
-}
-</style>

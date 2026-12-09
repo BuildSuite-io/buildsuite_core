@@ -8,25 +8,22 @@ The phone files a request through the same endpoint as the desktop form
 (api.workflow.apply_action), so nothing here creates or changes a request. What the desktop
 list cannot give the phone in one call is each request's lines (the card names its first item
 and how many more) and, for a request sent back, the reason it was sent back. This module reads
-those for one page of the person's own requests on one project.
+those for one page of the person's own requests on one project (utils.field_paging).
 """
 
 import frappe
 from frappe import _
-from frappe.utils import cint
 
+from buildsuite_core.utils.field_paging import PAGE_LENGTH, get_page
 from buildsuite_core.utils.send_back import PREFIX as SENT_BACK
 
 MATERIAL_REQUEST = "Material Request"
 
-# The list is the person's recent requests on one project, not an archive.
-MAX_ROWS = 100
-
 
 @frappe.whitelist()
-def list_my_material_requests(project: str, limit: int = 50) -> list[dict]:
-	"""The signed-in person's Material Requests on `project`, newest first, each with its first
-	item, its line count and (when sent back) the reason."""
+def list_my_material_requests(project: str, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
+	"""One page of the signed-in person's Material Requests on `project`, newest first, each with
+	its first item, its line count and (when sent back) the reason. {rows, has_more, total}."""
 	if not frappe.has_permission(MATERIAL_REQUEST, "read"):
 		frappe.throw(_("You may not read material requests."), frappe.PermissionError)
 	# A non-string arrives from JSON as a Frappe operator filter and would select other projects.
@@ -38,21 +35,22 @@ def list_my_material_requests(project: str, limit: int = 50) -> list[dict]:
 	if has_state:
 		fields.append("workflow_state")
 
-	rows = frappe.get_list(
+	page = get_page(
 		MATERIAL_REQUEST,
-		filters={"project": project, "owner": frappe.session.user},
 		fields=fields,
+		filters={"project": project, "owner": frappe.session.user},
 		order_by="transaction_date desc, creation desc",
-		limit=max(1, min(cint(limit) or 50, MAX_ROWS)),
+		start=start,
+		page_length=page_length,
 	)
+	rows = page["rows"]
 	if not rows:
-		return []
+		return page
 
-	names = [r.name for r in rows]
-	# The parents above are already the ones this person may read.
+	# Only this page's rows, which are already the ones this person may read.
 	lines = frappe.get_all(
 		"Material Request Item",
-		filters={"parent": ["in", names], "parenttype": MATERIAL_REQUEST},
+		filters={"parent": ["in", [r.name for r in rows]], "parenttype": MATERIAL_REQUEST},
 		fields=["parent", "item_code", "item_name"],
 		order_by="idx asc",
 	)
@@ -78,7 +76,7 @@ def list_my_material_requests(project: str, limit: int = 50) -> list[dict]:
 				"rejection_reason": reasons.get(r.name),
 			}
 		)
-	return out
+	return {**page, "rows": out}
 
 
 def _sent_back_reasons(names: list) -> dict:

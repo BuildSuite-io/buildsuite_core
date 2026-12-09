@@ -6,6 +6,8 @@
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import FieldWorkCard from "../components/FieldWorkCard.vue";
+import FieldLoadMore from "../components/FieldLoadMore.vue";
+import { usePagedList } from "../usePagedList";
 import { projectName, rememberProject } from "../useProjectName";
 import { getFieldDeliveries } from "@/data/fieldDeliveriesApi";
 import { usePermissions } from "@/composables/usePermissions";
@@ -16,23 +18,20 @@ const props = defineProps({ projectId: { type: String, required: true } });
 const router = useRouter();
 const { canCreate } = usePermissions();
 
-const data = ref(null);
-const error = ref("");
+const projectTitle = ref("");
 const today = new Date().toISOString().slice(0, 10);
 
-async function load() {
-	error.value = "";
-	try {
-		data.value = await getFieldDeliveries(props.projectId);
-		rememberProject(data.value.project, data.value.project_name);
-	} catch (err) {
-		error.value = err.message;
-	}
-}
-watch(() => props.projectId, load, { immediate: true });
+// A page at a time (20, then "Load more"); the total is the tile's count.
+const list = usePagedList(async (args) => {
+	const page = await getFieldDeliveries(props.projectId, args);
+	projectTitle.value = page.project_name;
+	rememberProject(page.project, page.project_name);
+	return page;
+});
+const { rows: orders, total, hasMore, loadingMore, loaded, error } = list;
+watch(() => props.projectId, list.load, { immediate: true });
 
-const title = computed(() => data.value?.project_name || projectName(props.projectId));
-const orders = computed(() => data.value?.orders || []);
+const title = computed(() => projectTitle.value || projectName(props.projectId));
 const base = computed(() => `/p/${encodeURIComponent(props.projectId)}/deliveries`);
 
 function subs(po) {
@@ -61,8 +60,8 @@ function pill(po) {
 	<div class="px-4 py-5">
 		<p class="text-sm text-ink-500 mb-3">{{ title }}</p>
 
-		<p v-if="error" class="text-sm text-danger-700">{{ error }}</p>
-		<p v-else-if="!data" class="text-sm text-ink-500">{{ __("Loading…") }}</p>
+		<p v-if="error && !orders.length" class="text-sm text-danger-700">{{ error }}</p>
+		<p v-else-if="!loaded" class="text-sm text-ink-500">{{ __("Loading…") }}</p>
 		<div v-else-if="orders.length" class="grid gap-2 md:grid-cols-2">
 			<FieldWorkCard
 				v-for="po in orders"
@@ -85,6 +84,16 @@ function pill(po) {
 				}}
 			</p>
 		</div>
+
+		<FieldLoadMore
+			v-if="loaded && orders.length"
+			:shown="orders.length"
+			:total="total"
+			:has-more="hasMore"
+			:loading="loadingMore"
+			@more="list.loadMore"
+		/>
+		<p v-if="error && orders.length" class="mt-2 text-sm text-danger-700">{{ error }}</p>
 
 		<!-- escape hatch: never make the site user resolve a mismatch -->
 		<button

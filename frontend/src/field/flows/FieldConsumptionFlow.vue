@@ -15,6 +15,7 @@ import FieldRecordList from "../components/FieldRecordList.vue";
 import FieldStepper from "../components/FieldStepper.vue";
 import FieldCostCodePicker from "../components/FieldCostCodePicker.vue";
 import { projectName } from "../useProjectName";
+import { usePagedList } from "../usePagedList";
 import {
 	getSiteStock,
 	listMaterialConsumption,
@@ -175,25 +176,21 @@ async function submit() {
 }
 
 // ---- my past entries on this project ------------------------------------------------
-const past = ref([]);
-const loading = ref(false);
-async function loadPast() {
-	loading.value = true;
-	try {
-		const res = await listMaterialConsumption({
-			project: props.projectId,
-			filters: JSON.stringify([["owner", "=", session.user]]),
-			start: 0,
-			page_length: 50,
-		});
-		past.value = res.rows || [];
-	} catch (err) {
-		past.value = [];
-		showToast(err.message, "error");
-	} finally {
-		loading.value = false;
-	}
-}
+// A page at a time through the desktop's own list endpoint, which already pages (start,
+// page_length) and counts (total_count); has_more follows from the two.
+const list = usePagedList(async ({ start, page_length }) => {
+	const res = await listMaterialConsumption({
+		project: props.projectId,
+		filters: JSON.stringify([["owner", "=", session.user]]),
+		start,
+		page_length,
+	});
+	const rows = res.rows || [];
+	const total = res.total_count || 0;
+	return { rows, total, has_more: start + rows.length < total };
+});
+const { rows: past, total, hasMore, loading, loadingMore } = list;
+watch(list.error, (msg) => msg && showToast(msg, "error"));
 watch(
 	() => [props.projectId, creating.value],
 	([, isNew]) => {
@@ -201,7 +198,7 @@ watch(
 			resetForm();
 			loadStock();
 		} else {
-			loadPast();
+			list.load();
 		}
 	},
 	{ immediate: true }
@@ -260,6 +257,10 @@ const searchPlaceholder = computed(() => {
 		:title="__('My material consumption')"
 		:rows="pastRows"
 		:loading="loading"
+		:total="total"
+		:has-more="hasMore"
+		:loading-more="loadingMore"
+		@more="list.loadMore"
 		:new-label="__('+ New material consumption')"
 		:can-create="canRecord"
 		:empty-title="__('No consumption from you on this project')"

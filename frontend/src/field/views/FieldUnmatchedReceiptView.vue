@@ -23,26 +23,36 @@ const { canCreate } = usePermissions();
 const supplierText = ref("");
 const supplier = ref(null); // { value, label } once tapped
 const supplierHits = ref([]);
+const supplierMore = ref(false); // more matched than shown: keep typing to narrow
 const newItem = ref("");
 const itemHits = ref([]);
+const itemMore = ref(false);
 const lines = ref([]);
 const photos = ref([]);
 const busy = ref(false);
 
-// Suggest as the person types, a moment after they stop.
-function suggester(text, doctype, hits, skip) {
+// Suggest as the person types, a moment after they stop. The server offers at most 10 matches
+// and says when there are more, so the screen asks for more letters instead of hiding the rest.
+function suggester(text, doctype, hits, more, skip) {
 	let timer = null;
+	let seq = 0;
 	watch(text, (txt) => {
 		clearTimeout(timer);
+		const mine = ++seq;
 		if (!txt.trim() || skip()) {
 			hits.value = [];
+			more.value = false;
 			return;
 		}
 		timer = setTimeout(async () => {
 			try {
-				hits.value = await searchDeliveryMasters(doctype, txt.trim());
+				const res = await searchDeliveryMasters(doctype, txt.trim());
+				if (mine !== seq) return; // an answer to an older search
+				hits.value = res?.rows || [];
+				more.value = Boolean(res?.has_more);
 			} catch (err) {
 				hits.value = [];
+				more.value = false;
 				showToast(err.message, "error");
 			}
 		}, 250);
@@ -52,9 +62,10 @@ suggester(
 	supplierText,
 	"Supplier",
 	supplierHits,
+	supplierMore,
 	() => supplier.value?.label === supplierText.value
 );
-suggester(newItem, "Item", itemHits, () => false);
+suggester(newItem, "Item", itemHits, itemMore, () => false);
 
 watch(supplierText, (txt) => {
 	if (supplier.value && txt !== supplier.value.label) supplier.value = null;
@@ -157,6 +168,9 @@ const hitCls =
 					{{ h.label }}
 				</button>
 			</div>
+			<p v-if="supplierHits.length && supplierMore" class="mt-1 px-1 text-xs text-ink-500">
+				{{ __("Keep typing to narrow") }}
+			</p>
 		</div>
 
 		<div>
@@ -199,6 +213,9 @@ const hitCls =
 					>
 				</button>
 			</div>
+			<p v-if="itemHits.length && itemMore" class="mt-1 px-1 text-xs text-ink-500">
+				{{ __("Keep typing to narrow") }}
+			</p>
 			<div v-if="lines.length" class="space-y-3 mt-3">
 				<div
 					v-for="l in lines"

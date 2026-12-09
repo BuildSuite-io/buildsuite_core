@@ -106,14 +106,57 @@ class TestFieldDeliveries(_DeliveryData):
 
 		frappe.set_user(pm)
 		out = get_deliveries(self.project.name)
-		names = [o["name"] for o in out["orders"]]
+		names = [o["name"] for o in out["rows"]]
 		self.assertEqual(names, [sooner.name, later.name])
 		self.assertEqual(len(names), get_project(self.project.name)["tiles"]["deliveries"])
 		self.assertEqual(len(names), count_open_deliveries(self.project.name))
-		first = out["orders"][0]
+		first = out["rows"][0]
 		self.assertEqual(first["item_count"], 1)
 		self.assertEqual(first["first_item"], self.item.item_name)
 		self.assertEqual(first["per_received"], 0)
+
+	def test_the_open_orders_come_a_page_at_a_time(self):
+		"""Pages do not overlap, has_more and total are right, and an order with no expected date
+		comes after every dated one, across the page boundary."""
+		dated = [self._po(days=d) for d in (3, 1, 2)]
+		undated = self._po(days=9)
+		frappe.db.set_value("Purchase Order", undated.name, "schedule_date", None)
+		engineer = self._on_team("Site Engineer")
+		frappe.set_user(engineer)
+
+		seen = []
+		for start in range(4):
+			page = get_deliveries(self.project.name, start=start, page_length=1)
+			self.assertEqual(page["total"], 4)
+			self.assertEqual(page["has_more"], start < 3)
+			self.assertEqual(len(page["rows"]), 1)
+			seen += [o["name"] for o in page["rows"]]
+		self.assertEqual(seen, [dated[1].name, dated[2].name, dated[0].name, undated.name])
+		self.assertEqual(count_open_deliveries(self.project.name), 4)
+		page = get_deliveries(self.project.name, start=2, page_length=20)
+		self.assertEqual([o["name"] for o in page["rows"]], seen[2:])
+		self.assertFalse(page["has_more"])
+
+	def test_a_capped_typeahead_says_there_is_more(self):
+		frappe.set_user(self._make_user("Foreman / Supervisor"))
+		tag = frappe.generate_hash(length=8)
+		for i in range(11):
+			frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": f"UAT-TA-{tag}-{i:02d}",
+					"item_name": f"Typeahead {tag} {i:02d}",
+					"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+					"stock_uom": "Nos",
+				}
+			).insert(ignore_permissions=True)
+		hits = search_delivery_masters("Item", tag)
+		self.assertEqual(len(hits["rows"]), 10)
+		self.assertTrue(hits["has_more"])
+		# Typing more narrows to the one past the cap.
+		hits = search_delivery_masters("Item", f"{tag} 10")
+		self.assertEqual([r["value"] for r in hits["rows"]], [f"UAT-TA-{tag}-10"])
+		self.assertFalse(hits["has_more"])
 
 	def test_the_site_team_sees_their_projects_open_orders(self):
 		sooner, later = self._po(days=2), self._po(days=9)
@@ -121,7 +164,7 @@ class TestFieldDeliveries(_DeliveryData):
 		engineer = self._on_team("Site Engineer")
 		frappe.set_user(engineer)
 		self.assertFalse(frappe.has_permission("Purchase Order", "read"))
-		names = [o["name"] for o in get_deliveries(self.project.name)["orders"]]
+		names = [o["name"] for o in get_deliveries(self.project.name)["rows"]]
 		self.assertEqual(names, [sooner.name, later.name])
 		self.assertEqual(count_open_deliveries(self.project.name), 2)
 
@@ -149,7 +192,7 @@ class TestFieldDeliveries(_DeliveryData):
 		self.assertEqual(doc.items[0].purchase_order, po.name)
 		self.assertEqual(doc.items[0].qty, 3)
 		# A draft does not count as delivered; once posted, the rest is still to come.
-		self.assertIn(po.name, [o["name"] for o in get_deliveries(self.project.name)["orders"]])
+		self.assertIn(po.name, [o["name"] for o in get_deliveries(self.project.name)["rows"]])
 		submit_purchase_receipt(pr["name"])
 		self.assertEqual(get_delivery(po.name)["items"][0]["remaining"], 1)
 
@@ -160,7 +203,7 @@ class TestFieldDeliveries(_DeliveryData):
 			),
 		)
 		submit_purchase_receipt(pr["name"])
-		self.assertNotIn(po.name, [o["name"] for o in get_deliveries(self.project.name)["orders"]])
+		self.assertNotIn(po.name, [o["name"] for o in get_deliveries(self.project.name)["rows"]])
 
 	def test_a_site_engineer_off_the_team_is_refused(self):
 		po = self._po()
@@ -225,8 +268,9 @@ class TestFieldDeliveries(_DeliveryData):
 	def test_pickers_search_suppliers_and_items(self):
 		frappe.set_user(self._make_user("Foreman / Supervisor"))
 		items = search_delivery_masters("Item", f"Field Cement {self.item.name[-6:]}")
-		self.assertIn(self.item.name, [r["value"] for r in items])
+		self.assertIn(self.item.name, [r["value"] for r in items["rows"]])
+		self.assertFalse(items["has_more"])
 		suppliers = search_delivery_masters("Supplier", self.supplier.supplier_name)
-		self.assertIn(self.supplier.name, [r["value"] for r in suppliers])
+		self.assertIn(self.supplier.name, [r["value"] for r in suppliers["rows"]])
 		with self.assertRaises(frappe.PermissionError):
 			search_delivery_masters("User", "a")

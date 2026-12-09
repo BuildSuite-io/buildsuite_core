@@ -12,7 +12,12 @@ import frappe
 from frappe.utils import add_days
 
 from buildsuite_core.api.field import get_home
-from buildsuite_core.api.field_tasks import get_my_tasks_today, get_project_tasks, get_task
+from buildsuite_core.api.field_tasks import (
+	get_my_tasks_today,
+	get_project_tasks,
+	get_task,
+	my_tasks_today_counts,
+)
 from buildsuite_core.tests.test_field_app import _FieldData
 
 
@@ -29,8 +34,12 @@ class TestFieldTasks(_FieldData):
 		self._task(mine, engineer, start=yesterday, end=yesterday, status="Completed")
 
 		frappe.set_user(engineer)
-		rows = get_my_tasks_today()
-		self.assertEqual(len(rows), get_home()["tasks"]["count"])
+		page = get_my_tasks_today()
+		rows = page["rows"]
+		self.assertEqual(page["total"], get_home()["tasks"]["count"])
+		self.assertEqual(
+			my_tasks_today_counts(engineer, self.today), {"count": 3, "overdue": 1, "due_today": 1}
+		)
 		self.assertEqual([r["name"] for r in rows], [late.name, due.name, undated.name])
 		self.assertTrue(rows[0]["overdue"])
 		self.assertTrue(rows[1]["due_today"])
@@ -50,11 +59,60 @@ class TestFieldTasks(_FieldData):
 		self._task(project, other, end=add_days(self.today, 2))  # someone else's
 
 		frappe.set_user(engineer)
-		rows = get_project_tasks(project.name)
-		self.assertEqual([r["name"] for r in rows], [open_task.name, done.name])
-		self.assertEqual(rows[0]["work_package_name"], "Substructure")
-		self.assertEqual(rows[0]["work_package_order"], 0)
-		self.assertIsNone(rows[1]["work_package"])
+		page = get_project_tasks(project.name)
+		self.assertEqual(page["total"], 2)
+		rows = {r["name"]: r for r in page["rows"]}
+		self.assertEqual(set(rows), {open_task.name, done.name})
+		self.assertEqual(rows[open_task.name]["work_package_name"], "Substructure")
+		self.assertEqual(rows[open_task.name]["work_package_order"], 0)
+		self.assertIsNone(rows[done.name]["work_package"])
+
+	def test_project_tasks_page_and_search_the_whole_list(self):
+		engineer = self._make_user("Site Engineer")
+		project = self._make_project()
+		self._team(project, engineer)
+		wp = frappe.get_doc(
+			{"doctype": "Work Package", "project": project.name, "work_package_name": "Roofing"}
+		).insert(ignore_permissions=True)
+		tasks = [self._task(project, engineer, end=add_days(self.today, i)) for i in range(3)]
+		frappe.db.set_value("Task", tasks[2].name, "work_package", wp.name)
+
+		frappe.set_user(engineer)
+		first = get_project_tasks(project.name, start=0, page_length=2)
+		second = get_project_tasks(project.name, start=2, page_length=2)
+		self.assertEqual((first["total"], first["has_more"]), (3, True))
+		self.assertEqual((len(second["rows"]), second["has_more"]), (1, False))
+		names = [r["name"] for r in first["rows"] + second["rows"]]
+		self.assertEqual(sorted(names), sorted(t.name for t in tasks))
+
+		# A search finds a task that is not on the first page: by subject, and by work package.
+		last = tasks[0] if tasks[0].name not in names[:1] else tasks[1]
+		found = get_project_tasks(project.name, page_length=1, search=last.subject)
+		self.assertEqual([r["name"] for r in found["rows"]], [last.name])
+		by_wp = get_project_tasks(project.name, page_length=1, search="roof")
+		self.assertEqual(([r["name"] for r in by_wp["rows"]], by_wp["total"]), ([tasks[2].name], 1))
+
+	def test_my_tasks_today_page_and_search(self):
+		engineer = self._make_user("Site Engineer")
+		project = self._make_project()
+		self._team(project, engineer)
+		tasks = [self._task(project, engineer, end=add_days(self.today, i)) for i in range(3)]
+		frappe.set_user(engineer)
+		first = get_my_tasks_today(start=0, page_length=2)
+		second = get_my_tasks_today(start=2, page_length=2)
+		self.assertEqual((first["total"], first["has_more"], second["has_more"]), (3, True, False))
+		self.assertFalse({r["name"] for r in first["rows"]} & {r["name"] for r in second["rows"]})
+		found = get_my_tasks_today(page_length=1, search=tasks[2].subject)
+		self.assertEqual(([r["name"] for r in found["rows"]], found["total"]), ([tasks[2].name], 1))
+
+	def test_a_task_on_an_inactive_project_is_not_today(self):
+		engineer = self._make_user("Site Engineer")
+		done = self._make_project(status="Completed")
+		self._team(done, engineer)
+		self._task(done, engineer, end=self.today)
+		frappe.set_user(engineer)
+		self.assertEqual(get_my_tasks_today()["total"], 0)
+		self.assertEqual(my_tasks_today_counts(engineer, self.today)["count"], 0)
 
 	def test_a_site_engineer_files_progress_on_their_task(self):
 		engineer = self._make_user("Site Engineer")
@@ -102,3 +160,49 @@ class TestFieldTasks(_FieldData):
 		for call in (get_my_tasks_today, lambda: get_project_tasks("x"), lambda: get_task("x")):
 			with self.assertRaises(frappe.PermissionError):
 				call()
+
+
+class TestFieldReviewPaging(_FieldData):
+	"""To review pages the Review inbox's "mine" scope (get_review_queue start / page_length);
+	without page_length the inbox answers as it always has."""
+
+	def test_pages_follow_on_without_overlap(self):
+		from buildsuite_core.api.review import PAGE_LIMIT, get_review_queue
+
+		whole = get_review_queue("mine")
+		self.assertLessEqual(len(whole["items"]), PAGE_LIMIT)
+		self.assertEqual(whole["has_more"], whole["total"] > len(whole["items"]))
+		if whole["total"] < 2:
+			self.skipTest("needs two items waiting on Administrator")
+		first = get_review_queue("mine", start=0, page_length=1)
+		second = get_review_queue("mine", start=1, page_length=1)
+		self.assertEqual((len(first["items"]), first["has_more"]), (1, True))
+		self.assertEqual(first["total"], whole["total"])
+		self.assertNotEqual(first["items"][0]["key"], second["items"][0]["key"])
+		last = get_review_queue("mine", start=whole["total"] - 1, page_length=1)
+		self.assertFalse(last["has_more"])
+
+	def test_oldest_first_pages_in_order_through_the_whole_queue(self):
+		"""Both orders sort the whole queue before cutting a page: oldest first reads ascending
+		across pages, and either order pages through the same items, none twice."""
+		from buildsuite_core.api.review import get_review_queue
+
+		total = get_review_queue("mine", page_length=1)["total"]
+		if total < 2:
+			self.skipTest("needs two items waiting on Administrator")
+		size = min(total, 30)
+
+		def walk(order):
+			items, start = [], 0
+			while start < size:
+				page = get_review_queue("mine", start=start, page_length=7, order=order)
+				items += page["items"]
+				start += 7
+			return items[:size]
+
+		oldest = walk("oldest")
+		stamps = [i["at"] or "" for i in oldest]
+		self.assertEqual(stamps, sorted(stamps))
+		self.assertEqual(len({i["key"] for i in oldest}), len(oldest))
+		if size == total:
+			self.assertEqual({i["key"] for i in oldest}, {i["key"] for i in walk("urgent")})

@@ -19,14 +19,32 @@ async function call(method, args) {
 	}
 }
 
-// { project, project_name, files: [file], task_folders: [{ task, subject, work_package_name,
-//   files, photos }] } (folders carry counts)
-export const getFieldDocuments = (project) => call("get_documents", { project });
+// Paged lists: ({ start, page_length, search? }) -> { rows, has_more, total }.
+const paged = ({ start = 0, page_length = 20, search = "" } = {}) => ({
+	start,
+	page_length,
+	...(search ? { search } : {}),
+});
 
-// { task, subject, work_package_name, files: [file],
-//   photos: [file + { entry_date, progress, caption }] }
+// Counts over everything: { project, project_name, project_files, task_files, task_photos,
+//   task_folders }
+export const getFieldDocuments = (project) => call("get_documents", { project });
+// rows: [file]; search by file name
+export const listFieldProjectFiles = (project, args) =>
+	call("list_project_files", { project, ...paged(args) });
+// rows: [{ task, subject, work_package_name, files, photos }] (counts)
+export const listFieldTaskFolders = (project, args) =>
+	call("list_task_folders", { project, ...paged(args) });
+
+// { task, subject, work_package_name, files, photos } (counts)
 export const getFieldTaskDocuments = (project, task) =>
 	call("get_task_documents", { project, task });
+// rows: [file]
+export const listFieldTaskFiles = (project, task, args) =>
+	call("list_task_files", { project, task, ...paged(args) });
+// rows: [file + { entry_date, progress, caption }]
+export const listFieldTaskPhotos = (project, task, args) =>
+	call("list_task_photos", { project, task, ...paged(args) });
 
 // file + { attached_to_doctype, task, task_subject }
 export const getFieldDocument = (project, file) => call("get_document", { project, file });
