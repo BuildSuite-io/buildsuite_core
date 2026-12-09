@@ -65,8 +65,9 @@ export function getDeskUrl() {
 
 // Log out of Frappe, then land on the login page. Best-effort POST to the
 // logout endpoint (clears the session cookie) followed by a full-page redirect
-// regardless of the response — we always want to leave the authenticated SPA.
-export async function logout() {
+// regardless of the response — we always want to leave the authenticated SPA. `next` is where
+// to come back to after signing in again (the Field app passes /field).
+export async function logout(next = "") {
 	try {
 		await fetch(`${getFrappeHost()}/api/method/logout`, {
 			method: "POST",
@@ -76,7 +77,9 @@ export async function logout() {
 	} catch (e) {
 		/* ignore — redirect anyway */
 	}
-	window.location.href = `${getFrappeHost()}/login`;
+	const back =
+		typeof next === "string" && next ? `?redirect-to=${encodeURIComponent(next)}` : "";
+	window.location.href = `${getFrappeHost()}/login${back}`;
 }
 
 export function applyBootToWindow(boot) {

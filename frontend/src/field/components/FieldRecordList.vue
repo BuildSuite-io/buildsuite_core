@@ -1,0 +1,87 @@
+<script setup>
+// The "my entries" screen every Field form opens on (prototype SiteRecordList, S493/S494): what
+// this person has already filed, newest first, and ONE way to start a new one, a fixed button at
+// the bottom. The form is a separate screen (?new=1), so a past entry and a new one are never on
+// the same page.
+//
+// rows: [{ key, headline, subs: [..], pill, pillClass, to? }] (a row with `to` opens it)
+import { useRoute, useRouter } from "vue-router";
+
+defineProps({
+	title: { type: String, required: true }, // "My material requests"
+	rows: { type: Array, default: () => [] },
+	newLabel: { type: String, required: true }, // "+ New material request"
+	canCreate: { type: Boolean, default: true },
+	blockNote: { type: String, default: "" }, // why there is no new one
+	emptyTitle: { type: String, default: "" },
+	emptyText: { type: String, default: "" },
+	loading: { type: Boolean, default: false },
+});
+const router = useRouter();
+const route = useRoute();
+function startNew() {
+	router.push({ path: route.path, query: { ...route.query, new: "1" } });
+}
+</script>
+
+<template>
+	<div class="px-4 pt-4 field-page-pad" data-field-record-list>
+		<slot name="top" />
+		<p class="text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-2 px-1">
+			{{ title }}
+		</p>
+		<p v-if="loading && !rows.length" class="text-sm text-ink-500 px-1">
+			{{ __("Loading…") }}
+		</p>
+		<div v-else-if="rows.length" class="grid gap-2 md:grid-cols-2">
+			<component
+				:is="r.to ? 'button' : 'div'"
+				v-for="r in rows"
+				:key="r.key"
+				:type="r.to ? 'button' : undefined"
+				class="w-full text-left bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3"
+				:class="r.to ? 'active:bg-ink-50' : ''"
+				data-field-record
+				@click="r.to && router.push(r.to)"
+			>
+				<span class="flex-1 min-w-0">
+					<span
+						class="block text-base font-medium text-ink-900 leading-snug break-words"
+						>{{ r.headline }}</span
+					>
+					<span
+						v-for="(s, i) in (r.subs || []).filter(Boolean)"
+						:key="i"
+						class="block text-sm text-ink-500 mt-0.5 break-words"
+						>{{ s }}</span
+					>
+				</span>
+				<span
+					v-if="r.pill"
+					class="text-xs px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0"
+					:class="r.pillClass || 'bg-ink-100 text-ink-700'"
+					>{{ r.pill }}</span
+				>
+			</component>
+		</div>
+		<div v-else class="bg-ink-50 rounded-2xl px-4 py-10 text-center">
+			<p class="text-base font-medium text-ink-900">{{ emptyTitle || __("Nothing yet") }}</p>
+			<p v-if="emptyText" class="mt-1 text-sm text-ink-600">{{ emptyText }}</p>
+		</div>
+
+		<div class="fixed bottom-0 inset-x-0 z-40">
+			<div class="field-col bg-white border-t border-ink-200 field-action-bar">
+				<p v-if="blockNote" class="text-sm text-ink-600 mb-2 px-1">{{ blockNote }}</p>
+				<button
+					v-if="canCreate"
+					type="button"
+					class="w-full h-12 rounded-xl bg-brand-600 text-white text-base font-semibold active:bg-brand-700"
+					data-field-new
+					@click="startNew"
+				>
+					{{ newLabel }}
+				</button>
+			</div>
+		</div>
+	</div>
+</template>

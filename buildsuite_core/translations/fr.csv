@@ -3604,3 +3604,294 @@ Nothing in stock in any warehouse.,Rien en stock dans aucun entrepôt.
 You are not permitted to open the Stock Ledger.,Vous n'êtes pas autorisé à ouvrir le grand livre des stocks.
 You are not permitted to open the Stock Dashboard.,Vous n'êtes pas autorisé à ouvrir le tableau de bord des stocks.
 Filtered from a link,Filtré depuis un lien
+Open full app,Ouvrir l'application complète
+Try again,Réessayer
+To review,À examiner
+My tasks today,Mes tâches du jour
+Nothing assigned to you for today,Rien ne vous est attribué aujourd'hui
+{0} due today,{0} à rendre aujourd'hui
+{0} on today,{0} en cours aujourd'hui
+My projects,Mes projets
+No projects assigned,Aucun projet attribué
+{0} active,{0} actifs
+Money,Argent
+Balance {0},Solde {0}
+{0} awaiting verification,{0} en attente de vérification
+Log site spend,Saisir une dépense de chantier
+material request,demande de matériel
+material requests,demandes de matériel
+stage plan,plan d'étape
+stage plans,plans d'étape
+scope change,modification du périmètre
+scope changes,modifications du périmètre
+estimate,devis estimatif
+estimates,devis estimatifs
+measurements,métrés
+expense,dépense
+petty cash request,demande de petite caisse
+petty cash requests,demandes de petite caisse
+task due,tâche à rendre
+tasks due,tâches à rendre
+delivery open,livraison en attente
+deliveries open,livraisons en attente
+attendance pending,présence à saisir
+You're offline,Vous êtes hors ligne
+BuildSuite Field needs a connection for this. It will open again once you're back online.,BuildSuite Field a besoin d'une connexion pour cela. Elle se rouvrira dès que vous serez de nouveau en ligne.
+"BuildSuite for the site team: tasks, attendance, material and documents.","BuildSuite pour l'équipe de chantier : tâches, présences, matériel et documents."
+Nothing yet,Rien pour l'instant
+Decrease,Diminuer
+Increase,Augmenter
+Add photo,Ajouter une photo
+Remove photo,Retirer la photo
+That file is not a photo.,Ce fichier n'est pas une photo.
+That photo is too large (over 20 MB).,Cette photo est trop volumineuse (plus de 20 Mo).
+That photo could not be read.,Cette photo n'a pas pu être lue.
+No cost code,Aucun code de coût
+A group covers most cases. Open a group to code to one item.,Un groupe couvre la plupart des cas. Ouvrez un groupe pour imputer à un seul poste.
+"Search code or work, e.g. slab","Rechercher un code ou un ouvrage, par ex. dalle"
+"This project has no approved estimate yet, so there are no cost codes to pick.","Ce projet n'a pas encore de devis estimatif approuvé, il n'y a donc aucun code de coût à choisir."
+No cost code matches.,Aucun code de coût ne correspond.
+Close {0},Fermer {0}
+Items in {0},Postes de {0}
+Clear cost code,Effacer le code de coût
+No work package,Aucun lot de travaux
+Search tasks or work packages,Rechercher des tâches ou des lots de travaux
+No tasks,Aucune tâche
+No task matches “{0}”.,Aucune tâche ne correspond à « {0} ».
+Search projects,Rechercher des projets
+No project matches “{0}”.,Aucun projet ne correspond à « {0} ».
+No projects assigned yet,Aucun projet attribué pour l'instant
+When the office assigns you to a project it appears here. Petty cash and expenses still work from the home screen.,"Lorsque le bureau vous affecte à un projet, il apparaît ici. La petite caisse et les dépenses restent accessibles depuis l'écran d'accueil."
+My tasks,Mes tâches
+Attendance,Présences
+Material consumption,Consommation de matériel
+Documents,Documents
+New material request,Nouvelle demande de matériel
+New material consumption,Nouvelle consommation de matériel
+Record headcount,Saisir l'effectif
+Confirm delivery,Confirmer la livraison
+Unmatched delivery,Livraison sans commande
+Review material request,Examiner la demande de matériel
+Review stage plan,Examiner le plan d'étape
+Review scope change,Examiner la modification du périmètre
+Review estimate,Examiner le devis estimatif
+Review measurement book,Examiner le carnet de métrés
+Review expense,Examiner la dépense
+Review petty cash request,Examiner la demande de petite caisse
++ Add a trade,+ Ajouter un corps de métier
++ Add trade “{0}”,+ Ajouter le corps de métier « {0} »
++ Add worker,+ Ajouter un ouvrier
++ Mark today's attendance,+ Pointer la présence du jour
++ Overtime worked,+ Heures supplémentaires effectuées
+Add a worker,Ajouter un ouvrier
+Add workers to submit,Ajoutez des ouvriers pour soumettre
+Attendance sheets,Feuilles de présence
+Attendance submitted for {0} workers,Présence soumise pour {0} ouvriers
+Clear all,Tout effacer
+Could not save attendance.,Impossible d'enregistrer la présence.
+Count only,Comptage seul
+Done,Terminé
+For everyone,Pour tous
+Half day,Demi-journée
+Hide overtime,Masquer les heures supplémentaires
+Its members are added to the sheet.,Ses membres sont ajoutés à la feuille.
+Load a crew,Charger une équipe
+"Load the project roster or a crew, or add one at a time.","Chargez l'effectif du projet ou une équipe, ou ajoutez-les un par un."
+Lump Sum,Forfait
+Man-day,Homme-jour
+Measured Quantity,Quantité mesurée
+"Name, code or trade","Nom, code ou corps de métier"
+No attendance on this project yet,Aucune présence sur ce projet pour le moment
+No subcontractor has a submitted work order on this project.,Aucun sous-traitant n'a de bon de commande de travaux soumis sur ce projet.
+No workers yet,Aucun ouvrier pour le moment
+Nobody else matches.,Personne d'autre ne correspond.
+None: an absent worker has no overtime.,Aucune : un ouvrier absent n'a pas d'heures supplémentaires.
+Not permitted,Non autorisé
+OT only,HS seules
+On roster,Dans l'effectif
+Overtime hours (all {0} together),Heures supplémentaires (les {0} ensemble)
+Overtime only is for a worker already marked present today on another sheet. Enter the hours.,Heures sup. seules : pour un ouvrier déjà pointé présent aujourd'hui sur une autre feuille. Saisissez les heures.
+Paid per man-day,Payé à l'homme-jour
+People on this project's roster come first.,Les personnes de l'effectif de ce projet apparaissent en premier.
+Record,Saisir
+Same as last day,Comme le dernier jour
+Same as {0},Comme le {0}
+Search or type a new trade…,Rechercher ou saisir un nouveau corps de métier…
+Sets every worker below. Change a worker after.,S'applique à tous les ouvriers ci-dessous. Modifiez un ouvrier ensuite.
+Submit · {0},Soumettre · {0}
+Submit — {0} people,Soumettre — {0} personnes
+Submit — {0} person,Soumettre — {0} personne
+Which trade? Type a new one if it is not in the list.,Quel corps de métier ? Saisissez-en un nouveau s'il n'est pas dans la liste.
+Workers ({0}),Ouvriers ({0})
+You cannot record subcontractor manpower.,Vous ne pouvez pas saisir l'effectif des sous-traitants.
+e.g. rain stopped work at 3 pm,ex. la pluie a arrêté le travail à 15 h
+{0} absent,{0} absent(s)
+{0} h OT,{0} h sup.
+{0} h overtime,{0} h supplémentaires
+{0} of {1} recorded,{0} sur {1} saisis
+{0} people recorded,{0} personnes saisies
+{0} people recorded for {1},{0} personnes saisies pour {1}
+{0} present,{0} présent(s)
+1 item,1 article
+Expected {0},Prévu le {0}
+No expected date,Pas de date prévue
+{0}% in,{0} % reçu
+Expected,Prévu
+Nothing on the way,Rien en route
+Open purchase orders for this project appear here when the office places them.,Les bons de commande ouverts de ce projet apparaissent ici dès que le bureau les passe.
+Something arrived without a PO →,Une livraison sans bon de commande →
+Capture it — the office will resolve the paperwork.,Enregistrez-la — le bureau réglera les documents.
+You may not record a delivery.,Vous ne pouvez pas enregistrer de livraison.
+"The receipt was saved, but its photos did not upload.","Le reçu a été enregistré, mais ses photos n'ont pas été téléversées."
+{0} is saved as a draft: {1},{0} est enregistré en brouillon : {1}
+Delivery confirmed — {0},Livraison confirmée — {0}
+This order is on hold. Nothing can be received against it until the office resumes it.,Cette commande est en attente. Rien ne peut être reçu tant que le bureau ne l'a pas reprise.
+This order is closed. Nothing more is received against it.,Cette commande est clôturée. Plus rien n'est reçu à son titre.
+Ordered {0} {1} · {2} pending,Commandé {0} {1} · {2} en attente
+Challan / delivery photos,Photos du bon de livraison
+Capture challan,Photographier le bon de livraison
+Captured — the office will resolve it,Enregistré — le bureau s'en occupera
+Capture for office review,Enregistrer pour vérification par le bureau
+No PO matches this delivery. Capture what arrived — the office links or raises the paperwork.,Aucun bon de commande ne correspond à cette livraison. Enregistrez ce qui est arrivé — le bureau rattache ou établit les documents.
+Supplier name,Nom du fournisseur
+Who delivered?,Qui a livré ?
+What arrived,Ce qui est arrivé
+Item…,Article…
+Photo of the delivery,Photo de la livraison
+Pick who delivered it.,Choisissez qui l'a livré.
+Add at least one item that arrived.,Ajoutez au moins un article arrivé.
+A delivery can have at most {0} items.,Une livraison peut comporter au plus {0} articles.
+Delivered to {0} without a purchase order; captured on site for the office to resolve.,Livré à {0} sans bon de commande ; enregistré sur le chantier pour que le bureau le traite.
+Not allowed.,Non autorisé.
+Not permitted to read {0},Non autorisé à lire {0}
+Photos from site ({0}),Photos du chantier ({0})
+Not permitted to receive against {0},Non autorisé à réceptionner au titre de {0}
+{0} is not an order awaiting delivery.,{0} n'est pas une commande en attente de livraison.
+Folder,Dossier
+Task files,Fichiers des tâches
+Project files ({0}),Fichiers du projet ({0})
+Search files,Rechercher des fichiers
+No file matches.,Aucun fichier ne correspond.
+No project files yet.,Aucun fichier de projet pour l’instant.
+Files and progress photos filed against this project's tasks.,Fichiers et photos d’avancement classés sur les tâches de ce projet.
+No task on this project has files or progress photos yet.,Aucune tâche de ce projet n’a encore de fichiers ni de photos d’avancement.
+Files ({0}),Fichiers ({0})
+No files on this task.,Aucun fichier sur cette tâche.
+Progress photos ({0}),Photos d’avancement ({0})
+No progress photos yet.,Aucune photo d’avancement pour l’instant.
+That task is not on this project.,Cette tâche ne fait pas partie de ce projet.
+Back to Attachments,Retour aux pièces jointes
+{0} file,{0} fichier
+{0} files,{0} fichiers
+{0} photo,{0} photo
+{0} photos,{0} photos
+{0} task,{0} tâche
+Zoom out,Zoom arrière
+Zoom in,Zoom avant
+Open file,Ouvrir le fichier
+Document not found.,Document introuvable.
+"Your user account isn't linked to an Employee, so you cannot hold petty cash. Ask an administrator to set the Employee's User ID.","Votre compte utilisateur n’est pas lié à un employé, vous ne pouvez donc pas détenir de petite caisse. Demandez à un administrateur de renseigner l’ID utilisateur de l’employé."
+Requested {0},{0} demandé
+Asked {0} · paid {1},Demandé le {0} · payé le {1}
+Asked {0},Demandé le {0}
+My petty cash requests,Mes demandes de petite caisse
+No requests from you yet,Aucune demande de votre part pour l’instant
+{0} received · {1} spent,{0} reçu · {1} dépensé
+Submit request,Envoyer la demande
+Amount needed ({0}),Montant nécessaire ({0})
+"Expense saved, but the receipt photo could not be uploaded.","Dépense enregistrée, mais la photo du reçu n’a pas pu être téléversée."
+Expense logged — {0},Dépense enregistrée — {0}
+My expenses,Mes dépenses
+No expenses from you yet,Aucune dépense de votre part pour l’instant
+Site spend you log from your petty cash is listed here.,Les dépenses de chantier que vous saisissez sur votre petite caisse apparaissent ici.
+My petty cash float,Mon fonds de petite caisse
+Submit expense,Envoyer la dépense
+Amount ({0}),Montant ({0})
+What was it for?,À quoi a-t-elle servi ?
+e.g. Diesel for the mixer,ex. Gazole pour la bétonnière
+{0} (default),{0} (par défaut)
+— none —,— aucun —
+Receipt photo,Photo du reçu
+Capture receipt,Photographier le reçu
+Not permitted to read {0}.,Lecture de {0} non autorisée.
++ Add a note,+ Ajouter une note
++ Create it as a new item,+ Le créer comme nouvel article
++ New material consumption,+ Nouvelle consommation de matériaux
++ New material request,+ Nouvelle demande de matériaux
+Add an item,Ajouter un article
+Add an item to submit,Ajoutez un article pour envoyer
+Add an item used,Ajoutez un article utilisé
+Added to the item list for everyone. Group: Materials.,Ajouté à la liste des articles pour tous. Groupe : Matériaux.
+An item needs a name and a code.,Un article doit avoir un nom et un code.
+Ask the store or procurement to add it to the item list.,Demandez au magasin ou aux achats de l'ajouter à la liste des articles.
+"Brand, spec, where it is needed","Marque, spécification, où il est nécessaire"
+Choose a unit,Choisissez une unité
+Confirm deliveries first: received material shows up here.,Confirmez d'abord les livraisons : les matériaux reçus apparaissent ici.
+Cost code {0},Code de coût {0}
+Create and add,Créer et ajouter
+Issuing ({0}),Sortie ({0})
+Item code,Code article
+Item name,Nom de l'article
+Items ({0}),Articles ({0})
+Material consumption {0} recorded,Consommation de matériaux {0} enregistrée
+Material consumption {0} saved as a draft,Consommation de matériaux {0} enregistrée comme brouillon
+Material you take from the site store and use is listed here.,Les matériaux que vous prenez au magasin du chantier et utilisez sont listés ici.
+My material consumption,Ma consommation de matériaux
+My material requests,Mes demandes de matériaux
+Needed by {0},Nécessaire pour le {0}
+No consumption from you on this project,Aucune consommation de votre part sur ce projet
+No item matches “{0}”.,Aucun article ne correspond à « {0} ».
+No requests from you on this project,Aucune demande de votre part sur ce projet
+Nothing in stock in this site store,Rien en stock dans ce magasin de chantier
+Nothing in this site store,Rien dans ce magasin de chantier
+Nothing in this site store matches. Received material shows up here.,Rien ne correspond dans ce magasin de chantier. Les matériaux reçus apparaissent ici.
+Record 1 item,Enregistrer 1 article
+Record {0} items,Enregistrer {0} articles
+Rejected: {0},Rejetée : {0}
+Request {0} saved as a draft,Demande {0} enregistrée comme brouillon
+"Request {0} saved as a draft, but it could not be sent for approval: {1}","Demande {0} enregistrée comme brouillon, mais elle n'a pas pu être envoyée pour approbation : {1}"
+Request {0} sent for approval,Demande {0} envoyée pour approbation
+Requests you raise here are listed with their status.,Les demandes que vous créez ici sont listées avec leur statut.
+Searching…,Recherche…
+Submit request · 1 item,Envoyer la demande · 1 article
+Submit request · {0} items,Envoyer la demande · {0} articles
+"Tap the field above to see what is in stock, and type to narrow it. Only what you add is recorded.","Touchez le champ ci-dessus pour voir ce qui est en stock, et tapez pour affiner. Seul ce que vous ajoutez est enregistré."
+"Tap to see 1 item in stock, or type","Touchez pour voir 1 article en stock, ou tapez"
+"Tap to see {0} items in stock, or type","Touchez pour voir {0} articles en stock, ou tapez"
+That could not be recorded. Check the quantities against what is in stock. {0},Cela n'a pas pu être enregistré. Vérifiez les quantités par rapport au stock. {0}
+Type an item name or code,Tapez un nom ou un code d'article
+Type to find an item. Only what you add is listed here.,Tapez pour trouver un article. Seul ce que vous ajoutez est listé ici.
+Using now,Utilisé maintenant
+Which part of the estimate the material went into. General consumables can stay uncoded.,La partie de l'estimation dans laquelle le matériau a été utilisé. Les consommables généraux peuvent rester sans code.
+You may not read material requests.,Vous ne pouvez pas lire les demandes de matériaux.
+{0} and {1} more,{0} et {1} de plus
+{0} in stock,{0} en stock
+{0} of {1} match,{0} sur {1} correspondent
+{0} {1} available,{0} {1} disponible(s)
+{0} · raised {1},{0} · créée le {1}
+Back to home,Retour à l'accueil
+Current,Actuel
+Due {0},Échéance {0}
+New cumulative progress,Nouvel avancement cumulé
+No tasks assigned to you here,Aucune tâche ne vous est assignée ici
+Not found,Introuvable
+Nothing to review,Rien à examiner
+Overdue since {0},En retard depuis le {0}
+Pay this in the full app: paying needs an account.,Payez-la dans l'application complète : le paiement nécessite un compte.
+Progress saved — {0}%,Avancement enregistré — {0} %
+"Progress saved, but the photos could not be uploaded.","Avancement enregistré, mais les photos n'ont pas pu être envoyées."
+Site photos,Photos de chantier
+Submit progress,Envoyer l'avancement
+Task not found.,Tâche introuvable.
+Tasks the office assigns you appear here once they start.,Les tâches que le bureau vous assigne apparaissent ici dès qu'elles commencent.
+Tasks the office assigns you on this project appear here.,Les tâches que le bureau vous assigne sur ce projet apparaissent ici.
+The reason is sent back with it.,Le motif est renvoyé avec.
+This could not be done. It may have changed since you opened it.,Cela n'a pas pu être fait. L'élément a peut-être changé depuis que vous l'avez ouvert.
+This is no longer waiting for approval.,Ceci n'est plus en attente d'approbation.
+This task is completed.,Cette tâche est terminée.
+Waiting since,En attente depuis
+Waiting since {0},En attente depuis le {0}
+What moved today?,Qu'est-ce qui a avancé aujourd'hui ?
+What needs to change,Ce qui doit changer
+You cannot file progress on this task.,Vous ne pouvez pas saisir d'avancement sur cette tâche.
+{0}% complete,{0} % terminé

@@ -4,6 +4,7 @@
 // Cancelled → Amend / Delete. Submitting posts stock; cancelling reverses it.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import { frappeRequest } from "frappe-ui-frappe-request";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import {
@@ -55,6 +56,40 @@ async function load() {
 	}
 }
 watch(() => props.id, load, { immediate: true });
+
+// Photos from site (prototype S231): the challan / delivery photos the Field app attaches to the
+// receipt, as native Files. Read with the person's permissions (frappe.client.get_list); only
+// images show here.
+const IMAGE_EXTS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "heic"];
+const sitePhotos = ref([]);
+function isImage(file) {
+	const ext = (file.file_url || file.file_name || "").split("?")[0].split(".").pop();
+	return IMAGE_EXTS.includes((ext || "").toLowerCase());
+}
+async function loadPhotos(id) {
+	sitePhotos.value = [];
+	if (!id) return;
+	try {
+		const files = await frappeRequest({
+			url: "frappe.client.get_list",
+			params: {
+				doctype: "File",
+				fields: JSON.stringify(["name", "file_name", "file_url"]),
+				filters: JSON.stringify([
+					["attached_to_doctype", "=", "Purchase Receipt"],
+					["attached_to_name", "=", id],
+				]),
+				order_by: "creation asc",
+				limit_page_length: 100,
+			},
+		});
+		sitePhotos.value = (files || []).filter((f) => f.file_url && isImage(f));
+	} catch {
+		// No photos is not an error worth a toast on the receipt page.
+		sitePhotos.value = [];
+	}
+}
+watch(() => props.id, loadPhotos, { immediate: true });
 
 const isDraft = computed(() => pr.value?.state === "Draft");
 const isSubmitted = computed(() => pr.value?.state === "Submitted");
@@ -326,6 +361,34 @@ const breadcrumbs = computed(() => [
 					</tr>
 				</tbody>
 			</table>
+		</section>
+
+		<section
+			v-if="sitePhotos.length"
+			class="mt-4 bg-white border border-ink-200 rounded-lg p-4"
+			data-receipt-photos
+		>
+			<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mb-2">
+				{{ __("Photos from site ({0})", [sitePhotos.length]) }}
+			</div>
+			<div class="flex flex-wrap gap-2">
+				<a
+					v-for="f in sitePhotos"
+					:key="f.name"
+					:href="f.file_url"
+					target="_blank"
+					rel="noopener"
+					class="w-28 h-28 rounded-lg overflow-hidden border border-ink-200 hover:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200"
+					:title="f.file_name"
+				>
+					<img
+						:src="f.file_url"
+						:alt="f.file_name"
+						class="w-full h-full object-cover"
+						loading="lazy"
+					/>
+				</a>
+			</div>
 		</section>
 	</DeskPage>
 
