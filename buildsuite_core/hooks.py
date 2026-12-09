@@ -201,7 +201,8 @@ override_doctype_class = {  # nosemgrep: override-doctype-class -- intentional, 
 doc_events = {
 	# Team-scoped workflow notifications (utils.team_workflow_notifications): for a workflow ticked
 	# "Team-scoped notifications", the next step's users are notified, following their persona's
-	# project-team setting. A document type without such a workflow returns at once.
+	# project-team setting; on any workflow, when nobody can take the next step, the mover and the System
+	# Managers are told. A document type without a workflow returns at once.
 	"*": {"on_change": "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"},
 	"Workflow": {
 		"validate": [

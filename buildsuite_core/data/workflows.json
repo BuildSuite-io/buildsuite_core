@@ -25,6 +25,7 @@
     "state": "Approved",
     "doc_status": "0",
     "allow_edit": "BuildSuite Project User",
+    "send_email": 0,
     "is_optional_state": 0
    },
    {
@@ -37,6 +38,7 @@
     "state": "Cancelled",
     "doc_status": "0",
     "allow_edit": "BuildSuite Project User",
+    "send_email": 0,
     "is_optional_state": 1
    }
   ],
@@ -239,6 +241,7 @@
     "state": "Approved",
     "doc_status": "0",
     "allow_edit": "System Manager",
+    "send_email": 0,
     "is_optional_state": 0
    },
    {
@@ -421,6 +424,7 @@
     "state": "Approved",
     "doc_status": "1",
     "allow_edit": "System Manager",
+    "send_email": 0,
     "is_optional_state": 0
    },
    {
@@ -433,6 +437,7 @@
     "state": "Cancelled",
     "doc_status": "2",
     "allow_edit": "System Manager",
+    "send_email": 0,
     "is_optional_state": 1
    }
   ],

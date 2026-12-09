@@ -696,18 +696,19 @@ CUSTOM_FIELD = {
 		},
 	],
 	# Team-scoped workflow notifications (utils.team_workflow_notifications): ticked, BuildSuite
-	# notifies the next step's role holders per their persona's "Workflow notifications follow the
-	# project team", on the states marked "Send Email"; Frappe's own workflow email for this
-	# workflow is switched off so nobody is told twice.
+	# notifies the next step's role holders (bell + email) per their persona's "Workflow
+	# notifications follow the project team", on the states ticked "Send Email On State"; Frappe's own
+	# workflow email for this workflow is switched off (and shown read-only) so nobody is told twice.
 	"Workflow": [
 		{
 			"fieldname": "custom_team_scoped_notifications",
 			"fieldtype": "Check",
-			"label": "Team-scoped Notifications (BuildSuite)",
+			"label": "Team-scoped Notifications (bell + email)",
 			"insert_after": "send_email_alert",
-			"description": "BuildSuite notifies the users who can act next (bell + email), on the states marked "
-			"Send Email: users whose persona follows the project team only for their team's projects, "
-			"everyone else as usual. Replaces this workflow's own email alert.",
+			"description": "BuildSuite notifies the people who can act next, in the app (bell) and by email, "
+			"on the states ticked Send Email On State: people whose persona follows the project team only "
+			"for their own team's projects, everyone else as usual. Replaces this workflow's Send Email "
+			"Alert, which is switched off. Notification rules (Settings > Notification) are separate.",
 			"module": "BuildSuite Core",
 		},
 	],
