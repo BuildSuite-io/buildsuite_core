@@ -1,0 +1,33 @@
+import { frappeRequest } from "frappe-ui-frappe-request";
+import { parseFrappeError } from "@/utils/frappeError";
+
+// Wrapper over buildsuite_core.api.stock_entry: the Stock workspace's list of every movement and
+// the Material Transfer / Material Receipt form. The Material Issue form is materialConsumptionApi.
+
+async function call(method, args, post = false) {
+	try {
+		return await frappeRequest({
+			url: `buildsuite_core.api.stock_entry.${method}`,
+			method: post ? "POST" : "GET",
+			params: args || {},
+		});
+	} catch (err) {
+		throw new Error(parseFrappeError(err).summary || "Request failed.");
+	}
+}
+
+// { rows, total_count }; each row has items [{label, qty, uom}] and from_place / to_place
+// ({warehouse_name, project, project_name}).
+export const listStockEntries = (params) => call("list_stock_entries", params);
+export const getStockEntry = (name) => call("get_stock_entry", { name });
+// Leaf warehouses with company, project, project_name and project_status.
+export const getWarehouseOptions = () => call("warehouse_options");
+// [{ item_code, item_name, available, uom }] on hand in one warehouse.
+export const getWarehouseStock = (warehouse) => call("get_warehouse_stock", { warehouse });
+
+export const saveStockEntry = (payload) =>
+	call("save_stock_entry", { ...payload, items: JSON.stringify(payload.items || []) }, true);
+// These refuse while a workflow governs Stock Entry: its transitions take over.
+export const submitStockEntry = (name) => call("submit_stock_entry", { name }, true);
+export const cancelStockEntry = (name) => call("cancel_stock_entry", { name }, true);
+export const amendStockEntry = (name) => call("amend_stock_entry", { name }, true);

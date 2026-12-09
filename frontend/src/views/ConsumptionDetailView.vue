@@ -1,6 +1,6 @@
 <script setup>
-// Material Consumption detail — view / edit / delete, draft only.
-// A posted entry is read-only. Submit comes from a Frappe Workflow, if a site
+// The Material Issue purpose of Stock Entry (/stock/material-issue/:id): view / edit / delete,
+// draft only. A posted entry is read-only. Submit comes from a Frappe Workflow, if a site
 // configures one: useWorkflow renders its transitions as buttons.
 
 import { computed, ref, watch } from "vue";
@@ -24,12 +24,17 @@ import AccessDenied from "@/components/AccessDenied.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import FrappeUserBadge from "@/components/FrappeUserBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useStockEntryPurposes } from "@/composables/useStockEntryPurposes";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 const adapter = createDataAdapter(useDataStore());
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
+// Managing an issue needs the Stock Entry permission and the Material Issue purpose's.
+const { canCreatePurpose } = useStockEntryPurposes();
+const mayManage = computed(() => canCreatePurpose("Material Issue"));
 const { projectLabel } = useProjectOptions();
 const {
 	active: wfActive,
@@ -89,30 +94,32 @@ async function run(fn, okMsg) {
 
 async function onSubmit() {
 	const ok = await confirmDialog({
-		title: `Submit ${props.id}?`,
-		message:
-			"This posts the issue — the quantities leave site stock. A posted entry is cancelled, not edited.",
-		confirmLabel: "Submit",
+		title: __("Submit material issue?"),
+		message: __(
+			"Submitting posts it: the quantities deduct from site stock, and book against the cost code if one is set. A submitted record is cancelled, not edited."
+		),
+		confirmLabel: __("Submit"),
 	});
-	if (ok) await run(() => submitMaterialConsumption(props.id), "Consumption submitted");
+	if (ok) await run(() => submitMaterialConsumption(props.id), __("Material issue submitted"));
 }
 
 async function onCancelEntry() {
 	const ok = await confirmDialog({
-		title: `Cancel ${props.id}?`,
-		message:
-			"This reverses the issue — the quantities go back to site stock. Amend afterwards to raise a corrected copy.",
-		confirmLabel: "Cancel entry",
+		title: __("Cancel material issue?"),
+		message: __(
+			"Cancelling reverses it: the quantities return to site stock. Amend later to raise a corrected copy."
+		),
+		confirmLabel: __("Cancel record"),
 		destructive: true,
 	});
-	if (ok) await run(() => cancelMaterialConsumption(props.id), "Consumption cancelled");
+	if (ok) await run(() => cancelMaterialConsumption(props.id), __("Material issue cancelled"));
 }
 
 async function onAmend() {
 	busy.value = true;
 	try {
 		const copy = await amendMaterialConsumption(props.id);
-		router.push(`/material-consumption/${copy.name}/edit`);
+		router.push(`/stock/material-issue/${copy.name}`);
 	} catch (err) {
 		showToast(err.message || "Could not amend", "error");
 	} finally {
@@ -135,25 +142,25 @@ async function onWorkflowAction(action) {
 
 async function onDelete() {
 	const ok = await confirmDialog({
-		title: "Delete consumption?",
-		message: `${props.id} will be removed permanently.`,
-		confirmLabel: "Delete",
+		title: __("Delete material issue?"),
+		message: __("Permanently delete {0}?", [props.id]),
+		confirmLabel: __("Delete"),
 		destructive: true,
 	});
 	if (!ok) return;
 	try {
 		await adapter.remove("Stock Entry", props.id);
-		showToast("Consumption deleted");
-		router.push("/material-consumption");
+		showToast(__("Material issue deleted"));
+		router.push({ path: "/stock/stock-entries", query: { purpose: "Material Issue" } });
 	} catch (err) {
 		showToast(err.message || "Failed to delete", "error");
 	}
 }
 
 const breadcrumbs = computed(() => [
-	{ label: "BuildSuite Core", to: "/" },
-	{ label: "Procurement", to: "/procurement" },
-	{ label: "Material Consumption", to: "/material-consumption" },
+	{ label: __("BuildSuite Core"), to: "/" },
+	{ label: __("Stock"), to: "/stock" },
+	{ label: __("Stock Entry"), to: "/stock/stock-entries" },
 	{ label: props.id },
 ]);
 </script>
@@ -162,63 +169,63 @@ const breadcrumbs = computed(() => [
 	<DeskPage
 		v-if="doc"
 		:title="doc.name"
-		:subtitle="`Recorded ${fmtDate(doc.posting_date)} · ${doc.purpose || 'Material Issue'}`"
+		:subtitle="__('Stock Entry · Material Issue · {0}', [fmtDate(doc.posting_date) || '—'])"
 		:status="stateLabel"
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
 			<button
-				v-if="isDraft && canEdit('materialConsumption')"
+				v-if="mayManage && isDraft && canEdit('materialConsumption')"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
 				style="border-radius: 6px"
-				@click="router.push(`/material-consumption/${doc.name}/edit`)"
+				@click="router.push(`/stock/material-issue/${doc.name}/edit`)"
 			>
-				Edit
+				{{ __("Edit") }}
 			</button>
 			<button
-				v-if="(isDraft || isCancelled) && canDelete('materialConsumption')"
+				v-if="mayManage && (isDraft || isCancelled) && canDelete('materialConsumption')"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-danger-200 bg-white hover:bg-danger-50 text-danger-700"
 				style="border-radius: 6px"
 				@click="onDelete"
 			>
-				Delete
+				{{ __("Delete") }}
 			</button>
 
 			<button
-				v-if="!wfActive && isDraft && canSubmit('materialConsumption')"
+				v-if="mayManage && !wfActive && isDraft && canSubmit('materialConsumption')"
 				type="button"
 				class="desk-save-btn !text-xs"
 				:disabled="busy"
 				@click="onSubmit"
 			>
-				Submit
+				{{ __("Submit") }}
 			</button>
 			<button
-				v-if="!wfActive && isSubmitted && canSubmit('materialConsumption')"
+				v-if="mayManage && !wfActive && isSubmitted && canSubmit('materialConsumption')"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-warning-300 bg-warning-50 hover:bg-warning-100 text-warning-700 font-medium"
 				style="border-radius: 6px"
 				:disabled="busy"
 				@click="onCancelEntry"
 			>
-				Cancel
+				{{ __("Cancel") }}
 			</button>
 			<button
-				v-if="!wfActive && isCancelled && canCreate('materialConsumption')"
+				v-if="mayManage && !wfActive && isCancelled && canCreate('materialConsumption')"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
 				style="border-radius: 6px"
 				:disabled="busy"
 				@click="onAmend"
 			>
-				Amend
+				{{ __("Amend") }}
 			</button>
 
 			<!-- One button per allowed transition. -->
 			<button
-				v-for="t in wfActive ? wfTransitions : []"
+				v-for="t in wfActive && mayManage ? wfTransitions : []"
 				:key="t.action"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
@@ -236,7 +243,11 @@ const breadcrumbs = computed(() => [
 			style="border-radius: 6px"
 		>
 			<template v-if="isDraft">
-				Draft — nothing has been deducted from site stock yet. Submit to post it.
+				{{
+					__(
+						"Draft — not posted; nothing is deducted from site stock yet. Submit to post it."
+					)
+				}}
 			</template>
 			<template v-else-if="isCancelled">
 				This record is <span class="font-semibold">cancelled</span> — the quantities went
@@ -250,7 +261,7 @@ const breadcrumbs = computed(() => [
 
 		<div v-if="doc.amended_from" class="mb-4 text-xs text-ink-500">
 			Amended from
-			<DeskLink :to="`/material-consumption/${doc.amended_from}`" class="font-mono">
+			<DeskLink :to="`/stock/material-issue/${doc.amended_from}`" class="font-mono">
 				{{ doc.amended_from }}
 			</DeskLink>
 		</div>
@@ -294,7 +305,7 @@ const breadcrumbs = computed(() => [
 				class="grid grid-cols-[1fr_140px_120px] gap-2 bg-ink-50 border-b border-ink-200 px-3 py-2 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 			>
 				<span>Item</span>
-				<span class="text-right">Qty consumed</span>
+				<span class="text-right">{{ __("Qty issued") }}</span>
 				<span>UOM</span>
 			</div>
 			<div
@@ -319,8 +330,8 @@ const breadcrumbs = computed(() => [
 
 	<div v-else-if="!loading" class="desk-page">
 		<p class="text-sm text-ink-500">
-			Consumption record not found.
-			<DeskLink to="/material-consumption">Back to log →</DeskLink>
+			{{ __("Stock entry not found.") }}
+			<DeskLink to="/stock/stock-entries">{{ __("Back to Stock Entry →") }}</DeskLink>
 		</p>
 	</div>
 </template>

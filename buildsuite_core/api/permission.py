@@ -89,6 +89,8 @@ def get_access_context():
 			# The bespoke (custom-UI) report routes this user may open — their backend Report
 			# anchor grants a role they hold. The SPA route guard denies any other report route.
 			"report_routes": _permitted_report_routes() if allowed else [],
+			# The Stock Entry purposes the user may create and read (permissions/stock_entry.py).
+			"stock_entry_purposes": _stock_entry_purposes() if allowed else {"create": [], "read": []},
 			"reason": reason,
 			"developer_mode": developer_mode,
 		}
@@ -100,6 +102,12 @@ def _permitted_report_routes():
 	from buildsuite_core.report_access import permitted_report_routes
 
 	return permitted_report_routes()
+
+
+def _stock_entry_purposes() -> dict:
+	from buildsuite_core.permissions.stock_entry import purpose_access
+
+	return purpose_access()
 
 
 # The DocPerm ptypes the SPA gates on, mapped to the short cap keys usePermissions reads

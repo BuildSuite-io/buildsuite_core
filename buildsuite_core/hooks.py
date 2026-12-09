@@ -157,6 +157,8 @@ permission_query_conditions = {
 	"Task Progress Entry": "buildsuite_core.permissions.task_progress_entry.get_task_progress_entry_permission_query",
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.get_stage_planning_permission_query",
 	"Scope Change Order": "buildsuite_core.permissions.sco.get_sco_permission_query",
+	# Stock Entry: each purpose (Material Issue / Transfer / Receipt) has its own readers.
+	"Stock Entry": "buildsuite_core.permissions.stock_entry.get_stock_entry_permission_query",
 	# Petty Cash Request + Expense Entry are scoped NATIVELY: `owner` is the beneficiary
 	# (utils/beneficiary_owner), so Role-Permission-Manager "Only If Creator" (if_owner) shows a
 	# record to the person it is for — no permission_query_conditions hook needed.
@@ -169,6 +171,7 @@ has_permission = {
 	"Task Progress Entry": "buildsuite_core.permissions.task_progress_entry.has_task_progress_entry_permission",
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.has_stage_planning_permission",
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
+	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
 

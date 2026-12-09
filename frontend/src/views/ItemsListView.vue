@@ -1,11 +1,14 @@
 <script setup>
-// Items — the ERPNext Item master. Row click opens the edit dialog straight from
-// the row object: the list already fetches every field the form needs.
+// Items — the ERPNext Item master, under the Stock workspace. Row click opens the edit dialog
+// straight from the row object (the list already fetches every field the form needs), for a role
+// that may edit items. Item Groups are off the sidebar and the landing; the header link is the way
+// in. Picking a parent group in the filter shows everything beneath it.
 
 import { computed, ref } from "vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskFilterChip from "@/components/desk/DeskFilterChip.vue";
+import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
@@ -13,7 +16,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { __ } from "@/utils/translate";
 import { fmtINR } from "@/utils/format";
 
-const { canCreate } = usePermissions();
+const { canCreate, canEdit, canRead } = usePermissions();
 
 const ITEM_FIELDS = [
 	"name",
@@ -23,6 +26,7 @@ const ITEM_FIELDS = [
 	"standard_rate",
 	"custom_rate_master",
 	"is_stock_item",
+	"is_fixed_asset",
 	"disabled",
 ];
 
@@ -39,7 +43,7 @@ const columns = [
 
 const breadcrumbs = [
 	{ label: __("BuildSuite Core"), to: "/" },
-	{ label: __("Procurement"), to: "/procurement" },
+	{ label: __("Stock"), to: "/stock" },
 	{ label: __("Items") },
 ];
 
@@ -56,6 +60,7 @@ function openNew() {
 }
 
 function openEdit(row) {
+	if (!canEdit("item")) return;
 	editingItem.value = row;
 	formOpen.value = true;
 }
@@ -68,6 +73,9 @@ function openEdit(row) {
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
+			<DeskLink v-if="canRead('itemGroup')" to="/stock/item-groups" class="text-xs">{{
+				__("Item Groups")
+			}}</DeskLink>
 			<button
 				v-if="canCreate('item')"
 				type="button"
@@ -85,7 +93,9 @@ function openEdit(row) {
 			:columns="columns"
 			:search-fields="['name', 'item_name', 'item_group']"
 			:filter-values="filterValues"
-			:filter-field-map="{ itemGroup: 'item_group' }"
+			:filter-field-map="{
+				itemGroup: { field: 'item_group', op: 'descendants of (inclusive)' },
+			}"
 			cache-key="buildsuite-items"
 			row-key="name"
 			initial-order-by="item_name asc"
@@ -119,6 +129,11 @@ function openEdit(row) {
 
 			<template #cell-item_group="{ row }">
 				<span class="text-ink-700">{{ row.item_group || "—" }}</span>
+				<span
+					v-if="row.is_fixed_asset"
+					class="ml-1 text-[10px] px-1.5 py-0.5 bg-info-50 text-info-700 rounded"
+					>{{ __("Fixed asset") }}</span
+				>
 			</template>
 
 			<template #cell-stock_uom="{ row }">

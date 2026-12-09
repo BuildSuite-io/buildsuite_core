@@ -43,6 +43,11 @@ RESOURCE_DOCTYPES = {
 	"purchaseReceipt": "Purchase Receipt",
 	"materialConsumption": "Stock Entry",  # type "Material Issue"
 	"item": "Item",
+	# Stock (each Stock Entry purpose is narrowed further by permissions/stock_entry.py)
+	"stockEntry": "Stock Entry",
+	"warehouse": "Warehouse",
+	"itemGroup": "Item Group",
+	"stockLedger": "Stock Ledger Entry",
 	# Estimation
 	"boq": "BOQ",
 	"assembly": "Assembly",
@@ -103,6 +108,11 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/procurement/receipts": "purchaseReceipt",
 	"/items": "item",
 	"/material-consumption": "materialConsumption",
+	# Stock
+	"/stock/stock-entries": "stockEntry",
+	"/stock/items": "item",
+	"/stock/warehouses": "warehouse",
+	"/stock/item-groups": "itemGroup",
 	# Equipment
 	"/machinery": "machinery",
 	"/machinery-usage": "machineryUsage",
