@@ -17,7 +17,6 @@ only be entered in the Vue app.
 import re
 
 import frappe
-from erpnext.setup.doctype.employee.employee import Employee as _ERPNextEmployee
 from frappe import _
 from frappe.model.naming import set_name_by_naming_series
 
@@ -26,7 +25,10 @@ from frappe.model.naming import set_name_by_naming_series
 CODE_PATTERN = re.compile(r"^[A-Za-z0-9._-]+$")
 
 
-class BuildSuiteEmployee(_ERPNextEmployee):
+class BuildSuiteEmployee:
+	"""Mixed in ahead of the Employee controller (hooks.extend_doctype_class): ERPNext's, or hrms's
+	EmployeeMaster when hrms is installed, so both apply. Office staff fall through to theirs."""
+
 	def autoname(self):
 		if not self.get("is_labour"):
 			return super().autoname()
