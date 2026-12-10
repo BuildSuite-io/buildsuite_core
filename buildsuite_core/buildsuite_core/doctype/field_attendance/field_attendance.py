@@ -148,6 +148,9 @@ class FieldAttendance(Document):
 		# The sheet's own (draft: just set; submitted: frozen) full day prices a salaried overtime hour.
 		full_day_hours = self.full_day_hours or get_full_day_hours(self.project, self.company)
 
+		# Workers already marked enough for the day (on another submitted sheet) are all named
+		# together, one line each starting with the worker's name, so one save shows every clash.
+		clashes = []
 		for row in self.employee_list:
 			emp = emp_map.get(row.employee)
 			if not emp:
@@ -159,14 +162,22 @@ class FieldAttendance(Document):
 			self.validate_joining_date(emp, emp_name)
 			self.validate_not_on_leave(row.employee, emp_name, leave_map)
 			self.validate_overtime_hours(row, emp_name)
-			self.validate_against_registers(
+			clash = self.register_clash(
 				row,
 				emp_name,
 				la_map.get(row.employee, []),
 				ot_map.get(row.employee, []),
 			)
+			if clash:
+				clashes.append(clash)
+				continue
 			row.labour_rate, row.overtime_rate = get_employee_rates(
 				emp, self.date, structure_cache, full_day_hours
+			)
+		if clashes:
+			frappe.throw(
+				"<br>".join(clashes),
+				title=_("Already marked for {0}").format(frappe.format(self.date, "Date")),
 			)
 
 	def set_full_day_hours(self):
@@ -400,7 +411,10 @@ class FieldAttendance(Document):
 				)
 			)
 
-	def validate_against_registers(self, row, emp_name, existing_la, existing_ot):
+	def register_clash(self, row, emp_name, existing_la, existing_ot):
+		"""Why this row cannot be marked, given what the submitted registers already hold for the
+		worker on this date (None when it can). The registers are written on submit, so drafts do
+		not count: two drafts for one worker both save, and the second refuses at submit."""
 		has_full = any(d.status == "Full Day" for d in existing_la)
 		has_absent = any(d.status == "Absent" for d in existing_la)
 		half_count = sum(1 for d in existing_la if d.status == "Half Day")
@@ -410,58 +424,47 @@ class FieldAttendance(Document):
 		total_ot = existing_ot_hours + flt(row.overtime_hours)
 
 		if total_ot > MAX_OT_HOURS_PER_DAY:
-			frappe.throw(
-				_(
-					"{0}: Total overtime for {1} would be {2} hours ({3} already recorded), "
-					"over the {4} hour daily limit."
-				).format(
-					emp_name,
-					self.date,
-					total_ot,
-					existing_ot_hours,
-					MAX_OT_HOURS_PER_DAY,
-				)
+			return _(
+				"{0}: Total overtime for {1} would be {2} hours ({3} already recorded), "
+				"over the {4} hour daily limit."
+			).format(
+				emp_name,
+				self.date,
+				total_ot,
+				existing_ot_hours,
+				MAX_OT_HOURS_PER_DAY,
 			)
 
 		if row.status == "Overtime Only":
 			if has_absent:
-				frappe.throw(
-					_("{0}: Cannot mark Overtime because Absent is already marked for {1}.").format(
-						emp_name, self.date
-					)
+				return _("{0}: Cannot mark Overtime because Absent is already marked for {1}.").format(
+					emp_name, self.date
 				)
-			return
+			return None
 
 		if existing_ot and row.status not in OT_ALLOWED_STATUSES:
-			frappe.throw(
-				_("{0}: Cannot mark {1} because Overtime is already marked for {2}.").format(
-					emp_name, row.status, self.date
-				)
+			return _("{0}: Cannot mark {1} because Overtime is already marked for {2}.").format(
+				emp_name, row.status, self.date
 			)
 
 		mapped = STATUS_MAP.get(row.status)
 
 		if has_full:
-			frappe.throw(_("{0}: Already marked Full Day on {1}.").format(emp_name, self.date))
+			return _("{0}: Already marked Full Day on {1}.").format(emp_name, self.date)
 
 		if mapped == "Full Day" and half_count:
-			frappe.throw(
-				_("{0}: Cannot mark Present because a Half Day is already marked for {1}.").format(
-					emp_name, self.date
-				)
+			return _("{0}: Cannot mark Present because a Half Day is already marked for {1}.").format(
+				emp_name, self.date
 			)
 
 		if mapped == "Half Day" and half_count >= 2:
-			frappe.throw(
-				_("{0}: Only 2 Half Day attendances are allowed on {1}.").format(emp_name, self.date)
-			)
+			return _("{0}: Only 2 Half Day attendances are allowed on {1}.").format(emp_name, self.date)
 
 		if mapped == "Absent" and (half_count or has_full):
-			frappe.throw(
-				_("{0}: Cannot mark Absent because attendance is already marked for {1}.").format(
-					emp_name, self.date
-				)
+			return _("{0}: Cannot mark Absent because attendance is already marked for {1}.").format(
+				emp_name, self.date
 			)
+		return None
 
 
 # ----------------------------------------------------------------------

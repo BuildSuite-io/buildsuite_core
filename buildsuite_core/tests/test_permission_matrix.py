@@ -333,6 +333,7 @@ PERSONA_CRUD_MATRIX = {
 		"Machinery": "r",
 		"Machinery Usage": "crw",  # raises and edits drafts; submitting is the Site Engineer / PM
 		"Project": "r",  # must read Project or the project-field selector is empty
+		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Project Manager": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -352,6 +353,7 @@ PERSONA_CRUD_MATRIX = {
 		"Machinery Type": "r",  # must read the type master or the selector is empty
 		"Customer": "crw",  # maintain, no delete
 		"Lead": "r",  # Sales > Leads — read-only (a quotation's lead on their project)
+		"Purchase Order": "r",
 	},
 	"Store Keeper": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -364,6 +366,7 @@ PERSONA_CRUD_MATRIX = {
 		"Petty Cash Request": "cr",  # raises requests — create + read only
 		"Expense Entry": "cr",  # raises expenses — create + read only
 		"Lead": "",  # Sales > Leads — no access
+		"Purchase Order": "r",  # reads the order it receives against
 	},
 	"Procurement Officer": {
 		"Request for Quotation": "crwdsx",
@@ -377,6 +380,7 @@ PERSONA_CRUD_MATRIX = {
 		"Petty Cash Request": "cr",  # raises requests — create + read only
 		"Expense Entry": "cr",  # raises expenses — create + read only
 		"Payment Entry": "r",  # advances/payments — read-only
+		"Purchase Order": "crwdsx",
 	},
 	# Supplier + Purchase Invoice are intentionally OMITTED for the Site Engineer: it reads the
 	# Subcontractor Work Order / Bill, which Link to Supplier / Purchase Invoice, so the read-mirror
@@ -415,6 +419,7 @@ PERSONA_CRUD_MATRIX = {
 		"Expense Entry": "cr",
 		"Project": "r",  # must read Project or the project-field selector is empty
 		"Lead": "",  # Sales > Leads — no access
+		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Estimator": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -429,6 +434,7 @@ PERSONA_CRUD_MATRIX = {
 		"Expense Entry": "cr",  # create + read
 		"Project": "r",
 		"Lead": "crwd",  # Sales > Leads — full (they price the enquiry)
+		"Purchase Order": "",  # no access
 	},
 	# Customer + Supplier are OMITTED for HR Manager: both survive as a bare read via the
 	# linked-master read-mirror (HR reads Project/Employee), so a hard "no access" can't be
@@ -547,6 +553,44 @@ class TestPersonaCrudMatrix(_PersonaBase):
 
 	def test_accountant_matrix(self):
 		self._assert_persona_matrix("Accountant", PERSONA_CRUD_MATRIX["Accountant"])
+
+	def test_receipt_recorders_read_others_addresses_and_contacts(self):
+		"""Address and Contact can't sit in the matrix above: Frappe's own "All" rule lets anyone
+		create one and read their OWN, so a doctype-level check says yes for everyone. What matters
+		is reading an address or contact someone else made (ERPNext renders the supplier's and the
+		company's on a new receipt as the person): whoever may create a Purchase Receipt may, and
+		a persona who records no receipt may not."""
+		company = frappe.db.get_value("Company", {}, "name")
+		address = frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": f"Matrix {frappe.generate_hash(length=6)}",
+				"address_type": "Billing",
+				"address_line1": "1 Matrix Road",
+				"city": "Lagos",
+				"country": frappe.db.get_value("Company", company, "country") or "Nigeria",
+				"links": [{"link_doctype": "Company", "link_name": company}],
+			}
+		).insert(ignore_permissions=True)
+		contact = frappe.get_doc(
+			{"doctype": "Contact", "first_name": f"Matrix {frappe.generate_hash(length=6)}"}
+		).insert(ignore_permissions=True)
+		readers = (
+			"Site Engineer",
+			"Foreman / Supervisor",
+			"Project Manager",
+			"Store Keeper",
+			"Procurement Officer",
+		)
+		for persona in (*readers, "Estimator"):
+			email = self._make_user(persona)
+			for doc in (address, contact):
+				with self.subTest(persona=persona, doctype=doc.doctype):
+					self.assertEqual(
+						bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=email)),
+						persona in readers,
+					)
+					self.assertFalse(frappe.has_permission(doc.doctype, "write", doc=doc, user=email))
 
 	# ERPNext transactional doctypes no construction persona should ever browse. The per-persona
 	# matrices above only police the ~dozen entities each one lists — they say nothing about the

@@ -3,25 +3,30 @@
 
 """BuildSuite Field (/field): the person's tasks on the phone (prototype S231/S493).
 
-	get_project_tasks   a project's My tasks: tasks assigned to me there, open ones first
-	get_my_tasks_today  My tasks today across my projects, overdue first; the same set the
-	                    home card counts (api.field._tasks_today)
-	get_task            one task for the Update progress screen, with whether I may file
-	                    progress on it
+	get_project_tasks     a project's My tasks: tasks assigned to me there, by work package, then
+	                      due date; paged and searched on the server (subject, work package)
+	get_task              one task for the Update progress screen, with whether I may file
+	                      progress on it
 
 Filing progress itself goes through Frappe's insert of a Task Progress Entry, as the full app
 does, so the entry's rules (cumulative, no going back, no entry on a completed task, blocked
 by an open predecessor) stay in its controller.
 
 Tasks are read as the person (frappe.get_list). Each row carries its work package's name and
-order so the phone can group tasks under their package.
+order so the phone can group tasks under their package. A work package's order is the order it
+was created in (its name), the same order the server sorts tasks by, so a package's tasks
+arrive together and the groups keep their place as more pages load.
+
+A task's dates are compared as "before tomorrow", not "on or before today": newer ERPNext keeps
+them as datetimes, where a task due at midnight today is not "<=" today's date.
 """
 
 import frappe
 from frappe.utils import add_days, flt, getdate, nowdate
 
-from buildsuite_core.api.field import _my_projects
+from buildsuite_core.api.field import ACTIVE_PROJECT
 from buildsuite_core.api.my_work import _my_task_filters
+from buildsuite_core.utils.field_paging import count, page_args, page_of, search_term
 
 TASK_FIELDS = [
 	"name",
@@ -33,8 +38,9 @@ TASK_FIELDS = [
 	"exp_end_date",
 	"work_package",
 ]
-# A person's tasks on one project or across their projects: generous, but never unbounded.
-TASK_LIMIT = 500
+# My tasks today starts from the tasks assigned to me that are on today: a person's own list, so
+# small, but never read without a bound.
+TODAY_LIMIT = 1000
 
 
 def _assigned_to(user):
@@ -44,30 +50,14 @@ def _assigned_to(user):
 	return filters
 
 
-def _work_packages(rows):
-	"""{work package: (name, order)} for the packages the rows belong to. The name is the title of
-	a link on a task the person can read, as Frappe shows link titles; the order follows the
-	package code, then its name, which is how the project lists its packages."""
-	names = sorted({r.work_package for r in rows if r.get("work_package")})
-	if not names:
-		return {}
+def _work_packages(filters):
+	"""{work package: (name, order)} for the packages matching `filters`. The name is the title of
+	a link on a task the person can read, as Frappe shows link titles; the order is the package's
+	name (creation order), as the tasks are sorted."""
 	wps = frappe.get_all(
-		"Work Package",
-		filters={"name": ["in", names]},
-		fields=["name", "work_package_name", "code"],
+		"Work Package", filters=filters, fields=["name", "work_package_name"], order_by="name asc"
 	)
-	wps.sort(key=lambda w: ((w.code or "").lower(), (w.work_package_name or w.name).lower()))
 	return {w.name: (w.work_package_name or w.name, i) for i, w in enumerate(wps)}
-
-
-def _project_names(rows):
-	names = sorted({r.project for r in rows if r.get("project")})
-	if not names:
-		return {}
-	return {
-		p.name: p.project_name or p.name
-		for p in frappe.get_list("Project", filters={"name": ["in", names]}, fields=["name", "project_name"])
-	}
 
 
 def _date(value):
@@ -101,53 +91,45 @@ def _require_user():
 		raise frappe.PermissionError
 
 
+def _empty():
+	return {"rows": [], "has_more": False, "total": 0}
+
+
 @frappe.whitelist()
-def get_project_tasks(project: str) -> list[dict]:
-	"""My tasks on one project: open ones first, then by due date (no date last)."""
+def get_project_tasks(project: str, start: int = 0, page_length: int = 20, search: str | None = None) -> dict:
+	"""My tasks on one project, a page at a time: by work package, then due date. The search
+	matches the task's subject or its work package's name. {rows, has_more, total}."""
 	_require_user()
-	frappe.get_doc("Project", project).check_permission("read")
+	doc = frappe.get_doc("Project", project)
+	doc.check_permission("read")
 	if not frappe.has_permission("Task", "read"):
-		return []
+		return _empty()
+	start, page_length = page_args(start, page_length)
+	filters = {**_assigned_to(frappe.session.user), "project": project}
+	# The project's packages: bounded by the project, and needed to name and order the groups.
+	wps = _work_packages({"project": project})
+	or_filters = None
+	term = search_term(search)
+	if term:
+		or_filters = [["subject", "like", f"%{term}%"]]
+		matching = [n for n, (label, _order) in wps.items() if term.lower() in label.lower()]
+		if matching:
+			or_filters.append(["work_package", "in", matching])
 	rows = frappe.get_list(
 		"Task",
-		filters={**_assigned_to(frappe.session.user), "project": project},
+		filters=filters,
+		or_filters=or_filters,
 		fields=TASK_FIELDS,
-		limit=TASK_LIMIT,
+		order_by="work_package asc, exp_end_date asc",
+		limit_start=start,
+		limit_page_length=page_length + 1,
 	)
-	rows.sort(
-		key=lambda t: (
-			t.task_status == "Completed",
-			str(getdate(t.exp_end_date)) if t.exp_end_date else "9999",
-		)
-	)
-	wps, names = _work_packages(rows), _project_names(rows)
-	return [_row(t, wps, names) for t in rows]
-
-
-@frappe.whitelist()
-def get_my_tasks_today() -> list[dict]:
-	"""My tasks today: assigned to me on my active projects, not completed, and started (or with
-	no start date). The same filter as the home card's count (api.field._tasks_today); dates are
-	compared as "before tomorrow" because a task's dates may be datetimes. Overdue first, then by
-	due date."""
-	_require_user()
-	user = frappe.session.user
-	today = getdate(nowdate())
-	projects = _my_projects(user)
-	if not projects or not frappe.has_permission("Task", "read"):
-		return []
-	rows = frappe.get_list(
-		"Task",
-		filters={**_my_task_filters(user), "project": ["in", [p.name for p in projects]]},
-		or_filters=[["exp_start_date", "<", add_days(today, 1)], ["exp_start_date", "is", "not set"]],
-		fields=TASK_FIELDS,
-		limit=TASK_LIMIT,
-	)
-	wps = _work_packages(rows)
-	names = {p.name: p.project_name or p.name for p in projects}
-	out = [_row(t, wps, names, today) for t in rows]
-	out.sort(key=lambda t: (not t["overdue"], t["exp_end_date"] or "9999"))
-	return out
+	names = {doc.name: doc.project_name or doc.name}
+	return {
+		"rows": [_row(t, wps, names) for t in rows[:page_length]],
+		"has_more": len(rows) > page_length,
+		"total": count("Task", filters, or_filters),
+	}
 
 
 @frappe.whitelist()

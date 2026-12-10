@@ -2,9 +2,13 @@
 // Confirm a delivery against a purchase order (prototype SiteReceiptView, S231). Lines arrive
 // PRE-FILLED with what is still to come on each; the stepper sets what actually landed. The
 // receipt is built as the desk's save_purchase_receipt builds one (the PO's supplier, project,
-// company and the project's store; api.field_deliveries.confirm_delivery, which the site team may
-// use without reading purchase orders on the desk), then posted when the person may submit
+// company and the project's store; api.field_deliveries.confirm_delivery, with the person's own
+// permission, as on the desk), then posted when the person may submit
 // receipts, as the prototype posts a confirmed delivery. Challan photos attach to the receipt first.
+//
+// A line takes no more than ERPNext allows (the server's `receivable`: still to come plus the
+// over-receipt allowance), so the stepper stops there and says "up to N"; a line already fully
+// received is shown as received and cannot be changed. The server refuses anything over it too.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
@@ -41,15 +45,22 @@ async function load() {
 		if (order.project === props.projectId) {
 			po.value = order;
 			// Still to come on a line = ordered less what posted receipts already brought.
-			lines.value = (order.items || []).map((it) => ({
-				key: it.name,
-				item_code: it.item_code,
-				label: it.item_name || it.item_code,
-				uom: it.uom || "",
-				ordered: Number(it.qty) || 0,
-				remaining: Number(it.remaining) || 0,
-				receivedQty: Number(it.remaining) || 0,
-			}));
+			lines.value = (order.items || []).map((it) => {
+				const remaining = Number(it.remaining) || 0;
+				// null = no limit (the person may over-receive); 0 = nothing more.
+				const max = it.receivable == null ? Infinity : Number(it.receivable) || 0;
+				return {
+					key: it.name,
+					item_code: it.item_code,
+					label: it.item_name || it.item_code,
+					uom: it.uom || "",
+					ordered: Number(it.qty) || 0,
+					remaining,
+					max,
+					locked: max <= 0,
+					receivedQty: Math.min(remaining, max),
+				};
+			});
 		}
 	} catch {
 		po.value = null;
@@ -157,17 +168,40 @@ async function submit() {
 				:key="l.key"
 				class="border border-ink-200 rounded-2xl px-4 py-3"
 			>
-				<div class="text-base font-medium text-ink-900">{{ l.label }}</div>
+				<div class="flex items-start gap-2">
+					<div class="flex-1 min-w-0 text-base font-medium text-ink-900">
+						{{ l.label }}
+					</div>
+					<span
+						v-if="l.locked"
+						class="text-xs px-2.5 py-1 rounded-full whitespace-nowrap bg-success-50 text-success-700"
+						data-field-line-received
+						>{{ __("Received") }}</span
+					>
+				</div>
 				<div class="text-sm text-ink-500 mb-2 tabular-nums">
 					{{ __("Ordered {0} {1} · {2} pending", [l.ordered, l.uom, l.remaining]) }}
 				</div>
-				<FieldStepper
-					v-model="l.receivedQty"
-					:min="0"
-					:step="1"
-					:unit="l.uom ? ' ' + l.uom : ''"
-					compact
-				/>
+				<fieldset
+					:disabled="l.locked"
+					:class="l.locked ? 'opacity-50' : ''"
+					data-field-line-stepper
+				>
+					<FieldStepper
+						v-model="l.receivedQty"
+						:min="0"
+						:max="l.max"
+						:step="1"
+						:unit="l.uom ? ' ' + l.uom : ''"
+						compact
+					/>
+				</fieldset>
+				<p
+					v-if="!l.locked && l.max !== Infinity"
+					class="mt-1 text-xs text-ink-500 text-center tabular-nums"
+				>
+					{{ __("up to {0} {1}", [l.max, l.uom]) }}
+				</p>
 			</div>
 		</div>
 

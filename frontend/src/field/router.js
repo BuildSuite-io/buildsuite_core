@@ -41,9 +41,9 @@ const routes = [
 		props: true,
 	},
 	{
-		path: "/tasks",
-		name: "field-my-tasks",
-		component: () => import("./views/FieldMyTasksView.vue"),
+		path: "/todo",
+		name: "field-todo",
+		component: () => import("./views/FieldTodoView.vue"),
 	},
 	{
 		path: "/review",
@@ -54,6 +54,13 @@ const routes = [
 		path: "/review/:kind/:id",
 		name: "field-review",
 		component: () => import("./views/FieldReviewView.vue"),
+		props: true,
+	},
+	// One record of a project's flow, in view mode (?edit=1 edits a draft): the flow screen opens it.
+	{
+		path: "/p/:projectId/:flow/:recordId",
+		name: "field-record",
+		component: () => import("./views/FieldFlowView.vue"),
 		props: true,
 	},
 	{
@@ -69,9 +76,21 @@ const routes = [
 		component: () => import("./views/FieldPettyCashView.vue"),
 	},
 	{
+		path: "/money/petty-cash/:recordId",
+		name: "field-petty-cash-record",
+		component: () => import("./views/FieldPettyCashView.vue"),
+		props: true,
+	},
+	{
 		path: "/money/expenses",
 		name: "field-expenses",
 		component: () => import("./views/FieldExpensesView.vue"),
+	},
+	{
+		path: "/money/expenses/:recordId",
+		name: "field-expenses-record",
+		component: () => import("./views/FieldExpensesView.vue"),
+		props: true,
 	},
 	{ path: "/:rest(.*)*", redirect: "/" },
 ];

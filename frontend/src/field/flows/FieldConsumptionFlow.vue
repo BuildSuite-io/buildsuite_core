@@ -1,27 +1,33 @@
 <script setup>
 // Material consumption (prototype SiteConsumptionFlow, S231/S493/S498/S499): the phone's name for
 // the desktop's Material Issue (NewConsumptionView), the same record through the same endpoints
-// (api.material_consumption). It opens on my entries on this project; ?new=1 is the form: an
-// optional cost code, then items from the project's site store only, each line showing In stock,
-// Using now and Left after.
-//
-// Only someone who may create a Material Issue (the Stock Entry purpose gate) gets "+ New". The
-// entry is saved as a draft, then posted when this person may submit and no workflow governs Stock
-// Entry; ERPNext refuses a post larger than the store holds, and the screen says so.
+// (api.material_consumption). Four screens on one route:
+//   - the list (/p/:projectId/consumption): my entries on this project, searched by id or item and
+//     filtered by state on the server; a row opens the entry;
+//   - the record view (:recordId): items, store, cost code, posting date and state, with the one
+//     action bar (FieldRecordActions: Edit while a draft, Submit or the workflow's step, Cancel,
+//     Delete);
+//   - the form, new (?new=1) or editing a draft (:recordId?edit=1): an optional cost code, the day
+//     the material was used (today or earlier), then items from the project's site store only,
+//     each line showing In stock, Using now and Left after. A quantity follows its UOM's "Must be
+//     Whole Number" rule (ERPNext refuses a fraction on save; the stepper keeps to it).
+// Saving makes a DRAFT only; posting it is the action bar's job, so the permissions and the
+// workflow are the desktop's. ERPNext refuses a post larger than the store holds.
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
+import FieldRecordActions from "../components/FieldRecordActions.vue";
 import FieldRecordList from "../components/FieldRecordList.vue";
 import FieldStepper from "../components/FieldStepper.vue";
 import FieldCostCodePicker from "../components/FieldCostCodePicker.vue";
 import { projectName } from "../useProjectName";
+import { usePagedList } from "../usePagedList";
 import {
+	getMaterialConsumption,
 	getSiteStock,
 	listMaterialConsumption,
 	saveMaterialConsumption,
-	submitMaterialConsumption,
 } from "@/data/materialConsumptionApi";
-import { getWorkflowInfo } from "@/data/workflowApi";
 import { usePermissions } from "@/composables/usePermissions";
 import { useStockEntryPurposes } from "@/composables/useStockEntryPurposes";
 import { useSessionStore } from "@/stores/session";
@@ -29,24 +35,49 @@ import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
-const props = defineProps({ projectId: { type: String, required: true } });
+const props = defineProps({
+	projectId: { type: String, required: true },
+	recordId: { type: String, default: "" },
+});
 const router = useRouter();
 const route = useRoute();
 const session = useSessionStore();
-const { canCreate, canSubmit } = usePermissions();
+const { canCreate } = usePermissions();
 const { canCreatePurpose } = useStockEntryPurposes();
 
 const canRecord = computed(
 	() => canCreatePurpose("Material Issue") && canCreate("materialConsumption")
 );
-// The screen opens on my past entries; ?new=1 is the form (only for someone who may record one).
-const creating = computed(() => route.query.new === "1" && canRecord.value);
+const mode = computed(() => {
+	if (props.recordId) return route.query.edit === "1" ? "edit" : "view";
+	return route.query.new === "1" && canRecord.value ? "new" : "list";
+});
+const formOpen = computed(() => mode.value === "new" || mode.value === "edit");
 const projectLabel = computed(() => projectName(props.projectId) || props.projectId);
+const listPath = computed(() => `/p/${encodeURIComponent(props.projectId)}/consumption`);
+const recordPath = (name) => `${listPath.value}/${encodeURIComponent(name)}`;
+
+const STATE = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
+const STATE_PILL = {
+	0: "bg-warning-50 text-warning-700",
+	1: "bg-success-50 text-success-700",
+	2: "bg-danger-50 text-danger-700",
+};
+// A site's approval workflow names the state; otherwise the document's own state.
+const stateOf = (d) => __(d.workflow_state || STATE[d.docstatus] || "Draft");
+
+// A quantity in a "Must be Whole Number" UOM is a whole number; any other keeps 3 decimals.
+const roundQty = (v, whole) => {
+	const n = Number(v) || 0;
+	return whole ? Math.round(n) : Math.round(n * 1000) / 1000;
+};
+const qtyText = (it) => `${it.qty} ${it.uom || ""}`.trim();
 
 // ---- the site store's stock ------------------------------------------------------
 const storeName = ref("");
-const stock = ref([]); // [{ item_code, item_name, available, uom }]
+const stock = ref([]); // [{ item_code, item_name, available, uom, whole_number }]
 const stockLoaded = ref(false);
+const today = ref("");
 let stockReq = 0;
 async function loadStock() {
 	const my = ++stockReq;
@@ -55,6 +86,7 @@ async function loadStock() {
 		const res = await getSiteStock(props.projectId);
 		if (my !== stockReq) return;
 		storeName.value = res.warehouse || "";
+		today.value = res.today || "";
 		stock.value = (res.rows || []).filter((r) => Number(r.available) > 0);
 	} catch (err) {
 		if (my !== stockReq) return;
@@ -66,7 +98,8 @@ async function loadStock() {
 }
 
 const costCode = ref(null);
-const lines = ref([]); // { item_code, item_name, uom, available, qty }
+const postingDate = ref("");
+const lines = ref([]); // { item_code, item_name, uom, whole_number, available, qty }
 const added = computed(() => new Set(lines.value.map((l) => l.item_code)));
 const search = ref("");
 // Tapping the field lists everything with stock in the site store (A to Z); typing narrows the
@@ -103,6 +136,7 @@ function addItem(r) {
 		item_code: r.item_code,
 		item_name: label(r),
 		uom: r.uom,
+		whole_number: !!r.whole_number,
 		available: Number(r.available) || 0,
 		qty: 0,
 	});
@@ -111,139 +145,201 @@ function addItem(r) {
 function removeLine(l) {
 	lines.value = lines.value.filter((x) => x !== l);
 }
+function setQty(l, v) {
+	l.qty = roundQty(v, l.whole_number);
+}
 const issueQty = (l) => Math.min(Number(l.qty) || 0, l.available);
-const leftAfter = (l) => Math.max(0, l.available - issueQty(l));
+const leftAfter = (l) => roundQty(Math.max(0, l.available - issueQty(l)), l.whole_number);
 
 const chosen = computed(() =>
 	lines.value
 		.filter((l) => issueQty(l) > 0)
-		.map((l) => ({ item_code: l.item_code, qty: issueQty(l), uom: l.uom }))
+		.map((l) => ({ item_code: l.item_code, qty: issueQty(l) }))
 );
 const error = ref("");
 const busy = ref(false);
-// A draft saved by an attempt whose posting failed: a retry updates it instead of filing another.
-let draftName = null;
 
+// ---- one entry (view and edit) ------------------------------------------------------
+const entry = ref(null);
+const entryError = ref("");
+async function loadEntry() {
+	const id = props.recordId;
+	entryError.value = "";
+	try {
+		const d = await getMaterialConsumption(id);
+		if (props.recordId === id) entry.value = d;
+	} catch (err) {
+		if (props.recordId === id) entryError.value = err.message;
+	}
+}
+watch(
+	() => props.recordId,
+	(id) => {
+		entry.value = null;
+		if (id) loadEntry();
+	},
+	{ immediate: true }
+);
+function startEdit() {
+	router.push({ path: recordPath(props.recordId), query: { edit: "1" } });
+}
+function onDeleted() {
+	router.replace(listPath.value);
+}
+
+// ---- the form: new, or a draft pre-filled -------------------------------------------
+let filled = "";
 function resetForm() {
 	costCode.value = null;
+	postingDate.value = today.value;
 	lines.value = [];
 	search.value = "";
 	error.value = "";
-	draftName = null;
 }
+function fillFrom(d) {
+	resetForm();
+	postingDate.value = d.posting_date || today.value;
+	costCode.value = d.cost_code_type
+		? {
+				type: d.cost_code_type.toLowerCase(),
+				group_code: d.cost_code_group || "",
+				item_code: d.cost_code_item || "",
+				label: d.cost_code_label || "",
+		  }
+		: null;
+	const onHand = Object.fromEntries(stock.value.map((r) => [r.item_code, r]));
+	lines.value = (d.items || []).map((it) => ({
+		item_code: it.item_code,
+		item_name: it.item_name || it.item_code,
+		uom: it.uom,
+		whole_number: !!it.whole_number,
+		available: Number(onHand[it.item_code]?.available) || 0,
+		qty: Number(it.qty) || 0,
+	}));
+}
+watch(
+	() => [mode.value, stockLoaded.value, entry.value],
+	([m, ready, d]) => {
+		if (!formOpen.value || !ready) return;
+		if (m === "new" && filled !== "new") {
+			filled = "new";
+			resetForm();
+		} else if (m === "edit" && d && d.name === props.recordId && filled !== d.name) {
+			// Only a draft is edited; anything else opens in view.
+			if (d.docstatus !== 0) {
+				router.replace(recordPath(d.name));
+				return;
+			}
+			filled = d.name;
+			fillFrom(d);
+		}
+	}
+);
 
-async function submit() {
+async function save() {
 	if (!chosen.value.length || busy.value) return;
 	error.value = "";
 	busy.value = true;
 	try {
 		const res = await saveMaterialConsumption({
-			name: draftName || undefined,
+			...(mode.value === "edit" ? { name: props.recordId } : {}),
 			project: props.projectId,
+			posting_date: postingDate.value || undefined,
 			cost_code: costCode.value,
 			items: chosen.value,
 		});
-		draftName = res.name;
-		// Post it when this person may and no workflow owns Stock Entry's submit; otherwise it stays
-		// a draft, as the desktop form leaves it.
-		let post = canSubmit("materialConsumption");
-		if (post) {
-			const info = await getWorkflowInfo("Stock Entry");
-			post = !info.active;
-		}
-		if (post) {
-			try {
-				await submitMaterialConsumption(res.name);
-			} catch (err) {
-				error.value = __(
-					"That could not be recorded. Check the quantities against what is in stock. {0}",
-					[err.message]
-				);
-				return;
-			}
-			showToast(__("Material consumption {0} recorded", [res.name]));
-		} else {
-			showToast(__("Material consumption {0} saved as a draft", [res.name]));
-		}
-		resetForm();
-		router.replace({ path: route.path }); // back to my entries, the new one on top
+		showToast(__("Material consumption {0} saved as a draft", [res.name]));
+		entry.value = res;
+		await router.replace(recordPath(res.name));
 	} catch (err) {
 		error.value = err.message;
+		window.scrollTo({ top: 0, behavior: "smooth" });
 	} finally {
 		busy.value = false;
 	}
 }
 
-// ---- my past entries on this project ------------------------------------------------
-const past = ref([]);
-const loading = ref(false);
-async function loadPast() {
-	loading.value = true;
-	try {
-		const res = await listMaterialConsumption({
-			project: props.projectId,
-			filters: JSON.stringify([["owner", "=", session.user]]),
-			start: 0,
-			page_length: 50,
-		});
-		past.value = res.rows || [];
-	} catch (err) {
-		past.value = [];
-		showToast(err.message, "error");
-	} finally {
-		loading.value = false;
-	}
-}
+// ---- my entries on this project: a page at a time, state and search on the server ----------
+const STATUS_FILTERS = [
+	{ value: "", label: __("All") },
+	{ value: "Draft", label: __("Draft") },
+	{ value: "Submitted", label: __("Submitted") },
+	{ value: "Cancelled", label: __("Cancelled") },
+];
+const statusFilter = ref("");
+const list = usePagedList(async ({ start, page_length, search: text }) => {
+	const res = await listMaterialConsumption({
+		project: props.projectId,
+		filters: JSON.stringify([["owner", "=", session.user]]),
+		status: statusFilter.value || undefined,
+		search: text || undefined,
+		start,
+		page_length,
+	});
+	const rows = res.rows || [];
+	const total = res.total_count || 0;
+	return { rows, total, has_more: start + rows.length < total };
+});
+const { rows: past, total, hasMore, loading, loadingMore } = list;
+watch(list.error, (msg) => msg && showToast(msg, "error"));
+watch(statusFilter, () => list.load());
 watch(
-	() => [props.projectId, creating.value],
-	([, isNew]) => {
-		if (isNew) {
-			resetForm();
-			loadStock();
-		} else {
-			loadPast();
-		}
+	() => [props.projectId, mode.value],
+	([, m]) => {
+		filled = "";
+		if (formOpen.value) loadStock();
+		else if (m === "list") list.load();
 	},
 	{ immediate: true }
 );
 
-const STATE = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
 const pastRows = computed(() =>
 	past.value.map((c) => {
 		const items = c.items || [];
 		const first = items[0];
-		const st = STATE[c.docstatus] || "Draft";
 		let headline = c.name;
 		if (first) {
-			const one = `${first.label} · ${first.qty} ${first.uom || ""}`.trim();
+			const one = `${first.label} · ${qtyText(first)}`;
 			headline = items.length > 1 ? __("{0} and {1} more", [one, items.length - 1]) : one;
 		}
 		return {
 			key: c.name,
+			to: recordPath(c.name),
 			headline,
 			subs: [
-				`${c.name} · ${fmtDate(c.posting_date)}`,
+				`${fmtDate(c.posting_date)} · ${c.name}`,
 				c.cost_code_label ? __("Cost code {0}", [c.cost_code_label]) : "",
 			],
-			pill: __(st),
-			pillClass:
-				st === "Cancelled"
-					? "bg-danger-50 text-danger-700"
-					: st === "Draft"
-					? "bg-warning-50 text-warning-700"
-					: "bg-success-50 text-success-700",
+			pill: stateOf(c),
+			pillClass: STATE_PILL[c.docstatus] || "bg-ink-100 text-ink-700",
 		};
 	})
 );
 
+const viewFacts = computed(() => {
+	const d = entry.value;
+	if (!d) return [];
+	return [
+		{ label: __("Date"), value: fmtDate(d.posting_date) },
+		{ label: __("Project"), value: d.project_name || projectLabel.value },
+		{ label: __("From"), value: d.from_warehouse || "—" },
+		{ label: __("Cost code"), value: d.cost_code_label || __("None") },
+		...(d.stock_entry_type && d.stock_entry_type !== "Material Issue"
+			? [{ label: __("Type"), value: d.stock_entry_type }]
+			: []),
+		{ label: __("Recorded by"), value: d.owner_name || d.owner },
+	];
+});
+
 const formContext = computed(() => [
 	{ label: __("Project"), value: projectLabel.value },
 	...(storeName.value ? [{ label: __("From"), value: storeName.value }] : []),
+	...(mode.value === "edit" ? [{ label: __("Entry"), value: props.recordId }] : []),
 ]);
 const primaryLabel = computed(() => {
 	const n = chosen.value.length;
 	if (!n) return __("Add an item used");
-	return n === 1 ? __("Record 1 item") : __("Record {0} items", [n]);
+	return n === 1 ? __("Save 1 item as a draft") : __("Save {0} items as a draft", [n]);
 });
 const searchPlaceholder = computed(() => {
 	const n = inStock.value.length;
@@ -255,30 +351,102 @@ const searchPlaceholder = computed(() => {
 </script>
 
 <template>
+	<!-- the list -->
 	<FieldRecordList
-		v-if="!creating"
+		v-if="mode === 'list'"
 		:title="__('My material consumption')"
 		:rows="pastRows"
 		:loading="loading"
+		:total="total"
+		:has-more="hasMore"
+		:loading-more="loadingMore"
+		searchable
+		:search="list.search.value"
+		:search-placeholder="__('Entry id or item')"
+		:filters="STATUS_FILTERS"
+		:filter="statusFilter"
 		:new-label="__('+ New material consumption')"
 		:can-create="canRecord"
 		:empty-title="__('No consumption from you on this project')"
 		:empty-text="__('Material you take from the site store and use is listed here.')"
+		@update:search="(v) => (list.search.value = v)"
+		@update:filter="(v) => (statusFilter = v)"
+		@more="list.loadMore"
 	/>
+
+	<!-- one entry, read-only, with its action bar -->
+	<div v-else-if="mode === 'view'" class="px-4 pt-4 field-page-pad" data-mi-view>
+		<p v-if="entryError" class="py-5 text-sm text-danger-700">{{ entryError }}</p>
+		<p v-else-if="!entry" class="py-5 text-sm text-ink-500">{{ __("Loading…") }}</p>
+		<template v-else>
+			<div class="bg-ink-50 rounded-2xl px-4 py-3 mb-4 space-y-1">
+				<div class="flex items-center gap-2">
+					<p class="flex-1 text-base font-semibold text-ink-900">{{ entry.name }}</p>
+					<span
+						class="text-xs px-2.5 py-1 rounded-full"
+						:class="STATE_PILL[entry.docstatus] || 'bg-ink-100 text-ink-700'"
+						data-mi-state
+						>{{ stateOf(entry) }}</span
+					>
+				</div>
+				<div
+					v-for="c in viewFacts"
+					:key="c.label"
+					class="flex items-baseline gap-2 text-sm"
+				>
+					<span class="text-ink-500 flex-shrink-0">{{ c.label }}</span>
+					<span class="text-ink-900 font-medium min-w-0 break-words">{{ c.value }}</span>
+				</div>
+			</div>
+
+			<p class="text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-2 px-1">
+				{{ __("Items ({0})", [(entry.items || []).length]) }}
+			</p>
+			<div class="grid gap-2 md:grid-cols-2">
+				<div
+					v-for="(it, i) in entry.items"
+					:key="`${it.item_code}-${i}`"
+					class="border border-ink-200 rounded-2xl px-4 py-3 bg-white flex items-start gap-3"
+					data-mi-view-item
+				>
+					<div class="flex-1 min-w-0">
+						<p class="text-base font-medium text-ink-900 break-words">
+							{{ it.item_name || it.item_code }}
+						</p>
+						<p class="text-xs text-ink-500 truncate">{{ it.item_code }}</p>
+					</div>
+					<p class="text-base font-semibold text-ink-900 tabular-nums whitespace-nowrap">
+						{{ qtyText(it) }}
+					</p>
+				</div>
+			</div>
+		</template>
+		<FieldRecordActions
+			v-if="entry"
+			doctype="Stock Entry"
+			:name="recordId"
+			:noun="__('material consumption')"
+			@edit="startEdit"
+			@changed="loadEntry"
+			@deleted="onDeleted"
+		/>
+	</div>
+
+	<!-- the form: new, or editing a draft -->
 	<FieldForm
 		v-else
 		:context="formContext"
 		:primary-label="primaryLabel"
 		:disabled="!chosen.length"
 		:busy="busy"
-		@submit="submit"
+		@submit="save"
 	>
 		<p v-if="error" class="bg-danger-50 rounded-2xl px-4 py-3 text-sm text-danger-700">
 			{{ error }}
 		</p>
 
 		<p v-if="!stockLoaded" class="text-sm text-ink-500">{{ __("Loading…") }}</p>
-		<template v-else-if="stock.length">
+		<template v-else-if="stock.length || lines.length">
 			<div>
 				<p class="text-sm font-medium text-ink-700 mb-2">
 					{{ __("Cost code") }}
@@ -292,6 +460,20 @@ const searchPlaceholder = computed(() => {
 						)
 					}}
 				</p>
+			</div>
+
+			<div>
+				<label class="block text-sm font-medium text-ink-700 mb-2" for="mi-date">{{
+					__("Date used")
+				}}</label>
+				<input
+					id="mi-date"
+					v-model="postingDate"
+					type="date"
+					:max="today || undefined"
+					class="w-full h-12 px-4 text-base border border-ink-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+					data-mi-date
+				/>
 			</div>
 
 			<div>
@@ -390,11 +572,14 @@ const searchPlaceholder = computed(() => {
 						:model-value="Number(l.qty) || 0"
 						:min="0"
 						:max="l.available"
-						:step="1"
+						:step="l.whole_number ? 1 : 0.5"
 						:unit="l.uom ? ' ' + l.uom : ''"
 						compact
-						@update:model-value="(v) => (l.qty = v)"
+						@update:model-value="(v) => setQty(l, v)"
 					/>
+					<p v-if="l.whole_number" class="mt-1 text-xs text-ink-500 text-center">
+						{{ __("Whole numbers only ({0})", [l.uom]) }}
+					</p>
 					<div class="grid grid-cols-3 gap-2 mt-3 text-center">
 						<div class="bg-ink-50 rounded-xl py-2">
 							<p class="text-[11px] uppercase tracking-wider text-ink-500">

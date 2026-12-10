@@ -23,8 +23,10 @@ async function call(method, args) {
 //   money: null | {petty_cash, expenses, balance, draft_expenses} }
 export const getFieldHome = () => call("get_home");
 
-// My projects: [{ name, project_name, customer, signal }]
-export const getFieldProjects = () => call("get_projects");
+// My projects, a page at a time and searched on the server:
+// ({ start, page_length, search }) => { rows: [{ name, project_name, customer, signal }], has_more, total }
+export const getFieldProjects = ({ start = 0, page_length = 20, search = "" } = {}) =>
+	call("get_projects", { start, page_length, ...(search ? { search } : {}) });
 // One project's home: { name, project_name, customer, tiles: { tasks, attendance_done,
 //   material_requests, deliveries, stock_items, documents, subcontractors: null | {total, left} } }
 export const getFieldProject = (project) => call("get_project", { project });

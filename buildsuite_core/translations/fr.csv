@@ -3895,6 +3895,144 @@ What moved today?,Qu'est-ce qui a avancé aujourd'hui ?
 What needs to change,Ce qui doit changer
 You cannot file progress on this task.,Vous ne pouvez pas saisir d'avancement sur cette tâche.
 {0}% complete,{0} % terminé
+Keep typing to narrow,Continuez à taper pour affiner
+Showing {0} of {1},Affichage de {0} sur {1}
+Load more,Charger plus
+Nothing matches “{0}”.,Rien ne correspond à « {0} ».
+Urgent first,Urgent en premier
+Oldest first,Plus ancien en premier
+Working…,En cours…
+Attendance sheet,Feuille de présence
+Headcount,Effectif
+Delivery,Livraison
+Edit attendance,Modifier la présence
+Edit material request,Modifier la demande de matériel
+Edit material consumption,Modifier la consommation de matériel
+Edit headcount,Modifier l'effectif
+Edit petty cash request,Modifier la demande de petite caisse
+Nothing here with this filter.,Rien ici avec ce filtre.
+"Delete this {0}?","Supprimer ce/cette {0} ?"
+"{0}: say why","{0} : dites pourquoi"
+"{0} is removed for good.","{0} est supprimé définitivement."
+"{0} stays on record as cancelled.","{0} reste enregistré comme annulé."
+"The reason is kept on {0} for whoever raised it.","La raison est conservée sur {0} pour la personne qui l'a créé."
+"{0} deleted","{0} supprimé"
+"{0} is now {1}","{0} est maintenant {1}"
+"{0} submitted","{0} soumis"
+"{0} cancelled","{0} annulé"
+"{0} updated","{0} mis à jour"
+"{0} cannot be opened here.","{0} ne peut pas être ouvert ici."
+Which record?,Quel enregistrement ?
+Only a draft can be deleted.,Seul un brouillon peut être supprimé.
+"{0} follows an approval workflow: use its actions.","{0} suit un flux d'approbation : utilisez ses actions."
+Only a draft can be submitted.,Seul un brouillon peut être soumis.
+Only a submitted record can be cancelled.,Seul un enregistrement soumis peut être annulé.
+Verify,Vérifier
+"{0} verified","{0} vérifié"
+{0} half day,{0} demi-journée
+{0} OT only,{0} HS seules
+No workers,Aucun ouvrier
+Worker or sheet id,Ouvrier ou n° de feuille
++ Mark attendance,+ Pointer la présence
+Marked by,Pointé par
+{0} h,{0} h
+Sheet,Feuille
+Add workers to save,Ajoutez des ouvriers pour enregistrer
+Save draft · {0},Enregistrer le brouillon · {0}
+{0} saved as a draft,{0} enregistré comme brouillon
+{0} workers can't be marked on this date: see below.,{0} ouvriers ne peuvent pas être pointés à cette date : voir ci-dessous.
+All its members are added to the sheet.,Tous ses membres sont ajoutés à la feuille.
+{0} already on the sheet,{0} déjà sur la feuille
+{0} workers added from {1},{0} ouvriers ajoutés depuis {1}
+{0} person,{0} personne
+{0} people,{0} personnes
+"Entry, subcontractor or work order","Saisie, sous-traitant ou bon de travaux"
+No entries match.,Aucune saisie ne correspond.
+"Draft saved, not submitted","Brouillon enregistré, non soumis"
+This subcontractor has no submitted work order here.,Ce sous-traitant n'a aucun bon de travaux soumis ici.
+Nothing recorded today that you can open.,Rien d'enregistré aujourd'hui que vous puissiez ouvrir.
++ Record another,+ En enregistrer un autre
+Every shift is recorded today.,Chaque poste est enregistré aujourd'hui.
+Shift,Poste
+People,Personnes
+Headcount per trade,Effectif par corps de métier
+Paid per man-day · {0},Payé au jour-homme · {0}
+{0} man-days,{0} jours-homme
+No trades recorded.,Aucun corps de métier enregistré.
+headcount,effectif
+{0} shift,Poste {0}
+Could not save the headcount.,Impossible d'enregistrer l'effectif.
+Night,Nuit
+Already marked for {0},Déjà pointé pour {0}
+Entry id or item,N° de saisie ou article
+material consumption,consommation de matériel
+Date used,Date d'utilisation
+Save 1 item as a draft,Enregistrer 1 article comme brouillon
+Save {0} items as a draft,Enregistrer {0} articles comme brouillon
+Whole numbers only ({0}),Nombres entiers uniquement ({0})
+Take photo,Prendre une photo
++ Add files,+ Ajouter des fichiers
+Adding {0} of {1}: {2},Ajout de {0} sur {1} : {2}
+Could not add {0}: {1},Impossible d'ajouter {0} : {1}
+1 file added,1 fichier ajouté
+{0} files added,{0} fichiers ajoutés
+Download,Télécharger
+Download {0},Télécharger {0}
+Invalid posting date.,Date de comptabilisation invalide.
+{0} open,{0} ouverts
+{0} requested,{0} demandé
+{0} receipts already attached; a new photo is added to them.,{0} justificatifs déjà joints ; une nouvelle photo s'y ajoute.
+1 receipt already attached; a new photo is added to it.,1 justificatif déjà joint ; une nouvelle photo s'y ajoute.
+A company account,Un compte de l'entreprise
+Asked on,Demandé le
+Awaiting verification by finance.,En attente de vérification par la finance.
+Change it as asked: finance sees it again once you save.,Modifiez-le comme demandé : la finance le reverra une fois enregistré.
+"It may have been deleted, or it is not yours to open.","Il a peut-être été supprimé, ou vous ne pouvez pas l'ouvrir."
+Marked done,Marqué comme fait
+(no description),(sans description)
+Nothing on your to-do list,Rien dans votre liste de tâches
+Paid by,Payé par
+Sent back by {0} on {1},Renvoyé par {0} le {1}
+Sent back on {0},Renvoyé le {0}
+"To-dos assigned to you, in the field or the office, appear here.","Les tâches qui vous sont assignées, sur le terrain ou au bureau, apparaissent ici."
+Verified by finance.,Vérifié par la finance.
+Waiting for finance to pay it.,En attente du paiement par la finance.
+Withdrawn: it will not be paid.,Retiré : il ne sera pas payé.
+To-do,À faire
+Search to-dos,Rechercher des tâches
+Receipts,Justificatifs
+Save expense,Enregistrer la dépense
+Search reason or ID,Rechercher un motif ou un n°
+"Search description, project or ID","Rechercher une description, un projet ou un n°"
+Expense Entry,Note de frais
+Petty Cash Request,Demande de petite caisse
+Subcontractor Manpower Entry,Saisie d'effectif sous-traitant
+Material Request,Demande de matériel
+Partly received,Partiellement reçu
+Latest first,Les plus récents d'abord
+Expected soonest,Attendus au plus tôt
+On the way,En route
+Search a PO or supplier,Rechercher un bon de commande ou un fournisseur
+up to {0} {1},jusqu'à {0} {1}
+Ordered/Received,Commandé/Reçu
+Newest first,Les plus récents d'abord
+Request id or item,N° de demande ou article
+Raised on,Créée le
+Approval,Approbation
+request,demande
++ Add an item,+ Ajouter un article
+Tap an item to add it. Add as many as you need.,Touchez un article pour l'ajouter. Ajoutez-en autant que nécessaire.
+Search an item name or code,Rechercher un nom ou un code d'article
+Added,Ajouté
+No items yet.,Aucun article pour l'instant.
++ Create a new item,+ Créer un nouvel article
+Missing an item? Ask the store or procurement to add it.,Un article manque ? Demandez au magasin ou aux achats de l'ajouter.
+Done · {0} added,Terminé · {0} ajouté(s)
+Add an item to save,Ajoutez un article pour enregistrer
+Save draft · 1 item,Enregistrer le brouillon · 1 article
+Save draft · {0} items,Enregistrer le brouillon · {0} articles
+"{0}: {1} {2} is over the limit by {3}. At most {4} more can be received against {5}. To allow over receipt, update ""Over Receipt/Delivery Allowance"" in Stock Settings or the Item.","{0} : {1} {2} dépasse la limite de {3}. Au plus {4} de plus peuvent être reçus pour {5}. Pour autoriser la surréception, modifiez « Tolérance de surréception/surlivraison » dans les paramètres de stock ou l'article."
+Limit Crossed,Limite dépassée
 "Send Email Alert was switched off: with Team-scoped Notifications ticked, BuildSuite emails the people who can act next, limited to the project team. Untick Team-scoped Notifications to use Frappe's email to everyone with the role instead.","L'alerte e-mail a été désactivée : avec les notifications limitées à l'équipe cochées, BuildSuite envoie un e-mail aux personnes qui peuvent agir ensuite, limitées à l'équipe du projet. Décochez les notifications limitées à l'équipe pour utiliser l'e-mail de Frappe envoyé à tous les titulaires du rôle."
 Workflow emails,E-mails du flux de travail
 Team-scoped workflow notification email not sent,E-mail de notification du flux de travail (équipe) non envoyé

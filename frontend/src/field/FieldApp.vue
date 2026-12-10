@@ -55,7 +55,25 @@ const SCREEN_TITLES = {
 	"field-petty-cash": "Petty cash",
 	"field-expenses": "Expenses",
 	"field-reviews": "To review",
-	"field-my-tasks": "My tasks today",
+	"field-todo": "To-do",
+};
+// One record opened from its list (view mode, or ?edit=1).
+const RECORD_TITLES = {
+	attendance: "Attendance sheet",
+	"request-material": "Material request",
+	consumption: "Material consumption",
+	subcontractors: "Headcount",
+	deliveries: "Delivery",
+	"field-petty-cash-record": "Petty cash request",
+	"field-expenses-record": "Expense",
+};
+const EDIT_TITLES = {
+	attendance: "Edit attendance",
+	"request-material": "Edit material request",
+	consumption: "Edit material consumption",
+	subcontractors: "Edit headcount",
+	"field-petty-cash-record": "Edit petty cash request",
+	"field-expenses-record": "Edit expense",
 };
 const REVIEW_TITLES = {
 	mr: "Review material request",
@@ -67,6 +85,7 @@ const REVIEW_TITLES = {
 	petty: "Review petty cash request",
 };
 const isNew = computed(() => route.query.new === "1");
+const isEdit = computed(() => route.query.edit === "1");
 
 const title = computed(() => {
 	const n = route.name;
@@ -77,6 +96,9 @@ const title = computed(() => {
 	if (isNew.value && NEW_TITLES[n]) return __(NEW_TITLES[n]);
 	if (n === "field-flow") return FLOW_TITLES[flow] ? __(FLOW_TITLES[flow]) : __("Project");
 	if (n === "field-review") return __(REVIEW_TITLES[route.params.kind] || "Review");
+	const key = n === "field-record" ? flow : n;
+	if (isEdit.value && EDIT_TITLES[key]) return __(EDIT_TITLES[key]);
+	if (RECORD_TITLES[key]) return __(RECORD_TITLES[key]);
 	if (SCREEN_TITLES[n]) return __(SCREEN_TITLES[n]);
 	return FIELD_APP_NAME;
 });
@@ -87,6 +109,10 @@ const backTo = computed(() => {
 	const pid = route.params.projectId ? encodeURIComponent(route.params.projectId) : "";
 	if (n === "field-home") return null;
 	if (isNew.value) return route.path; // from a new entry, back to its list
+	if (isEdit.value) return route.path; // from editing a draft, back to the record
+	if (n === "field-record") return `/p/${pid}/${route.params.flow}`;
+	if (n === "field-petty-cash-record") return "/money/petty-cash";
+	if (n === "field-expenses-record") return "/money/expenses";
 	if (n === "field-projects") return "/";
 	if (n === "field-project-home") {
 		// With one project the list opens it straight away, so Back goes home (never a trap).
@@ -98,11 +124,14 @@ const backTo = computed(() => {
 			? `/p/${pid}/documents`
 			: `/p/${pid}/documents?folder=tasks`;
 	}
+	// A subcontractor's day (?sub=) goes back to the day's list.
+	if (n === "field-flow" && route.params.flow === "subcontractors" && route.query.sub)
+		return route.path;
 	if (n === "field-flow") return `/p/${pid}`;
-	if (n === "field-reviews" || n === "field-my-tasks") return "/";
+	if (n === "field-reviews" || n === "field-todo") return "/";
 	if (n === "field-review") return "/review";
 	if (n === "field-task-progress")
-		return route.query.from === "today" ? "/tasks" : `/p/${pid}/tasks`;
+		return route.query.from === "todo" ? "/todo" : `/p/${pid}/tasks`;
 	if (n === "field-receipt" || n === "field-receipt-new") return `/p/${pid}/deliveries`;
 	if (n === "field-document") return `/p/${pid}/documents`;
 	return "/";
@@ -121,6 +150,19 @@ const avatarUrl = computed(() => {
 });
 
 const menuOpen = ref(false);
+
+// Light or dark, the same choice as the full app (the same stored setting, so each follows the other).
+const THEME_STORAGE_KEY = "buildsuite:theme";
+const dark = ref(document.documentElement.classList.contains("dark"));
+function toggleTheme() {
+	dark.value = !dark.value;
+	document.documentElement.classList.toggle("dark", dark.value);
+	try {
+		localStorage.setItem(THEME_STORAGE_KEY, dark.value ? "dark" : "light");
+	} catch {
+		/* storage blocked: this visit only */
+	}
+}
 function openFullApp() {
 	menuOpen.value = false;
 	window.location.href = `${getFrappeHost()}${FULL_APP.home}`;
@@ -214,6 +256,14 @@ function openFullApp() {
 							@click="openFullApp"
 						>
 							{{ __("Open full app") }} →
+						</button>
+						<button
+							type="button"
+							class="w-full text-left px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50 border-t border-ink-100"
+							data-field-theme
+							@click="toggleTheme"
+						>
+							{{ dark ? __("Switch to light theme") : __("Switch to dark theme") }}
 						</button>
 						<div class="border-t border-ink-100">
 							<button

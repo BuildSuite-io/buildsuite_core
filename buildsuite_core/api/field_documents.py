@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
-"""BuildSuite Field (/field): a project's documents on the phone, read-only (prototype
-SiteDocumentsFlow and SiteDocumentViewerView). The same files the full app shows:
+"""BuildSuite Field (/field): a project's documents on the phone (prototype SiteDocumentsFlow and
+SiteDocumentViewerView). The same files the full app shows:
 
 	the project's own files         File rows attached to the Project (its Attachments tab)
 	Task files, a folder per task   File rows attached to the Task (TaskAttachments) and the
@@ -9,11 +9,20 @@ SiteDocumentsFlow and SiteDocumentViewerView). The same files the full app shows
 
 The project home's Documents tile (api.field._documents) counts the project's and its tasks'
 files. Files are read with frappe.get_list, so File's own permission rules apply: someone sees a
-private file only if they may read the record it is attached to (or it is theirs)."""
+private file only if they may read the record it is attached to (or it is theirs).
+
+Adding a file is Frappe's own upload (upload_file, attached to the Project or the Task), which
+checks write permission on that record. `can_upload` on get_documents (the Project) and
+get_task_documents (the Task) says whether the person may, so the screen offers it only then.
+
+Every list is a page at a time (utils/field_paging): {rows, has_more, total}. The counts on the
+folders (get_documents, get_task_documents) count everything, not only a page."""
 
 import frappe
 from frappe import _
 from frappe.utils import cint
+
+from buildsuite_core.utils.field_paging import get_page, page_args, page_of
 
 FILE_FIELDS = [
 	"name",
@@ -27,8 +36,8 @@ FILE_FIELDS = [
 	"attached_to_name",
 ]
 IMAGE_EXTS = ("jpg", "jpeg", "png", "gif", "webp", "svg", "bmp", "avif", "heic")
-# A project's own files on one screen; the full app pages beyond this.
-MAX_FILES = 500
+# A photo is an image file; filtering in SQL keeps the photo counts and pages exact.
+IMAGE_OR_FILTERS = [["file_url", "like", f"%.{ext}"] for ext in IMAGE_EXTS]
 
 
 def _is_image(row):
@@ -36,16 +45,8 @@ def _is_image(row):
 	return url.rsplit(".", 1)[-1].lower() in IMAGE_EXTS
 
 
-def _files(doctype, names, order_by="creation desc", limit=MAX_FILES):
-	if not names:
-		return []
-	return frappe.get_list(
-		"File",
-		filters={"attached_to_doctype": doctype, "attached_to_name": ["in", list(names)], "is_folder": 0},
-		fields=FILE_FIELDS,
-		order_by=order_by,
-		limit_page_length=limit,
-	)
+def _file_filters(doctype, names):
+	return {"attached_to_doctype": doctype, "attached_to_name": ["in", list(names)], "is_folder": 0}
 
 
 def _people(rows):
@@ -82,16 +83,19 @@ def _project(project):
 	return doc
 
 
-def _tasks(project):
+def _task_of_project(project, task):
+	task_doc = frappe.get_doc("Task", task)
+	task_doc.check_permission("read")
+	if task_doc.project != project:
+		frappe.throw(_("That task is not on this project."), frappe.DoesNotExistError)
+	return task_doc
+
+
+def _task_ids(project):
+	"""The project's tasks the person can see. One project's tasks: bounded by the project."""
 	if not frappe.has_permission("Task", "read"):
 		return []
-	return frappe.get_list(
-		"Task",
-		filters={"project": project},
-		fields=["name", "subject", "work_package"],
-		order_by="creation asc",
-		limit_page_length=0,
-	)
+	return frappe.get_list("Task", filters={"project": project}, pluck="name", limit_page_length=0)
 
 
 def _progress_entries(tasks):
@@ -107,6 +111,32 @@ def _progress_entries(tasks):
 			limit_page_length=0,
 		)
 	}
+
+
+def _counts_by(doctype, names, images=False):
+	"""{attached_to_name: how many files} for these records, counted in the database."""
+	if not names:
+		return {}
+	rows = frappe.get_list(
+		"File",
+		filters=_file_filters(doctype, names),
+		or_filters=IMAGE_OR_FILTERS if images else None,
+		fields=["attached_to_name", {"COUNT": "name", "as": "n"}],
+		group_by="attached_to_name",
+		limit_page_length=0,
+	)
+	return {r.attached_to_name: cint(r.n) for r in rows}
+
+
+def _task_counts(task_ids):
+	"""({task: files}, {task: photos}) over these tasks, every file counted."""
+	files = _counts_by("Task", task_ids)
+	entries = _progress_entries(task_ids)
+	photos = {}
+	for entry, n in _counts_by("Task Progress Entry", entries, images=True).items():
+		task = entries.get(entry)
+		photos[task] = photos.get(task, 0) + n
+	return files, photos
 
 
 def _work_package_names(names):
@@ -125,76 +155,153 @@ def _work_package_names(names):
 
 @frappe.whitelist()
 def get_documents(project: str) -> dict:
-	"""The Documents screen's top level: the project's own files, newest first, and a folder per
-	task that has files or progress photos."""
+	"""The Documents screen's top level: how many files the project and its tasks hold. The rows
+	come from list_project_files and list_task_folders."""
 	doc = _project(project)
-	tasks = _tasks(doc.name)
-	task_ids = [t.name for t in tasks]
-	entries = _progress_entries(task_ids)
-
-	files_by_task, photos_by_task = {}, {}
-	for f in _files("Task", task_ids, limit=0):
-		files_by_task[f.attached_to_name] = files_by_task.get(f.attached_to_name, 0) + 1
-	for f in _files("Task Progress Entry", entries, limit=0):
-		if _is_image(f):
-			task = entries.get(f.attached_to_name)
-			photos_by_task[task] = photos_by_task.get(task, 0) + 1
-
-	wp = _work_package_names(t.work_package for t in tasks)
-	folders = [
-		{
-			"task": t.name,
-			"subject": t.subject or t.name,
-			"work_package_name": wp.get(t.work_package) or "",
-			"files": files_by_task.get(t.name, 0),
-			"photos": photos_by_task.get(t.name, 0),
-		}
-		for t in tasks
-		if files_by_task.get(t.name) or photos_by_task.get(t.name)
-	]
+	task_ids = _task_ids(doc.name)
+	files, photos = _task_counts(task_ids)
+	project_files = _counts_by("Project", [doc.name]).get(doc.name, 0)
 	return {
 		"project": doc.name,
 		"project_name": doc.project_name or doc.name,
-		"files": _shape(_files("Project", [doc.name])),
-		"task_folders": folders,
+		"project_files": project_files,
+		"task_files": sum(files.values()),
+		"task_photos": sum(photos.values()),
+		"task_folders": len(set(files) | set(photos)),
+		"can_upload": bool(frappe.has_permission("Project", "write", doc)),
 	}
 
 
 @frappe.whitelist()
-def get_task_documents(project: str, task: str) -> dict:
-	"""One task's folder: its files and the photos its progress updates carried, newest first."""
+def list_project_files(
+	project: str, start: int = 0, page_length: int = 20, search: str | None = None
+) -> dict:
+	"""The project's own files, newest first, a page at a time; search by file name."""
 	doc = _project(project)
-	task_doc = frappe.get_doc("Task", task)
-	task_doc.check_permission("read")
-	if task_doc.project != doc.name:
-		frappe.throw(_("That task is not on this project."), frappe.DoesNotExistError)
+	page = get_page(
+		"File",
+		fields=FILE_FIELDS,
+		filters=_file_filters("Project", [doc.name]),
+		search=search,
+		search_fields=("file_name",),
+		order_by="creation desc",
+		start=start,
+		page_length=page_length,
+	)
+	page["rows"] = _shape(page["rows"])
+	return page
 
-	entries = {}
-	if frappe.has_permission("Task Progress Entry", "read"):
-		entries = {
-			e.name: e
-			for e in frappe.get_list(
-				"Task Progress Entry",
-				filters={"task": task_doc.name},
-				fields=["name", "entry_date", "cumulative_progress", "narrative"],
-				limit_page_length=0,
-			)
+
+@frappe.whitelist()
+def list_task_folders(project: str, start: int = 0, page_length: int = 20) -> dict:
+	"""A folder per task that has files or progress photos, a page at a time, a work package's
+	tasks together; each with its counts."""
+	doc = _project(project)
+	task_ids = _task_ids(doc.name)
+	files, photos = _task_counts(task_ids)
+	with_files = sorted(set(files) | set(photos))
+	if not with_files:
+		return page_of([], start, page_length)
+	page = get_page(
+		"Task",
+		fields=["name", "subject", "work_package"],
+		filters={"name": ["in", with_files]},
+		order_by="work_package asc, creation asc",
+		start=start,
+		page_length=page_length,
+	)
+	wp = _work_package_names(t.work_package for t in page["rows"])
+	page["rows"] = [
+		{
+			"task": t.name,
+			"subject": t.subject or t.name,
+			"work_package_name": wp.get(t.work_package) or "",
+			"files": files.get(t.name, 0),
+			"photos": photos.get(t.name, 0),
 		}
-	photo_rows = [f for f in _files("Task Progress Entry", entries, limit=0) if _is_image(f)]
-	photos = _shape(photo_rows)
-	for p, row in zip(photos, photo_rows, strict=True):
-		entry = entries.get(row.attached_to_name)
-		p["entry_date"] = str(entry.entry_date) if entry and entry.entry_date else None
-		p["progress"] = entry.cumulative_progress if entry else None
-		p["caption"] = (entry.narrative if entry else None) or task_doc.subject
+		for t in page["rows"]
+	]
+	return page
+
+
+@frappe.whitelist()
+def get_task_documents(project: str, task: str) -> dict:
+	"""One task's folder: its name and how many files and progress photos it holds. The rows come
+	from list_task_files and list_task_photos."""
+	doc = _project(project)
+	task_doc = _task_of_project(doc.name, task)
+	files, photos = _task_counts([task_doc.name])
 	wp = _work_package_names([task_doc.get("work_package")])
 	return {
 		"task": task_doc.name,
 		"subject": task_doc.subject or task_doc.name,
 		"work_package_name": wp.get(task_doc.get("work_package")) or "",
-		"files": _shape(_files("Task", [task_doc.name], limit=0)),
-		"photos": photos,
+		"files": files.get(task_doc.name, 0),
+		"photos": photos.get(task_doc.name, 0),
+		"can_upload": bool(frappe.has_permission("Task", "write", task_doc)),
 	}
+
+
+@frappe.whitelist()
+def list_task_files(project: str, task: str, start: int = 0, page_length: int = 20) -> dict:
+	"""One task's own files, newest first, a page at a time."""
+	doc = _project(project)
+	task_doc = _task_of_project(doc.name, task)
+	page = get_page(
+		"File",
+		fields=FILE_FIELDS,
+		filters=_file_filters("Task", [task_doc.name]),
+		order_by="creation desc",
+		start=start,
+		page_length=page_length,
+	)
+	page["rows"] = _shape(page["rows"])
+	return page
+
+
+@frappe.whitelist()
+def list_task_photos(project: str, task: str, start: int = 0, page_length: int = 20) -> dict:
+	"""The photos a task's progress updates carried, newest first, a page at a time."""
+	doc = _project(project)
+	task_doc = _task_of_project(doc.name, task)
+	entries = _progress_entries([task_doc.name])
+	if not entries:
+		return page_of([], start, page_length)
+	start, page_length = page_args(start, page_length)
+	filters = _file_filters("Task Progress Entry", entries)
+	rows = frappe.get_list(
+		"File",
+		filters=filters,
+		or_filters=IMAGE_OR_FILTERS,
+		fields=FILE_FIELDS,
+		order_by="creation desc",
+		limit_start=start,
+		limit_page_length=page_length + 1,
+	)
+	has_more = len(rows) > page_length
+	rows = rows[:page_length]
+	total = sum(_counts_by("Task Progress Entry", entries, images=True).values())
+
+	shown = {r.attached_to_name for r in rows}
+	info = (
+		{
+			e.name: e
+			for e in frappe.get_list(
+				"Task Progress Entry",
+				filters={"name": ["in", list(shown)]},
+				fields=["name", "entry_date", "cumulative_progress", "narrative"],
+			)
+		}
+		if shown
+		else {}
+	)
+	out = _shape(rows)
+	for p, row in zip(out, rows, strict=True):
+		entry = info.get(row.attached_to_name)
+		p["entry_date"] = str(entry.entry_date) if entry and entry.entry_date else None
+		p["progress"] = entry.cumulative_progress if entry else None
+		p["caption"] = (entry.narrative if entry else None) or task_doc.subject
+	return {"rows": out, "has_more": has_more, "total": total}
 
 
 def _belongs_to(row, project):

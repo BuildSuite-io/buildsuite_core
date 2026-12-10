@@ -4,7 +4,8 @@
 //
 // Not ported: the superseded banner and revision history (a File has no revisions in the live
 // app) and the "Available offline" badge (simulated in the prototype; there is no offline store).
-// A photo shows here with zoom; a PDF shows in the page; any other file has Open file.
+// A photo shows here with zoom; a PDF shows in the page; any other file has Open file. Every
+// document has Download (a link with the download attribute: the PWA runs in a normal browser).
 import { computed, ref, watch } from "vue";
 import {
 	fileHref,
@@ -107,14 +108,22 @@ function zoomOut() {
 			<div v-else class="px-4 py-10 text-center">
 				<span class="text-5xl">{{ fileIcon(doc) }}</span>
 			</div>
-			<div v-if="!doc.is_image" class="border-t border-ink-200 bg-white p-3">
+			<div class="border-t border-ink-200 bg-white p-3 flex gap-2">
 				<a
+					v-if="!doc.is_image"
 					:href="href"
 					target="_blank"
 					rel="noopener"
-					class="w-full h-12 rounded-xl border border-ink-200 text-base font-medium text-brand-700 flex items-center justify-center active:bg-ink-50"
+					class="flex-1 h-12 rounded-xl border border-ink-200 text-base font-medium text-brand-700 flex items-center justify-center active:bg-ink-50"
 					data-field-document-open
 					>{{ __("Open file") }}</a
+				>
+				<a
+					:href="href"
+					:download="doc.file_name"
+					class="flex-1 h-12 rounded-xl bg-brand-600 text-white text-base font-semibold flex items-center justify-center active:bg-brand-700"
+					data-field-document-download
+					>{{ __("Download") }}</a
 				>
 			</div>
 		</div>

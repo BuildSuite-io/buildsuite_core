@@ -82,35 +82,6 @@ def _review():
 	return {"count": sum(k["count"] for k in kinds), "kinds": kinds}
 
 
-def _my_projects(user):
-	"""The active projects (Ongoing or Delayed) the person can see: the same list the web shows them.
-	Who sees which projects is the persona's Project visibility (permissions/project.py), applied by
-	frappe.get_list: all projects, all until put on a team, or only their team's."""
-	if not _can_read("Project"):
-		return []
-	return frappe.get_list(
-		"Project",
-		filters={"project_status": ["in", ACTIVE_PROJECT]},
-		fields=["name", "project_name", "customer"],
-		order_by="project_name asc",
-		limit=0,
-	)
-
-
-def _tasks_today(user, projects, today):
-	if not projects or not _can_read("Task"):
-		return {"count": 0, "overdue": 0, "due_today": 0}
-	tasks = frappe.get_list(
-		"Task",
-		filters={**_my_task_filters(user), "project": ["in", [p.name for p in projects]]},
-		or_filters=[["exp_start_date", "<", add_days(today, 1)], ["exp_start_date", "is", "not set"]],
-		fields=["name", "exp_end_date"],
-	)
-	overdue = sum(1 for t in tasks if t.exp_end_date and getdate(t.exp_end_date) < today)
-	due = sum(1 for t in tasks if t.exp_end_date and getdate(t.exp_end_date) == today)
-	return {"count": len(tasks), "overdue": overdue, "due_today": due}
-
-
 OPEN_ORDER_FILTERS = {
 	"docstatus": 1,
 	"per_received": ["<", 100],
@@ -162,11 +133,11 @@ def _project_signal(project, user, today):
 
 
 def _open_deliveries(project):
-	"""Open purchase orders awaiting delivery on the project, read as the person (as the web reads
-	them); None when they may not read purchase orders."""
-	if not _can_read("Purchase Order"):
-		return None
-	return _count("Purchase Order", {**OPEN_ORDER_FILTERS, "project": project})
+	"""Open purchase orders awaiting delivery on the project, by the Deliveries screen's own rule
+	(api/field_deliveries.py), so the tile equals the list; None when the person may not see them."""
+	from buildsuite_core.api.field_deliveries import count_open_deliveries
+
+	return count_open_deliveries(project)
 
 
 def _money(user):
@@ -196,39 +167,62 @@ def get_home() -> dict:
 	user = frappe.session.user
 	if user == "Guest":
 		raise frappe.PermissionError
+	from buildsuite_core.utils.field_paging import count
+
 	today = getdate(nowdate())
-	projects = _my_projects(user)
+	# Count the projects rather than load them: someone who sees every project (an admin) may see
+	# thousands. The first two are enough to know whether there is only one, and for the signal.
+	active = {"project_status": ["in", ACTIVE_PROJECT]}
+	n_projects = count("Project", active) if _can_read("Project") else 0
+	first = (
+		frappe.get_list("Project", filters=active, pluck="name", order_by="project_name asc", limit=2)
+		if n_projects
+		else []
+	)
 	return {
 		"me": _me(user),
 		"review": _review(),
-		"tasks": _tasks_today(user, projects, today),
 		"projects": {
-			"count": len(projects),
-			"only": projects[0].name if len(projects) == 1 else None,
-			"signal": _project_signal(projects[0].name, user, today) if projects else "",
+			"count": n_projects,
+			"only": first[0] if n_projects == 1 else None,
+			"signal": _project_signal(first[0], user, today) if first else "",
 		},
 		"money": _money(user),
 	}
 
 
 @frappe.whitelist()
-def get_projects() -> list[dict]:
-	"""My projects (the Field app's list): name, client and the live signal for each."""
+def get_projects(start: int = 0, page_length: int = 20, search: str | None = None) -> dict:
+	"""My projects, a page at a time and searched on the server (name, ID or client), each with its
+	live signal: {rows, has_more, total} (utils/field_paging)."""
+	from buildsuite_core.utils.field_paging import get_page
+
 	user = frappe.session.user
 	if user == "Guest":
 		raise frappe.PermissionError
-	today = getdate(nowdate())
-	projects = _my_projects(user)
-	signals = _project_signals(projects, user, today)
-	return [
+	if not _can_read("Project"):
+		return {"rows": [], "has_more": False, "total": 0}
+	page = get_page(
+		"Project",
+		fields=["name", "project_name", "customer"],
+		filters={"project_status": ["in", ACTIVE_PROJECT]},
+		search=search,
+		search_fields=("project_name", "name", "customer"),
+		order_by="project_name asc",
+		start=start,
+		page_length=page_length,
+	)
+	signals = _project_signals(page["rows"], user, getdate(nowdate()))
+	page["rows"] = [
 		{
 			"name": p.name,
 			"project_name": p.project_name or p.name,
 			"customer": p.customer,
 			"signal": signals.get(p.name, ""),
 		}
-		for p in projects
+		for p in page["rows"]
 	]
+	return page
 
 
 def _subcontractors_to_record(project, today):

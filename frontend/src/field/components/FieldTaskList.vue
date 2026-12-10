@@ -1,7 +1,10 @@
 <script setup>
 // The Field app's task list (prototype SiteTaskList, S493/S494), for a project's My tasks and for
 // My tasks today.
-//   - Search matches the task, its work package and its project.
+//   - Search is the parent's (v-model:search), sent to the server, so it finds a task anywhere in
+//     the list, not only among the loaded ones; the server matches the task, its work package and
+//     its project. The list is paged (total / has-more / @more); the server orders it by work
+//     package, so a package's tasks arrive together.
 //   - With any task in a work package, the list is grouped: one heading per package (name and
 //     count, folded until tapped), in package order, and "No work package" last. With none, a
 //     plain list. A search opens every group it matches in.
@@ -9,6 +12,7 @@
 //                   work_package_order }, subs: [..], pill, pillClass }]
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import FieldLoadMore from "./FieldLoadMore.vue";
 import FieldWorkCard from "./FieldWorkCard.vue";
 import { __ } from "@/utils/translate";
 
@@ -16,21 +20,17 @@ const props = defineProps({
 	items: { type: Array, default: () => [] },
 	emptyTitle: { type: String, default: "" },
 	emptyText: { type: String, default: "" },
+	search: { type: String, default: "" },
+	loading: { type: Boolean, default: false },
+	total: { type: Number, default: 0 },
+	hasMore: { type: Boolean, default: false },
+	loadingMore: { type: Boolean, default: false },
 });
+defineEmits(["update:search", "more"]);
 const router = useRouter();
 
-const search = ref("");
-const shown = computed(() => {
-	const q = search.value.trim().toLowerCase();
-	if (!q) return props.items;
-	return props.items.filter(({ task }) =>
-		[task.subject, task.work_package_name, task.project_name]
-			.filter(Boolean)
-			.join(" ")
-			.toLowerCase()
-			.includes(q)
-	);
-});
+const searching = computed(() => Boolean(props.search.trim()));
+const shown = computed(() => props.items);
 const grouped = computed(() => props.items.some((i) => i.task.work_package));
 const groups = computed(() => {
 	const map = new Map();
@@ -61,7 +61,7 @@ function toggle(k) {
 	s.has(k) ? s.delete(k) : s.add(k);
 	opened.value = s;
 }
-const isOpen = (k) => !!search.value.trim() || opened.value.has(k);
+const isOpen = (k) => searching.value || opened.value.has(k);
 const open = (it) =>
 	router.push(
 		`/p/${encodeURIComponent(it.task.project)}/tasks/${encodeURIComponent(it.task.name)}`
@@ -71,22 +71,26 @@ const open = (it) =>
 <template>
 	<div>
 		<input
-			v-if="items.length"
-			v-model="search"
+			v-if="items.length || searching"
+			:value="search"
 			type="search"
 			autocomplete="off"
 			:placeholder="__('Search tasks or work packages')"
 			class="w-full h-12 px-4 mb-3 text-base border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 			data-field-task-search
+			@input="$emit('update:search', $event.target.value)"
 		/>
 
-		<div v-if="!items.length" class="bg-ink-50 rounded-2xl px-4 py-10 text-center">
+		<p v-if="loading && !items.length" class="text-sm text-ink-500 px-1">
+			{{ __("Loading…") }}
+		</p>
+		<p v-else-if="!items.length && searching" class="text-sm text-ink-500 px-1">
+			{{ __("No task matches “{0}”.", [search.trim()]) }}
+		</p>
+		<div v-else-if="!items.length" class="bg-ink-50 rounded-2xl px-4 py-10 text-center">
 			<p class="text-base font-medium text-ink-900">{{ emptyTitle || __("No tasks") }}</p>
 			<p v-if="emptyText" class="mt-1 text-sm text-ink-600">{{ emptyText }}</p>
 		</div>
-		<p v-else-if="!shown.length" class="text-sm text-ink-500 px-1">
-			{{ __("No task matches “{0}”.", [search.trim()]) }}
-		</p>
 
 		<div v-else-if="grouped" class="space-y-4">
 			<section v-for="g in groups" :key="g.key" data-field-wp-group>
@@ -149,5 +153,13 @@ const open = (it) =>
 				@click="open(it)"
 			/>
 		</div>
+		<FieldLoadMore
+			v-if="items.length"
+			:shown="items.length"
+			:total="total"
+			:has-more="hasMore"
+			:loading="loadingMore"
+			@more="$emit('more')"
+		/>
 	</div>
 </template>

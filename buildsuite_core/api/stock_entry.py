@@ -45,11 +45,16 @@ def list_stock_entries(
 		filter_list.append(["purpose", "=", purpose])
 	else:
 		filter_list.append(["purpose", "in", list(STOCK_ENTRY_PURPOSES)])
-	scope = company_scope()
+	# An entry's company follows its project (or its warehouse's), so a list read for one project
+	# is not company-scoped: the project pins the company, and the working company would hide every
+	# entry of a project under another company. The whole list follows the working company while
+	# company awareness is on.
+	on_project = bool(project and isinstance(project, str))
+	scope = None if on_project else company_scope()
 	if scope:
 		filter_list.append(["company", "=", scope])
 	or_filters = None
-	if project and isinstance(project, str):
+	if on_project:
 		# On the project, or moving into or out of one of its stores.
 		stores = frappe.get_all("Warehouse", filters={"project": project}, pluck="name")
 		or_filters = [["project", "=", project]]

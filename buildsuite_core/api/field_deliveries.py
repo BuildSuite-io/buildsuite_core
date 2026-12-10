@@ -13,16 +13,19 @@
 	capture_unmatched_delivery   a draft Purchase Receipt with no purchase order, for the office to
 	                             review and post (the prototype's "unmatched receipt")
 
-Who sees deliveries: whoever reads purchase orders (as on the desk), and whoever may record a
-Purchase Receipt on a project they can read. The site team (Site Engineer, Foreman) is the second
-kind: they confirm deliveries but do not read purchase orders on the desk (prototype goodsReceipt
-without readPurchaseOrder), so for them the orders are read with get_all, pinned to the project,
-and only delivery facts are returned.
+Who sees deliveries: whoever reads purchase orders, on a project they can read, exactly as on the
+desk. Orders are read with frappe.get_list and the receipt is mapped and saved as the person, so
+the phone and the web follow one rule (permissions/setup.py PURCHASE_ORDER_ROLE_PERMS).
+
+A receipt takes no more than ERPNext allows: what is still to come on a line plus the over-receipt
+allowance (the Item's own Over Receipt/Delivery Allowance, else Stock Settings'), unless the person
+has the role Stock Settings lets over-receive. A line already fully received is not received again
+(ERPNext's order-to-receipt mapping leaves it out).
 """
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, nowdate
+from frappe.utils import add_days, cint, flt, nowdate
 
 from buildsuite_core.api.procurement_docs import (
 	PURCHASE_ORDER,
@@ -33,7 +36,7 @@ from buildsuite_core.api.procurement_docs import (
 	_make_purchase_receipt,
 	_project_name,
 )
-from buildsuite_core.utils.session import as_administrator
+from buildsuite_core.utils.field_paging import PAGE_LENGTH, like_or_filters, page_args
 
 # An order still awaiting delivery. Kept identical to api.field.get_project's Deliveries tile,
 # so the list the tile opens has the tile's count.
@@ -42,12 +45,37 @@ OPEN_ORDER_FILTERS = {
 	"per_received": ["<", 100],
 	"status": ["not in", ["On Hold", "Closed", "Completed", "Cancelled"]],
 }
-# A project rarely has this many orders open at once; the cap keeps the phone's list bounded.
-MAX_ORDERS = 200
 MAX_LINES = 100
+# How many suppliers or items a typeahead offers at once.
+SEARCH_HITS = 10
 
 # What the unmatched-delivery pickers may search, and the field each shows as its label.
 _MASTERS = {"Supplier": "supplier_name", "Item": "item_name"}
+
+# The list's search covers the order id and who delivers it.
+_SEARCH_FIELDS = ("name", "supplier", "supplier_name")
+# The list's sorts: "latest" (the default) is the latest expected date first, "soonest" the
+# earliest. Either way an order with no expected date comes after the dated ones, newest order first.
+_SORTS = {
+	"latest": "schedule_date desc, transaction_date desc, name desc",
+	"soonest": "schedule_date asc, transaction_date desc, name asc",
+}
+_UNDATED_ORDER = "transaction_date desc, name desc"
+
+
+def _chip_filters(chip):
+	"""The list's filter chips, as extra filters: overdue, due this week (today and the 6 days after
+	it) or partly received. Anything else is All."""
+	today = nowdate()
+	# Frappe compares a missing date as the earliest one, so an order with no expected date is
+	# left out explicitly: it is neither overdue nor due this week.
+	if chip == "overdue":
+		return [*_DATED, ["schedule_date", "<", today]]
+	if chip == "week":
+		return [*_DATED, ["schedule_date", ">=", today], ["schedule_date", "<=", add_days(today, 6)]]
+	if chip == "partly":
+		return [["per_received", ">", 0]]
+	return []
 
 
 def _project(project):
@@ -56,33 +84,17 @@ def _project(project):
 	return doc
 
 
-def _sees_all_orders():
-	"""Someone who reads purchase orders on the desk sees them as the desk does (get_list)."""
-	return frappe.has_permission(PURCHASE_ORDER, "read")
-
-
-def _receives_on(project):
-	"""Someone who may record a receipt on a project they can read receives its deliveries,
-	without reading purchase orders on the desk (the prototype's site team: goodsReceipt without
-	readPurchaseOrder)."""
-	return (
-		bool(project)
-		and frappe.has_permission(PURCHASE_RECEIPT, "create")
-		and frappe.has_permission("Project", "read", doc=project)
-	)
-
-
-def _open_orders(project, **query):
-	"""The project's open orders, or None when the person may not see its deliveries."""
-	query["filters"] = {**OPEN_ORDER_FILTERS, "project": project}
-	if _sees_all_orders():
-		return frappe.get_list(PURCHASE_ORDER, **query)
-	if _receives_on(project):
-		# get_all, not get_list: the site team may not read purchase orders on the desk, yet confirms
-		# their deliveries. The read is pinned to one project they can read and to open orders, and
-		# only delivery facts leave this module (no rates, amounts or terms).
-		return frappe.get_all(PURCHASE_ORDER, **query)
-	return None
+def _open_orders(project, extra=None, or_filters=None, **query):
+	"""The project's open orders (narrowed by `extra` filters and `or_filters`), read as the person
+	(frappe.get_list), or None when they may not read purchase orders."""
+	if not frappe.has_permission(PURCHASE_ORDER, "read"):
+		return None
+	filters = [
+		[field, *(cond if isinstance(cond, list) else ["=", cond])]
+		for field, cond in OPEN_ORDER_FILTERS.items()
+	]
+	query["filters"] = [*filters, ["project", "=", project], *(extra or [])]
+	return frappe.get_list(PURCHASE_ORDER, or_filters=or_filters or None, **query)
 
 
 def count_open_deliveries(project: str) -> int | None:
@@ -91,28 +103,88 @@ def count_open_deliveries(project: str) -> int | None:
 	filters as get_deliveries, so the tile's number is the list's length."""
 	if not frappe.has_permission("Project", "read", doc=project):
 		return None
-	rows = _open_orders(project, fields=[{"COUNT": "name", "as": "n"}])
+	return _count_open(project)
+
+
+def _count_open(project, extra=None, or_filters=None):
+	rows = _open_orders(project, extra, or_filters, fields=[{"COUNT": "name", "as": "n"}])
 	if rows is None:
 		return None
 	return cint(rows[0].n) if rows else 0
 
 
+_DATED = [["schedule_date", "is", "set"]]
+_UNDATED = [["schedule_date", "is", "not set"]]
+_ORDER_FIELDS = ["name", "supplier", "supplier_name", "schedule_date", "per_received", "status"]
+
+
+def _page_of_orders(project, start, page_length, extra, or_filters, sort):
+	"""One page of the open orders: the dated ones in the chosen order, then those with no expected
+	date, newest order first. The query builder takes no expression in ORDER BY, so the dated and
+	the undated orders are read as two runs, one after the other. Asks for one row more than the
+	page to know whether there is another."""
+	want = page_length + 1
+	dated_total = _count_open(project, [*extra, *_DATED], or_filters) or 0
+	rows = []
+	if start < dated_total:
+		rows = _open_orders(
+			project,
+			[*extra, *_DATED],
+			or_filters,
+			fields=_ORDER_FIELDS,
+			order_by=_SORTS.get(sort) or _SORTS["latest"],
+			limit_start=start,
+			limit_page_length=want,
+		)
+	if len(rows) < want:
+		rows += _open_orders(
+			project,
+			[*extra, *_UNDATED],
+			or_filters,
+			fields=_ORDER_FIELDS,
+			order_by=_UNDATED_ORDER,
+			limit_start=max(start - dated_total, 0),
+			limit_page_length=want - len(rows),
+		)
+	return rows
+
+
 @frappe.whitelist()
-def get_deliveries(project: str) -> dict:
-	"""The project's open purchase orders, earliest expected first (no date last), each with its
-	item count and first item. For whoever reads purchase orders, or may record a receipt on this
-	project; anyone else gets none, as the tile shows none."""
+def get_deliveries(
+	project: str,
+	start: int = 0,
+	page_length: int = PAGE_LENGTH,
+	search: str | None = None,
+	status_filter: str | None = None,
+	sort: str | None = None,
+) -> dict:
+	"""A page of the project's open purchase orders, each with its item count and first item:
+	{project, project_name, rows, has_more, total}. `search` matches the order id or the supplier,
+	`status_filter` is a chip (overdue / week / partly) and `sort` "latest" (default) or "soonest";
+	all are applied on the server, so `total` counts every match. For whoever reads purchase orders
+	on a project they can read; anyone else gets none, as the tile shows none."""
 	doc = _project(project)
-	out = {"project": doc.name, "project_name": doc.project_name or doc.name, "orders": []}
-	orders = _open_orders(
-		project,
-		fields=["name", "supplier", "supplier_name", "schedule_date", "per_received", "status"],
-		order_by="schedule_date asc, name asc",
-		limit=MAX_ORDERS,
-	)
+	out = {
+		"project": doc.name,
+		"project_name": doc.project_name or doc.name,
+		"rows": [],
+		"has_more": False,
+		"total": 0,
+	}
+	extra = _chip_filters(status_filter)
+	or_filters = like_or_filters(_SEARCH_FIELDS, search)
+	total = _count_open(project, extra, or_filters)
+	if not total:
+		return out
+	start, page_length = page_args(start, page_length)
+	orders = _page_of_orders(project, start, page_length, extra, or_filters, sort)
+	out["has_more"] = len(orders) > page_length
+	out["total"] = total
+	orders = orders[:page_length]
 	if not orders:
 		return out
-	# The orders were just read under the rule above, so their lines may be read too.
+	# The orders were just read with the person's permission, so their lines may be read too; only
+	# the page's orders are looked at.
 	lines = {}
 	for row in frappe.get_all(
 		"Purchase Order Item",
@@ -124,7 +196,7 @@ def get_deliveries(project: str) -> dict:
 	for o in orders:
 		items = lines.get(o.name, [])
 		first = items[0] if items else None
-		out["orders"].append(
+		out["rows"].append(
 			{
 				"name": o.name,
 				"supplier": o.supplier,
@@ -136,28 +208,55 @@ def get_deliveries(project: str) -> dict:
 				"first_item": (first.item_name or first.item_code) if first else "",
 			}
 		)
-	# Orders with no expected date go last, as on the prototype.
-	out["orders"].sort(key=lambda o: o["schedule_date"] or "9999-12-31")
 	return out
 
 
 def _order_for_delivery(purchase_order):
-	"""The submitted order, once the person may receive against it: they read purchase orders, or
-	may record a receipt on the order's project and read that project."""
+	"""The submitted order, once the person may read it and its project (as on the desk)."""
 	po = frappe.get_doc(PURCHASE_ORDER, purchase_order)
-	if not (po.has_permission("read") or _receives_on(po.project)):
+	po.check_permission("read")
+	if po.project and not frappe.has_permission("Project", "read", doc=po.project):
 		frappe.throw(_("Not permitted to receive against {0}").format(purchase_order), frappe.PermissionError)
 	if po.docstatus != 1:
 		frappe.throw(_("{0} is not an order awaiting delivery.").format(purchase_order))
 	return po
 
 
+def _over_receipt_allowance(item_code):
+	"""ERPNext's over-receipt allowance for the item, in percent: the Item's own Over
+	Receipt/Delivery Allowance when set, else Stock Settings' (erpnext.controllers.status_updater
+	get_allowance_for)."""
+	own = flt(frappe.get_cached_value("Item", item_code, "over_delivery_receipt_allowance"))
+	return own or flt(frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance"))
+
+
+def _may_over_receive():
+	"""The person has the role Stock Settings lets receive past the allowance."""
+	role = frappe.db.get_single_value("Stock Settings", "role_allowed_to_over_deliver_receive")
+	return bool(role) and role in frappe.get_roles()
+
+
+def _receivable(it, unlimited):
+	"""How much more of the order line may be received now, or None for no limit. A line already
+	fully received is not mapped into a receipt again, so nothing more; otherwise what is still to
+	come plus the allowance on the ordered quantity."""
+	qty, received = flt(it.qty), flt(it.received_qty)
+	if qty and received >= qty:
+		return 0.0
+	if unlimited or not qty:
+		return None
+	most = qty * (100 + _over_receipt_allowance(it.item_code)) / 100
+	return max(0.0, flt(most - received, it.precision("qty")))
+
+
 @frappe.whitelist()
 def get_delivery(purchase_order: str) -> dict:
 	"""One order to confirm on site: who delivers, when it is expected, its status (nothing is
-	received against an order on hold or closed) and each line's ordered, received and still-to-come
-	quantity. Delivery facts only (no rates or amounts)."""
+	received against an order on hold or closed) and each line's ordered, received, still-to-come
+	and still-receivable quantity (`receivable`: still to come plus ERPNext's over-receipt
+	allowance; None for no limit; 0 once fully received). Delivery facts only (no rates)."""
 	po = _order_for_delivery(purchase_order)
+	unlimited = _may_over_receive()
 	return {
 		"name": po.name,
 		"supplier": po.supplier,
@@ -177,43 +276,68 @@ def get_delivery(purchase_order: str) -> dict:
 				"qty": flt(it.qty),
 				"received_qty": flt(it.received_qty),
 				"remaining": max(0.0, flt(it.qty) - flt(it.received_qty)),
+				"receivable": _receivable(it, unlimited),
 			}
 			for it in po.items
 		],
 	}
 
 
+def _check_over_receipt(po, doc):
+	"""Refuse a received quantity over what the order line still allows (ERPNext's rule, checked
+	when the receipt is saved, not only when it is posted)."""
+	unlimited = _may_over_receive()
+	by_name = {it.name: it for it in po.items}
+	for row in doc.items:
+		line = by_name.get(row.purchase_order_item)
+		if not line:
+			continue
+		most = _receivable(line, unlimited)
+		if most is None or flt(row.qty) <= most + 1e-9:
+			continue
+		frappe.throw(
+			_(
+				"{0}: {1} {2} is over the limit by {3}. At most {4} more can be received against {5}. "
+				'To allow over receipt, update "Over Receipt/Delivery Allowance" in Stock Settings or the Item.'
+			).format(
+				frappe.bold(line.item_name or line.item_code),
+				flt(row.qty),
+				line.uom or "",
+				flt(flt(row.qty) - most, line.precision("qty")),
+				most,
+				po.name,
+			),
+			title=_("Limit Crossed"),
+		)
+
+
 @frappe.whitelist()
 def confirm_delivery(purchase_order: str, items: str | list, posting_date: str | None = None) -> dict:
 	"""A DRAFT Purchase Receipt against the order, built as the desk's save_purchase_receipt builds
-	one: ERPNext's order-to-receipt mapping, then the received quantities (zero lines dropped) and
-	the project's store. Posting it is a separate step (submit_purchase_receipt), so photos attach
-	first and a failed posting keeps the draft."""
+	one, as the person: ERPNext's order-to-receipt mapping, then the received quantities (zero lines
+	dropped, none over the allowance) and the project's store. Posting it is a separate step
+	(submit_purchase_receipt), so photos attach first and a failed posting keeps the draft."""
 	frappe.has_permission(PURCHASE_RECEIPT, "create", throw=True)
-	_order_for_delivery(purchase_order)
+	po = _order_for_delivery(purchase_order)
 	lines = frappe.parse_json(items) if isinstance(items, str) else items
 	lines = [l for l in (lines or []) if isinstance(l, dict)]
-	# Only the mapping runs elevated: ERPNext's mapper checks read on the source order, which the
-	# site team lacks. It builds an unsaved document; nothing is written as Administrator.
-	with as_administrator():
-		doc = _make_purchase_receipt(purchase_order)
+	doc = _make_purchase_receipt(purchase_order)
 	_apply_receipt_lines(doc, lines)
 	if not doc.get("items"):
 		frappe.throw(_("Enter at least one received quantity."))
+	_check_over_receipt(po, doc)
 	doc.posting_date = posting_date or nowdate()
 	doc.set_posting_time = 1
-	# The mapping ran as Administrator; the receipt is the person's.
-	doc.owner = frappe.session.user
-	for row in doc.items:
-		row.owner = frappe.session.user
 	doc.insert()
 	return {"name": doc.name, "purchase_order": purchase_order, "project": doc.project}
 
 
 @frappe.whitelist()
-def search_delivery_masters(doctype: str, txt: str = "") -> list[dict]:
-	"""Suppliers or items matching what the person typed, for the unmatched-delivery form. Read
-	with their permissions (frappe.get_list); select access is enough, as for a link field."""
+def search_delivery_masters(doctype: str, txt: str = "") -> dict:
+	"""Suppliers or items matching what the person typed, for the unmatched-delivery form:
+	{rows: [{value, label}], has_more}. A typeahead, so at most SEARCH_HITS rows; has_more tells the
+	screen to ask the person to keep typing. Read with their permissions (frappe.get_list); select
+	access is enough, as for a link field."""
 	if doctype not in _MASTERS:
 		frappe.throw(_("Not allowed."), frappe.PermissionError)
 	if not (frappe.has_permission(doctype, "select") or frappe.has_permission(doctype, "read")):
@@ -231,9 +355,12 @@ def search_delivery_masters(doctype: str, txt: str = "") -> list[dict]:
 		or_filters=or_filters,
 		fields=["name", label],
 		order_by=f"{label} asc",
-		limit=10,
+		limit=SEARCH_HITS + 1,
 	)
-	return [{"value": r.name, "label": r.get(label) or r.name} for r in rows]
+	return {
+		"rows": [{"value": r.name, "label": r.get(label) or r.name} for r in rows[:SEARCH_HITS]],
+		"has_more": len(rows) > SEARCH_HITS,
+	}
 
 
 @frappe.whitelist()

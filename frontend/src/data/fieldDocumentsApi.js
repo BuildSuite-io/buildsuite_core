@@ -1,9 +1,12 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
+import FileUploadHandler from "frappe-ui-file-upload-handler";
 
 import { parseFrappeError } from "@/utils/frappeError";
 import { getFrappeHost } from "@/utils/session";
+import { __ } from "@/utils/translate";
 
-// BuildSuite Field's Documents screens (buildsuite_core.api.field_documents.*), read-only.
+// BuildSuite Field's Documents screens (buildsuite_core.api.field_documents.*). Adding a file is
+// Frappe's own upload (upload_file), as the full app's task files add one.
 // A file: { name, file_name, file_url, file_size, is_private, is_image, creation, owner,
 //   owner_name }
 
@@ -19,17 +22,53 @@ async function call(method, args) {
 	}
 }
 
-// { project, project_name, files: [file], task_folders: [{ task, subject, work_package_name,
-//   files, photos }] } (folders carry counts)
-export const getFieldDocuments = (project) => call("get_documents", { project });
+// Paged lists: ({ start, page_length, search? }) -> { rows, has_more, total }.
+const paged = ({ start = 0, page_length = 20, search = "" } = {}) => ({
+	start,
+	page_length,
+	...(search ? { search } : {}),
+});
 
-// { task, subject, work_package_name, files: [file],
-//   photos: [file + { entry_date, progress, caption }] }
+// Counts over everything: { project, project_name, project_files, task_files, task_photos,
+//   task_folders, can_upload } (can_upload: the person may write the Project)
+export const getFieldDocuments = (project) => call("get_documents", { project });
+// rows: [file]; search by file name
+export const listFieldProjectFiles = (project, args) =>
+	call("list_project_files", { project, ...paged(args) });
+// rows: [{ task, subject, work_package_name, files, photos }] (counts)
+export const listFieldTaskFolders = (project, args) =>
+	call("list_task_folders", { project, ...paged(args) });
+
+// { task, subject, work_package_name, files, photos, can_upload } (counts; can_upload: the person
+//   may write the Task)
 export const getFieldTaskDocuments = (project, task) =>
 	call("get_task_documents", { project, task });
+// rows: [file]
+export const listFieldTaskFiles = (project, task, args) =>
+	call("list_task_files", { project, task, ...paged(args) });
+// rows: [file + { entry_date, progress, caption }]
+export const listFieldTaskPhotos = (project, task, args) =>
+	call("list_task_photos", { project, task, ...paged(args) });
 
 // file + { attached_to_doctype, task, task_subject }
 export const getFieldDocument = (project, file) => call("get_document", { project, file });
+
+// Add one file to a Project or a Task: a private File attached to it, through Frappe's upload_file
+// (which checks write permission on that record). onProgress(fraction 0..1) while it uploads.
+export async function uploadFieldDocument(file, doctype, docname, onProgress) {
+	const handler = new FileUploadHandler();
+	if (onProgress) handler.on("progress", (p) => onProgress(p.total ? p.uploaded / p.total : 0));
+	try {
+		return await handler.upload(file, {
+			doctype,
+			docname,
+			private: true,
+			upload_endpoint: `${getFrappeHost()}/api/method/upload_file`,
+		});
+	} catch (err) {
+		throw new Error(parseFrappeError(err).summary || err?.message || __("Upload failed."));
+	}
+}
 
 // ---- display helpers shared by the Documents screens ----
 
