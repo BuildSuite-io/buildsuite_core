@@ -546,13 +546,15 @@ async function fetchCurrentPage(resetPage = false) {
 
 	// A failed list read (a denied doctype, an invalid field, a backend error) must not
 	// escalate to an uncaught promise rejection — the callers below fire this without
-	// awaiting. We call reload() rather than fetch() because the list resource's fetch()
-	// discards reload()'s promise (so its rejection would orphan); reload() is otherwise
-	// identical and returns the awaitable promise, so this try/catch actually catches it.
+	// awaiting. The list resource's own fetch() discards its promise, and its reload() asks
+	// for "every row loaded so far, from row 1" (start 0, pageLength = rows already loaded:
+	// 0 after the reset above, which Frappe reads as no limit), so page 2 came back as every
+	// remaining record. The underlying request (resource.list.fetch) reads the start and page
+	// length set above and returns an awaitable promise, so this try/catch catches its error.
 	// The error is captured into `listError` and shown as a message (mirrors fetchCount).
 	try {
 		listError.value = null;
-		return await resource.reload();
+		return await resource.list.fetch();
 	} catch (err) {
 		listError.value = err;
 		console.warn("[buildsuite] Failed to fetch list", err);
