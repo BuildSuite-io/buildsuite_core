@@ -56,6 +56,11 @@ def _serialize(doc) -> dict:
 		"comments": doc.comments,
 		"docstatus": doc.docstatus,
 		"amended_from": doc.amended_from,
+		# Who marked it and when: the record view says so.
+		"owner": doc.owner,
+		"owner_name": frappe.db.get_value("User", doc.owner, "full_name") or doc.owner,
+		"creation": str(doc.creation) if doc.creation else None,
+		"modified": str(doc.modified) if doc.modified else None,
 		"employee_list": [
 			{
 				"name": row.name,

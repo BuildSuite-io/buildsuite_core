@@ -247,7 +247,7 @@ def get_project_dashboard(project: str | None = None):
 		fields=["name", "title", "project", "project_name", "impact", "raised_date"],
 	)
 	sco_value = sum(flt(s.impact) for s in scos)
-	mr_ct = frappe.db.count("Material Request", {**proj_in, "docstatus": 0})
+	mr_ct = _mr_awaiting_approval(proj_in)
 	petty = frappe.get_all(
 		"Petty Cash Request", filters={**proj_in, "status": "Requested"}, fields=["amount"]
 	)
@@ -432,3 +432,15 @@ def get_project_dashboard(project: str | None = None):
 		"activity": activity,
 		"attention": attention,
 	}
+
+
+def _mr_awaiting_approval(proj_in):
+	"""Material requests at a decision step of the site's approval chain (not plain drafts); with
+	no active workflow, every unsubmitted request."""
+	from buildsuite_core.utils.workflow_review import review_states, state_field
+
+	filters = {**proj_in, "docstatus": 0}
+	states, field = list(review_states("Material Request")), state_field("Material Request")
+	if states and field:
+		filters[field] = ["in", states]
+	return frappe.db.count("Material Request", filters)

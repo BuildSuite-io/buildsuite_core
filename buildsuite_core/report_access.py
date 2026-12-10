@@ -33,6 +33,16 @@ _ANCHOR_MODULE = "BuildSuite Core"
 # Every report also grants these, so admins always see everything.
 _ADMIN_ROLES = ("BuildSuite Administrator", "System Manager")
 
+# The stock reports are quantities, so the people who read the stock balance (prototype S481).
+_STOCK_REPORT_ROLES = (
+	"BuildSuite Director",
+	"BuildSuite PM",
+	"BuildSuite Site Engineer",
+	"BuildSuite Procurement Officer",
+	"BuildSuite Store Keeper",
+	"BuildSuite Accountant",
+)
+
 # (report_name, ref_doctype, spa_route, roles) — the SPA route is the custom Vue view the tile
 # opens; ref_doctype anchors the Report to its primary subject. Roles are persona roles only; the
 # seeder appends _ADMIN_ROLES so admins always see everything. Kept in step with the access matrix.
@@ -115,13 +125,7 @@ _REPORT_ANCHORS = (
 		"Material at Site",
 		"Purchase Receipt",
 		"/procurement/report/site-stock",
-		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite Site Engineer",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Store Keeper",
-		),
+		_STOCK_REPORT_ROLES,
 	),
 	(
 		"Purchase Rate vs Estimate",
@@ -156,6 +160,9 @@ _REPORT_ANCHORS = (
 		"/procurement/report/consumption-by-cost-code",
 		("BuildSuite Director", "BuildSuite PM", "BuildSuite Procurement Officer", "BuildSuite Accountant"),
 	),
+	# --- Stock ---
+	("Stock Ledger", "Stock Ledger Entry", "/stock/report/stock-ledger", _STOCK_REPORT_ROLES),
+	("Stock Dashboard", "Stock Entry", "/stock-dashboard", _STOCK_REPORT_ROLES),
 	# --- Workforce ---
 	(
 		"Labour Attendance Register",
@@ -257,6 +264,12 @@ _FILE_REPORT_ROLES = {
 # custom SPA route -> its (namespaced) anchor Report name. The one map the tile-gate and
 # route-guard share.
 ROUTE_TO_REPORT = {route: _REPORT_PREFIX + name for name, _ref, route, _roles in _REPORT_ANCHORS}
+# A report offered on a second workspace opens at that workspace's address too: same anchor.
+ROUTE_ALIASES = {
+	"/stock/report/site-stock": "/procurement/report/site-stock",
+	"/stock/report/consumption-by-cost-code": "/procurement/report/consumption-by-cost-code",
+}
+ROUTE_TO_REPORT.update({alias: ROUTE_TO_REPORT[route] for alias, route in ROUTE_ALIASES.items()})
 
 
 def seed_report_anchors():
@@ -410,7 +423,7 @@ def validate_report_roles(doc, method=None):
 
 
 @frappe.whitelist()
-def grantable_report_roles(report):
+def grantable_report_roles(report: str):
 	"""Roles a report MAY be granted (admins + anyone who can see a workspace it's tiled in), for an
 	SPA report-access editor to validate inline / grey out the rest. {report, workspaces,
 	grantable_roles, constrained}."""

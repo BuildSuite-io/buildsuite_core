@@ -22,6 +22,7 @@ export const useSessionStore = defineStore("session", {
 			// The bespoke report routes this user may open (api.permission → report_access);
 			// the router guard denies any other gated report route on a deep link.
 			reportRoutes: [],
+			stockEntryPurposes: { create: [], read: [] },
 			reason: "guest",
 		},
 		lastCheckedAt: null,
@@ -62,6 +63,7 @@ export const useSessionStore = defineStore("session", {
 				personaSlug: context.persona_slug || null,
 				resourcePermissions: context.resource_permissions || {},
 				reportRoutes: Array.isArray(context.report_routes) ? context.report_routes : [],
+				stockEntryPurposes: context.stock_entry_purposes || { create: [], read: [] },
 				reason: context.reason || (context.allowed ? "ok" : "missing_role"),
 			};
 			this.developerMode = Boolean(context.developer_mode);

@@ -492,34 +492,29 @@ def _pay_status(docstatus, grand, outstanding):
 def payables_summary(company: str | None = None):
 	"""Header totals for the Bills panel (matches the prototype): outstanding Payable,
 	Retention held (withheld on non-final subcontractor bills), and supplier Advances paid."""
+	from frappe.query_builder.functions import Coalesce, Sum
+
+	from buildsuite_core.api.invoice import _unallocated_advances
 	from buildsuite_core.utils.project import company_scope
 
 	company = company or company_scope()  # None when awareness off → all companies
-	cond = "AND company = %(company)s" if company else ""
 	# Sum in COMPANY currency (base_outstanding) — bills may be in different currencies, so the
 	# raw outstanding figures can't be added directly.
 	total = sum(flt(r["base_outstanding"]) for r in list_payables(company))
-	retention = frappe.db.sql(
-		f"""
-		SELECT COALESCE(SUM(retention_amount), 0)
-		FROM `tabSubcontractor Bill`
-		WHERE docstatus = 1 {cond} AND bill_type != 'Final'
-		""",
-		{"company": company},
+	sb = frappe.qb.DocType("Subcontractor Bill")
+	query = (
+		frappe.qb.from_(sb)
+		.select(Coalesce(Sum(sb.retention_amount), 0))
+		.where((sb.docstatus == 1) & (sb.bill_type != "Final"))
 	)
-	advances = frappe.db.sql(
-		f"""
-		SELECT COALESCE(SUM(unallocated_amount), 0)
-		FROM `tabPayment Entry`
-		WHERE docstatus = 1 AND payment_type = 'Pay' AND party_type = 'Supplier'
-			{cond} AND unallocated_amount > 0
-		""",
-		{"company": company},
-	)
+	if company:
+		query = query.where(sb.company == company)
+	retention = query.run()
+	advances = _unallocated_advances("Pay", "Supplier", company)
 	return {
 		"outstanding": total,
 		"retention": flt(retention[0][0]) if retention else 0,
-		"advances": flt(advances[0][0]) if advances else 0,
+		"advances": advances,
 	}
 
 

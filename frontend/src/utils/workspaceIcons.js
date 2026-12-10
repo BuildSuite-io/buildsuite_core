@@ -115,6 +115,13 @@ const PATHS = {
 	pencil: '<path d="M12 20h9"/><path d="m16.5 3.5 4 4L7 21l-4 1 1-4Z"/>',
 	trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
 	x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+	// The side panel's leading group (prototype S479): My Work, Ask Park, Review; Sales' briefcase.
+	sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+	sparkles:
+		'<path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0L14.06 8.5A2 2 0 0 0 15.5 9.94l6.13 1.58a.5.5 0 0 1 0 .96L15.5 14.06a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/>',
+	inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+	briefcase:
+		'<rect width="20" height="14" x="2" y="7" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
 
 	app: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
 };
@@ -127,12 +134,29 @@ export function resolveWorkspaceIconSlug(input) {
 	if (!input) return "app";
 	if (EMOJI_TO_SLUG[input]) return EMOJI_TO_SLUG[input];
 	if (PATHS[input]) return input;
+	if (SLUG_ALIASES[input]) return SLUG_ALIASES[input];
 	return "app";
 }
+
+// Slugs whose icon goes by another name (these rendered the generic grid before).
+const SLUG_ALIASES = {
+	insights: "chart-bar",
+	sales: "briefcase",
+	"my-work": "sun",
+};
 
 /**
  * Return inline SVG path markup for a workspace icon slug.
  */
 export function getWorkspaceIconPath(slug) {
 	return PATHS[resolveWorkspaceIconSlug(slug)] || PATHS.app;
+}
+
+/**
+ * The markup for a side panel icon: a known icon name (or workspace slug / legacy emoji), or SVG
+ * markup an extension passed (sdk.nav.add({ icon: '<path d="..."/>' })) for a 24x24 outline icon.
+ */
+export function getNavIconMarkup(icon, fallbackSlug) {
+	if (typeof icon === "string" && icon.trim().startsWith("<")) return icon;
+	return getWorkspaceIconPath(icon || fallbackSlug);
 }

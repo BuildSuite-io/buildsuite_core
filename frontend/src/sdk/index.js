@@ -29,17 +29,20 @@ import { fmtCurrency, fmtDate } from "@/utils/format";
 import { parseFrappeError } from "@/utils/frappeError";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { __ } from "@/utils/translate";
+import { decorateRecord } from "@/data/search";
 import {
 	addSlot,
 	addWorkspaceTile,
 	addDocHooks,
 	addSettingsTile,
+	addNavItem,
+	setNavGroupTitle,
 	FieldErrors,
 	setViewOverride,
 	setViewWrapper,
 } from "@/sdk/registry";
 
-export const SDK_VERSION = "1.6"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists
+export const SDK_VERSION = "1.7"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute
 
 /** The parts every extension shares, the same for all of them. Also published as
  *  globalThis.__buildsuite before extensions load, so an extension built with its own bundler
@@ -85,6 +88,9 @@ export const runtime = {
 		parseFrappeError,
 		request: frappeRequest,
 		FieldErrors,
+		// (1.7) The app route that opens a record: its own page for the record types Core has one
+		// for, else the generic record view. recordRoute("Material Request", "MAT-MR-0001").
+		recordRoute: (doctype, name) => decorateRecord({ doctype, name }).to,
 	},
 };
 
@@ -111,7 +117,10 @@ export function createSdk(extension, router) {
 		slots: {
 			/** Add a component to a named slot. Every page built on DeskPage (most of them) has page.<route-name>.top and
 			 *  page.<route-name>.bottom (DeskPage). `opts.when(context)` shows it conditionally;
-			 *  `opts.order` sorts several extensions. */
+			 *  `opts.order` sorts several extensions.
+			 *  shell.overlay (1.7) is mounted once by the app shell, outside every page, for app-wide
+			 *  components such as a floating button or a side panel; it stays mounted across
+			 *  navigation, so it keeps its state. Its context is { routeName, routePath }. */
 			add(name, component, opts) {
 				addSlot(extension, name, component, opts);
 			},
@@ -169,6 +178,24 @@ export function createSdk(extension, router) {
 			/** A tile on a workspace landing: { label, to, description?, icon? }. */
 			addTile(workspace, tile) {
 				addWorkspaceTile(extension, workspace, tile);
+			},
+		},
+
+		nav: {
+			/** An item in the side panel (1.7): { key, label, icon?, to, order?, group?, badge?, when? }.
+			 *  `group` is "main" (default: the leading group; Core's My Work is order 10 and Insights
+			 *  40) or "workspaces" (after Core's workspaces). `icon` is a Core icon name (e.g.
+			 *  "sparkles") or SVG markup for a 24x24 outline icon. `badge` is a number, or a function
+			 *  (async allowed) returning one; it is re-read on every navigation and every minute, and
+			 *  hidden at 0. `when(context)` hides the item when it returns false; context is
+			 *  { roles, isAdmin, canRead }. The item also shows only when its route would open for the
+			 *  user (the router's guards). The same key again replaces the item. */
+			add(item) {
+				addNavItem(extension, item);
+			},
+			/** Rename a side panel group: setGroupTitle("main", "Park"). Core's default is "BuildSuite". */
+			setGroupTitle(group, title) {
+				setNavGroupTitle(extension, group, title);
 			},
 		},
 	};

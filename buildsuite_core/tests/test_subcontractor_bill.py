@@ -272,6 +272,16 @@ class TestSubcontractorBill(BuildSuiteTestCase):
 		bill.cancel()
 		self.assertEqual(frappe.db.get_value("Purchase Invoice", pi, "docstatus"), 2)
 
+	def test_status_is_stored_on_submit_and_cancel(self):
+		"""on_submit / on_cancel run after the document is written, so the status they set must be
+		saved there: a cancelled bill was stored as "Submitted"."""
+		bill = self._direct_bill(self._subcontractor())
+		bill.submit()
+		self.assertEqual(frappe.db.get_value("Subcontractor Bill", bill.name, "status"), "Submitted")
+		bill.reload()
+		bill.cancel()
+		self.assertEqual(frappe.db.get_value("Subcontractor Bill", bill.name, "status"), "Cancelled")
+
 	def test_wo_bill_derives_from_measurement_book(self):
 		sub = self._subcontractor()
 		wo = self._work_order(sub, qty=100, rate=85)

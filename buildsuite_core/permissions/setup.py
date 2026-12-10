@@ -153,6 +153,14 @@ PURCHASE_ORDER_ROLE_PERMS = {
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _READ,
 	"BuildSuite Accountant": _READ,
+	# The site team confirms deliveries against the order (BuildSuite Field and the desk alike), so
+	# they read it; they never raise or change one.
+	"BuildSuite Site Engineer": _READ,
+	"BuildSuite Foreman": _READ,
+}
+# The site team's added Purchase Order read, for existing sites (patches/grant_site_team_po_read).
+SITE_TEAM_PO_READ = {
+	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
 }
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
 # and the Procurement Officer ONLY, to read as well as to write. What competing suppliers quoted
@@ -183,25 +191,90 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 	"BuildSuite Store Keeper": _READ,  # reads supplier bills (custody/receipt context), never edits
 	"BuildSuite Accountant": _FULL_SUB,  # Accountant owns invoicing
 }
+# Stock workspace (prototype S480/S481). Stock Entry is the union over its purposes; who may record
+# and read each purpose (Material Issue / Transfer / Receipt) is narrowed in permissions/stock_entry.py.
 STOCK_ENTRY_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
+	"BuildSuite Director": _FULL_SUB,
+	"BuildSuite PM": _CRWS,  # issues and transfers
 	"BuildSuite Site Engineer": _CRWS,  # posts Material Issue for consumption
+	"BuildSuite Foreman": _CRWS,  # posts Material Issue from site
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _FULL_SUB,
 	"BuildSuite Accountant": _READ,
 }
 ITEM_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
+	"BuildSuite Director": _FULL,
+	"BuildSuite PM": _FULL,
 	"BuildSuite Estimator": _READ,
 	"BuildSuite QS": _READ,
+	"BuildSuite Site Engineer": _READ,
 	"BuildSuite Procurement Officer": _FULL,  # maintains Item.rate_master
-	"BuildSuite Store Keeper": _FULL,
+	"BuildSuite Store Keeper": _CRW,  # creates and edits items, never deletes them
 	"BuildSuite Accountant": _READ,
 	"BuildSuite Foreman": _SELECT_READ,  # picks + views items on requests / issues
+}
+# Item Group and Warehouse: the stock owners maintain them, the readers below browse them, and
+# everyone else may still pick them in a link field (select).
+_STOCK_OWNER_ROLES = (
+	"BuildSuite Administrator",
+	"BuildSuite Director",
+	"BuildSuite Store Keeper",
+	"BuildSuite Procurement Officer",
+)
+_MASTER_FULL = {**_FULL, "select": 1}
+_MASTER_READ = {**_READ, "select": 1}
+
+
+def _stock_master_perms(readers, pickers):
+	return {
+		**{role: _SELECT for role in pickers},
+		**{role: _MASTER_READ for role in readers},
+		**{role: _MASTER_FULL for role in _STOCK_OWNER_ROLES},
+	}
+
+
+ITEM_GROUP_ROLE_PERMS = _stock_master_perms(
+	readers=("BuildSuite PM", "BuildSuite Accountant", "BuildSuite Estimator", "BuildSuite QS"),
+	pickers=("BuildSuite Site Engineer", "BuildSuite Foreman"),
+)
+WAREHOUSE_ROLE_PERMS = _stock_master_perms(
+	readers=("BuildSuite PM", "BuildSuite Site Engineer", "BuildSuite Accountant"),
+	pickers=(
+		"BuildSuite Estimator",
+		"BuildSuite QS",
+		"BuildSuite Foreman",
+		"BuildSuite HR Manager",
+	),
+)
+# Bin (what is on hand per warehouse): whoever records stock movements picks from it, and whoever
+# reads the stock reports reads it. Without it the Material Issue form can't list the site stock.
+BIN_ROLE_PERMS = {
+	role: _READ
+	for role in (
+		"BuildSuite Administrator",
+		"BuildSuite Director",
+		"BuildSuite PM",
+		"BuildSuite Site Engineer",
+		"BuildSuite Foreman",
+		"BuildSuite Procurement Officer",
+		"BuildSuite Store Keeper",
+		"BuildSuite Accountant",
+	)
+}
+# The Stock Ledger and the stock reports: quantities, so whoever reads the stock balance.
+STOCK_LEDGER_ROLE_PERMS = {
+	role: _READ
+	for role in (
+		"BuildSuite Administrator",
+		"BuildSuite Director",
+		"BuildSuite PM",
+		"BuildSuite Site Engineer",
+		"BuildSuite Procurement Officer",
+		"BuildSuite Store Keeper",
+		"BuildSuite Accountant",
+	)
 }
 
 # Roles that may confirm a Rate Master rate update from the PO-submit dialog. The
@@ -439,6 +512,31 @@ def _grant_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
 			update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
 
 
+def _raise_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
+	"""For a PATCH on a live site that widens a role's access: give a role with no rule its default
+	one (as _grant_missing_role_perms), and turn ON each permission the matrix grants that the role's
+	existing rule lacks. A permission is never turned off and no rule is deleted, so a site's own
+	extra grants stay."""
+	if not frappe.db.exists("DocType", doctype):
+		return
+	from frappe.permissions import add_permission, update_permission_property
+
+	for role, perms in role_perms.items():
+		if not frappe.db.exists("Role", role):
+			continue
+		rule = frappe.db.get_value(
+			"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}, list(ptypes), as_dict=True
+		)
+		if not rule:
+			add_permission(doctype, role, 0)
+			for ptype in ptypes:
+				update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
+			continue
+		for ptype in ptypes:
+			if perms.get(ptype) and not rule.get(ptype):
+				update_permission_property(doctype, role, 0, ptype, 1, validate=False)
+
+
 def _upgrade_role_perms(doctype, role_perms, ptypes=_PTYPES):
 	"""Raise perms for specific roles WITHOUT revoking anyone else — layer write/delete on top
 	of a read mirror. Customer and Employee are readable by many roles (link pickers), but only
@@ -508,12 +606,32 @@ def setup_purchase_stock_permissions():
 	_apply_role_perms("Purchase Invoice", PURCHASE_INVOICE_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Stock Entry", STOCK_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Item", ITEM_ROLE_PERMS)
-	# Item Group backs the Item form's item_group picker (and item-group filters on item lists /
-	# pickers). Every role that can touch an Item must resolve it, so grant `select` — pick in the
-	# link field, never read / list / report — to the same roles that have Item access. Natively only
-	# ERPNext roles (Purchase User / Stock Manager / …) read Item Group, so a BuildSuite persona had
-	# no grant and the picker 403'd on a clean site.
-	_apply_role_perms("Item Group", {role: _SELECT for role in ITEM_ROLE_PERMS}, _SELECT_PTYPES)
+	# Item Group backs the Item form's item_group picker and Warehouse every stock form's; a role
+	# that only picks them gets `select` (natively only ERPNext roles read them, so a BuildSuite
+	# persona's picker 403'd on a clean site). The Stock workspace's masters add read and manage.
+	_apply_role_perms("Item Group", ITEM_GROUP_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Warehouse", WAREHOUSE_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Stock Ledger Entry", STOCK_LEDGER_ROLE_PERMS)
+	_apply_role_perms("Bin", BIN_ROLE_PERMS)
+
+
+STOCK_WORKSPACE_PERMS = (
+	("Stock Entry", STOCK_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES),
+	("Item", ITEM_ROLE_PERMS, _PTYPES),
+	("Item Group", ITEM_GROUP_ROLE_PERMS, _SELECT_PTYPES),
+	("Warehouse", WAREHOUSE_ROLE_PERMS, _SELECT_PTYPES),
+	("Stock Ledger Entry", STOCK_LEDGER_ROLE_PERMS, _PTYPES),
+	("Bin", BIN_ROLE_PERMS, _PTYPES),
+)
+
+
+def grant_missing_stock_permissions():
+	"""Existing sites: the Stock workspace's grants (STOCK_WORKSPACE_PERMS). A role with no rule on
+	the doctype gets its default one; a role that has a rule only gains the permissions it lacks
+	(_raise_missing_role_perms). Nothing is lowered or removed."""
+	for doctype, role_perms, ptypes in STOCK_WORKSPACE_PERMS:
+		_raise_missing_role_perms(doctype, role_perms, ptypes)
+		frappe.clear_cache(doctype=doctype)
 
 
 def grant_missing_manpower_permissions():
@@ -558,6 +676,39 @@ def grant_missing_rfq_permissions():
 				link_targets.setdefault(df.options, set()).update(roles)
 	_grant_mirror_read(child_targets)
 	_grant_link_select(link_targets)
+
+
+def grant_missing_delivery_permissions():
+	"""Existing sites: what confirming a delivery needs, added where missing and never lowered.
+
+	- Purchase Order read for the Site Engineer and the Foreman (SITE_TEAM_PO_READ): a role with no
+	  rule gets its default one, a role with a rule only gains the flags it lacks
+	  (_raise_missing_role_perms); then the read on the order's child tables and the pick on its
+	  link targets that a fresh install's mirror gives them (setup_child_table_read_access).
+	- Address and Contact read for every role that may create a Purchase Receipt
+	  (setup_receipt_party_permissions turns on select and read only)."""
+	doctype = "Purchase Order"
+	if frappe.db.exists("DocType", doctype):
+		_raise_missing_role_perms(doctype, SITE_TEAM_PO_READ, _SUBMIT_PTYPES)
+		roles = {
+			role
+			for role in SITE_TEAM_PO_READ
+			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+		}
+		child_targets, link_targets = {}, {}
+		meta = frappe.get_meta(doctype)
+		for df in meta.get_table_fields():
+			if df.options:
+				child_targets.setdefault(df.options, set()).update(roles)
+		for df in meta.get_link_fields():
+			if df.options and df.options not in _READ_MIRROR_DENYLIST:
+				link_targets.setdefault(df.options, set()).update(roles)
+		_grant_mirror_read(child_targets)
+		_grant_link_select(link_targets)
+		frappe.clear_cache(doctype=doctype)
+	setup_receipt_party_permissions()
+	for party_doctype in RECEIPT_PARTY_DOCTYPES:
+		frappe.clear_cache(doctype=party_doctype)
 
 
 def _raise_pick_only_rules(doctype, role_perms, ptypes):
@@ -1419,6 +1570,34 @@ _MOBILE_ALL_ROLES = (
 )
 
 
+# Address and Contact: whoever may record a Purchase Receipt READS them (and keeps the pick every
+# persona has). ERPNext fills a new receipt's supplier and company address and contact with the
+# person's own permission (erpnext.accounts.party._get_party_details -> render_address /
+# get_contact_details, check_permissions=True), so a select-only role cannot save a receipt.
+# Read lets these roles list addresses and contacts on the desk too; nothing more (no write).
+RECEIPT_PARTY_DOCTYPES = ("Address", "Contact")
+_RECEIPT_PARTY_PERM = {"select": 1, "read": 1}
+_RECEIPT_PARTY_PTYPES = tuple(_RECEIPT_PARTY_PERM)
+
+
+def _receipt_creator_roles():
+	"""The BuildSuite roles that may create a Purchase Receipt: the base matrix plus the mobile
+	layer (setup_mobile_permissions grants the site team and the PM the full receipt lifecycle)."""
+	base = {role for role, perms in PURCHASE_RECEIPT_ROLE_PERMS.items() if perms.get("create")}
+	return sorted(base | {_M_ENGINEER, _M_FOREMAN, _M_PM})
+
+
+def receipt_party_role_perms():
+	return {role: _RECEIPT_PARTY_PERM for role in _receipt_creator_roles()}
+
+
+def setup_receipt_party_permissions():
+	"""Read (with select) on Address and Contact for every role that may create a Purchase Receipt.
+	Raises only: no other role's rule and no other flag is touched."""
+	for doctype in RECEIPT_PARTY_DOCTYPES:
+		_upgrade_role_perms(doctype, receipt_party_role_perms(), _RECEIPT_PARTY_PTYPES)
+
+
 def _mobile_perm(roles, perm):
 	return {role: perm for role in roles}
 
@@ -1478,6 +1657,7 @@ def restore_role_permissions():
 	setup_project_finance_permissions()
 	setup_lead_permissions()
 	setup_mobile_permissions()  # extra DocPerms for the companion mobile app (layered)
+	setup_receipt_party_permissions()  # Address + Contact read for whoever records a receipt
 	# Mirror read to child tables of everything the BuildSuite roles can read (must run AFTER
 	# all the parent grants above are in place).
 	setup_child_table_read_access()

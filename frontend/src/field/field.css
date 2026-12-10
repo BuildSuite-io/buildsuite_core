@@ -1,0 +1,44 @@
+/* BuildSuite Field layout (prototype S493/S494/S497).
+   .field-col       the app's column, phone AND tablet: 430px on a phone, 760px on a tablet held
+                    upright, 960px on its side. The shell and every fixed bottom bar use it, never a
+                    hard-coded width, so they always line up.
+   .field-sheet-col sheets stay narrower, so a picker does not stretch across a landscape tablet.
+   .field-action-bar / .field-page-pad  every bottom bar, and the page above it, clear the phone's
+                    home indicator (the page is edge to edge: viewport-fit=cover). */
+.field-col {
+	width: 100%;
+	max-width: 430px;
+	margin-left: auto;
+	margin-right: auto;
+}
+.field-sheet-col {
+	width: 100%;
+	max-width: 430px;
+}
+.field-action-bar {
+	padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
+}
+.field-page-pad {
+	padding-bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+	.field-col {
+		max-width: 760px;
+	}
+	.field-sheet-col {
+		max-width: 600px;
+	}
+}
+@media (min-width: 1024px) {
+	.field-col {
+		max-width: 960px;
+	}
+}
+
+/* A row of filter chips that scrolls sideways without showing a scrollbar. */
+.no-scrollbar {
+	scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}

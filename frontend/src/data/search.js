@@ -273,12 +273,42 @@ const PLACES = [
 		cap: "supplierBill",
 		words: ["supplier bill", "supplier bills", "purchase invoice"],
 	},
+	// Stock
+	{
+		label: "Stock entries",
+		icon: "stock",
+		to: "/stock/stock-entries",
+		cap: "stockEntry",
+		words: [
+			"stock entry",
+			"stock entries",
+			"material issue",
+			"consumption",
+			"material transfer",
+			"transfer",
+			"material receipt",
+		],
+	},
 	{
 		label: "Items",
 		icon: "tag",
-		to: "/items",
+		to: "/stock/items",
 		cap: "item",
 		words: ["item", "items", "material", "materials"],
+	},
+	{
+		label: "Item groups",
+		icon: "layout-grid",
+		to: "/stock/item-groups",
+		cap: "itemGroup",
+		words: ["item group", "item groups", "category"],
+	},
+	{
+		label: "Warehouses",
+		icon: "building-2",
+		to: "/stock/warehouses",
+		cap: "warehouse",
+		words: ["warehouse", "warehouses", "store", "site store"],
 	},
 	// Subcontract
 	{
@@ -461,10 +491,15 @@ const REPORT_PLACES = {
 		icon: "file-text",
 		words: ["purchase register", "register"],
 	},
-	"/procurement/report/consumption-by-cost-code": {
+	"/stock/report/consumption-by-cost-code": {
 		label: "Consumption by cost code",
 		icon: "package",
 		words: ["consumption", "cost code"],
+	},
+	"/stock/report/stock-ledger": {
+		label: "Stock Ledger",
+		icon: "file-text",
+		words: ["stock ledger", "ledger", "movement", "movements", "stock", "transfer", "issue"],
 	},
 	"/labour-attendance": {
 		label: "Labour Attendance Register",

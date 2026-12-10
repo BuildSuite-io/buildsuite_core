@@ -95,6 +95,23 @@ WORKSPACES = [
 		},
 	},
 	{
+		"slug": "stock",
+		"label": "Stock",
+		"icon": "📦",
+		"route": "/stock",
+		"description": "Stock entries, items, stock balance and ledger.",
+		"visibility": {
+			"director": "full",
+			"pm": "read",
+			"site-engineer": "read",
+			"procurement": "read",
+			"store-keeper": "full",
+			"accountant": "read",
+			"admin": "full",
+			"bsa": "full",
+		},
+	},
+	{
 		"slug": "subcontract",
 		"label": "Subcontract",
 		"icon": "🤝",
@@ -202,24 +219,6 @@ WORKSPACES = [
 		},
 	},
 	{
-		"slug": "stock",
-		"label": "Stock",
-		"icon": "📦",
-		"route": "/stock",
-		"group": "erpnext",
-		"description": "Inherited from ERPNext.",
-		"visibility": {
-			"director": "full",
-			"pm": "read",
-			"site-engineer": "read",
-			"procurement": "read",
-			"store-keeper": "full",
-			"accountant": "read",
-			"admin": "full",
-			"bsa": "full",
-		},
-	},
-	{
 		"slug": "assets",
 		"label": "Assets",
 		"icon": "🏭",
@@ -289,7 +288,7 @@ def seed_workspaces():
 		doc.save(ignore_permissions=True)
 
 	seed_workspace_shortcuts()
-	frappe.db.commit()
+	# No commit here: its callers (install, migrate patches, the setup background job) commit.
 
 
 # Per-workspace quick-nav shortcut tiles (formerly the client-side seed.js workspaceStructure). Who

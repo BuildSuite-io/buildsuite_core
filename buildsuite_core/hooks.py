@@ -38,10 +38,19 @@ add_to_apps_screen = [
 	},
 ]
 
+# BuildSuite Field: the phone app for the site team, an installable PWA served at /field
+# (www/field.{py,html}). Its service worker and web manifest are served by FieldAppFiles at
+# /field-sw.js and /field.webmanifest (see buildsuite_core/field_app).
+FIELD_ROUTE = "field"
+
 website_route_rules = [
 	{"from_route": f"/{APP_ROUTE}/<path:app_path>", "to_route": APP_ROUTE},
 	{"from_route": f"/{APP_ROUTE}", "to_route": APP_ROUTE},
+	{"from_route": f"/{FIELD_ROUTE}/<path:app_path>", "to_route": FIELD_ROUTE},
+	{"from_route": f"/{FIELD_ROUTE}", "to_route": FIELD_ROUTE},
 ]
+
+page_renderer = ["buildsuite_core.field_app.FieldAppFiles"]
 
 # Includes in <head>
 # ------------------
@@ -157,6 +166,8 @@ permission_query_conditions = {
 	"Task Progress Entry": "buildsuite_core.permissions.task_progress_entry.get_task_progress_entry_permission_query",
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.get_stage_planning_permission_query",
 	"Scope Change Order": "buildsuite_core.permissions.sco.get_sco_permission_query",
+	# Stock Entry: each purpose (Material Issue / Transfer / Receipt) has its own readers.
+	"Stock Entry": "buildsuite_core.permissions.stock_entry.get_stock_entry_permission_query",
 	# Petty Cash Request + Expense Entry are scoped NATIVELY: `owner` is the beneficiary
 	# (utils/beneficiary_owner), so Role-Permission-Manager "Only If Creator" (if_owner) shows a
 	# record to the person it is for — no permission_query_conditions hook needed.
@@ -169,6 +180,7 @@ has_permission = {
 	"Task Progress Entry": "buildsuite_core.permissions.task_progress_entry.has_task_progress_entry_permission",
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.has_stage_planning_permission",
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
+	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
 
@@ -189,7 +201,8 @@ override_doctype_class = {  # nosemgrep: override-doctype-class -- intentional, 
 doc_events = {
 	# Team-scoped workflow notifications (utils.team_workflow_notifications): for a workflow ticked
 	# "Team-scoped notifications", the next step's users are notified, following their persona's
-	# project-team setting. A document type without such a workflow returns at once.
+	# project-team setting; on any workflow, when nobody can take the next step, the mover and the System
+	# Managers are told. A document type without a workflow returns at once.
 	"*": {"on_change": "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"},
 	"Workflow": {
 		"validate": [

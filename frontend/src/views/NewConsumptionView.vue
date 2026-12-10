@@ -1,6 +1,6 @@
 <script setup>
-// Record / edit a Material Consumption, draft only.
-// The store is derived from the project, never picked.
+// The Material Issue purpose of Stock Entry, in the Stock workspace (/stock/material-issue/...):
+// record / edit a draft. The store is derived from the project, never picked.
 
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -23,15 +23,20 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useStockEntryPurposes } from "@/composables/useStockEntryPurposes";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: { type: String, default: "" } });
 const router = useRouter();
 const { projectOptions } = useProjectOptions();
 const { canEdit, canCreate } = usePermissions();
+const { canCreatePurpose } = useStockEntryPurposes();
 
 const editing = computed(() => !!props.id);
-const canSaveForm = computed(() =>
-	editing.value ? canEdit("materialConsumption") : canCreate("materialConsumption")
+const canSaveForm = computed(
+	() =>
+		canCreatePurpose("Material Issue") &&
+		(editing.value ? canEdit("materialConsumption") : canCreate("materialConsumption"))
 );
 const form = reactive({ project: "", cost_code: null, lines: [] });
 const ext = useExtensionFields("Stock Entry", form);
@@ -82,7 +87,7 @@ onMounted(async () => {
 		const doc = await getMaterialConsumption(props.id);
 		if (doc.docstatus !== 0) {
 			// A posted entry has moved stock — cancelled, never edited.
-			router.replace(`/material-consumption/${props.id}`);
+			router.replace(`/stock/material-issue/${props.id}`);
 			return;
 		}
 		await ext.load(doc); // an installed app's Custom Fields
@@ -163,27 +168,35 @@ async function onSave() {
 		await ext.beforeSave(payload, form);
 		const res = await saveMaterialConsumption(payload);
 		await ext.afterSave(res, { isNew: !editing.value });
-		showToast(editing.value ? "Consumption updated" : "Consumption recorded");
-		router.push(`/material-consumption/${res.name}`);
+		showToast(editing.value ? __("Material issue updated") : __("Material issue recorded"));
+		router.push(
+			editing.value
+				? `/stock/material-issue/${res.name}`
+				: { path: "/stock/stock-entries", query: { purpose: "Material Issue" } }
+		);
 	} catch (err) {
-		showToast(err.message || "Failed to save the consumption", "error");
+		showToast(err.message || __("Failed to save the material issue"), "error");
 	} finally {
 		saving.value = false;
 	}
 }
 
 const breadcrumbs = computed(() => [
-	{ label: "BuildSuite Core", to: "/" },
-	{ label: "Procurement", to: "/procurement" },
-	{ label: "Material Consumption", to: "/material-consumption" },
-	{ label: editing.value ? props.id : "New" },
+	{ label: __("BuildSuite Core"), to: "/" },
+	{ label: __("Stock"), to: "/stock" },
+	{ label: __("Stock Entry"), to: "/stock/stock-entries" },
+	{ label: editing.value ? props.id : __("Material Issue") },
 ]);
 </script>
 
 <template>
 	<DeskPage
-		:title="editing ? `Edit ${props.id}` : 'Record Consumption'"
-		subtitle="Issues site material out of stock. Cost-code it against the BOQ if you want it costed."
+		:title="editing ? __('Edit {0}', [props.id]) : __('Material Issue')"
+		:subtitle="
+			__(
+				'Stock Entry · material used at site, taken out of the project\'s stock. Cost-code it against the BOQ if you want it costed.'
+			)
+		"
 		:breadcrumbs="breadcrumbs"
 	>
 		<div
@@ -191,14 +204,19 @@ const breadcrumbs = computed(() => [
 			class="px-3 py-2 bg-warning-50 border border-warning-100 text-xs text-warning-700 dark:bg-ink-800 dark:border-ink-700"
 			style="border-radius: 6px"
 		>
-			You don't have permission to {{ editing ? "edit this" : "record a" }} consumption.
+			{{
+				editing
+					? __("You don't have permission to edit this material issue.")
+					: __("You don't have permission to record a material issue.")
+			}}
 		</div>
 		<DeskForm v-else>
 			<template #action-bar>
 				<DeskActionBar
 					:save-label="
-						saving ? 'Saving…' : editing ? 'Save changes' : 'Record consumption'
+						saving ? __('Saving…') : editing ? __('Save changes') : __('Record issue')
 					"
+					:cancel-label="__('Cancel')"
 					:can-save="canSave"
 					:saving="saving"
 					@save="onSave"
@@ -253,6 +271,19 @@ const breadcrumbs = computed(() => [
 							search-placeholder="Search site stock…"
 							@update:model-value="addItem"
 						/>
+						<p class="text-[11px] text-ink-500 mt-1.5">
+							{{
+								stock.length === 1
+									? __(
+											"{0} of 1 item in site stock still to pick from. Availability shows as you search.",
+											[pickerOptions.length]
+									  )
+									: __(
+											"{0} of {1} items in site stock still to pick from. Availability shows as you search.",
+											[pickerOptions.length, stock.length]
+									  )
+							}}
+						</p>
 					</div>
 
 					<div
@@ -314,8 +345,11 @@ const breadcrumbs = computed(() => [
 					</div>
 
 					<p v-if="form.lines.length" class="text-[11px] text-ink-400 mt-2">
-						You can't issue more than is at site — quantities cap at receipts received
-						less what's already been consumed.
+						{{
+							__(
+								"You can't issue more than is at the project: quantities cap at what has come in less what has already gone out."
+							)
+						}}
 					</p>
 					<div
 						v-else
@@ -327,8 +361,11 @@ const breadcrumbs = computed(() => [
 				</template>
 
 				<p v-else-if="!loadingStock" class="text-sm text-ink-500">
-					Nothing in site stock for this project — record deliveries first; received
-					material shows up here.
+					{{
+						__(
+							"Nothing in stock at this project. Material shows up here once a delivery is received, or it is transferred in or received as opening stock."
+						)
+					}}
 				</p>
 			</DeskSection>
 			<ExtensionSlot :name="ext.slot('bottom')" :context="ext.context" />

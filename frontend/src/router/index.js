@@ -7,6 +7,8 @@ import { getDoctypePermissions } from "@/data/workspaceSettingApi";
 import { getLoginUrl } from "@/utils/session";
 import { APP_ROUTE, APP_TITLE } from "@/utils/appRoute";
 import { __ } from "@/utils/translate";
+import { setRouteCheck } from "@/router/access";
+import { installRouteProgress } from "@/utils/routeProgress";
 
 // The Project Finance pages behind /project-finance/:section and /project-finance/report/:slug,
 // named as their headings.
@@ -32,8 +34,12 @@ const FINANCE_REPORT_TITLES = {
 // name depends on its params). Every route needs one, or its tab reads only "BuildSuite Core".
 // Detail pages get a generic label here; the view overrides it with the record name via
 // usePageTitle. A route an installed app adds (sdk routes.add) may set meta.title.
+// The Procurement reports Stock offers too (/stock/report/:slug).
+const STOCK_REPORT_SLUGS = ["site-stock", "consumption-by-cost-code"];
+
 const PAGE_TITLES = {
-	"app-home": "Home",
+	"app-home": "My Work",
+	review: "Review",
 	dashboard: "Dashboard",
 	todo: "To-dos",
 	"todo-detail": "To-do",
@@ -89,10 +95,19 @@ const PAGE_TITLES = {
 	procurement: "Procurement",
 	"procurement-dashboard": "Procurement Dashboard",
 	items: "Items",
-	"material-consumption": "Material Consumption",
-	"material-consumption-new": "Record Consumption",
-	"material-consumption-detail": "Material Consumption",
-	"material-consumption-edit": "Edit Consumption",
+	"material-consumption-new": "New Material Issue",
+	"material-consumption-detail": "Material Issue",
+	"material-consumption-edit": "Edit Material Issue",
+	"stock-dashboard": "Stock Dashboard",
+	"stock-entries": "Stock Entries",
+	"stock-entry-new": "New Stock Entry",
+	"stock-entry-detail": "Stock Entry",
+	"stock-entry-edit": "Edit Stock Entry",
+	warehouses: "Warehouses",
+	"item-groups": "Item Groups",
+	"item-group-detail": "Item Group",
+	"stock-ledger": "Stock Ledger",
+	"stock-report": "Stock Report",
 	equipment: "Equipment",
 	"equipment-dashboard": "Equipment Dashboard",
 	machinery: "Machinery",
@@ -241,7 +256,9 @@ const routes = [
 		component: () => import("@/layouts/DeskShell.vue"),
 		children: [
 			{ path: "", redirect: "/home" },
-			{ path: "home", name: "app-home", component: () => import("@/views/AppHomeView.vue") },
+			// My Work: the home for every role (prototype V3). Review: the decisions waiting on me.
+			{ path: "home", name: "app-home", component: () => import("@/views/MyWorkView.vue") },
+			{ path: "review", name: "review", component: () => import("@/views/ReviewView.vue") },
 			{
 				path: "dashboard",
 				name: "dashboard",
@@ -716,33 +733,24 @@ const routes = [
 				name: "purchase-receipt-edit",
 				component: () => import("@/views/procurement/NewPurchaseReceiptView.vue"),
 			},
-			{
-				path: "items",
-				name: "items",
-				component: () => import("@/views/ItemsListView.vue"),
-			},
+			// The Stock workspace's old addresses (Items and consumption were under Procurement):
+			// bookmarks, notifications and saved tiles keep working, each landing on a guarded route.
+			{ path: "items", redirect: (to) => ({ path: "/stock/items", query: to.query }) },
 			{
 				path: "material-consumption",
-				name: "material-consumption",
-				component: () => import("@/views/ConsumptionListView.vue"),
+				redirect: (to) => ({
+					path: "/stock/stock-entries",
+					query: { ...to.query, purpose: "Material Issue" },
+				}),
 			},
-			// `new` must stay above `:id`, or it is read as a record id.
-			{
-				path: "material-consumption/new",
-				name: "material-consumption-new",
-				component: () => import("@/views/NewConsumptionView.vue"),
-			},
+			{ path: "material-consumption/new", redirect: "/stock/material-issue/new" },
 			{
 				path: "material-consumption/:id/edit",
-				name: "material-consumption-edit",
-				component: () => import("@/views/NewConsumptionView.vue"),
-				props: true,
+				redirect: (to) => `/stock/material-issue/${to.params.id}/edit`,
 			},
 			{
 				path: "material-consumption/:id",
-				name: "material-consumption-detail",
-				component: () => import("@/views/ConsumptionDetailView.vue"),
-				props: true,
+				redirect: (to) => `/stock/material-issue/${to.params.id}`,
 			},
 			{
 				path: "equipment",
@@ -1099,6 +1107,13 @@ const routes = [
 				props: true,
 			},
 			{
+				path: "procurement/report/consumption-by-cost-code",
+				redirect: (to) => ({
+					path: "/stock/report/consumption-by-cost-code",
+					query: to.query,
+				}),
+			},
+			{
 				path: "procurement/report/:slug",
 				name: "procurement-report",
 				component: () => import("@/views/procurement/reports/ProcurementReportView.vue"),
@@ -1134,16 +1149,99 @@ const routes = [
 					desc: "Suppliers, purchase orders and request-for-quotation flows.",
 				},
 			},
+			// The Stock workspace (prototype S480/S481): every stock movement by purpose, the Item,
+			// Item Group and Warehouse masters, and the stock reports.
 			{
 				path: "stock",
 				name: "stock",
 				meta: { workspace: "stock" },
-				component: () => import("@/views/PlaceholderView.vue"),
-				props: {
-					title: "Stock",
-					icon: "📦",
-					desc: "Items, stock entries, warehouses and inventory.",
-				},
+				component: () => import("@/views/workspaces/StockWorkspace.vue"),
+			},
+			{
+				path: "stock-dashboard",
+				name: "stock-dashboard",
+				meta: { workspace: "stock" },
+				component: () => import("@/views/workspaces/StockDashboardView.vue"),
+			},
+			{
+				path: "stock/stock-entries",
+				name: "stock-entries",
+				component: () => import("@/views/stock/StockEntriesListView.vue"),
+			},
+			// `new` must stay above `:id`, or it is read as a record id.
+			{
+				path: "stock/stock-entries/new",
+				name: "stock-entry-new",
+				component: () => import("@/views/stock/NewStockEntryView.vue"),
+			},
+			{
+				path: "stock/stock-entries/:id/edit",
+				name: "stock-entry-edit",
+				component: () => import("@/views/stock/NewStockEntryView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/stock-entries/:id",
+				name: "stock-entry-detail",
+				component: () => import("@/views/stock/StockEntryDetailView.vue"),
+				props: true,
+			},
+			// A Material Issue (site consumption) keeps its own form and detail.
+			{
+				path: "stock/material-issue/new",
+				name: "material-consumption-new",
+				component: () => import("@/views/NewConsumptionView.vue"),
+			},
+			{
+				path: "stock/material-issue/:id/edit",
+				name: "material-consumption-edit",
+				component: () => import("@/views/NewConsumptionView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/material-issue/:id",
+				name: "material-consumption-detail",
+				component: () => import("@/views/ConsumptionDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "stock/items",
+				name: "items",
+				component: () => import("@/views/ItemsListView.vue"),
+			},
+			{
+				path: "stock/warehouses",
+				name: "warehouses",
+				component: () => import("@/views/stock/WarehousesView.vue"),
+			},
+			{
+				path: "stock/item-groups",
+				name: "item-groups",
+				component: () => import("@/views/stock/ItemGroupsView.vue"),
+			},
+			{
+				path: "stock/item-groups/:id",
+				name: "item-group-detail",
+				component: () => import("@/views/stock/ItemGroupDetailView.vue"),
+				props: true,
+			},
+			// The Stock Ledger is its own screen; before :slug, which would take it.
+			{
+				path: "stock/report/stock-ledger",
+				name: "stock-ledger",
+				component: () => import("@/views/stock/StockLedgerView.vue"),
+			},
+			// Reports offered on Stock as well as Procurement open at the Stock address here.
+			// Only those: any other slug goes to its Procurement address, where its own gate applies.
+			{
+				path: "stock/report/:slug",
+				name: "stock-report",
+				component: () => import("@/views/procurement/reports/ProcurementReportView.vue"),
+				props: true,
+				beforeEnter: (to) =>
+					STOCK_REPORT_SLUGS.includes(to.params.slug)
+						? true
+						: { path: `/procurement/report/${to.params.slug}`, query: to.query },
 			},
 			{
 				path: "assets",
@@ -1431,10 +1529,16 @@ const ROUTE_CAPS = {
 	"purchase-receipt-detail": "purchaseReceipt",
 	"purchase-receipt-edit": "purchaseReceipt",
 	items: "item",
-	"material-consumption": "materialConsumption",
 	"material-consumption-new": "materialConsumption",
 	"material-consumption-edit": "materialConsumption",
 	"material-consumption-detail": "materialConsumption",
+	"stock-entries": "stockEntry",
+	"stock-entry-new": "stockEntry",
+	"stock-entry-edit": "stockEntry",
+	"stock-entry-detail": "stockEntry",
+	warehouses: "warehouse",
+	"item-groups": "itemGroup",
+	"item-group-detail": "itemGroup",
 	// Equipment
 	machinery: "machinery",
 	"machinery-new": "machinery",
@@ -1542,6 +1646,10 @@ const GATED_REPORT_ROUTES = new Set([
 	"/procurement/supplier-quotation-comparison",
 	"/procurement/report/purchase-register",
 	"/procurement/report/consumption-by-cost-code",
+	"/stock/report/site-stock",
+	"/stock/report/consumption-by-cost-code",
+	"/stock/report/stock-ledger",
+	"/stock-dashboard",
 	"/labour-attendance",
 	"/overtime-attendance",
 	"/workforce/attendance-summary",
@@ -1550,35 +1658,12 @@ const GATED_REPORT_ROUTES = new Set([
 	"/reports/delay-analysis",
 ]);
 
-router.beforeEach(async (to) => {
-	const unprotected = new Set(["forbidden"]);
-	if (unprotected.has(to.name)) return true;
-
-	const sessionStore = useSessionStore();
-	const access = await sessionStore.ensureAccess({ force: false });
-
-	if (!sessionStore.authenticated) {
-		window.location.assign(getLoginUrl(to.fullPath));
-		return false;
-	}
-
-	if (!access?.allowed) {
-		return {
-			name: "forbidden",
-			query: {
-				reason: access?.reason || "missing_role",
-				target: to.fullPath,
-			},
-		};
-	}
-
-	// ----- Per-route permission guards (beyond the app-level `allowed` gate above) -----
-	// These consume the store getters that everything else now flows through, so they gate on
-	// backend truth (workspace visibility / admin role / resource caps) — a hidden route's DEEP
-	// LINK is blocked, not just its sidebar entry.
-	const dataStore = useDataStore();
-	dataStore.hydrate(); // idempotent; ensures the store is populated
-
+// The synchronous per-route guards: where to send someone who may not open `to`, or null.
+// These consume the store getters that everything else flows through, so they gate on backend
+// truth (workspace visibility / admin role / resource caps / report anchors) — a hidden route's
+// DEEP LINK is blocked, not just its sidebar entry. The side panel asks the same question through
+// canOpenRoute (router/access.js), so a menu item shows exactly when its place opens.
+function routeRedirect(to, access, dataStore) {
 	// Workspace deep-link: block a workspace route (meta.workspace = slug) the user can't see.
 	// Fail-open if the visible list hasn't populated yet (mid-boot), so a legitimate user is
 	// never false-denied. A new workspace route just declares its own meta.workspace.
@@ -1618,6 +1703,46 @@ router.beforeEach(async (to) => {
 	if (GATED_REPORT_ROUTES.has(to.path) && !(access?.reportRoutes || []).includes(to.path)) {
 		return { path: "/" };
 	}
+	return null;
+}
+
+// canOpenRoute(to) for the side panel: an unknown path (only the catch-all matches) does not open.
+setRouteCheck((to) => {
+	const resolved = router.resolve(to);
+	if (!resolved.matched.length || resolved.name === "not-found") return false;
+	return !routeRedirect(resolved, useSessionStore().access, useDataStore());
+});
+
+// The progress bar first, so it starts before the guards below wait on the server.
+installRouteProgress(router);
+
+router.beforeEach(async (to) => {
+	const unprotected = new Set(["forbidden"]);
+	if (unprotected.has(to.name)) return true;
+
+	const sessionStore = useSessionStore();
+	const access = await sessionStore.ensureAccess({ force: false });
+
+	if (!sessionStore.authenticated) {
+		window.location.assign(getLoginUrl(to.fullPath));
+		return false;
+	}
+
+	if (!access?.allowed) {
+		return {
+			name: "forbidden",
+			query: {
+				reason: access?.reason || "missing_role",
+				target: to.fullPath,
+			},
+		};
+	}
+
+	// ----- Per-route permission guards (beyond the app-level `allowed` gate above) -----
+	const dataStore = useDataStore();
+	dataStore.hydrate(); // idempotent; ensures the store is populated
+	const redirect = routeRedirect(to, access, dataStore);
+	if (redirect) return redirect;
 
 	// Generic records browser (/records/:doctype/*) — the DocType is dynamic, so its cap
 	// isn't in the static resourcePermissions payload. Resolve it live from the backend

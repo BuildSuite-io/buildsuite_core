@@ -714,6 +714,7 @@ function formatFileSize(bytes) {
 						<tr>
 							<th class="text-left px-4 py-2">{{ __("Description") }}</th>
 							<th class="text-right px-4 py-2">{{ __("Qty") }}</th>
+							<th class="text-left px-4 py-2">{{ __("UOM") }}</th>
 							<th class="text-right px-4 py-2">{{ __("Rate") }}</th>
 							<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
 						</tr>
@@ -728,6 +729,7 @@ function formatFileSize(bytes) {
 							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
 								{{ l.qty }}
 							</td>
+							<td class="px-4 py-2 text-ink-600">{{ l.uom || "—" }}</td>
 							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
 								{{ fmtDoc(l.rate) }}
 							</td>

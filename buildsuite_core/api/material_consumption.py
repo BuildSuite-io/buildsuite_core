@@ -1,7 +1,10 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Material Consumption — a Stock Entry of type "Material Issue".
+"""Material Consumption — a Stock Entry whose purpose is "Material Issue".
+
+The purpose, not the Stock Entry Type: a site may add its own type (e.g. "Site Issue") with the
+Material Issue purpose, and those entries are consumption too.
 
 Draft -> Submit -> Cancel -> Amend. Submitting is what moves the stock. When a
 site configures a Frappe Workflow for Stock Entry, submit and cancel refuse here
@@ -14,7 +17,7 @@ project. Same rule the Desk client scripts follow.
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint, flt, getdate, nowdate
 
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils.amend import amended_copy
@@ -24,6 +27,8 @@ from buildsuite_core.utils.stock_entry import get_warehouse_from_project
 
 STOCK_ENTRY = "Stock Entry"
 MATERIAL_ISSUE = "Material Issue"
+
+DOCSTATUS_BY_STATUS = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
 
 # No rate, and no uom: ERPNext fills uom from the item, and a client-sent one
 # would scale transfer_qty by its conversion factor.
@@ -41,7 +46,7 @@ def get_site_stock(project: str) -> dict:
 	warehouse = get_warehouse_from_project(project) if isinstance(project, str) and project else None
 	if not warehouse:
 		# Projects predating the warehouse hook have none — the form explains it.
-		return {"warehouse": None, "rows": []}
+		return {"warehouse": None, "rows": [], "today": nowdate()}
 
 	# get_list for Warehouse user permissions; its page length defaults to 20.
 	rows = frappe.get_list(
@@ -51,7 +56,19 @@ def get_site_stock(project: str) -> dict:
 		order_by="item_code asc",
 		limit_page_length=0,
 	)
-	return {"warehouse": warehouse, "rows": rows}
+	whole = _whole_number_uoms(r.uom for r in rows)
+	for r in rows:
+		r.whole_number = r.uom in whole
+	# `today` is the site's day: the latest posting date a consumption may take.
+	return {"warehouse": warehouse, "rows": rows, "today": nowdate()}
+
+
+def _whole_number_uoms(uoms) -> set:
+	"""The UOMs among these marked "Must be Whole Number" (a quantity in them cannot be a fraction)."""
+	uoms = list({u for u in uoms if u})
+	if not uoms:
+		return set()
+	return set(frappe.get_all("UOM", filters={"name": ["in", uoms], "must_be_whole_number": 1}, pluck="name"))
 
 
 @frappe.whitelist()
@@ -69,33 +86,46 @@ def list_material_consumption(
 	search: str | None = None,
 	project: str | None = None,
 	filters: str | None = None,
+	status: str | None = None,
 ) -> dict:
 	"""One page of Material Issue entries + total_count for the pager. `filters` is the list's dynamic
-	Add-filter tuples (JSON), applied on top of the Material Issue scope."""
+	Add-filter tuples (JSON), applied on top of the Material Issue scope; `status` is Draft,
+	Submitted or Cancelled. The search matches the entry's id, its remarks or any of its items.
+
+	Company: an entry's company follows its project, so a list read for one project is not
+	company-scoped (the project already pins the company; scoping it to the working company would
+	hide every entry of a project under another company). Without a project, the list is scoped to
+	the working company while company awareness is on, like every company-aware list."""
 	from buildsuite_core.utils.project import company_scope
 
 	filter_list = parse_list_filters(filters)
-	filter_list.append(["stock_entry_type", "=", MATERIAL_ISSUE])
-	# Stock Entry carries a company; scope to the working company only when awareness is on.
-	scope = company_scope()
-	if scope:
-		filter_list.append(["company", "=", scope])
+	filter_list.append(["purpose", "=", MATERIAL_ISSUE])
 	if project and isinstance(project, str):
 		filter_list.append(["project", "=", project])
-	or_filters = [["name", "like", f"%{search}%"], ["remarks", "like", f"%{search}%"]] if search else None
+	else:
+		scope = company_scope()
+		if scope:
+			filter_list.append(["company", "=", scope])
+	if isinstance(status, str) and status in DOCSTATUS_BY_STATUS:
+		filter_list.append(["docstatus", "=", DOCSTATUS_BY_STATUS[status]])
+	if search and isinstance(search, str) and search.strip():
+		filter_list.append(["name", "in", _names_matching(search.strip(), filter_list) or [""]])
 
+	fields = [
+		"name",
+		"posting_date",
+		"project",
+		"from_warehouse",
+		"owner",
+		"docstatus",
+		"custom_cost_code_label as cost_code_label",
+	]
+	if frappe.get_meta(STOCK_ENTRY).has_field("workflow_state"):
+		fields.append("workflow_state")  # a site's approval workflow names the state
 	rows = frappe.get_list(
 		STOCK_ENTRY,
 		filters=filter_list,
-		or_filters=or_filters,
-		fields=[
-			"name",
-			"posting_date",
-			"project",
-			"owner",
-			"docstatus",
-			"custom_cost_code_label as cost_code_label",
-		],
+		fields=fields,
 		order_by="posting_date desc, name desc",
 		start=cint(start),
 		page_length=cint(page_length),
@@ -103,12 +133,35 @@ def list_material_consumption(
 	total_count = frappe.get_list(
 		STOCK_ENTRY,
 		filters=filter_list,
-		or_filters=or_filters,
 		fields=[{"COUNT": "name", "as": "count"}],
 	)[0].count
 
 	_attach_items(rows)
 	return {"rows": rows, "total_count": total_count}
+
+
+def _names_matching(text: str, filter_list: list) -> list:
+	"""Entries in scope whose id, remarks or one of whose items matches `text`."""
+	like = f"%{text}%"
+	names = set(
+		frappe.get_list(
+			STOCK_ENTRY,
+			filters=filter_list,
+			or_filters=[["name", "like", like], ["remarks", "like", like]],
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
+	# The items' parents, kept to the entries in scope by the outer read (frappe.get_list).
+	names.update(
+		frappe.get_all(
+			"Stock Entry Detail",
+			or_filters=[["item_code", "like", like], ["item_name", "like", like]],
+			pluck="parent",
+			parent_doctype=STOCK_ENTRY,
+		)
+	)
+	return list(names)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -118,12 +171,19 @@ def save_material_consumption(
 	cost_code: str | None = None,
 	name: str | None = None,
 	custom_fields: str | None = None,
+	posting_date: str | None = None,
 ) -> dict:
-	"""Create or update a draft Material Issue.
+	"""Create or update a draft Material Issue. Saving never submits it: posting is a separate
+	step (submit_material_consumption, or the workflow's action).
 
-	No posting date is accepted — Stock Entry defaults it to today.
-	"""
+	`posting_date` is optional: the day the material was used, today or earlier (a future day is
+	refused, as ERPNext refuses one on a Purchase Receipt). A date given is kept (ERPNext's "Edit
+	Posting Date and Time"); without one, Stock Entry posts on the day it is submitted. Whether
+	that day is still open (Stock Settings' frozen date, back-dating role) is ERPNext's check on
+	submit. A quantity in a UOM marked "Must be Whole Number" cannot be a fraction: ERPNext checks
+	it on save (validate_uom_is_integer)."""
 	rows = _parse_items(items)
+	date = _posting_date(posting_date)
 	if not project or not isinstance(project, str):
 		frappe.throw(_("Project is required."))
 	if not rows:
@@ -149,6 +209,9 @@ def save_material_consumption(
 	# the project's company, and a mismatch fails validation on a multi-company site.
 	doc.company = frappe.db.get_value("Project", project, "company") or default_company()
 	doc.from_warehouse = warehouse
+	if date:
+		doc.set_posting_time = 1
+		doc.posting_date = date
 	_apply_cost_code(doc, cost_code)
 
 	doc.set("items", [])
@@ -158,6 +221,21 @@ def save_material_consumption(
 	apply_custom_fields(doc, custom_fields)  # an installed app's Custom Fields (allow-listed)
 	doc.save()
 	return _serialize(doc)
+
+
+def _posting_date(value):
+	"""The posting date asked for, or None. A date that does not parse, or a future one, is refused."""
+	if not value:
+		return None
+	if not isinstance(value, str):
+		frappe.throw(_("Invalid posting date."))
+	try:
+		date = getdate(value)
+	except (ValueError, frappe.ValidationError):
+		frappe.throw(_("Invalid posting date."))
+	if date > getdate(nowdate()):
+		frappe.throw(_("Posting Date cannot be future date"))
+	return date
 
 
 def _guard_workflow():
@@ -202,21 +280,28 @@ def amend_material_consumption(name: str) -> dict:
 
 
 def _material_issue(name: str):
-	"""Load a Stock Entry, refusing any that is not a Material Issue."""
+	"""Load a Stock Entry, refusing any whose purpose is not Material Issue (whatever its type)."""
 	doc = frappe.get_doc(STOCK_ENTRY, name)
-	if doc.stock_entry_type != MATERIAL_ISSUE:
+	if doc.purpose != MATERIAL_ISSUE:
 		frappe.throw(_("{0} is not a Material Issue.").format(name))
 	return doc
 
 
 def _serialize(doc) -> dict:
+	whole = _whole_number_uoms(r.uom for r in doc.items)
 	return {
 		**custom_field_values(doc),
 		"name": doc.name,
 		"project": doc.project,
 		"project_name": frappe.db.get_value("Project", doc.project, "project_name"),
 		"posting_date": str(doc.posting_date) if doc.posting_date else None,
+		"set_posting_time": cint(doc.get("set_posting_time")),
 		"purpose": doc.purpose,
+		"stock_entry_type": doc.stock_entry_type,
+		"from_warehouse": doc.from_warehouse,
+		"company": doc.company,
+		"workflow_state": doc.get("workflow_state"),
+		"owner_name": frappe.db.get_value("User", doc.owner, "full_name") or doc.owner,
 		"owner": doc.owner,
 		"docstatus": doc.docstatus,
 		"amended_from": doc.amended_from,
@@ -225,7 +310,13 @@ def _serialize(doc) -> dict:
 		"cost_code_item": doc.get("custom_cost_code_item"),
 		"cost_code_label": doc.get("custom_cost_code_label"),
 		"items": [
-			{"item_code": r.item_code, "item_name": r.item_name, "qty": r.qty, "uom": r.uom}
+			{
+				"item_code": r.item_code,
+				"item_name": r.item_name,
+				"qty": r.qty,
+				"uom": r.uom,
+				"whole_number": r.uom in whole,
+			}
 			for r in doc.items
 		],
 	}

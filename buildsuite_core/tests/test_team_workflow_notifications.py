@@ -1,13 +1,26 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 """Team-scoped workflow notifications: a workflow ticked "Team-scoped notifications" notifies the next
-step's users on states marked "Send Email"; a user whose persona follows the project team, and who is
-on a team, only for their own team's projects; everyone else as usual; nobody left → all holders."""
+step's users (bell and email) on states ticked "Send Email On State"; a user whose persona follows the
+project team, and who is on a team, only for their own team's projects; everyone else as usual; nobody
+left -> all holders. Email follows each person's Notification Settings. On any workflow: a step whose
+role cannot read the document type is refused on save, and a document nobody can act on is reported to
+the mover and the System Managers. The shipped workflows notify only where someone has to act next."""
+
+import json
+from pathlib import Path
+from unittest.mock import patch
 
 import frappe
+from frappe.model.document import Document
 
 from buildsuite_core.tests.base import BuildSuiteTestCase
-from buildsuite_core.utils.team_workflow_notifications import recipients, workflow_validate
+from buildsuite_core.utils.team_workflow_notifications import (
+	anyone_can_act,
+	recipients,
+	warn_if_nobody_can_act,
+	workflow_validate,
+)
 
 SCO = "Scope Change Order"
 PM_ROLE = "BuildSuite PM"
@@ -130,9 +143,133 @@ class TestTeamScopedWorkflowNotifications(BuildSuiteTestCase):
 		sco = self._raise_sco()
 		self.assertFalse(self._notified(self.on_team, sco))
 
-	def test_ticking_switches_off_the_workflows_own_email(self):
+	def test_ticking_switches_off_the_workflows_own_email_and_says_so(self):
 		wf = frappe.get_doc("Workflow", self.workflow)
 		wf.custom_team_scoped_notifications = 1
 		wf.send_email_alert = 1
+		frappe.local.message_log = []
 		workflow_validate(wf)
 		self.assertEqual(wf.send_email_alert, 0)
+		self.assertTrue(
+			any("Send Email Alert was switched off" in str(m) for m in frappe.local.message_log),
+			"switching Frappe's email off must not be silent",
+		)
+
+	def test_send_email_alert_is_locked_while_team_scoped(self):
+		field = frappe.get_meta("Workflow").get_field("send_email_alert")
+		self.assertEqual(field.read_only_depends_on, "eval:doc.custom_team_scoped_notifications")
+
+	def _emailed(self, user, sco):
+		"""An email queued to the user about this document (Frappe's notification email)."""
+		return bool(
+			frappe.db.sql(
+				"""select 1 from `tabEmail Queue` q
+				join `tabEmail Queue Recipient` r on r.parent = q.name
+				where r.recipient = %s and q.message like %s limit 1""",
+				(user, f"%{sco.name}%"),
+			)
+		)
+
+	def test_the_people_told_are_emailed_too(self):
+		"""Frappe never emails an "Alert" notification, so BuildSuite sends the email itself: everyone
+		who gets the bell gets the email; nobody else does."""
+		sco = self._raise_sco()
+		self.assertTrue(self._notified(self.on_team, sco))
+		self.assertTrue(self._emailed(self.on_team, sco))
+		self.assertTrue(self._emailed(self.not_scoped, sco))
+		self.assertFalse(self._emailed(self.elsewhere, sco))  # not told, not emailed
+		self.assertFalse(self._emailed(self.no_team, sco))
+
+	def test_email_switched_off_keeps_the_bell(self):
+		settings = frappe.get_doc("Notification Settings", self.on_team)
+		settings.enable_email_notifications = 0
+		settings.save(ignore_permissions=True)
+		sco = self._raise_sco()
+		self.assertTrue(self._notified(self.on_team, sco))
+		self.assertFalse(self._emailed(self.on_team, sco))
+
+	def test_a_state_without_send_email_emails_nobody(self):
+		self._configure(ticked=1, send_email=0)
+		sco = self._raise_sco()
+		self.assertFalse(self._emailed(self.on_team, sco))
+		self.assertFalse(self._emailed(self.not_scoped, sco))
+
+	def _role_without_access(self):
+		"""A role that holds no permission at all, so it cannot open a Scope Change Order."""
+		role = f"TWN NoRead {frappe.generate_hash(length=5)}"
+		frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
+			ignore_permissions=True
+		)
+		return role
+
+	def test_a_step_whose_role_cannot_open_the_document_is_refused(self):
+		role = self._role_without_access()
+		wf = frappe.get_doc("Workflow", self.workflow)
+		wf.append(
+			"transitions",
+			{"state": "Pending Approval", "action": "Approve", "next_state": "Approved", "allowed": role},
+		)
+		with self.assertRaises(frappe.ValidationError) as caught:
+			workflow_validate(wf)
+		self.assertIn(role, str(caught.exception))
+
+	def test_the_shipped_workflows_pass_the_read_check(self):
+		for name in frappe.get_all("Workflow", filters={"is_active": 1}, pluck="name"):
+			workflow_validate(frappe.get_doc("Workflow", name))  # must not raise
+
+	def test_nobody_able_to_act_tells_the_system_managers(self):
+		admin = self._user("sysmgr", role="System Manager")
+		role = self._role_without_access()
+		holder = self._user("no-access", role=role)  # holds it, but cannot open the document
+		sco = self._raise_sco()
+		self.assertFalse(anyone_can_act(sco, {role}))
+		self.assertTrue(warn_if_nobody_can_act(sco, "Pending Approval", {role}))
+		self.assertTrue(
+			frappe.db.exists(
+				"Notification Log",
+				{
+					"for_user": admin,
+					"document_name": sco.name,
+					"subject": ["like", "Nobody can act on%"],
+				},
+			)
+		)
+		self.assertFalse(  # the role holder who cannot open it is not told
+			frappe.db.exists(
+				"Notification Log",
+				{"for_user": holder, "document_name": sco.name, "subject": ["like", "Nobody%"]},
+			)
+		)
+
+	def test_someone_able_to_act_raises_no_warning(self):
+		sco = self._raise_sco()
+		self.assertTrue(anyone_can_act(sco, {PM_ROLE}))
+		self.assertFalse(warn_if_nobody_can_act(sco, "Pending Approval", {PM_ROLE}))
+
+
+class TestShippedWorkflowsNotifyOnlyWhereSomeoneMustAct(BuildSuiteTestCase):
+	"""Approved and Cancelled leave nobody anything to do, so their "Send Email On State" is off: with
+	an email route switched on, an approval would otherwise tell everyone who may cancel it."""
+
+	QUIET = frozenset({"Approved", "Cancelled"})
+
+	def test_seeded_definitions(self):
+		path = Path(frappe.get_app_path("buildsuite_core", "data", "workflows.json"))
+		for definition in json.loads(path.read_text()):
+			for state in definition["states"]:
+				expected = 0 if state["state"] in self.QUIET else 1
+				self.assertEqual(
+					state.get("send_email", 1), expected, f"{definition['workflow_name']}: {state['state']}"
+				)
+
+	def test_opt_in_workflows(self):
+		from buildsuite_core import default_workflows
+
+		built = []
+		with patch.object(
+			Document, "insert", autospec=True, side_effect=lambda doc, *a, **k: built.append(doc)
+		):
+			default_workflows._build_workflow("Material Request", ["System Manager"])
+		states = {s.state: s.send_email for s in built[0].states}
+		for state, send_email in states.items():
+			self.assertEqual(send_email, 0 if state in self.QUIET else 1, state)

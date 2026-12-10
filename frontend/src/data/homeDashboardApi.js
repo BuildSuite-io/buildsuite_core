@@ -1,7 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
 
-// Home / Desk overview — one aggregate read backing AppHomeView (/home) and DashboardView
+// Desk overview — one aggregate read backing DashboardView
 // (/dashboard): app-wide KPIs, active projects, pending SCOs and in-progress tasks
 // (buildsuite_core.api.home.get_home_dashboard).
 export async function getHomeDashboard() {

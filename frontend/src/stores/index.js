@@ -7,7 +7,8 @@ import { useSessionStore } from "@/stores/session";
 import { seedData } from "@/data/seed";
 import { ROLES } from "@/data/roles";
 import { getVisibleWorkspaces, getErpnextNavEnabled } from "@/data/workspaceSettingApi";
-import { myUnreadTodoCount } from "@/data/todoApi";
+import { myUnreadTodoCount, myOpenTodoCount } from "@/data/todoApi";
+import { getReviewCount } from "@/data/reviewApi";
 import { myUnseenNotificationCount } from "@/data/notificationApi";
 import { getProjectSettings, setProjectSettings } from "@/data/projectSettingsApi";
 import { PROJECT_TYPE_TEMPLATES, templateForType } from "@/data/projectTypeTemplates";
@@ -193,6 +194,10 @@ export const useDataStore = defineStore("data", {
 		hydrated: false,
 		// Unread to-dos allocated to the current user — the top-nav To-dos badge (api.todo).
 		unreadTodoCount: 0,
+		// Open to-dos allocated to the current user, read or not — the side panel's My Work badge.
+		openTodoCount: 0,
+		// Decisions waiting on me: the side panel's Review badge (api.review.get_review_count).
+		reviewCount: 0,
 		// Unseen (unread) notifications for the current user — the top-nav bell badge (api.notification).
 		unseenNotificationCount: 0,
 		// Site-wide Project page-tab template (api.project_settings). { tabs: { tabId: shown } };
@@ -784,13 +789,24 @@ export const useDataStore = defineStore("data", {
 			}
 		},
 
-		// Refresh the unread to-do badge count. Called on boot, on opening a to-do, and after the
-		// To-dos view mutates.
+		// Refresh the to-do badge counts (top-nav unread, side panel open). Called on boot, on
+		// opening a to-do, and after the To-dos view mutates.
 		async loadTodoCount() {
+			const [unread, open] = await Promise.allSettled([
+				myUnreadTodoCount(),
+				myOpenTodoCount(),
+			]);
+			this.unreadTodoCount = (unread.status === "fulfilled" && unread.value) || 0;
+			this.openTodoCount = (open.status === "fulfilled" && open.value) || 0;
+		},
+
+		// Refresh the Review badge. Called on boot, on every navigation and each minute (DeskShell), and
+		// after a decision. The server caches the count for a minute, so this stays cheap.
+		async loadReviewCount() {
 			try {
-				this.unreadTodoCount = (await myUnreadTodoCount()) || 0;
+				this.reviewCount = Number(await getReviewCount()) || 0;
 			} catch {
-				this.unreadTodoCount = 0;
+				this.reviewCount = 0;
 			}
 		},
 

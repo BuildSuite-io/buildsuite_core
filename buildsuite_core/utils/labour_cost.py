@@ -39,14 +39,67 @@ def labour_cost_rows(filters: dict | None = None) -> list[dict]:
 
 
 def _rows(doctype: str, filters: dict) -> list[dict]:
+	from frappe.query_builder.functions import IfNull
+	from pypika.terms import NullValue, ValueWrapper
+
 	is_overtime = doctype == OVERTIME
-	date_field = "overtime_date" if is_overtime else "attendance_date"
-	conds = [
-		"r.docstatus = 1",
-		"((r.source = 'Timesheet' AND ts.docstatus = 1) OR "
-		"(IFNULL(r.source, 'Attendance') != 'Timesheet' AND fa.docstatus = 1))",
-	]
-	values: dict = {}
+	reg = frappe.qb.DocType(doctype)
+	fa = frappe.qb.DocType("Field Attendance")
+	ts = frappe.qb.DocType("Timesheet")
+	date = reg.overtime_date if is_overtime else reg.attendance_date
+	source = IfNull(reg.source, "Attendance")
+
+	query = (
+		frappe.qb.from_(reg)
+		.left_join(fa)
+		.on(fa.name == reg.field_attendance)
+		.left_join(ts)
+		.on(ts.name == reg.timesheet)
+		.select(
+			reg.name,
+			reg.employee,
+			reg.employee_name,
+			reg.project,
+			date.as_("date"),
+			reg.task,
+			reg.field_attendance,
+			reg.timesheet,
+			reg.comments.as_("description"),
+			source.as_("source"),
+			reg.full_day_hours,
+			reg.cost_code_type,
+			reg.cost_code_group,
+			reg.cost_code_item,
+			reg.cost_code_label,
+			fa.cost_code_type.as_("fa_type"),
+			fa.cost_code_group.as_("fa_group"),
+			fa.cost_code_item.as_("fa_item"),
+			fa.cost_code_label.as_("fa_label"),
+		)
+		.where(reg.docstatus == 1)
+		# Posted through its own source: a submitted timesheet, else a submitted attendance sheet.
+		.where(
+			((reg.source == "Timesheet") & (ts.docstatus == 1))
+			| ((source != "Timesheet") & (fa.docstatus == 1))
+		)
+	)
+	# A Labour register row carries the regular side, an Overtime row the overtime side.
+	if is_overtime:
+		query = query.select(
+			reg.overtime_hours.as_("ot_hours"),
+			reg.overtime_wage_calculated.as_("ot_cost"),
+			NullValue().as_("status"),
+			ValueWrapper(0).as_("regular_hours"),
+			ValueWrapper(0).as_("regular_cost"),
+		)
+	else:
+		query = query.select(
+			ValueWrapper(0).as_("ot_hours"),
+			ValueWrapper(0).as_("ot_cost"),
+			reg.status.as_("status"),
+			reg.regular_hours.as_("regular_hours"),
+			reg.daily_wage_calculated.as_("regular_cost"),
+		)
 
 	projects = filters.get("projects")
 	if filters.get("project"):
@@ -55,41 +108,17 @@ def _rows(doctype: str, filters: dict) -> list[dict]:
 		projects = list(projects)
 		if not projects:
 			return []
-		conds.append("r.project IN %(projects)s")
-		values["projects"] = projects
+		query = query.where(reg.project.isin(projects))
 	if filters.get("worker"):
-		conds.append("r.employee = %(worker)s")
-		values["worker"] = filters["worker"]
+		query = query.where(reg.employee == filters["worker"])
 	if filters.get("from"):
-		conds.append(f"r.{date_field} >= %(from_date)s")
-		values["from_date"] = getdate(filters["from"])
+		query = query.where(date >= getdate(filters["from"]))
 	if filters.get("to"):
-		conds.append(f"r.{date_field} <= %(to_date)s")
-		values["to_date"] = getdate(filters["to"])
+		query = query.where(date <= getdate(filters["to"]))
 	if filters.get("source"):
-		conds.append("IFNULL(r.source, 'Attendance') = %(source)s")
-		values["source"] = filters["source"]
+		query = query.where(source == filters["source"])
 
-	if is_overtime:
-		select = "r.overtime_hours AS ot_hours, r.overtime_wage_calculated AS ot_cost, NULL AS status, 0 AS regular_hours, 0 AS regular_cost"
-	else:
-		select = "0 AS ot_hours, 0 AS ot_cost, r.status AS status, r.regular_hours AS regular_hours, r.daily_wage_calculated AS regular_cost"
-
-	rows = frappe.db.sql(
-		f"""SELECT r.name, r.employee, r.employee_name, r.project, r.{date_field} AS date, r.task,
-			r.field_attendance, r.timesheet, r.comments AS description,
-			IFNULL(r.source, 'Attendance') AS source, r.full_day_hours,
-			r.cost_code_type, r.cost_code_group, r.cost_code_item, r.cost_code_label,
-			fa.cost_code_type AS fa_type, fa.cost_code_group AS fa_group,
-			fa.cost_code_item AS fa_item, fa.cost_code_label AS fa_label,
-			{select}
-		FROM `tab{doctype}` r
-		LEFT JOIN `tabField Attendance` fa ON fa.name = r.field_attendance
-		LEFT JOIN `tabTimesheet` ts ON ts.name = r.timesheet
-		WHERE {" AND ".join(conds)}""",  # server-built from the fixed fragments above; values are bound
-		values,
-		as_dict=True,
-	)
+	rows = query.run(as_dict=True)
 	out = []
 	for r in rows:
 		full_day = flt(r.full_day_hours)

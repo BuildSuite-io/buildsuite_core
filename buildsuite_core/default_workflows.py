@@ -80,14 +80,14 @@ def _ensure_masters():
 	as fixtures too, but seeded here so this works on a site that never loaded them."""
 	for state, _ in _STATES:
 		if not frappe.db.exists("Workflow State", state):
-			frappe.get_doc(
-				{"doctype": "Workflow State", "workflow_state_name": state}
-			).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": state}).insert(
+				ignore_permissions=True
+			)
 	for action in _ACTIONS:
 		if not frappe.db.exists("Workflow Action Master", action):
-			frappe.get_doc(
-				{"doctype": "Workflow Action Master", "workflow_action_name": action}
-			).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Workflow Action Master", "workflow_action_name": action}).insert(
+				ignore_permissions=True
+			)
 
 
 def _build_workflow(doctype, roles):
@@ -109,6 +109,9 @@ def _build_workflow(doctype, roles):
 				# working states, an admin owns the terminal ones.
 				"allow_edit": "System Manager" if doc_status in ("1", "2") else roles[0],
 				"is_optional_state": 1 if state == "Cancelled" else 0,
+				# Notify only where someone has to act next: nobody waits on an approved or cancelled
+				# document (docs/workflow-notifications.md).
+				"send_email": 0 if state in ("Approved", "Cancelled") else 1,
 			},
 		)
 	for from_state, action, next_state in _TRANSITIONS:
@@ -125,6 +128,7 @@ def _build_workflow(doctype, roles):
 				},
 			)
 	wf.flags.ignore_permissions = True
+	wf.flags.skip_role_read_check = True  # seeded before the roles' permissions; see seed_workflows
 	wf.insert()
 	return name
 

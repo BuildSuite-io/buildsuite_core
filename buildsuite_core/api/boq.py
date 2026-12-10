@@ -518,7 +518,7 @@ def create_project_from_boq(
 	end_date: str | None = None,
 	pm: str | None = None,
 	work: str = "tasks",
-	group_ids=None,
+	group_ids: str | list | None = None,
 ):
 	"""Create a Project from an Approved, project-less BOQ, mapping its groups to Work Packages and
 	(unless ``work`` is ``'packages'`` / ``'none'``) its items to Tasks. Relinks the whole revision
@@ -617,7 +617,7 @@ def create_project_from_boq(
 
 
 @frappe.whitelist()
-def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids=None):
+def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids: str | list | None = None):
 	"""Create Work Packages and Tasks from an Approved BOQ already attached to a project — the
 	"set up work packages and tasks" path. Idempotent (see ``_set_up_work_from_boq``)."""
 	src = frappe.get_doc("BOQ", boq)
@@ -1048,7 +1048,7 @@ def estimate_template_preview(estimate_template: str):
 
 
 @frappe.whitelist()
-def import_rows(boq: str, payload):
+def import_rows(boq: str, payload: str | dict):
 	"""Create groups + items on a Draft BOQ from a parsed spreadsheet import.
 
 	``payload`` (the frontend ``buildPayload`` output) is
@@ -1141,3 +1141,20 @@ def import_rows(boq: str, payload):
 		frappe.flags.boq_skip_rollup = False
 	recompute_boq(boq)
 	return {"boq": boq, "items": seeded, "groups": len(by_key)}
+
+
+@frappe.whitelist(methods=["POST"])
+def send_back_boq(boq: str, reason: str):
+	"""Submitted -> Draft with a reason, back to whoever prepared it. Gated like approve_boq."""
+	from buildsuite_core.utils.send_back import record_send_back, require_reason
+
+	reason = require_reason(reason)
+	if not set(frappe.get_roles()) & set(BOQ_APPROVE_ROLES):
+		frappe.throw(_("You are not permitted to send a BOQ back."), frappe.PermissionError)
+	doc = frappe.get_doc("BOQ", boq)
+	if doc.status != "Submitted":
+		frappe.throw(_("Only a Submitted BOQ can be sent back — this one is {0}.").format(doc.status))
+	doc.status = "Draft"
+	doc.save(ignore_permissions=True)
+	record_send_back(doc, reason, doc.prepared_by or doc.owner, _("Estimate"))
+	return doc.status

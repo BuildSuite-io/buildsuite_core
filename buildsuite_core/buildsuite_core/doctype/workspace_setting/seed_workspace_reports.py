@@ -51,6 +51,29 @@ LABOUR_COUNT_TILE = {
 	"description": "Man-days on site by subcontractor, what they are worth, and what is billed, paid and still due.",
 }
 
+# The Stock workspace's report tiles (prototype S480/S492). Named so the patch that adds the Stock
+# workspace to existing sites (patches.add_stock_workspace) seeds the same rows.
+STOCK_REPORT_TILES = (
+	{
+		"label": "Material at site",
+		"icon": "package",
+		"route": "/stock/report/site-stock",
+		"description": "Received minus consumed, per item, at each project store or warehouse.",
+	},
+	{
+		"label": "Stock Ledger",
+		"icon": "file-text",
+		"route": "/stock/report/stock-ledger",
+		"description": "Every movement of every item, line by line, with the balance after it and the document behind it.",
+	},
+	{
+		"label": "Consumption by cost code",
+		"icon": "chart-bar",
+		"route": "/stock/report/consumption-by-cost-code",
+		"description": "Material issued to site, grouped by the cost code it was booked against.",
+	},
+)
+
 # Former hardcoded workspace tiles (functional ones only — the "coming soon" placeholder
 # tiles had no destination and are dropped). Seeded as explicit routes / report references.
 _SEED = {
@@ -139,6 +162,7 @@ _SEED = {
 			"description": "Per-worker overtime hours multiplied by the overtime rate.",
 		},
 	),
+	"stock": STOCK_REPORT_TILES,
 	"procurement": (
 		{
 			"label": "Requests waiting to be ordered",

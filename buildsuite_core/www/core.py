@@ -84,20 +84,44 @@ def get_boot():
 	)
 
 
-def get_frontend_assets():
+FRONTEND_BASE = "/assets/buildsuite_core/frontend/"
+
+
+def get_frontend_assets(page: str = "index.html"):
+	"""The built script, styles and preloads of one frontend page: index.html (/core) or
+	field.html (/field)."""
 	manifest_path = Path(frappe.get_app_path("buildsuite_core", "public", "frontend", "manifest.json"))
 	if not manifest_path.exists():
 		return None
+	return page_assets(json.loads(manifest_path.read_text()), page)
 
-	manifest = json.loads(manifest_path.read_text())
-	entry = manifest.get("index.html")
+
+def page_assets(manifest: dict, page: str):
+	"""A page's entry script, its styles and the scripts to preload, from the Vite build manifest.
+	The two pages share chunks (Vue, the session, the base styles), so the styles of every chunk
+	the entry imports are included, not only the entry's own."""
+	entry = manifest.get(page)
 	if not entry:
 		return None
 
-	base_path = "/assets/buildsuite_core/frontend/"
+	styles, preloads, seen = [], [], set()
+
+	def walk(key, is_entry=False):
+		if key in seen or key not in manifest:
+			return
+		seen.add(key)
+		chunk = manifest[key]
+		for imported in chunk.get("imports", []):
+			walk(imported)
+		styles.extend(f"{FRONTEND_BASE}{css}" for css in chunk.get("css", []))
+		if not is_entry:
+			preloads.append(f"{FRONTEND_BASE}{chunk['file']}")
+
+	walk(page, is_entry=True)
 	return frappe._dict(
 		{
-			"entry": f"{base_path}{entry['file']}",
-			"styles": [f"{base_path}{css_file}" for css_file in entry.get("css", [])],
+			"entry": f"{FRONTEND_BASE}{entry['file']}",
+			"styles": list(dict.fromkeys(styles)),
+			"preloads": list(dict.fromkeys(preloads)),
 		}
 	)

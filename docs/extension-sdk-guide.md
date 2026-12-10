@@ -29,6 +29,10 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Put a component beside one field | `sdk.slots.add("form.<DocType>.before.field.<name>" \| ".after.field.<name>", Component)` |
 | Put a message under a field when saving | `throw new sdk.FieldErrors({ <name>: "message" })` in `beforeSave` |
 | Add a settings page | hook `buildsuite_settings_pages` (a Single DocType) |
+| Add an item to the side panel (1.7) | `sdk.nav.add({ key, label, icon?, to, order?, group?, badge?, when? })` |
+| Rename a side panel group (1.7) | `sdk.nav.setGroupTitle("main", "Park")` |
+| Add an app-wide component (floating button, side panel) (1.7) | `sdk.slots.add("shell.overlay", Component)` |
+| Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
 
@@ -210,6 +214,45 @@ receive `doc`, `persist(values)` and `reload()`:
 
 If a position you need is not addressable, use the page's `top` / `bottom` slot, or `views.wrap` /
 `views.override` for a page you are replacing on purpose.
+
+## The side panel and app-wide components (SDK 1.7)
+
+The side panel has three groups:
+
+| Group | Holds | Behaviour |
+| --- | --- | --- |
+| `main` (title "BuildSuite") | My Work (order 10, Core's Home with the open to-do count), Insights (order 40, leadership), then your items by `order` | always open |
+| `workspaces` | Core's workspaces in their registry order, then your items | collapsible, closed by default, remembered per person; opens on its own while the current page is inside it |
+| ERPNext | the inherited ERPNext workspaces, when the site turns them on | collapsible, closed by default |
+
+Add an item with `sdk.nav.add`:
+
+    sdk.nav.add({
+      key: "park",                  // unique within your extension; the same key again replaces the item
+      label: __("Ask Park"),
+      icon: "sparkles",             // a Core icon name, or SVG markup for a 24x24 outline icon
+      to: "/park",                  // a route in the app (yours or Core's)
+      order: 20,                    // in "main": between My Work (10) and Insights (40)
+      group: "main",                // "main" (default) or "workspaces"
+      badge: () => countWaiting(),  // optional: a number, or a function (async allowed) returning one
+      when: (ctx) => ctx.roles.includes("Projects Manager"),  // optional; ctx = { roles, isAdmin, canRead }
+    });
+
+- An item shows only when its route would open for the user: Core asks the router's own guards
+  (`meta.workspace`, `meta.requiresAdmin`, `meta.cap`, gated reports), the same rules as a deep link.
+  An item whose route does not exist is not shown. `when` can only hide more.
+- A badge function is called on every navigation and every minute; a count of 0 hides the pill. The
+  pill is hidden in the collapsed rail.
+- `sdk.nav.setGroupTitle("main", "Park")` renames the leading group, e.g. to your product's name.
+
+`shell.overlay` is a slot the app shell mounts once, outside every page, for components that belong
+to the whole app: a floating button, a side panel beside the current page. It stays mounted across
+navigation, so it keeps its state, and receives `{ routeName, routePath }` as props:
+
+    sdk.slots.add("shell.overlay", AskButton, { when: (ctx) => ctx.routeName !== "park" });
+
+Position it yourself (`fixed`, Core's z-index scale: the sidebar drawer is 50, dropdowns 55-56) and
+use Core's colour tokens so it follows dark mode.
 
 ## Writing components as .vue files (the build kit)
 

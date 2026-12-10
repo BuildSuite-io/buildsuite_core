@@ -160,8 +160,57 @@ def my_unread_todo_count():
 	return sum(1 for r in rows if me not in _seen_list(r.get("_seen")))
 
 
+_OPEN = ("Open", "In Progress")
+
+
 @frappe.whitelist()
-def mark_todo_read(name):
+def my_open_todo_count() -> int:
+	"""The side panel's My Work badge: to-dos allocated to me that are not closed or cancelled
+	(Open or In Progress), read or not. Only my own rows, so being signed in is enough."""
+	return frappe.db.count(DOCTYPE, {"allocated_to": frappe.session.user, "status": ["in", _OPEN]})
+
+
+@frappe.whitelist()
+def list_my_open_todos(limit: int = 20) -> dict:
+	"""My Work's to-dos panel: what is on my own list and not done, high priority and earliest
+	date first. {total, todos}; the rows are shaped like list_todos'."""
+	me = frappe.session.user
+	filters = {"allocated_to": me, "status": ["in", _OPEN]}
+	rows = frappe.get_all(
+		DOCTYPE,
+		filters=filters,
+		fields=[
+			"name",
+			"description",
+			"status",
+			"priority",
+			"date",
+			"color",
+			"allocated_to",
+			"assigned_by",
+			"reference_type",
+			"reference_name",
+			"creation",
+			"_seen",
+		],
+		order_by="creation desc",
+		limit_page_length=200,
+	)
+	rank = {"High": 0, "Medium": 1, "Low": 2}
+	rows.sort(key=lambda r: (rank.get(r.priority, 1), r.date is None, str(r.date or "")))
+	rows = rows[: max(1, min(int(limit or 20), 100))]
+	users = {r.assigned_by for r in rows if r.assigned_by} | {me}
+	names = {
+		u.name: (u.full_name or u.name)
+		for u in frappe.get_all("User", filters={"name": ["in", list(users)]}, fields=["name", "full_name"])
+	}
+	for r in rows:
+		_enrich_row(r, me, names)
+	return {"total": frappe.db.count(DOCTYPE, filters), "todos": rows}
+
+
+@frappe.whitelist()
+def mark_todo_read(name: str):
 	"""Mark a to-do read for the current user (its Frappe `_seen`) — called when it's opened."""
 	_mark_read(name)
 	return {"name": name, "read": True}
@@ -296,7 +345,7 @@ def get_todo_activity(name):
 
 
 @frappe.whitelist()
-def get_todo(name):
+def get_todo(name: str):
 	"""One to-do — enriched exactly like a list row — plus its Frappe activity timeline. Marks it
 	read (its `_seen`). A to-do you may not see is reported as not-found, not forbidden, so the
 	response never confirms that a to-do you can't read exists."""
@@ -336,8 +385,22 @@ def get_todo(name):
 
 
 @frappe.whitelist()
-def save_todo(name=None, description=None, priority="Medium", date=None, status=None, allocated_to=None):
-	"""Create a to-do (raised by me, allocated to me unless someone else is picked) or update one."""
+def save_todo(
+	name: str | None = None,
+	description: str | None = None,
+	priority: str = "Medium",
+	date: str | None = None,
+	status: str | None = None,
+	allocated_to: str | None = None,
+	reference_type: str | None = None,
+	reference_name: str | None = None,
+):
+	"""Create a to-do (raised by me, allocated to me unless someone else is picked) or update one.
+	A new one can point at a record I can read (reference_type + reference_name)."""
+	if reference_type and reference_name:
+		frappe.get_doc(reference_type, reference_name).check_permission("read")
+	else:
+		reference_type = reference_name = None
 	description = (description or "").strip()
 	if not description:
 		frappe.throw(_("A to-do needs a description."))
@@ -362,6 +425,8 @@ def save_todo(name=None, description=None, priority="Medium", date=None, status=
 				"status": status if status in _STATUSES else "Open",
 				"allocated_to": allocated_to or frappe.session.user,
 				"assigned_by": frappe.session.user,
+				"reference_type": reference_type,
+				"reference_name": reference_name,
 			}
 		)
 		doc.insert()
@@ -371,7 +436,7 @@ def save_todo(name=None, description=None, priority="Medium", date=None, status=
 
 
 @frappe.whitelist()
-def set_todo_status(name, status):
+def set_todo_status(name: str, status: str):
 	"""Move a to-do to Open / In Progress / Closed / Cancelled (the board's one-tap advance + menu)."""
 	if status not in _STATUSES:
 		frappe.throw(_("Invalid status: {0}").format(status))
@@ -382,7 +447,7 @@ def set_todo_status(name, status):
 
 
 @frappe.whitelist()
-def delete_todo(name):
+def delete_todo(name: str):
 	"""Delete a to-do."""
 	frappe.delete_doc(DOCTYPE, name)
 	return {"ok": True}
