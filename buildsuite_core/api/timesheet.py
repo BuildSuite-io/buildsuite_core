@@ -418,12 +418,12 @@ def _parse_date(v):
 	s = str(v).strip()
 	m = re.match(r"^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})", s)
 	if m:
-		y, mo, d = map(int, m.groups())
+		y, mo, d = (int(g) for g in m.groups())
 	else:
 		m = re.match(r"^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$", s)
 		if not m:
 			return ""
-		d, mo, y = map(int, m.groups())
+		d, mo, y = (int(g) for g in m.groups())
 		y += 2000 if y < 100 else 0
 	try:
 		return datetime.date(y, mo, d).isoformat()

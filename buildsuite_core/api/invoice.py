@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Whitelisted endpoints for Project Finance › Invoices — the Vue front-end over ERPNext's
+"""Whitelisted endpoints for Project Finance > Invoices — the Vue front-end over ERPNext's
 Sales Invoice (money in). An "invoice" IS a Sales Invoice: these endpoints create drafts,
 list them with aging, submit/cancel, and receive payments (a real Payment Entry against the
 SI). Single-company for now — the company is the project's, else the default (see the
@@ -436,7 +436,14 @@ def delete_invoice(name: str):
 # Receive payment (Payment Entry against the SI)
 # --------------------------------------------------------------------------- #
 @frappe.whitelist()
-def record_receipt(name: str, amount: str | float | None = None, date: str | None = None, mode_of_payment: str | None = None, deposit_to: str | None = None, reference_no: str | None = None):
+def record_receipt(
+	name: str,
+	amount: str | float | None = None,
+	date: str | None = None,
+	mode_of_payment: str | None = None,
+	deposit_to: str | None = None,
+	reference_no: str | None = None,
+):
 	"""Create + submit a Payment Entry receiving against the invoice, into a Bank/Cash account."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
@@ -505,7 +512,14 @@ def list_receipts(name: str):
 # Customer advances (on-account receipts, no invoice yet)
 # --------------------------------------------------------------------------- #
 @frappe.whitelist()
-def record_advance(customer: str, amount: str | float, date: str | None = None, deposit_to: str | None = None, mode_of_payment: str | None = None, reference_no: str | None = None):
+def record_advance(
+	customer: str,
+	amount: str | float,
+	date: str | None = None,
+	deposit_to: str | None = None,
+	mode_of_payment: str | None = None,
+	reference_no: str | None = None,
+):
 	"""Receive money from a customer BEFORE (or without) an invoice — a submitted on-account
 	Payment Entry whose full amount stays unallocated until a later invoice draws it down."""
 	from erpnext.accounts.party import get_party_account
@@ -751,18 +765,20 @@ def receivables_summary(company: str | None = None):
 	"""Header totals for the Invoices panel — total outstanding receivable (submitted, unpaid
 	Sales Invoices) and total unallocated customer advances. Scoped to the working company when
 	company awareness is on, else across all companies (company_scope() → None)."""
+	from frappe.query_builder.functions import Coalesce, Sum
+
 	from buildsuite_core.utils.project import company_scope
 
 	company = company or company_scope()
-	cond = "AND company = %(company)s" if company else ""
-	outstanding = frappe.db.sql(
-		f"""
-		SELECT COALESCE(SUM(outstanding_amount), 0)
-		FROM `tabSales Invoice`
-		WHERE docstatus = 1 {cond} AND outstanding_amount > 0
-		""",
-		{"company": company},
+	si = frappe.qb.DocType("Sales Invoice")
+	query = (
+		frappe.qb.from_(si)
+		.select(Coalesce(Sum(si.outstanding_amount), 0))
+		.where((si.docstatus == 1) & (si.outstanding_amount > 0))
 	)
+	if company:
+		query = query.where(si.company == company)
+	outstanding = query.run()
 	return {
 		"outstanding": flt(outstanding[0][0]) if outstanding else 0,
 		"advances": advances_summary(company)["total"],
@@ -776,17 +792,30 @@ def advances_summary(company: str | None = None):
 	from buildsuite_core.utils.project import company_scope
 
 	company = company or company_scope()
-	cond = "AND company = %(company)s" if company else ""
-	total = frappe.db.sql(
-		f"""
-		SELECT COALESCE(SUM(unallocated_amount), 0)
-		FROM `tabPayment Entry`
-		WHERE docstatus = 1 AND payment_type = 'Receive' AND party_type = 'Customer'
-			{cond} AND unallocated_amount > 0
-		""",
-		{"company": company},
+	total = _unallocated_advances("Receive", "Customer", company)
+	return {"total": total}
+
+
+def _unallocated_advances(payment_type, party_type, company=None):
+	"""Total unallocated amount of submitted Payment Entries of this type and party type,
+	in one company or (company None) across all."""
+	from frappe.query_builder.functions import Coalesce, Sum
+
+	pe = frappe.qb.DocType("Payment Entry")
+	query = (
+		frappe.qb.from_(pe)
+		.select(Coalesce(Sum(pe.unallocated_amount), 0))
+		.where(
+			(pe.docstatus == 1)
+			& (pe.payment_type == payment_type)
+			& (pe.party_type == party_type)
+			& (pe.unallocated_amount > 0)
+		)
 	)
-	return {"total": flt(total[0][0]) if total else 0}
+	if company:
+		query = query.where(pe.company == company)
+	result = query.run()
+	return flt(result[0][0]) if result else 0
 
 
 # --------------------------------------------------------------------------- #

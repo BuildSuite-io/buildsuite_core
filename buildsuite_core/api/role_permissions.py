@@ -49,7 +49,7 @@ def _require_admin():
 		frappe.throw(_("Only an administrator can manage role permissions."), frappe.PermissionError)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def restore_default_role_permissions():
 	"""Re-apply BuildSuite's shipped default DocPerm matrix for every managed doctype/role.
 
@@ -69,7 +69,7 @@ def restore_default_role_permissions():
 	return {"ok": True, "queued": True, "roles": list(BUILDSUITE_ROLES)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def setup_app_data():
 	"""Seed the full BuildSuite registry — roles, personas, workspaces, approval workflows, report
 	tiles AND the default DocPerm matrix — on demand.

@@ -210,7 +210,7 @@ def list_my_open_todos(limit: int = 20) -> dict:
 
 
 @frappe.whitelist()
-def mark_todo_read(name):
+def mark_todo_read(name: str):
 	"""Mark a to-do read for the current user (its Frappe `_seen`) — called when it's opened."""
 	_mark_read(name)
 	return {"name": name, "read": True}
@@ -345,7 +345,7 @@ def get_todo_activity(name):
 
 
 @frappe.whitelist()
-def get_todo(name):
+def get_todo(name: str):
 	"""One to-do — enriched exactly like a list row — plus its Frappe activity timeline. Marks it
 	read (its `_seen`). A to-do you may not see is reported as not-found, not forbidden, so the
 	response never confirms that a to-do you can't read exists."""
@@ -386,14 +386,14 @@ def get_todo(name):
 
 @frappe.whitelist()
 def save_todo(
-	name=None,
-	description=None,
-	priority="Medium",
-	date=None,
-	status=None,
-	allocated_to=None,
-	reference_type=None,
-	reference_name=None,
+	name: str | None = None,
+	description: str | None = None,
+	priority: str = "Medium",
+	date: str | None = None,
+	status: str | None = None,
+	allocated_to: str | None = None,
+	reference_type: str | None = None,
+	reference_name: str | None = None,
 ):
 	"""Create a to-do (raised by me, allocated to me unless someone else is picked) or update one.
 	A new one can point at a record I can read (reference_type + reference_name)."""
@@ -436,7 +436,7 @@ def save_todo(
 
 
 @frappe.whitelist()
-def set_todo_status(name, status):
+def set_todo_status(name: str, status: str):
 	"""Move a to-do to Open / In Progress / Closed / Cancelled (the board's one-tap advance + menu)."""
 	if status not in _STATUSES:
 		frappe.throw(_("Invalid status: {0}").format(status))
@@ -447,7 +447,7 @@ def set_todo_status(name, status):
 
 
 @frappe.whitelist()
-def delete_todo(name):
+def delete_todo(name: str):
 	"""Delete a to-do."""
 	frappe.delete_doc(DOCTYPE, name)
 	return {"ok": True}

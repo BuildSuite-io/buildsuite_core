@@ -63,7 +63,7 @@ def get_project_settings():
 
 
 @frappe.whitelist()
-def set_project_settings(tabs=None):
+def set_project_settings(tabs: str | dict | None = None):
 	"""Replace the tab template. Admin only. `tabs` = {tabId: shown}; a tab absent from the map is
 	treated as shown."""
 	_require_admin()
@@ -100,13 +100,13 @@ def seed_project_settings():
 # Level 2 — per-project override
 # --------------------------------------------------------------------------- #
 @frappe.whitelist()
-def get_project_tab_overrides(project):
+def get_project_tab_overrides(project: str):
 	"""A project's sparse overrides: {tabId: shown} for tabs it explicitly Shows/Hides."""
 	return _rows("Project", "custom_tab_overrides", project)
 
 
 @frappe.whitelist()
-def set_project_tab_overrides(project, overrides=None):
+def set_project_tab_overrides(project: str, overrides: str | dict | None = None):
 	"""Replace a project's overrides. Requires Project write. `overrides` = {tabId: bool} carrying
 	only explicit Show/Hide entries (a tab left on Default is omitted)."""
 	if not frappe.has_permission("Project", "write", doc=project):
