@@ -105,9 +105,8 @@ def apply_event(account: str, event_id: str, payload: dict) -> str:
 		status = event_status(event_type, data)
 		bounce = data.get("bounce") or {}
 		if bounce:
-			detail = " | ".join(
-				filter(None, [bounce.get("type"), bounce.get("subType"), bounce.get("message")])
-			)
+			parts = (bounce.get("type"), bounce.get("subType"), bounce.get("message"))
+			detail = " | ".join(p for p in parts if p)
 		updates = {"resend_email_id": data.get("email_id")}
 		if status and _outranks(status, frappe.db.get_value("Email Queue", queue, "resend_status")):
 			updates.update(resend_status=status, resend_detail=detail)

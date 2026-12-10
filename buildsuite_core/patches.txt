@@ -100,3 +100,4 @@ buildsuite_core.patches.add_opening_balance_journal_entries # 2026-11-29 Bank & 
 buildsuite_core.patches.backfill_measurement_book_subcontractor_name # 2026-12-03 Measurement Book: the subcontractor name is fetched from its work order so the list can show it; existing books take their work order's name (empty values only)
 buildsuite_core.patches.add_stock_workspace # 2026-12-08 Stock workspace: its permissions where a role lacks them (raised, never lowered), the Stock Ledger and Stock Dashboard report anchors, Stock as a BuildSuite workspace after Procurement, and its report tiles
 buildsuite_core.patches.grant_site_team_delivery_permissions # 2026-12-09 Deliveries: Site Engineer + Foreman read Purchase Orders, and whoever may create a Purchase Receipt reads Address + Contact (added where missing, never lowered)
+buildsuite_core.patches.fix_cancelled_subcontractor_bill_status

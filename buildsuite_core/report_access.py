@@ -423,7 +423,7 @@ def validate_report_roles(doc, method=None):
 
 
 @frappe.whitelist()
-def grantable_report_roles(report):
+def grantable_report_roles(report: str):
 	"""Roles a report MAY be granted (admins + anyone who can see a workspace it's tiled in), for an
 	SPA report-access editor to validate inline / grey out the rest. {report, workspaces,
 	grantable_roles, constrained}."""

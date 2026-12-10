@@ -288,7 +288,7 @@ def seed_workspaces():
 		doc.save(ignore_permissions=True)
 
 	seed_workspace_shortcuts()
-	frappe.db.commit()
+	# No commit here: its callers (install, migrate patches, the setup background job) commit.
 
 
 # Per-workspace quick-nav shortcut tiles (formerly the client-side seed.js workspaceStructure). Who

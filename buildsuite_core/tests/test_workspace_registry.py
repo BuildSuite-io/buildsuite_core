@@ -222,14 +222,15 @@ class TestWorkspaceRegistry(_PersonaBase):
 		# A user may SEE a workspace yet lack read on one of its shortcut targets (the reported
 		# bug: Procurement persona, Task read revoked, still saw the Task tile). Such a shortcut
 		# must be hidden — mirroring the DocType-tile gate — while unrelated ones stay visible.
-		# Foreman sees Site Execution but can't read Purchase Order; add a PO shortcut there.
+		# Foreman sees Site Execution but can't read Request for Quotation; add an RFQ shortcut there.
+		# (Not Purchase Order: Foremen read POs since the Field deliveries change, #549.)
 		sc = frappe.get_doc(
 			{
 				"doctype": "BuildSuite Workspace Shortcut",
 				"workspace": "site-execution",
-				"label": "Purchase Orders (test)",
+				"label": "RFQs (test)",
 				"icon": "cart",
-				"route": "/procurement/purchase-orders",
+				"route": "/procurement/rfqs",
 				"sort_order": 999,
 				"enabled": 1,
 			}
@@ -239,13 +240,13 @@ class TestWorkspaceRegistry(_PersonaBase):
 			foreman = self._make_user("Foreman / Supervisor")
 			frappe.set_user(foreman)
 			# precondition: the workspace is visible but the target DocType is not readable
-			self.assertFalse(frappe.has_permission("Purchase Order", "read"))
+			self.assertFalse(frappe.has_permission("Request for Quotation", "read"))
 			labels = {s["label"] for s in get_workspace_shortcuts("site-execution")}
-			self.assertNotIn("Purchase Orders (test)", labels)
+			self.assertNotIn("RFQs (test)", labels)
 			self.assertIn("Projects", labels)  # a readable target is unaffected
 			frappe.set_user("Administrator")
 			admin_labels = {s["label"] for s in get_workspace_shortcuts("site-execution")}
-			self.assertIn("Purchase Orders (test)", admin_labels)  # Admin reads PO -> shown
+			self.assertIn("RFQs (test)", admin_labels)  # Admin reads RFQs -> shown
 		finally:
 			frappe.set_user("Administrator")
 			frappe.delete_doc("BuildSuite Workspace Shortcut", sc.name, ignore_permissions=True, force=True)

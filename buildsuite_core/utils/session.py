@@ -28,11 +28,15 @@ def as_administrator():
 	user = frappe.session.user
 	sid = frappe.session.sid
 	data = frappe.session.data
+	# Audited elevation (frappe-setuser): the one place BuildSuite switches user mid-request. It is
+	# entered only by server code that has already checked the caller's own right to the action,
+	# for the nested reads Frappe clears only for Administrator, and the finally block always
+	# restores the caller and their session.
 	try:
-		frappe.set_user("Administrator")
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
 		yield
 	finally:
-		frappe.set_user(user)
+		frappe.set_user(user)  # nosemgrep: frappe-setuser
 		# set_user clobbers these two; put back the real session identity so request-end
 		# persistence doesn't invalidate the browser's session and log the user out.
 		frappe.local.session.sid = sid
