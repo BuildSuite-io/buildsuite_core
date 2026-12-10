@@ -14,6 +14,27 @@ def _email_service_options():
 
 def get_property_setters():
 	return [
+		# Team-scoped workflow notifications (utils.team_workflow_notifications) replace Frappe's own
+		# workflow email: while they are ticked, Send Email Alert is read-only (it is switched off on
+		# save), and its description says so, so it never looks like a setting that will not stick.
+		{
+			"doctype_or_field": "DocField",
+			"doctype": "Workflow",
+			"fieldname": "send_email_alert",
+			"property": "read_only_depends_on",
+			"value": "eval:doc.custom_team_scoped_notifications",
+			"property_type": "Code",
+		},
+		{
+			"doctype_or_field": "DocField",
+			"doctype": "Workflow",
+			"fieldname": "send_email_alert",
+			"property": "description",
+			"value": "Emails will be sent with next possible workflow actions, to everyone with the role, "
+			"on the states ticked Send Email On State. Off and locked while Team-scoped Notifications is "
+			"ticked: BuildSuite then emails the project team instead.",
+			"property_type": "Small Text",
+		},
 		{
 			# Keep a request's history: its supplier contacts / emails are corrected after submit,
 			# and who changed an address the request went to must be traceable.
