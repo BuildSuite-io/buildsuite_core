@@ -242,6 +242,7 @@ def _serialize(doc):
 		"amended_from": doc.amended_from,
 		"filed_by": doc.owner,
 		"filed_by_name": _user_name(doc.owner),
+		"created_on": str(doc.creation) if doc.creation else None,
 		"submitted_on": str(doc.submitted_on) if doc.submitted_on else None,
 		"days_late": late,
 		"filed_late": late > LATE_FILING_DAYS,

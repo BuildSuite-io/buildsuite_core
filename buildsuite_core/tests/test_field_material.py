@@ -5,6 +5,8 @@
 - a site engineer sees the requests they raised on the project (through the desktop's
   save_material_request), each with its first item and line count, and not someone else's;
 - a request sent back carries the reason it was sent back;
+- the list searches (request id, item code or name), filters by status and sorts on the server;
+- one request reads back with its lines and state, and a draft is edited in place;
 - someone who may not read material requests is refused;
 - both "my entries" lists page: two pages never overlap, and has_more / total are right (the
   consumption list through the desktop's list_material_consumption, scoped to the owner as the
@@ -12,7 +14,7 @@
 
 import frappe
 
-from buildsuite_core.api.field_material import list_my_material_requests
+from buildsuite_core.api.field_material import get_my_material_request, list_my_material_requests
 from buildsuite_core.api.material_consumption import list_material_consumption, save_material_consumption
 from buildsuite_core.api.procurement_docs import save_material_request
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
@@ -108,6 +110,68 @@ class TestFieldMaterialRequests(_PersonaBase):
 		names = [r["name"] for r in first["rows"] + second["rows"]]
 		self.assertEqual(set(names), made)
 		self.assertEqual(len(names), 3)
+
+	def test_my_requests_search_filter_and_sort_on_the_server(self):
+		engineer = self._make_user("Site Engineer")
+		frappe.set_user(engineer)
+		first = self._raise([self.cement])["name"]
+		second = self._raise([self.sand])["name"]
+
+		def names(**kw):
+			return [r["name"] for r in list_my_material_requests(self.project, **kw)["rows"]]
+
+		self.assertEqual(names(search=f"UAT Sand {self._n}"), [second])
+		self.assertEqual(names(search=f"UAT-Cement-{self._n}"), [first])
+		self.assertEqual(names(search=second), [second])
+		self.assertEqual(names(search="no-such-thing-xyz"), [])
+		self.assertEqual(names(sort="oldest"), [first, second])
+		self.assertEqual(names(), [second, first])
+		self.assertEqual(set(names(status_filter="draft")), {first, second})
+		self.assertEqual(names(status_filter="approved"), [])
+		self.assertEqual(names(status_filter="ordered"), [])
+		if frappe.get_meta("Material Request").has_field("workflow_state"):
+			frappe.db.set_value("Material Request", first, "workflow_state", "Pending Approval")
+			self.assertEqual(names(status_filter="pending"), [first])
+			self.assertEqual(names(status_filter="draft"), [second])
+			self.assertEqual(names(status_filter="rejected"), [])
+		total = list_my_material_requests(self.project, search=f"UAT Sand {self._n}")["total"]
+		self.assertEqual(total, 1)
+
+	def test_one_request_reads_back_and_a_draft_is_edited_in_place(self):
+		engineer = self._make_user("Site Engineer")
+		frappe.set_user(engineer)
+		mr = self._raise([self.cement])
+		doc = get_my_material_request(mr["name"])
+		self.assertEqual(
+			[(i["item_code"], i["qty"], i["uom"]) for i in doc["items"]], [(self.cement, 5, "Nos")]
+		)
+		self.assertEqual(doc["docstatus"], 0)
+		self.assertIn("workflow_state", doc)
+
+		saved = save_material_request(
+			name=mr["name"],
+			project=self.project,
+			schedule_date=frappe.utils.add_days(frappe.utils.nowdate(), 9),
+			items=frappe.as_json(
+				[
+					{"item_code": self.sand, "qty": 2, "description": "fine grade"},
+					{"item_code": self.cement, "qty": 1},
+				]
+			),
+		)
+		self.assertEqual(saved["name"], mr["name"])
+		doc = get_my_material_request(mr["name"])
+		self.assertEqual(
+			[(i["item_code"], i["qty"]) for i in doc["items"]], [(self.sand, 2), (self.cement, 1)]
+		)
+		self.assertEqual(doc["items"][0]["description"], "fine grade")
+		self.assertEqual(len(list_my_material_requests(self.project)["rows"]), 1)
+
+	def test_estimator_may_not_open_a_request(self):
+		mr = self._raise([self.cement])
+		frappe.set_user(self._make_user("Estimator"))
+		with self.assertRaises(frappe.PermissionError):
+			get_my_material_request(mr["name"])
 
 	def test_my_consumption_pages_and_is_mine_only(self):
 		if not get_warehouse_from_project(self.project):

@@ -1,24 +1,35 @@
 <script setup>
-// /money/expenses (prototype SiteExpensesView, S231/S493). The screen opens on my expenses; ?new=1
-// is the form: amount + what it was for + project + receipt photo. Paid from my petty cash float,
-// with me as the holder (read-only context). The project defaults to mine when I see exactly one
-// active project, and stays editable: universal in the UI, project-tagged in the data. The
-// project picker searches the server (someone may see thousands of projects).
+// /money/expenses (prototype SiteExpensesView, S231/S493). Paid from my petty cash float, with me as
+// the holder (read-only context).
 //
-// Saved through the full app's endpoint (api.expense_entry.save_expense) as a draft awaiting
-// verification; the receipt photos are then attached to the Expense Entry as files, which the
-// full app's expense detail shows. The live Expense Entry needs an expense account on its line,
+//   /money/expenses               my expenses: search and status chips, applied on the server
+//   /money/expenses?new=1         the form: amount + what it was for + project + account + receipt
+//   /money/expenses/<name>        one expense, read-only, with the action bar (FieldRecordActions)
+//   /money/expenses/<name>?edit=1 the form again, pre-filled, while it is a draft
+//
+// Saving makes a DRAFT (api.expense_entry.save_expense). A draft expense IS the one awaiting
+// verification: there is no further step for the holder. Finance verifies it (submits it, which
+// posts the Journal Entry) from Review or the full app, or sends it back with a reason, which the
+// record shows. So the action bar offers the holder Edit and Delete on a draft; someone in finance
+// also gets Submit (verify) and, once verified, Cancel (api.field_records routes both through
+// api.expense_entry's endpoints). Receipt photos are attached to the Expense Entry as files.
+//
+// The project defaults to mine when I see exactly one active project, and stays editable; the
+// project picker searches the server. The live Expense Entry needs an expense account on its line,
 // which the prototype has no field for, so the form asks for one.
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
+import FieldMoneyRecord from "../components/FieldMoneyRecord.vue";
 import FieldPhotoStrip from "../components/FieldPhotoStrip.vue";
 import FieldLoadMore from "../components/FieldLoadMore.vue";
+import FieldRecordActions from "../components/FieldRecordActions.vue";
 import FieldRecordList from "../components/FieldRecordList.vue";
 import { usePagedList } from "../usePagedList";
 import { uploadSitePhotos } from "../photos";
 import { listExpenseAccounts, saveExpense } from "@/data/expenseEntryApi";
 import {
+	getFieldExpense,
 	getFieldExpenses,
 	listFieldExpenses,
 	searchFieldExpenseProjects,
@@ -27,9 +38,16 @@ import { showToast } from "@/utils/appToast";
 import { currencySymbol, fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
+const props = defineProps({
+	recordId: { type: String, default: "" }, // /money/expenses/:recordId opens one expense
+});
 const route = useRoute();
 const router = useRouter();
-const creating = computed(() => route.query.new === "1");
+const LIST = "/money/expenses";
+const creating = computed(() => !props.recordId && route.query.new === "1");
+const editing = computed(() => !!props.recordId && route.query.edit === "1");
+const viewing = computed(() => !!props.recordId && !editing.value);
+const recordPath = (name) => `${LIST}/${encodeURIComponent(name)}`;
 
 const data = ref(null);
 const loading = ref(true);
@@ -43,13 +61,24 @@ async function load() {
 		loading.value = false;
 	}
 }
-// My expenses, a page at a time.
-const expenses = usePagedList((args) => listFieldExpenses(args));
-onMounted(() => {
-	load();
-	expenses.load();
-});
+// My expenses, a page at a time; the status chip and the search go to the server.
+const filters = computed(() => [
+	{ value: "", label: __("All") },
+	{ value: "Draft", label: __("Draft") },
+	{ value: "Submitted", label: __("Verified") },
+	{ value: "Cancelled", label: __("Cancelled") },
+]);
+const status = ref("");
+const expenses = usePagedList((args) => listFieldExpenses({ ...args, status: status.value }));
+watch(status, () => expenses.load());
 watch(expenses.error, (msg) => msg && showToast(msg, "error"));
+onMounted(load);
+// The list loads when it is shown (and again on coming back to it from a record).
+watch(
+	() => props.recordId,
+	(id) => !id && expenses.load(),
+	{ immediate: true }
+);
 
 const NO_EMPLOYEE = __(
 	"Your user account isn't linked to an Employee, so spend can't be logged. Ask an administrator to set the Employee's User ID."
@@ -107,28 +136,65 @@ watch(
 
 const canSubmit = computed(
 	() =>
-		canLog.value &&
+		(editing.value || canLog.value) &&
 		Number(amount.value) > 0 &&
 		description.value.trim() &&
 		effectiveProject.value &&
 		expenseAccount.value
 );
 
+function resetForm() {
+	amount.value = null;
+	description.value = "";
+	picked.value = null;
+	photos.value = [];
+	pickerOpen.value = false;
+}
+
+// The lines save_expense is given: the form edits the first; any others (an expense filed with
+// several lines in the full app) are kept as they are.
+function lines() {
+	const first = {
+		expense_account: expenseAccount.value,
+		amount: Number(amount.value),
+		description: description.value.trim(),
+	};
+	if (!editing.value || !record.value) return [first];
+	const [orig, ...rest] = record.value.rows;
+	const keep = (r) => ({
+		expense_account: r.expense_account,
+		amount: r.amount_value,
+		description: r.description,
+		cost_code: r.cost_code,
+		attachment: r.attachment,
+		project: r.project,
+	});
+	return [
+		{ ...(orig ? keep(orig) : {}), ...first, project: effectiveProject.value },
+		...rest.map(keep),
+	];
+}
+
 async function submit() {
 	if (!canSubmit.value) return;
 	saving.value = true;
+	const rec = editing.value ? record.value : null;
 	let saved;
 	try {
 		saved = await saveExpense({
 			project: effectiveProject.value,
-			paid_from: "petty",
-			rows: [
-				{
-					expense_account: expenseAccount.value,
-					amount: Number(amount.value),
-					description: description.value.trim(),
-				},
-			],
+			// save_expense sets every field it is given: an edit keeps how it was paid, its date
+			// and its holder.
+			...(rec
+				? {
+						name: rec.name,
+						date: rec.date,
+						employee: rec.employee,
+						paid_from: rec.paid_from === "Company" ? "company" : "petty",
+						company_account: rec.payment_account,
+				  }
+				: { paid_from: "petty" }),
+			rows: lines(),
 		});
 	} catch (err) {
 		showToast(err.message, "error");
@@ -140,18 +206,113 @@ async function submit() {
 	} catch {
 		showToast(__("Expense saved, but the receipt photo could not be uploaded."), "error");
 	}
-	await expenses.load();
-	const row = expenses.rows.value.find((e) => e.name === saved.name);
-	showToast(__("Expense logged — {0}", [row?.amount || amount.value]));
-	amount.value = null;
-	description.value = "";
-	photos.value = [];
+	showToast(rec ? __("{0} saved", [saved.name]) : __("{0} saved as a draft", [saved.name]));
+	resetForm();
 	saving.value = false;
-	router.replace({ path: route.path }); // back to my expenses, the new one on top
+	router.replace(recordPath(saved.name));
+}
+
+// ---- one expense (view, edit) -------------------------------------------------------------
+const record = ref(null);
+const recordLoading = ref(false);
+async function loadRecord() {
+	if (!props.recordId) return;
+	recordLoading.value = true;
+	try {
+		record.value = await getFieldExpense(props.recordId);
+	} catch (err) {
+		record.value = null;
+		showToast(err.message, "error");
+	} finally {
+		recordLoading.value = false;
+	}
+}
+
+// Open the right screen for the route: the record for view / edit, a clean form for new.
+watch(
+	() => [props.recordId, editing.value, creating.value],
+	async ([id, edit, isNew]) => {
+		if (isNew) {
+			resetForm();
+			return;
+		}
+		if (!id) return;
+		await loadRecord();
+		const r = record.value;
+		if (!edit || !r || r.name !== props.recordId) return;
+		// Only a draft opens in edit; a verified or cancelled expense shows read-only.
+		if (r.docstatus !== 0) {
+			router.replace(recordPath(id));
+			return;
+		}
+		const first = r.rows[0] || {};
+		amount.value = first.amount_value ?? null;
+		description.value = first.description || "";
+		picked.value = r.project
+			? { name: r.project, project_name: r.project_name || r.project, company: r.company }
+			: null;
+		expenseAccount.value = first.expense_account || "";
+		photos.value = [];
+	},
+	{ immediate: true }
+);
+
+const recordFacts = computed(() => {
+	const r = record.value;
+	if (!r) return [];
+	const accounts = [...new Set(r.rows.map((x) => x.expense_account).filter(Boolean))];
+	const costCodes = [...new Set(r.rows.map((x) => x.cost_code?.label).filter(Boolean))];
+	return [
+		[__("Project"), r.project_name || ""],
+		[__("Date"), r.date ? fmtDate(r.date) : ""],
+		[__("Expense account"), accounts.join(", ")],
+		[__("Cost code"), costCodes.join(", ")],
+		[
+			__("Paid from"),
+			r.paid_from === "Company" ? __("A company account") : __("My petty cash float"),
+		],
+		[__("Holder"), r.employee_name || ""],
+		[__("Raised by"), r.raised_for_me ? r.raised_by_name : ""],
+	];
+});
+// The lines, when it has more than one (one line is the header's description and amount).
+const recordLines = computed(() => (record.value?.rows?.length > 1 ? record.value.rows : []));
+const recordState = computed(() => {
+	const r = record.value;
+	if (!r) return { pill: "", cls: "", note: "" };
+	if (r.docstatus === 1)
+		return {
+			pill: __("Verified"),
+			cls: STATUS_PILL.Submitted,
+			note: __("Verified by finance."),
+		};
+	if (r.docstatus === 2) return { pill: __("Cancelled"), cls: STATUS_PILL.Cancelled, note: "" };
+	if (r.sent_back)
+		return {
+			pill: __("Sent back"),
+			cls: STATUS_PILL.SentBack,
+			note: __("Change it as asked: finance sees it again once you save."),
+		};
+	return {
+		pill: __("Draft"),
+		cls: STATUS_PILL.Draft,
+		note: __("Awaiting verification by finance."),
+	};
+});
+// The description the person typed: the first line's (the header's is built from the lines).
+const recordDescription = computed(() =>
+	record.value && !recordLines.value.length
+		? record.value.rows[0]?.description || record.value.description || ""
+		: record.value?.description || ""
+);
+
+function onDeleted() {
+	router.replace(LIST);
 }
 
 const STATUS_PILL = {
 	Draft: "bg-ink-100 text-ink-700",
+	SentBack: "bg-danger-50 text-danger-700",
 	Submitted: "bg-success-50 text-success-700",
 	Cancelled: "bg-danger-50 text-danger-700",
 };
@@ -161,15 +322,78 @@ const pastRows = computed(() =>
 		key: e.name,
 		headline: e.amount,
 		subs: [e.description, [fmtDate(e.date), e.project_name].filter(Boolean).join(" · ")],
-		pill: e.status === "Submitted" ? __("Verified") : __(e.status),
-		pillClass: STATUS_PILL[e.status] || "bg-ink-100 text-ink-700",
+		pill:
+			e.status === "Submitted"
+				? __("Verified")
+				: e.sent_back
+				? __("Sent back")
+				: __(e.status),
+		pillClass: STATUS_PILL[e.sent_back ? "SentBack" : e.status] || "bg-ink-100 text-ink-700",
+		to: recordPath(e.name),
 	}))
 );
 </script>
 
 <template>
+	<template v-if="viewing">
+		<FieldMoneyRecord
+			:loading="recordLoading"
+			:found="!!record"
+			:name="record?.name || recordId"
+			:amount="record?.total || ''"
+			:pill="recordState.pill"
+			:pill-class="recordState.cls"
+			:note="recordState.note"
+			:description="recordDescription"
+			:sent-back="record?.sent_back || null"
+			:facts="recordFacts"
+			:attachments="record?.attachments || []"
+			:attachments-label="__('Receipts')"
+		>
+			<template v-if="recordLines.length">
+				<p class="text-sm font-medium text-ink-700 mt-5 mb-2">{{ __("Lines") }}</p>
+				<div class="border border-ink-200 rounded-2xl overflow-hidden">
+					<div
+						v-for="(l, i) in recordLines"
+						:key="i"
+						class="px-4 py-3 border-b border-ink-100 last:border-0"
+					>
+						<div class="flex items-baseline gap-2">
+							<p class="flex-1 min-w-0 text-base text-ink-900 break-words">
+								{{ l.description || l.expense_account }}
+							</p>
+							<p
+								class="text-base font-semibold text-ink-900 tabular-nums whitespace-nowrap"
+							>
+								{{ l.amount }}
+							</p>
+						</div>
+						<p class="text-xs text-ink-500 mt-0.5">
+							{{
+								[l.expense_account, l.cost_code?.label].filter(Boolean).join(" · ")
+							}}
+						</p>
+					</div>
+				</div>
+			</template>
+		</FieldMoneyRecord>
+		<FieldRecordActions
+			v-if="record"
+			doctype="Expense Entry"
+			:name="record.name"
+			:noun="__('expense')"
+			@edit="router.push({ path: recordPath(record.name), query: { edit: '1' } })"
+			@changed="loadRecord"
+			@deleted="onDeleted"
+		/>
+	</template>
 	<FieldRecordList
-		v-if="!creating"
+		v-else-if="!creating && !editing"
+		v-model:search="expenses.search.value"
+		v-model:filter="status"
+		searchable
+		:search-placeholder="__('Search description, project or ID')"
+		:filters="filters"
 		:title="__('My expenses')"
 		:rows="pastRows"
 		:loading="loading || expenses.loading.value"
@@ -185,14 +409,28 @@ const pastRows = computed(() =>
 	/>
 	<FieldForm
 		v-else
-		:context="[
-			{ label: __('Paid from'), value: __('My petty cash float') },
-			{ label: __('Holder'), value: data?.holder || '' },
-		]"
-		:primary-label="__('Submit expense')"
+		:context="
+			editing && record
+				? [
+						{ label: __('Expense'), value: record.name },
+						{
+							label: __('Paid from'),
+							value:
+								record.paid_from === 'Company'
+									? __('A company account')
+									: __('My petty cash float'),
+						},
+						{ label: __('Holder'), value: record.employee_name || '' },
+				  ]
+				: [
+						{ label: __('Paid from'), value: __('My petty cash float') },
+						{ label: __('Holder'), value: data?.holder || '' },
+				  ]
+		"
+		:primary-label="editing ? __('Save changes') : __('Save expense')"
 		:disabled="!canSubmit"
 		:busy="saving"
-		:block-note="blockNote"
+		:block-note="editing ? '' : blockNote"
 		@submit="submit"
 	>
 		<div>
@@ -329,6 +567,15 @@ const pastRows = computed(() =>
 		</div>
 		<div>
 			<p class="block text-sm font-medium text-ink-700 mb-2">{{ __("Receipt photo") }}</p>
+			<p v-if="editing && record?.attachments?.length" class="text-sm text-ink-600 mb-2">
+				{{
+					record.attachments.length === 1
+						? __("1 receipt already attached; a new photo is added to it.")
+						: __("{0} receipts already attached; a new photo is added to them.", [
+								record.attachments.length,
+						  ])
+				}}
+			</p>
 			<FieldPhotoStrip v-model="photos" :label="__('Capture receipt')" />
 		</div>
 	</FieldForm>

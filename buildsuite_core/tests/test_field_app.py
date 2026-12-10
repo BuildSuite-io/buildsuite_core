@@ -179,7 +179,7 @@ class TestFieldHome(_FieldData):
 		self.assertEqual(home["me"]["user"], engineer)
 		self.assertEqual(home["projects"]["count"], 1)
 		self.assertEqual(home["projects"]["only"], mine.name)
-		self.assertEqual(home["tasks"], {"count": 3, "overdue": 1, "due_today": 1})
+		self.assertNotIn("tasks", home)  # the home's card is the to-do list now (api.field_todo)
 		self.assertTrue(home["projects"]["signal"].startswith("2 tasks due"), home["projects"]["signal"])
 
 	def test_my_projects_are_the_projects_the_web_shows(self):

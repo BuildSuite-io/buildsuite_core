@@ -25,9 +25,6 @@ async function call(method, args) {
 // My tasks on one project, by work package, then due date.
 export const getFieldProjectTasks = (project, args = {}) =>
 	call("get_project_tasks", { project, ...args });
-// My tasks today across my projects (the home card's set), overdue first; each row also carries
-// { overdue, due_today }.
-export const getFieldMyTasksToday = (args = {}) => call("get_my_tasks_today", args);
 // One task for Update progress: { name, subject, project, project_name, task_status, progress,
 //   completed, can_file }
 export const getFieldTask = (task) => call("get_task", { task });

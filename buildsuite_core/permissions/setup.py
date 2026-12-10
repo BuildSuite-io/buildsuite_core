@@ -153,6 +153,14 @@ PURCHASE_ORDER_ROLE_PERMS = {
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _READ,
 	"BuildSuite Accountant": _READ,
+	# The site team confirms deliveries against the order (BuildSuite Field and the desk alike), so
+	# they read it; they never raise or change one.
+	"BuildSuite Site Engineer": _READ,
+	"BuildSuite Foreman": _READ,
+}
+# The site team's added Purchase Order read, for existing sites (patches/grant_site_team_po_read).
+SITE_TEAM_PO_READ = {
+	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
 }
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
 # and the Procurement Officer ONLY, to read as well as to write. What competing suppliers quoted
@@ -668,6 +676,39 @@ def grant_missing_rfq_permissions():
 				link_targets.setdefault(df.options, set()).update(roles)
 	_grant_mirror_read(child_targets)
 	_grant_link_select(link_targets)
+
+
+def grant_missing_delivery_permissions():
+	"""Existing sites: what confirming a delivery needs, added where missing and never lowered.
+
+	- Purchase Order read for the Site Engineer and the Foreman (SITE_TEAM_PO_READ): a role with no
+	  rule gets its default one, a role with a rule only gains the flags it lacks
+	  (_raise_missing_role_perms); then the read on the order's child tables and the pick on its
+	  link targets that a fresh install's mirror gives them (setup_child_table_read_access).
+	- Address and Contact read for every role that may create a Purchase Receipt
+	  (setup_receipt_party_permissions turns on select and read only)."""
+	doctype = "Purchase Order"
+	if frappe.db.exists("DocType", doctype):
+		_raise_missing_role_perms(doctype, SITE_TEAM_PO_READ, _SUBMIT_PTYPES)
+		roles = {
+			role
+			for role in SITE_TEAM_PO_READ
+			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+		}
+		child_targets, link_targets = {}, {}
+		meta = frappe.get_meta(doctype)
+		for df in meta.get_table_fields():
+			if df.options:
+				child_targets.setdefault(df.options, set()).update(roles)
+		for df in meta.get_link_fields():
+			if df.options and df.options not in _READ_MIRROR_DENYLIST:
+				link_targets.setdefault(df.options, set()).update(roles)
+		_grant_mirror_read(child_targets)
+		_grant_link_select(link_targets)
+		frappe.clear_cache(doctype=doctype)
+	setup_receipt_party_permissions()
+	for party_doctype in RECEIPT_PARTY_DOCTYPES:
+		frappe.clear_cache(doctype=party_doctype)
 
 
 def _raise_pick_only_rules(doctype, role_perms, ptypes):
@@ -1529,6 +1570,34 @@ _MOBILE_ALL_ROLES = (
 )
 
 
+# Address and Contact: whoever may record a Purchase Receipt READS them (and keeps the pick every
+# persona has). ERPNext fills a new receipt's supplier and company address and contact with the
+# person's own permission (erpnext.accounts.party._get_party_details -> render_address /
+# get_contact_details, check_permissions=True), so a select-only role cannot save a receipt.
+# Read lets these roles list addresses and contacts on the desk too; nothing more (no write).
+RECEIPT_PARTY_DOCTYPES = ("Address", "Contact")
+_RECEIPT_PARTY_PERM = {"select": 1, "read": 1}
+_RECEIPT_PARTY_PTYPES = tuple(_RECEIPT_PARTY_PERM)
+
+
+def _receipt_creator_roles():
+	"""The BuildSuite roles that may create a Purchase Receipt: the base matrix plus the mobile
+	layer (setup_mobile_permissions grants the site team and the PM the full receipt lifecycle)."""
+	base = {role for role, perms in PURCHASE_RECEIPT_ROLE_PERMS.items() if perms.get("create")}
+	return sorted(base | {_M_ENGINEER, _M_FOREMAN, _M_PM})
+
+
+def receipt_party_role_perms():
+	return {role: _RECEIPT_PARTY_PERM for role in _receipt_creator_roles()}
+
+
+def setup_receipt_party_permissions():
+	"""Read (with select) on Address and Contact for every role that may create a Purchase Receipt.
+	Raises only: no other role's rule and no other flag is touched."""
+	for doctype in RECEIPT_PARTY_DOCTYPES:
+		_upgrade_role_perms(doctype, receipt_party_role_perms(), _RECEIPT_PARTY_PTYPES)
+
+
 def _mobile_perm(roles, perm):
 	return {role: perm for role in roles}
 
@@ -1588,6 +1657,7 @@ def restore_role_permissions():
 	setup_project_finance_permissions()
 	setup_lead_permissions()
 	setup_mobile_permissions()  # extra DocPerms for the companion mobile app (layered)
+	setup_receipt_party_permissions()  # Address + Contact read for whoever records a receipt
 	# Mirror read to child tables of everything the BuildSuite roles can read (must run AFTER
 	# all the parent grants above are in place).
 	setup_child_table_read_access()

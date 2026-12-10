@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
-"""BuildSuite Field (/field): a project's documents on the phone, read-only (prototype
-SiteDocumentsFlow and SiteDocumentViewerView). The same files the full app shows:
+"""BuildSuite Field (/field): a project's documents on the phone (prototype SiteDocumentsFlow and
+SiteDocumentViewerView). The same files the full app shows:
 
 	the project's own files         File rows attached to the Project (its Attachments tab)
 	Task files, a folder per task   File rows attached to the Task (TaskAttachments) and the
@@ -10,6 +10,10 @@ SiteDocumentsFlow and SiteDocumentViewerView). The same files the full app shows
 The project home's Documents tile (api.field._documents) counts the project's and its tasks'
 files. Files are read with frappe.get_list, so File's own permission rules apply: someone sees a
 private file only if they may read the record it is attached to (or it is theirs).
+
+Adding a file is Frappe's own upload (upload_file, attached to the Project or the Task), which
+checks write permission on that record. `can_upload` on get_documents (the Project) and
+get_task_documents (the Task) says whether the person may, so the screen offers it only then.
 
 Every list is a page at a time (utils/field_paging): {rows, has_more, total}. The counts on the
 folders (get_documents, get_task_documents) count everything, not only a page."""
@@ -164,6 +168,7 @@ def get_documents(project: str) -> dict:
 		"task_files": sum(files.values()),
 		"task_photos": sum(photos.values()),
 		"task_folders": len(set(files) | set(photos)),
+		"can_upload": bool(frappe.has_permission("Project", "write", doc)),
 	}
 
 
@@ -233,6 +238,7 @@ def get_task_documents(project: str, task: str) -> dict:
 		"work_package_name": wp.get(task_doc.get("work_package")) or "",
 		"files": files.get(task_doc.name, 0),
 		"photos": photos.get(task_doc.name, 0),
+		"can_upload": bool(frappe.has_permission("Task", "write", task_doc)),
 	}
 
 

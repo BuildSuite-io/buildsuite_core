@@ -5,8 +5,6 @@
 
 	get_project_tasks     a project's My tasks: tasks assigned to me there, by work package, then
 	                      due date; paged and searched on the server (subject, work package)
-	get_my_tasks_today    My tasks today across my projects, overdue first; paged and searched
-	my_tasks_today_counts the home card's numbers, from the same query, so card and list agree
 	get_task              one task for the Update progress screen, with whether I may file
 	                      progress on it
 
@@ -132,67 +130,6 @@ def get_project_tasks(project: str, start: int = 0, page_length: int = 20, searc
 		"has_more": len(rows) > page_length,
 		"total": count("Task", filters, or_filters),
 	}
-
-
-def _tasks_today(user, today):
-	"""(tasks, {project: project_name}) for My tasks today: tasks assigned to me, not completed,
-	started (or with no start date), on a project that is active and that I can read.
-
-	Starts from my tasks (the small side) and checks their projects with one read, rather than
-	passing every project the person can see (thousands for an admin)."""
-	if not frappe.has_permission("Task", "read") or not frappe.has_permission("Project", "read"):
-		return [], {}
-	tasks = frappe.get_list(
-		"Task",
-		filters=_my_task_filters(user),
-		or_filters=[["exp_start_date", "<", add_days(today, 1)], ["exp_start_date", "is", "not set"]],
-		fields=TASK_FIELDS,
-		limit=TODAY_LIMIT,
-	)
-	projects = sorted({t.project for t in tasks if t.project})
-	if not projects:
-		return [], {}
-	active = {
-		p.name: p.project_name or p.name
-		for p in frappe.get_list(
-			"Project",
-			filters={"name": ["in", projects], "project_status": ["in", ACTIVE_PROJECT]},
-			fields=["name", "project_name"],
-			limit=0,
-		)
-	}
-	return [t for t in tasks if t.project in active], active
-
-
-def my_tasks_today_counts(user, today) -> dict:
-	"""The home card's numbers: {count, overdue, due_today}, from the same query as the list."""
-	tasks, _names = _tasks_today(user, today)
-	ends = [getdate(t.exp_end_date) for t in tasks if t.exp_end_date]
-	return {
-		"count": len(tasks),
-		"overdue": sum(1 for d in ends if d < today),
-		"due_today": sum(1 for d in ends if d == today),
-	}
-
-
-@frappe.whitelist()
-def get_my_tasks_today(start: int = 0, page_length: int = 20, search: str | None = None) -> dict:
-	"""My tasks today, a page at a time: overdue first, then by due date. The search matches the
-	task, its work package and its project. {rows, has_more, total}; with no search, total is
-	the home card's count (my_tasks_today_counts)."""
-	_require_user()
-	user = frappe.session.user
-	today = getdate(nowdate())
-	tasks, names = _tasks_today(user, today)
-	wp_names = sorted({t.work_package for t in tasks if t.work_package})
-	wps = _work_packages({"name": ["in", wp_names]}) if wp_names else {}
-	rows = [_row(t, wps, names, today) for t in tasks]
-	term = search_term(search).lower()
-	if term:
-		fields = ("subject", "work_package_name", "project_name")
-		rows = [r for r in rows if any(term in (r[f] or "").lower() for f in fields)]
-	rows.sort(key=lambda t: (not t["overdue"], t["exp_end_date"] or "9999", t["name"]))
-	return page_of(rows, start, page_length)
 
 
 @frappe.whitelist()

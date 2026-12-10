@@ -11,40 +11,11 @@
 import frappe
 from frappe.utils import add_days
 
-from buildsuite_core.api.field import get_home
-from buildsuite_core.api.field_tasks import (
-	get_my_tasks_today,
-	get_project_tasks,
-	get_task,
-	my_tasks_today_counts,
-)
+from buildsuite_core.api.field_tasks import get_project_tasks, get_task
 from buildsuite_core.tests.test_field_app import _FieldData
 
 
 class TestFieldTasks(_FieldData):
-	def test_my_tasks_today_agree_with_the_home_card(self):
-		engineer = self._make_user("Site Engineer")
-		mine = self._make_project()
-		self._team(mine, engineer)
-		yesterday, tomorrow = add_days(self.today, -1), add_days(self.today, 1)
-		late = self._task(mine, engineer, start=add_days(self.today, -5), end=yesterday)
-		due = self._task(mine, engineer, start=add_days(self.today, -2), end=self.today)
-		undated = self._task(mine, engineer, end=add_days(self.today, 5))
-		self._task(mine, engineer, start=tomorrow, end=add_days(self.today, 9))  # not started
-		self._task(mine, engineer, start=yesterday, end=yesterday, status="Completed")
-
-		frappe.set_user(engineer)
-		page = get_my_tasks_today()
-		rows = page["rows"]
-		self.assertEqual(page["total"], get_home()["tasks"]["count"])
-		self.assertEqual(
-			my_tasks_today_counts(engineer, self.today), {"count": 3, "overdue": 1, "due_today": 1}
-		)
-		self.assertEqual([r["name"] for r in rows], [late.name, due.name, undated.name])
-		self.assertTrue(rows[0]["overdue"])
-		self.assertTrue(rows[1]["due_today"])
-		self.assertEqual(rows[0]["project_name"], mine.project_name)
-
 	def test_a_projects_tasks_are_mine_open_first_with_their_work_package(self):
 		engineer = self._make_user("Site Engineer")
 		other = self._make_user("Site Engineer")
@@ -92,28 +63,6 @@ class TestFieldTasks(_FieldData):
 		by_wp = get_project_tasks(project.name, page_length=1, search="roof")
 		self.assertEqual(([r["name"] for r in by_wp["rows"]], by_wp["total"]), ([tasks[2].name], 1))
 
-	def test_my_tasks_today_page_and_search(self):
-		engineer = self._make_user("Site Engineer")
-		project = self._make_project()
-		self._team(project, engineer)
-		tasks = [self._task(project, engineer, end=add_days(self.today, i)) for i in range(3)]
-		frappe.set_user(engineer)
-		first = get_my_tasks_today(start=0, page_length=2)
-		second = get_my_tasks_today(start=2, page_length=2)
-		self.assertEqual((first["total"], first["has_more"], second["has_more"]), (3, True, False))
-		self.assertFalse({r["name"] for r in first["rows"]} & {r["name"] for r in second["rows"]})
-		found = get_my_tasks_today(page_length=1, search=tasks[2].subject)
-		self.assertEqual(([r["name"] for r in found["rows"]], found["total"]), ([tasks[2].name], 1))
-
-	def test_a_task_on_an_inactive_project_is_not_today(self):
-		engineer = self._make_user("Site Engineer")
-		done = self._make_project(status="Completed")
-		self._team(done, engineer)
-		self._task(done, engineer, end=self.today)
-		frappe.set_user(engineer)
-		self.assertEqual(get_my_tasks_today()["total"], 0)
-		self.assertEqual(my_tasks_today_counts(engineer, self.today)["count"], 0)
-
 	def test_a_site_engineer_files_progress_on_their_task(self):
 		engineer = self._make_user("Site Engineer")
 		project = self._make_project()
@@ -157,7 +106,7 @@ class TestFieldTasks(_FieldData):
 
 	def test_someone_not_signed_in_is_refused(self):
 		frappe.set_user("Guest")
-		for call in (get_my_tasks_today, lambda: get_project_tasks("x"), lambda: get_task("x")):
+		for call in (lambda: get_project_tasks("x"), lambda: get_task("x")):
 			with self.assertRaises(frappe.PermissionError):
 				call()
 

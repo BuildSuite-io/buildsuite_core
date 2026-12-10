@@ -5,17 +5,26 @@
 - petty cash: my cash in hand is the home card's figure, and I see my own requests only;
 - expenses: my own expenses (I am their owner), as many drafts as the home counts, and the
   form's default project is mine;
-- someone who may read neither (a user with no persona) is refused, and someone with no Employee may not request."""
+- someone who may read neither (a user with no persona) is refused, and someone with no Employee may not request;
+- both lists search and filter by status on the server;
+- each record opens in full, with the reason it was sent back;
+- the action bar (api.field_records): a request still Requested may be edited, withdrawn (Cancel)
+  or deleted by its holder, a raise-only persona may do none of it; an expense draft may be edited
+  and deleted by its holder, and only finance verifies (submits) it."""
 
 import json
 
 import frappe
 
 from buildsuite_core.api import field_money
-from buildsuite_core.api.expense_entry import save_expense
+from buildsuite_core.api.expense_entry import save_expense, send_back_expense
 from buildsuite_core.api.field import get_home
+from buildsuite_core.api.field_records import get_record_actions, run_record_action
 from buildsuite_core.api.petty_cash import save_request
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
+
+PETTY = "Petty Cash Request"
+EXPENSE = "Expense Entry"
 
 
 class _MoneyData(_PersonaBase):
@@ -101,6 +110,48 @@ class TestFieldPettyCash(_MoneyData):
 		names = {r["name"] for r in first["rows"]} | {r["name"] for r in second["rows"]}
 		self.assertEqual(len(names), 3)
 
+	def test_my_requests_search_and_filter_by_status_on_the_server(self):
+		me = self._holder()
+		frappe.set_user(me)
+		diesel = save_request(json.dumps({"amount": 100, "purpose": f"Diesel {self._n}"}))["name"]
+		cement = save_request(json.dumps({"amount": 200, "purpose": "Cement"}))["name"]
+		run_record_action(PETTY, cement, "cancel")
+
+		found = field_money.list_petty_cash_requests(search=f"Diesel {self._n}")
+		self.assertEqual([r["name"] for r in found["rows"]], [diesel])
+		cancelled = field_money.list_petty_cash_requests(status="Cancelled")
+		self.assertEqual(([r["name"] for r in cancelled["rows"]], cancelled["total"]), ([cement], 1))
+		self.assertEqual(field_money.list_petty_cash_requests(status="Disbursed")["rows"], [])
+
+	def test_a_requested_request_may_be_edited_withdrawn_or_deleted_by_its_holder(self):
+		me = self._holder()
+		frappe.set_user(me)
+		name = save_request(json.dumps({"amount": 400, "purpose": "Nails"}))["name"]
+
+		data = field_money.get_petty_cash_request(name)
+		self.assertEqual((data["status"], data["amount_value"], data["purpose"]), ("Requested", 400, "Nails"))
+		self.assertIsNone(data["sent_back"])
+		actions = get_record_actions(PETTY, name)
+		self.assertTrue(actions["can_edit"] and actions["can_cancel"] and actions["can_delete"])
+		self.assertFalse(actions["can_submit"])
+
+		after = run_record_action(PETTY, name, "cancel")
+		self.assertEqual(frappe.db.get_value(PETTY, name, "status"), "Cancelled")
+		self.assertFalse(after["can_edit"] or after["can_cancel"])
+		self.assertTrue(after["can_delete"])
+		self.assertEqual(run_record_action(PETTY, name, "delete"), {"deleted": True})
+		self.assertFalse(frappe.db.exists(PETTY, name))
+
+	def test_a_raise_only_persona_may_not_change_a_request(self):
+		keeper = self._holder("Store Keeper")
+		frappe.set_user(keeper)
+		name = save_request(json.dumps({"amount": 50, "purpose": "Tape"}))["name"]
+		actions = get_record_actions(PETTY, name)
+		self.assertFalse(actions["can_edit"] or actions["can_cancel"] or actions["can_delete"])
+		with self.assertRaises(frappe.PermissionError):
+			run_record_action(PETTY, name, "cancel")
+		self.assertEqual(frappe.db.get_value(PETTY, name, "status"), "Requested")
+
 	def test_someone_with_no_employee_may_not_request(self):
 		frappe.set_user(self._make_user("Site Engineer"))
 		data = field_money.get_petty_cash()
@@ -183,6 +234,60 @@ class TestFieldExpenses(_MoneyData):
 		found = field_money.search_projects(search=last_project.project_name, page_length=1)
 		self.assertEqual([p["name"] for p in found["rows"]], [last_project.name])
 		self.assertEqual(found["rows"][0]["company"], self.company)
+
+	def test_my_expenses_search_and_filter_by_status_on_the_server(self):
+		me = self._holder()
+		project = self._make_project(company=self.company)
+		self._team(project, me)
+		frappe.set_user(me)
+		diesel = self._log(project.name, f"Diesel {self._n}")
+		self._log(project.name, "Cement")
+
+		found = field_money.list_my_expenses(search=f"Diesel {self._n}")
+		self.assertEqual([e["name"] for e in found["rows"]], [diesel])
+		self.assertEqual(field_money.list_my_expenses(status="Draft")["total"], 2)
+		self.assertEqual(field_money.list_my_expenses(status="Submitted")["rows"], [])
+
+	def test_a_draft_opens_in_full_with_why_it_was_sent_back(self):
+		me = self._holder()
+		project = self._make_project(company=self.company)
+		self._team(project, me)
+		frappe.set_user(me)
+		name = self._log(project.name)
+
+		data = field_money.get_my_expense(name)
+		self.assertEqual((data["status"], data["project_name"]), ("Draft", project.project_name))
+		self.assertEqual(data["rows"][0]["description"], "Diesel for the mixer")
+		self.assertEqual(data["rows"][0]["amount_value"], 250)
+		self.assertIsNone(data["sent_back"])
+
+		frappe.set_user(self._make_user("Accountant"))
+		send_back_expense(name, "Receipt is unreadable")
+		frappe.set_user(me)
+		self.assertEqual(field_money.get_my_expense(name)["sent_back"]["reason"], "Receipt is unreadable")
+		row = field_money.list_my_expenses()["rows"][0]
+		self.assertTrue(row["sent_back"])
+
+	def test_the_holder_edits_and_deletes_a_draft_and_only_finance_verifies_it(self):
+		me = self._holder()
+		project = self._make_project(company=self.company)
+		self._team(project, me)
+		frappe.set_user(me)
+		name = self._log(project.name)
+
+		actions = get_record_actions(EXPENSE, name)
+		self.assertTrue(actions["can_edit"] and actions["can_delete"])
+		self.assertFalse(actions["can_submit"])
+		with self.assertRaises(frappe.PermissionError):
+			run_record_action(EXPENSE, name, "submit")
+		self.assertEqual(frappe.db.get_value(EXPENSE, name, "docstatus"), 0)
+
+		frappe.set_user(self._make_user("Accountant"))
+		self.assertTrue(get_record_actions(EXPENSE, name)["can_submit"])
+
+		frappe.set_user(me)
+		self.assertEqual(run_record_action(EXPENSE, name, "delete"), {"deleted": True})
+		self.assertFalse(frappe.db.exists(EXPENSE, name))
 
 	def test_someone_with_no_employee_may_not_log(self):
 		frappe.set_user(self._make_user("Site Engineer"))

@@ -1,5 +1,5 @@
 <script setup>
-// /p/:projectId/:flow — picks the project's flow screen by the route (prototype SiteFlowView). An
+// /p/:projectId/:flow[/:recordId] — picks the project's flow screen by the route (prototype SiteFlowView). An
 // unknown flow goes back to the project home.
 import { computed, defineAsyncComponent, watch } from "vue";
 import { useRouter } from "vue-router";
@@ -7,6 +7,7 @@ import { useRouter } from "vue-router";
 const props = defineProps({
 	projectId: { type: String, required: true },
 	flow: { type: String, required: true },
+	recordId: { type: String, default: "" }, // /p/:projectId/:flow/:recordId opens one record
 });
 const router = useRouter();
 
@@ -33,5 +34,5 @@ watch(
 </script>
 
 <template>
-	<component :is="comp" v-if="comp" :project-id="projectId" />
+	<component :is="comp" v-if="comp" :project-id="projectId" :record-id="recordId" />
 </template>

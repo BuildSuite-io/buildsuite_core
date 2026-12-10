@@ -150,3 +150,34 @@ class TestFieldDocuments(_PersonaBase):
 			docs.list_project_files(self.elsewhere.name)
 		with self.assertRaises(frappe.PermissionError):
 			docs.get_document(self.elsewhere.name, self.other.name)
+
+	def test_upload_is_offered_to_those_who_may_write_the_record(self):
+		"""can_upload follows write permission: on the Project for its files, on the Task for a
+		task folder (Frappe's upload_file checks the same). A site engineer or foreman may write
+		only a task they created (or, the foreman, are assigned to)."""
+		expected = {
+			# persona: (project files, someone else's task)
+			"Site Engineer": (False, False),
+			"Foreman / Supervisor": (False, False),
+			"Project Manager": (True, True),
+			"Estimator": (False, False),
+			"Store Keeper": (False, False),
+		}
+		doc = frappe.get_doc("Project", self.project.name)
+		users = {persona: self._make_user(persona) for persona in expected}
+		for user in users.values():
+			doc.append("custom_team_members", {"user": user})
+		doc.save(ignore_permissions=True)
+		for persona, (on_project, on_task) in expected.items():
+			with self.subTest(persona=persona):
+				frappe.set_user(users[persona])
+				self.assertEqual(docs.get_documents(self.project.name)["can_upload"], on_project)
+				self.assertEqual(
+					docs.get_task_documents(self.project.name, self.task.name)["can_upload"], on_task
+				)
+				frappe.set_user("Administrator")
+
+		# The site engineer's own task: they may add files to it.
+		frappe.set_user(users["Site Engineer"])
+		own = self._make_task(self.project.name)
+		self.assertTrue(docs.get_task_documents(self.project.name, own.name)["can_upload"])

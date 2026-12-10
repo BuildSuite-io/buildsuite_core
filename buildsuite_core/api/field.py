@@ -167,7 +167,6 @@ def get_home() -> dict:
 	user = frappe.session.user
 	if user == "Guest":
 		raise frappe.PermissionError
-	from buildsuite_core.api.field_tasks import my_tasks_today_counts
 	from buildsuite_core.utils.field_paging import count
 
 	today = getdate(nowdate())
@@ -183,7 +182,6 @@ def get_home() -> dict:
 	return {
 		"me": _me(user),
 		"review": _review(),
-		"tasks": my_tasks_today_counts(user, today),
 		"projects": {
 			"count": n_projects,
 			"only": first[0] if n_projects == 1 else None,

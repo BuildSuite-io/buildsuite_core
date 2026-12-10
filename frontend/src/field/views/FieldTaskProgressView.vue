@@ -7,7 +7,7 @@
 // up, never past 100%, nothing on a completed task, nothing while a predecessor is open. A
 // refusal shows as a toast. Photos are uploaded onto the saved entry.
 //
-// Opened from My tasks today the link carries ?from=today, and after submitting it goes back
+// Opened from the to-do list the link carries ?from=todo, and after submitting it goes back
 // there (as the shell's Back does); otherwise to the project's My tasks.
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -66,7 +66,7 @@ function localToday() {
 }
 
 const backTo = computed(() =>
-	route.query.from === "today" ? "/tasks" : `/p/${encodeURIComponent(props.projectId)}/tasks`
+	route.query.from === "todo" ? "/todo" : `/p/${encodeURIComponent(props.projectId)}/tasks`
 );
 
 async function submit() {

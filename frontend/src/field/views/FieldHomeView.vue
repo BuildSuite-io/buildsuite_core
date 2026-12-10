@@ -2,21 +2,37 @@
 // BuildSuite Field home (prototype SiteHomeView, S493/S497): a greeting, then
 //   To review       ONE card with how many decisions wait on the person, by kind. Hidden when
 //                   there are none, which for a foreman, site engineer or store keeper is usual.
-//   My tasks today  ONE card too: overdue / due today.
+//   To-do           ONE card too: my open Frappe to-dos (api.field_todo), overdue / due today /
+//                   open, the same set as the full app's My Work to-dos.
 //   Projects        My projects: how many are active, and a signal for the first one. With one
 //                   project it opens that project.
 //   Money           Petty cash (the balance) and Expenses (drafts awaiting verification), for
 //                   someone who may read them: money follows the person, not the site.
 // On a tablet the two cards sit side by side, then Projects beside Money.
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import FieldWorkCard from "../components/FieldWorkCard.vue";
 import { useFieldHome } from "../useFieldHome";
+import { getFieldTodoSummary } from "@/data/fieldTodoApi";
 import { useNow, greetingFor } from "@/composables/useNow";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
-const { home, loading, error, load } = useFieldHome();
+const { home, loading, error, load: loadHome } = useFieldHome();
+
+// My to-dos: their own call, so the card never holds up the rest of the home.
+const todos = ref({ count: 0, overdue: 0, due_today: 0 });
+async function loadTodos() {
+	try {
+		todos.value = await getFieldTodoSummary();
+	} catch {
+		// The card then reads "Nothing on your to-do list"; the home's own error says the rest.
+	}
+}
+function load() {
+	loadHome();
+	loadTodos();
+}
 onMounted(load);
 
 const now = useNow();
@@ -25,14 +41,14 @@ const greeting = computed(() => __(greetingFor(now.value)));
 const review = computed(() => home.value?.review || { count: 0, kinds: [] });
 const reviewSummary = computed(() => review.value.kinds.map((k) => k.label).join(" · "));
 
-const tasks = computed(() => home.value?.tasks || { count: 0, overdue: 0, due_today: 0 });
-const taskSummary = computed(() => {
-	const t = tasks.value;
-	if (!t.count) return __("Nothing assigned to you for today");
+const todoSummary = computed(() => {
+	const t = todos.value;
+	if (!t.count) return __("Nothing on your to-do list");
 	const parts = [];
 	if (t.overdue) parts.push(__("{0} overdue", [t.overdue]));
 	if (t.due_today) parts.push(__("{0} due today", [t.due_today]));
-	return parts.length ? parts.join(" · ") : __("{0} on today", [t.count]);
+	parts.push(__("{0} open", [t.count]));
+	return parts.join(" · ");
 });
 
 const projects = computed(() => home.value?.projects || { count: 0, only: null, signal: "" });
@@ -75,19 +91,19 @@ const money = computed(() => home.value?.money || null);
 					/>
 				</section>
 
-				<!-- my tasks today: one card, like To review -->
-				<section class="min-w-0" data-home-tasks>
+				<!-- my to-dos: one card, like To review -->
+				<section class="min-w-0" data-home-todos>
 					<FieldWorkCard
-						:headline="__('My tasks today')"
-						:subs="[taskSummary]"
+						:headline="__('To-do')"
+						:subs="[todoSummary]"
 						icon="check-circle"
-						:pill="tasks.count ? String(tasks.count) : ''"
+						:pill="todos.count ? String(todos.count) : ''"
 						:pill-class="
-							tasks.overdue
+							todos.overdue
 								? 'bg-danger-100 text-danger-700'
 								: 'bg-ink-100 text-ink-700'
 						"
-						@click="router.push('/tasks')"
+						@click="router.push('/todo')"
 					/>
 				</section>
 			</div>

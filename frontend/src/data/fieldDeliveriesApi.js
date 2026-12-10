@@ -20,13 +20,23 @@ async function call(method, args, httpMethod = "GET") {
 
 // A page of the project's open orders (the ones the Deliveries tile counts):
 // { project, project_name, rows: [{ name, supplier, supplier_name, schedule_date, per_received,
-//   status, item_count, first_item }], has_more, total }. args: { start, page_length }.
+//   status, item_count, first_item }], has_more, total }.
+// args: { start, page_length, search (PO id or supplier), status_filter ("" | "overdue" | "week" |
+//   "partly"), sort ("latest" | "soonest") }, all applied on the server.
 export const getFieldDeliveries = (project, args = {}) =>
-	call("get_deliveries", { project, start: args.start, page_length: args.page_length });
+	call("get_deliveries", {
+		project,
+		start: args.start,
+		page_length: args.page_length,
+		search: args.search || "",
+		status_filter: args.status_filter || "",
+		sort: args.sort || "latest",
+	});
 
 // One order to confirm: { name, supplier, supplier_name, project, project_name, schedule_date,
 //   status, per_received, blocked, items: [{ name, item_code, item_name, uom, qty, received_qty,
-//   remaining }] }.
+//   remaining, receivable }] }. receivable: how much more the line takes (still to come plus
+//   ERPNext's over-receipt allowance), null for no limit, 0 once fully received.
 export const getFieldDelivery = (purchaseOrder) =>
 	call("get_delivery", { purchase_order: purchaseOrder });
 
