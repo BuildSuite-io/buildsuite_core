@@ -740,9 +740,13 @@ const navGroups = computed(() =>
 					wrapper-class="desk-page pb-0"
 					wrapper-style="min-height: 0"
 				/>
+				<!-- Keyed by the path: moving straight from one record to another of the same kind
+				     (a link, Back / Forward) gives the new record a fresh page. Without it Vue
+				     reuses the page, which loaded its record once, so it kept showing (and acting
+				     on) the previous one. Query changes (filters synced to the URL) keep the page. -->
 				<router-view v-slot="{ Component }">
 					<transition name="fade" mode="out-in">
-						<component :is="Component" />
+						<component :is="Component" :key="route.path" />
 					</transition>
 				</router-view>
 				<ExtensionSlot
