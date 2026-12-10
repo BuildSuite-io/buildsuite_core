@@ -1,7 +1,9 @@
 <script setup>
 // Purchase Order detail — summary strip, read-only item lines (ordered vs received),
 // and the native submittable lifecycle: Draft → Edit / Submit / Delete; Submitted →
-// Create Receipt / Cancel; Cancelled → Amend / Delete.
+// Create Receipt / Cancel; Cancelled → Amend / Delete. A submitted order is put on hold (with a
+// reason), resumed, closed and re-opened through ERPNext's own status actions; while it is on hold
+// or closed its receive / bill actions stay, greyed with the reason, until it is resumed / re-opened.
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useConfirm } from "@/composables/useConfirm";
@@ -12,15 +14,18 @@ import {
 	cancelPurchaseOrder,
 	amendPurchaseOrder,
 	deletePurchaseOrder,
+	setPurchaseOrderStatus,
 } from "@/data/procurementApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
+import PoHoldReasonModal from "@/components/procurement/PoHoldReasonModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 import { usePageTitle } from "@/composables/usePageTitle";
+import { useUserNames } from "@/composables/useUserNames";
 
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
@@ -28,6 +33,7 @@ const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 const { canEdit, canSubmit, canCreate, canDelete, canRead } = usePermissions();
+const { userName } = useUserNames();
 
 // Defer to an active Frappe Workflow on Purchase Order when one is configured — the
 // transition that submits still runs the doc's on_submit, so PO submit side effects are
@@ -61,6 +67,15 @@ watch(() => props.id, load, { immediate: true });
 const isDraft = computed(() => po.value?.state === "Draft");
 const isSubmitted = computed(() => po.value?.state === "Submitted");
 const isCancelled = computed(() => po.value?.state === "Cancelled");
+const isOnHold = computed(() => po.value?.status === "On Hold");
+const isClosed = computed(() => po.value?.status === "Closed");
+// Nothing is received or billed against an order on hold or closed (ERPNext refuses it too).
+const isHeldOrClosed = computed(() => isOnHold.value || isClosed.value);
+const blockedReason = computed(() =>
+	isOnHold.value
+		? __("On hold — resume the order first.")
+		: __("Closed — re-open the order first.")
+);
 const canReceive = computed(() => isSubmitted.value && (po.value?.per_received || 0) < 100);
 // A supplier bill straight from the order: on any submitted PO with something left to bill,
 // received or not. With nothing received it bills the ordered quantity not yet billed, as
@@ -70,6 +85,46 @@ const canBill = computed(() => isSubmitted.value && !!po.value?.billable);
 
 function onEdit() {
 	router.push(`/procurement/purchase-orders/${po.value.name}/edit`);
+}
+
+// ERPNext's Hold / Resume / Close / Re-open — offered (can_*) by the backend to whoever ERPNext's
+// own endpoints let change the order's status.
+const holdOpen = ref(false);
+async function changeStatus(action, done, reason) {
+	busy.value = true;
+	try {
+		po.value = await setPurchaseOrderStatus(po.value.name, action, reason);
+		showToast(done);
+		return true;
+	} catch (err) {
+		showToast(err.message || __("Action failed"), "error");
+		return false;
+	} finally {
+		busy.value = false;
+	}
+}
+async function onHoldConfirm(reason) {
+	if (await changeStatus("Hold", __("Order put on hold."), reason)) holdOpen.value = false;
+}
+function onResumeHold() {
+	return changeStatus("Resume", __("Order resumed."));
+}
+async function onClose() {
+	const ok = await confirmDialog({
+		title: __("Close {0}?", [po.value.name]),
+		message: __(
+			"Close {0}? Nothing more will be received or billed against it. You can re-open it later.",
+			[po.value.name]
+		),
+		confirmLabel: __("Close order"),
+		cancelLabel: __("Cancel"),
+		destructive: true,
+	});
+	if (!ok) return;
+	await changeStatus("Close", __("Order closed."));
+}
+function onReopen() {
+	return changeStatus("Re-open", __("Order re-opened."));
 }
 function onPrint() {
 	// In-app print view (mirrors the Work Order workflow) — no new tab. The Vue
@@ -228,9 +283,15 @@ const breadcrumbs = computed(() => [
 			<button
 				v-if="canReceive && canCreate('purchaseReceipt')"
 				type="button"
-				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
 				style="border-radius: 6px"
-				:title="__('Record a goods receipt against this order')"
+				:disabled="isHeldOrClosed"
+				:title="
+					isHeldOrClosed
+						? blockedReason
+						: __('Record a goods receipt against this order')
+				"
+				data-test="po-create-receipt"
 				@click="onCreateReceipt"
 			>
 				+ {{ __("Create Receipt") }}
@@ -238,17 +299,67 @@ const breadcrumbs = computed(() => [
 			<button
 				v-if="canBill && canCreate('supplierBill')"
 				type="button"
-				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
 				style="border-radius: 6px"
 				data-test="po-create-supplier-bill"
+				:disabled="isHeldOrClosed"
 				:title="
-					(po.per_received || 0) > 0
+					isHeldOrClosed
+						? blockedReason
+						: (po.per_received || 0) > 0
 						? __('Bills what was received and not yet billed')
 						: __('Nothing received yet: bills the ordered quantity not yet billed')
 				"
 				@click="onCreateBill"
 			>
 				+ {{ __("Create supplier bill") }}
+			</button>
+			<!-- ERPNext's Hold / Resume / Close / Re-open -->
+			<button
+				v-if="po.can_hold"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Stop receipts, bills and payments until the order is resumed')"
+				data-test="po-hold"
+				@click="holdOpen = true"
+			>
+				{{ __("Hold") }}
+			</button>
+			<button
+				v-if="po.can_resume"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				style="border-radius: 6px"
+				:disabled="busy"
+				data-test="po-resume"
+				@click="onResumeHold"
+			>
+				{{ __("Resume") }}
+			</button>
+			<button
+				v-if="po.can_close"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Nothing more will be received or billed against it')"
+				data-test="po-close"
+				@click="onClose"
+			>
+				{{ __("Close") }}
+			</button>
+			<button
+				v-if="po.can_reopen"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				style="border-radius: 6px"
+				:disabled="busy"
+				data-test="po-reopen"
+				@click="onReopen"
+			>
+				{{ __("Re-open") }}
 			</button>
 			<button
 				v-if="!wfActive && isSubmitted && canSubmit('purchaseOrder')"
@@ -299,6 +410,34 @@ const breadcrumbs = computed(() => [
 			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"
 		>
 			{{ __("Draft — not sent to the supplier yet. Submit it to post the order.") }}
+		</div>
+		<!-- The hold reason, who and when -->
+		<div
+			v-if="isOnHold"
+			class="mb-4 px-4 py-2.5 rounded-md text-xs border bg-warning-50 border-warning-200 text-ink-700"
+			data-test="po-hold-banner"
+		>
+			<span class="font-semibold text-warning-700">{{ __("On hold") }}</span
+			><template v-if="po.hold_reason"> — {{ po.hold_reason }}</template
+			><template v-if="po.held_by">
+				({{
+					po.held_at
+						? __("by {0}, {1}", [
+								userName(po.held_by),
+								fmtDate(po.held_at.slice(0, 10)),
+						  ])
+						: __("by {0}", [userName(po.held_by)])
+				}})</template
+			>.
+			{{ __("Receipts, bills and payments are blocked until it is resumed.") }}
+		</div>
+		<div
+			v-if="isClosed"
+			class="mb-4 px-4 py-2.5 rounded-md text-xs border bg-ink-100 border-ink-200 text-ink-600"
+			data-test="po-closed-banner"
+		>
+			<span class="font-semibold">{{ __("Closed") }}</span> —
+			{{ __("nothing more will be received or billed. Re-open to continue.") }}
 		</div>
 
 		<!-- Summary strip -->
@@ -552,6 +691,13 @@ const breadcrumbs = computed(() => [
 				</p>
 			</div>
 		</section>
+		<PoHoldReasonModal
+			:open="holdOpen"
+			:po-id="po.name"
+			:busy="busy"
+			@close="holdOpen = false"
+			@confirm="onHoldConfirm"
+		/>
 	</DeskPage>
 
 	<div v-else class="px-3 py-2 text-sm text-ink-500">

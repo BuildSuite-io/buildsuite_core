@@ -219,6 +219,9 @@ doc_events = {
 	# 	"on_trash": "buildsuite_core.utils.project.delete_warehouse_for_project"
 	# },
 	"Purchase Receipt": {"on_update": "buildsuite_core.utils.purchase_receipt.create_remarks"},
+	# No new material is requested for a Completed (or Cancelled) project: refused on save and
+	# submit, so the desk, the SPA and Field agree. Cancel / Stop of an old request still work.
+	"Material Request": {"validate": "buildsuite_core.utils.closed_project.refuse_closed_project"},
 	# A report's roles can't exceed the visibility of a workspace it's tiled in — grant a role a
 	# report only if that role can see the workspace (else the tile never shows). Interactive only;
 	# skipped during install/migrate/patch where seeders set the baseline.

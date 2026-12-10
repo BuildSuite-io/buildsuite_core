@@ -2,6 +2,8 @@
 // Material Request detail — summary strip, read-only item lines, and the native
 // submittable lifecycle: Draft → Edit / Submit / Delete; Submitted → Create
 // Purchase Order / Cancel; Cancelled → Amend / Delete. State IS the docstatus.
+// A submitted request is stopped and resumed with ERPNext's own Stop / Resume; while it is
+// stopped its create actions stay, greyed with the reason, and come back on Resume.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useConfirm } from "@/composables/useConfirm";
@@ -12,6 +14,7 @@ import {
 	cancelMaterialRequest,
 	amendMaterialRequest,
 	deleteMaterialRequest,
+	setMaterialRequestStatus,
 } from "@/data/procurementApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
@@ -22,11 +25,13 @@ import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 import { usePageTitle } from "@/composables/usePageTitle";
+import { useUserNames } from "@/composables/useUserNames";
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 const { canEdit, canSubmit, canCreate, canDelete } = usePermissions();
+const { userName } = useUserNames();
 
 // Defer to an active Frappe Workflow on Material Request when one is configured — the
 // transition that submits still runs the doc's on_submit, so MR submit side effects are
@@ -61,6 +66,37 @@ const isDraft = computed(() => mr.value?.state === "Draft");
 const isSubmitted = computed(() => mr.value?.state === "Submitted");
 const isCancelled = computed(() => mr.value?.state === "Cancelled");
 const canOrder = computed(() => isSubmitted.value && (mr.value?.per_ordered || 0) < 100);
+const isStopped = computed(() => mr.value?.status === "Stopped");
+const STOPPED_REASON = __("Stopped — resume the request first.");
+
+async function onStop() {
+	const ok = await confirmDialog({
+		title: __("Stop {0}?", [mr.value.name]),
+		message: __(
+			"Stop {0}? No further purchase orders can be raised from it until it is resumed.",
+			[mr.value.name]
+		),
+		confirmLabel: __("Stop request"),
+		cancelLabel: __("Cancel"),
+		destructive: true,
+	});
+	if (!ok) return;
+	await changeStatus("Stop", __("Request stopped."));
+}
+function onResume() {
+	return changeStatus("Resume", __("Request resumed."));
+}
+async function changeStatus(action, done) {
+	busy.value = true;
+	try {
+		mr.value = await setMaterialRequestStatus(mr.value.name, action);
+		showToast(done);
+	} catch (err) {
+		showToast(err.message || __("Action failed"), "error");
+	} finally {
+		busy.value = false;
+	}
+}
 
 function onEdit() {
 	router.push(`/procurement/material-requests/${mr.value.name}/edit`);
@@ -207,9 +243,10 @@ const breadcrumbs = computed(() => [
 			<button
 				v-if="isSubmitted && canCreate('rfq')"
 				type="button"
-				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
+				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 disabled:opacity-50 disabled:cursor-not-allowed"
 				style="border-radius: 6px"
-				:title="__('Ask suppliers to quote for this request')"
+				:disabled="isStopped"
+				:title="isStopped ? STOPPED_REASON : __('Ask suppliers to quote for this request')"
 				data-test="mr-create-rfq"
 				@click="onCreateRfq"
 			>
@@ -218,12 +255,41 @@ const breadcrumbs = computed(() => [
 			<button
 				v-if="canOrder && canCreate('purchaseOrder')"
 				type="button"
-				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
 				style="border-radius: 6px"
-				:title="__('Raise a Purchase Order from this request')"
+				:disabled="isStopped"
+				:title="
+					isStopped ? STOPPED_REASON : __('Raise a Purchase Order from this request')
+				"
+				data-test="mr-create-po"
 				@click="onCreatePo"
 			>
 				{{ __("+ Create Purchase Order") }}
+			</button>
+			<!-- ERPNext's Stop / Resume, offered to whoever may write the submitted request -->
+			<button
+				v-if="mr.can_stop"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-danger-200 bg-white hover:bg-danger-50 text-danger-700"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Stop further orders against this request')"
+				data-test="mr-stop"
+				@click="onStop"
+			>
+				{{ __("Stop") }}
+			</button>
+			<button
+				v-if="mr.can_resume"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Allow orders against this request again')"
+				data-test="mr-resume"
+				@click="onResume"
+			>
+				{{ __("Resume") }}
 			</button>
 			<button
 				v-if="!wfActive && isSubmitted && canSubmit('materialRequest')"
@@ -292,6 +358,23 @@ const breadcrumbs = computed(() => [
 			{{
 				__("Draft — not sent to the office yet. Submit it to enter the procurement queue.")
 			}}
+		</div>
+		<div
+			v-if="isStopped"
+			class="mb-4 px-4 py-2.5 bg-ink-100 border border-ink-200 rounded-md text-xs text-ink-600"
+			data-test="mr-stopped-banner"
+		>
+			{{
+				__(
+					"Stopped — no further orders can be raised from this request. Resume it to continue."
+				)
+			}}
+			<span v-if="mr.stopped_by && mr.stopped_at" class="text-ink-500">{{
+				__("(Stopped by {0} on {1}.)", [
+					userName(mr.stopped_by),
+					fmtDate(mr.stopped_at.slice(0, 10)),
+				])
+			}}</span>
 		</div>
 		<div
 			v-if="isCancelled"
