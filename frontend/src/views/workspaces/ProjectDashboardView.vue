@@ -13,6 +13,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { fmtCompactINR, fmtDate } from "@/utils/format";
+import { shownProjectStatus } from "@/utils/projectStatus";
 import { __, currentLang } from "@/utils/translate";
 
 const data = ref(null);
@@ -64,6 +65,10 @@ function progressTone(r) {
 	if (r.variance > 0) return "bg-warning-500";
 	return "bg-success-500";
 }
+// Late = behind plan, or past the end date with work left (the same cases schedule() shows in red).
+function isLate(r) {
+	return r.progress < 100 && (r.delayed > 0 || (r.days_to_end ?? 0) < 0);
+}
 // One schedule figure per row — late wins when late; else time remaining.
 function schedule(r) {
 	if (r.progress >= 100) return { text: __("Complete"), tone: "text-success-700" };
@@ -82,9 +87,9 @@ function schedule(r) {
 		<div class="max-w-7xl mx-auto px-6 py-8">
 			<!-- Breadcrumb -->
 			<div class="text-[11px] text-ink-500 mb-3">
-				<RouterLink to="/site-execution" class="hover:underline"
-					>{{ __("Site Execution") }}</RouterLink
-				>
+				<RouterLink to="/site-execution" class="hover:underline">{{
+					__("Site Execution")
+				}}</RouterLink>
 				<span class="mx-1">›</span>
 				<span class="text-ink-700">{{ __("Project Dashboard") }}</span>
 			</div>
@@ -103,9 +108,9 @@ function schedule(r) {
 					<p class="text-sm text-ink-500 mt-1">{{ todayLabel }}</p>
 				</div>
 				<div class="flex items-center gap-2">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Scope") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Scope")
+					}}</span>
 					<div class="w-56">
 						<DeskLinkPicker
 							:model-value="scope"
@@ -166,7 +171,9 @@ function schedule(r) {
 						>
 							{{ fmtCompactINR(kpis.contract_value) }}
 						</div>
-						<div class="text-[11px] text-ink-400 mt-1">{{ __("Approved BOQ, else budget") }}</div>
+						<div class="text-[11px] text-ink-400 mt-1">
+							{{ __("Approved BOQ, else budget") }}
+						</div>
 					</div>
 
 					<div class="bg-white border border-ink-200 rounded-xl p-4">
@@ -183,7 +190,9 @@ function schedule(r) {
 								>{{ __("from") }} {{ kpis.boq_with }} {{ __("of") }}
 								{{ kpis.boq_total }} {{ __("with a BOQ") }}</template
 							>
-							<template v-else>{{ kpis.earned_pct }}% {{ __("of contract value") }}</template>
+							<template v-else
+								>{{ kpis.earned_pct }}% {{ __("of contract value") }}</template
+							>
 						</div>
 					</div>
 
@@ -220,9 +229,13 @@ function schedule(r) {
 						class="px-4 py-3 border-b border-ink-200 flex items-center justify-between gap-3"
 					>
 						<div>
-							<h2 class="font-semibold text-ink-900 text-sm">{{ __("Project health") }}</h2>
+							<h2 class="font-semibold text-ink-900 text-sm">
+								{{ __("Project health") }}
+							</h2>
 							<p class="text-[11px] text-ink-500 mt-0.5">
-								{{ __("Progress against plan · work done against contract value") }}
+								{{
+									__("Progress against plan · work done against contract value")
+								}}
 							</p>
 						</div>
 						<RouterLink
@@ -259,7 +272,9 @@ function schedule(r) {
 									<span class="font-medium text-ink-900 text-sm">{{
 										r.name
 									}}</span>
-									<StatusBadge :status="r.status" />
+									<StatusBadge
+										:status="shownProjectStatus(r.status, isLate(r))"
+									/>
 								</div>
 								<div class="text-xs text-ink-500 mt-0.5 truncate">
 									<span v-if="r.client">{{ r.client }} · </span
@@ -277,14 +292,18 @@ function schedule(r) {
 									<span
 										class="absolute top-0 bottom-0 w-0.5 stage-progress-tick"
 										:style="`left:${Math.min(99.5, r.expected)}%`"
-										:title="`${__('Expected')} ${r.expected}% ${__('by today')}`"
+										:title="`${__('Expected')} ${r.expected}% ${__(
+											'by today'
+										)}`"
 									></span>
 								</div>
 								<div
 									class="flex items-center justify-between mt-1 text-[11px] tabular-nums"
 								>
 									<span class="text-ink-700 font-medium">{{ r.progress }}%</span>
-									<span class="text-ink-400">{{ __("plan") }} {{ r.expected }}%</span>
+									<span class="text-ink-400"
+										>{{ __("plan") }} {{ r.expected }}%</span
+									>
 								</div>
 							</div>
 
@@ -324,7 +343,9 @@ function schedule(r) {
 							class="px-4 py-10 text-center text-sm text-ink-400"
 						>
 							{{ __("No projects in scope") }} ·
-							<RouterLink to="/projects/new" class="text-brand-600 hover:underline"
+							<RouterLink
+								to="/projects/new"
+								class="text-brand-600 hover:underline"
 								>{{ __("Create one →") }}</RouterLink
 							>
 						</div>
@@ -336,7 +357,9 @@ function schedule(r) {
 					<!-- Cost booked by head -->
 					<div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
 						<div class="px-4 py-3 border-b border-ink-200">
-							<h2 class="font-semibold text-ink-900 text-sm">{{ __("Cost booked to date") }}</h2>
+							<h2 class="font-semibold text-ink-900 text-sm">
+								{{ __("Cost booked to date") }}
+							</h2>
 							<p class="text-[11px] text-ink-500 mt-0.5">
 								{{ __("Actual spend by head — not the BOQ view above") }}
 							</p>
@@ -354,7 +377,9 @@ function schedule(r) {
 							<div v-for="h in cost.heads" :key="h.key" class="mb-3 last:mb-0">
 								<div class="flex items-baseline justify-between text-xs mb-1">
 									<span class="text-ink-700">{{ __(h.label) }}</span>
-									<span v-if="h.pending" class="text-[11px] text-ink-400 italic"
+									<span
+										v-if="h.pending"
+										class="text-[11px] text-ink-400 italic"
 										>{{ __("no source yet") }}</span
 									>
 									<span v-else class="text-ink-900 tabular-nums font-medium">{{
@@ -378,7 +403,9 @@ function schedule(r) {
 							class="px-4 py-3 border-b border-ink-200 flex items-center justify-between"
 						>
 							<div>
-								<h2 class="font-semibold text-ink-900 text-sm">{{ __("Waiting on you") }}</h2>
+								<h2 class="font-semibold text-ink-900 text-sm">
+									{{ __("Waiting on you") }}
+								</h2>
 								<p class="text-[11px] text-ink-500 mt-0.5">
 									{{ __("Approvals across every module") }}
 								</p>
@@ -438,7 +465,9 @@ function schedule(r) {
 					<!-- Site activity -->
 					<div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
 						<div class="px-4 py-3 border-b border-ink-200">
-							<h2 class="font-semibold text-ink-900 text-sm">{{ __("Site activity") }}</h2>
+							<h2 class="font-semibold text-ink-900 text-sm">
+								{{ __("Site activity") }}
+							</h2>
 							<p class="text-[11px] text-ink-500 mt-0.5">{{ __("Last 7 days") }}</p>
 						</div>
 						<div class="p-4">
@@ -518,8 +547,7 @@ function schedule(r) {
 											e.task
 										}}</span>
 										<span class="block text-[10px] text-ink-500"
-											>{{ fmtDate(e.entry_date) }} ·
-											{{ e.progress }}%</span
+											>{{ fmtDate(e.entry_date) }} · {{ e.progress }}%</span
 										>
 									</span>
 									<span
@@ -604,7 +632,9 @@ function schedule(r) {
 				<!-- ===== Needs attention ===== -->
 				<div class="bg-white border border-ink-200 rounded-xl overflow-hidden mt-6 mb-4">
 					<div class="px-4 py-3 border-b border-ink-200">
-						<h2 class="font-semibold text-ink-900 text-sm">{{ __("Needs attention") }}</h2>
+						<h2 class="font-semibold text-ink-900 text-sm">
+							{{ __("Needs attention") }}
+						</h2>
 						<p class="text-[11px] text-ink-500 mt-0.5">
 							{{ __("Schedule · cost · decisions · supply") }}
 						</p>
@@ -636,9 +666,15 @@ function schedule(r) {
 							<span class="text-brand-600 text-sm flex-shrink-0">→</span>
 						</RouterLink>
 						<div v-if="!attention.length" class="px-4 py-10 text-center">
-							<div class="text-sm text-ink-700">{{ __("Nothing needs attention") }}</div>
+							<div class="text-sm text-ink-700">
+								{{ __("Nothing needs attention") }}
+							</div>
 							<p class="text-xs text-ink-500 mt-1">
-								{{ __("Schedule, cost, decisions and supply are all within tolerance.") }}
+								{{
+									__(
+										"Schedule, cost, decisions and supply are all within tolerance."
+									)
+								}}
 							</p>
 						</div>
 					</div>
