@@ -355,8 +355,10 @@ function visibleSubsFor(item) {
 	return searching.value ? subs.filter((si) => filterState.value?.visSubs.has(si.id)) : subs;
 }
 
-function variancePill(pct) {
-	if (Math.abs(pct) < 0.5) return "text-ink-500";
+// With no actual cost yet the variance is -100%: nothing has been spent, which is not a saving,
+// so it stays neutral rather than green.
+function variancePill(pct, actual) {
+	if (!actual || Math.abs(pct) < 0.5) return "text-ink-500";
 	return pct > 0 ? "text-danger-700" : "text-success-700";
 }
 function pctOf(part, whole) {
@@ -1682,7 +1684,7 @@ const breadcrumbs = computed(() => {
 					</div>
 					<div
 						class="text-base font-semibold mt-0.5 tabular-nums"
-						:class="variancePill(totals.variancePct)"
+						:class="variancePill(totals.variancePct, totals.actual)"
 					>
 						{{ totals.variancePct > 0 ? "+" : "" }}{{ totals.variancePct.toFixed(1) }}%
 					</div>
@@ -1695,19 +1697,32 @@ const breadcrumbs = computed(() => {
 						{{ __("Prepared") }}
 					</div>
 					<div class="flex items-center gap-1 mt-1">
+						<span class="text-[10px] text-ink-500 w-12 flex-shrink-0">{{
+							__("Prepared")
+						}}</span>
 						<UserAvatar :user-id="boq.preparedBy" size="xs" />
 						<span class="text-[11px] text-ink-500">{{
 							fmtDate(boq.preparedDate)
 						}}</span>
 					</div>
-					<div v-if="boq.approvedBy" class="flex items-center gap-1 mt-1">
+					<!-- Status decides the line: a superseded BOQ with no approver is not awaiting anything. -->
+					<div v-if="boq.status === 'Draft'" class="text-[10px] text-ink-400 mt-1">
+						{{ __("Draft — not yet submitted") }}
+					</div>
+					<div
+						v-else-if="boq.status === 'Submitted'"
+						class="text-[10px] text-ink-400 mt-1"
+					>
+						{{ __("awaiting approval") }}
+					</div>
+					<div v-else-if="boq.approvedBy" class="flex items-center gap-1 mt-1">
+						<span class="text-[10px] text-ink-500 w-12 flex-shrink-0">{{
+							__("Approved")
+						}}</span>
 						<UserAvatar :user-id="boq.approvedBy" size="xs" />
 						<span class="text-[11px] text-success-700">{{
 							fmtDate(boq.approvedDate)
 						}}</span>
-					</div>
-					<div v-else class="text-[10px] text-ink-400 mt-1">
-						{{ __("awaiting approval") }}
 					</div>
 				</div>
 			</div>
@@ -1922,7 +1937,8 @@ const breadcrumbs = computed(() => {
 								variancePill(
 									((groupActual(g) - groupTotals(g.id).planned) /
 										(groupTotals(g.id).planned || 1)) *
-										100
+										100,
+									groupActual(g)
 								)
 							"
 						>
@@ -2174,7 +2190,8 @@ const breadcrumbs = computed(() => {
 										variancePill(
 											((itemActual(item) - item.plannedAmount) /
 												(item.plannedAmount || 1)) *
-												100
+												100,
+											itemActual(item)
 										)
 									"
 								>
@@ -3709,7 +3726,6 @@ const breadcrumbs = computed(() => {
 					</div>
 				</div>
 			</div>
-
 		</DeskForm>
 
 		<!-- Actuals drill-down (R1) — the source documents behind a group / item Actual -->
