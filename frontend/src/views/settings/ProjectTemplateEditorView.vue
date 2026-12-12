@@ -15,6 +15,7 @@ import DeskForm from "@/components/desk/DeskForm.vue";
 import DeskActionBar from "@/components/desk/DeskActionBar.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskCurrencyInput from "@/components/desk/DeskCurrencyInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 
 const props = defineProps({ id: { type: String, required: true } });
@@ -181,7 +182,7 @@ onMounted(() => {
 										<DeskInput v-model="w.work_package_name" />
 									</td>
 									<td class="py-1 pr-2">
-										<DeskInput v-model="w.budget" type="number" min="0" />
+										<DeskCurrencyInput v-model="w.budget" />
 									</td>
 									<td class="py-1 pr-2">
 										<DeskInput v-model="w.sort_order" type="number" min="0" />
