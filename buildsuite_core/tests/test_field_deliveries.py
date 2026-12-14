@@ -231,7 +231,8 @@ class TestFieldDeliveries(_DeliveryData):
 			confirm_delivery(po.name, frappe.as_json([{"item_code": self.item.name, "received_qty": 1}]))
 
 	def test_unmatched_delivery_is_a_draft_receipt_on_the_project(self):
-		pm = self._pm()
+		# The site team captures it (the PM only reads receipts).
+		pm = self._on_team("Site Engineer")
 		frappe.set_user(pm)
 		out = capture_unmatched_delivery(
 			self.project.name,
@@ -251,13 +252,30 @@ class TestFieldDeliveries(_DeliveryData):
 		self.assertEqual(pr.owner, pm)
 
 	def test_unmatched_delivery_needs_a_supplier_and_an_item(self):
-		frappe.set_user(self._pm())
+		frappe.set_user(self._on_team("Site Engineer"))
 		with self.assertRaises(frappe.ValidationError):
 			capture_unmatched_delivery(
 				self.project.name, "", frappe.as_json([{"item_code": self.item.name, "qty": 1}])
 			)
 		with self.assertRaises(frappe.ValidationError):
 			capture_unmatched_delivery(self.project.name, self.supplier.name, "[]")
+
+	def test_the_pm_reads_deliveries_but_records_none(self):
+		po = self._po()
+		frappe.set_user(self._pm())
+		self.assertEqual(count_open_deliveries(self.project.name), 1)
+		self.assertEqual(get_delivery(po.name)["name"], po.name)
+		self.assertTrue(frappe.has_permission("Purchase Receipt", "read"))
+		for ptype in ("create", "write", "submit", "cancel", "delete"):
+			self.assertFalse(frappe.has_permission("Purchase Receipt", ptype), ptype)
+		with self.assertRaises(frappe.PermissionError):
+			confirm_delivery(po.name, frappe.as_json([{"item_code": self.item.name, "received_qty": 1}]))
+		with self.assertRaises(frappe.PermissionError):
+			capture_unmatched_delivery(
+				self.project.name,
+				self.supplier.name,
+				frappe.as_json([{"item_code": self.item.name, "qty": 1}]),
+			)
 
 	def test_a_reader_of_receipts_may_not_capture_one(self):
 		director = self._make_user("Director / Owner")

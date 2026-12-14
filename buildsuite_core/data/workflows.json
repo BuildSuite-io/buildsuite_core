@@ -482,6 +482,24 @@
     "condition": ""
    },
    {
+    "state": "Draft",
+    "action": "Submit for Approval",
+    "next_state": "Pending Approval",
+    "allowed": "BuildSuite Site Engineer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Draft",
+    "action": "Submit for Approval",
+    "next_state": "Pending Approval",
+    "allowed": "BuildSuite Foreman",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
     "state": "Pending Approval",
     "action": "Approve",
     "next_state": "Approved",
@@ -516,6 +534,14 @@
    },
    {
     "state": "Pending Approval",
+    "action": "Approve",
+    "next_state": "Approved",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Pending Approval",
     "action": "Reject",
     "next_state": "Rejected",
     "allowed": "BuildSuite PM",
@@ -548,6 +574,14 @@
     "condition": ""
    },
    {
+    "state": "Pending Approval",
+    "action": "Reject",
+    "next_state": "Rejected",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
     "state": "Rejected",
     "action": "Revise",
     "next_state": "Draft",
@@ -578,6 +612,24 @@
     "allowed": "System Manager",
     "allow_self_approval": 1,
     "condition": ""
+   },
+   {
+    "state": "Rejected",
+    "action": "Revise",
+    "next_state": "Draft",
+    "allowed": "BuildSuite Site Engineer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Rejected",
+    "action": "Revise",
+    "next_state": "Draft",
+    "allowed": "BuildSuite Foreman",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
    },
    {
     "state": "Approved",

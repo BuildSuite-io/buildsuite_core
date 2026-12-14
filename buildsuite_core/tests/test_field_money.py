@@ -9,8 +9,14 @@
 - both lists search and filter by status on the server;
 - each record opens in full, with the reason it was sent back;
 - the action bar (api.field_records): a request still Requested may be edited, withdrawn (Cancel)
-  or deleted by its holder, a raise-only persona may do none of it; an expense draft may be edited
-  and deleted by its holder, and only finance verifies (submits) it."""
+  or deleted by its holder, a raise-own persona (store keeper, procurement, HR, estimator) too, but
+  never someone else's; an expense draft may be edited and deleted by its holder (a raise-own
+  persona's too), and only finance verifies (submits) it;
+- a persona who may not create a petty cash request (the QS reads its own only) is refused;
+- Pay (api.petty_cash.disburse, from the Field's Pay sheet): finance pays a Requested request from a
+  cash or bank account with a reference, which lands on the Journal Entry; the request is Disbursed.
+  Someone who may not pay is refused;
+- an expense's receipt is removable (can_remove) by the person who added it while it is a draft."""
 
 import json
 
@@ -142,15 +148,59 @@ class TestFieldPettyCash(_MoneyData):
 		self.assertEqual(run_record_action(PETTY, name, "delete"), {"deleted": True})
 		self.assertFalse(frappe.db.exists(PETTY, name))
 
-	def test_a_raise_only_persona_may_not_change_a_request(self):
-		keeper = self._holder("Store Keeper")
-		frappe.set_user(keeper)
-		name = save_request(json.dumps({"amount": 50, "purpose": "Tape"}))["name"]
-		actions = get_record_actions(PETTY, name)
-		self.assertFalse(actions["can_edit"] or actions["can_cancel"] or actions["can_delete"])
+	def test_a_raise_own_persona_changes_its_own_request_only(self):
+		for persona in ("Store Keeper", "Procurement Officer", "HR Manager", "Estimator"):
+			with self.subTest(persona=persona):
+				mine = self._holder(persona)
+				other = self._holder(persona)
+				frappe.set_user(other)
+				theirs = save_request(json.dumps({"amount": 20, "purpose": "Not mine"}))["name"]
+				frappe.set_user(mine)
+				name = save_request(json.dumps({"amount": 50, "purpose": "Tape"}))["name"]
+				actions = get_record_actions(PETTY, name)
+				self.assertTrue(actions["can_edit"] and actions["can_cancel"] and actions["can_delete"])
+				edited = save_request(json.dumps({"name": name, "amount": 60, "purpose": "Tape"}))
+				self.assertEqual(edited["amount"], 60)
+				# Someone else's request is not theirs to open, let alone change.
+				with self.assertRaises(frappe.PermissionError):
+					get_record_actions(PETTY, theirs)
+				self.assertEqual(run_record_action(PETTY, name, "delete"), {"deleted": True})
+				frappe.set_user("Administrator")
+
+	def test_a_persona_who_may_not_raise_petty_cash_is_refused(self):
+		qs = self._holder("Quantity Surveyor")
+		frappe.set_user(qs)
+		self.assertFalse(frappe.has_permission(PETTY, "create"))
 		with self.assertRaises(frappe.PermissionError):
-			run_record_action(PETTY, name, "cancel")
-		self.assertEqual(frappe.db.get_value(PETTY, name, "status"), "Requested")
+			save_request(json.dumps({"amount": 10, "purpose": "Pens"}))
+
+	def _bank(self):
+		from buildsuite_core.api.petty_cash import list_cash_bank_accounts
+
+		accounts = list_cash_bank_accounts(self.company)
+		if not accounts:
+			self.skipTest("no cash or bank account to pay from on this site")
+		return accounts[0]["name"]
+
+	def test_finance_pays_a_request_with_a_reference(self):
+		from buildsuite_core.api.petty_cash import disburse
+
+		holder = self._holder()
+		frappe.set_user(holder)
+		name = save_request(json.dumps({"amount": 75, "purpose": "Bolts"}))["name"]
+		self.assertFalse(field_money.get_petty_cash_request(name)["can_disburse"])
+		with self.assertRaises(frappe.PermissionError):
+			disburse(name, "anything")
+
+		frappe.set_user(self._make_user("Accountant"))
+		bank = self._bank()
+		self.assertTrue(field_money.get_petty_cash_request(name)["can_disburse"])
+		done = disburse(name, bank, frappe.utils.nowdate(), "CHQ-" + self._n)
+		self.assertEqual(done["status"], "Disbursed")
+		je = frappe.db.get_value(
+			"Journal Entry", done["journal_entry"], ["cheque_no", "docstatus"], as_dict=True
+		)
+		self.assertEqual((je.cheque_no, je.docstatus), ("CHQ-" + self._n, 1))
 
 	def test_someone_with_no_employee_may_not_request(self):
 		frappe.set_user(self._make_user("Site Engineer"))
@@ -288,6 +338,40 @@ class TestFieldExpenses(_MoneyData):
 		frappe.set_user(me)
 		self.assertEqual(run_record_action(EXPENSE, name, "delete"), {"deleted": True})
 		self.assertFalse(frappe.db.exists(EXPENSE, name))
+
+	def test_a_raise_own_persona_edits_and_deletes_its_own_expense_draft(self):
+		keeper = self._holder("Procurement Officer")
+		project = self._make_project(company=self.company)
+		self._team(project, keeper)
+		frappe.set_user(keeper)
+		name = self._log(project.name)
+		actions = get_record_actions(EXPENSE, name)
+		self.assertTrue(actions["can_edit"] and actions["can_delete"])
+		self.assertFalse(actions["can_submit"])
+		self.assertEqual(run_record_action(EXPENSE, name, "delete"), {"deleted": True})
+
+	def test_a_receipt_is_removable_while_the_expense_is_a_draft(self):
+		from buildsuite_core.api.field_documents import remove_file
+
+		me = self._holder()
+		project = self._make_project(company=self.company)
+		self._team(project, me)
+		frappe.set_user(me)
+		name = self._log(project.name)
+		receipt = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"receipt-{self._n}.txt",
+				"content": "receipt",
+				"is_private": 1,
+				"attached_to_doctype": EXPENSE,
+				"attached_to_name": name,
+			}
+		).insert()
+		rows = field_money.get_my_expense(name)["attachments"]
+		self.assertEqual([(a["name"], a["can_remove"]) for a in rows], [(receipt.name, True)])
+		self.assertEqual(remove_file(receipt.name), {"removed": receipt.name})
+		self.assertFalse(frappe.db.exists("File", receipt.name))
 
 	def test_someone_with_no_employee_may_not_log(self):
 		frappe.set_user(self._make_user("Site Engineer"))

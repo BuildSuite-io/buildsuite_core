@@ -76,10 +76,15 @@ def apply_action(doctype: str, name: str, action: str, reason: str | None = None
 
 	`reason` is what a Purchase Order's Hold needs (utils.procurement_workflow keeps it as ERPNext's
 	"Reason for hold" comment when the step runs ERPNext's status change)."""
+	from buildsuite_core.permissions.procurement_status import workflow_step
+
 	doc = frappe.get_doc(doctype, name)
 	frappe.flags.workflow_hold_reason = reason
 	try:
-		updated = apply_workflow(doc.as_dict(), action)
+		# A step the workflow gives the Director on a draft (Approve / Reject a material request) may
+		# save or submit it while it is taken (permissions.procurement_status).
+		with workflow_step(doc.doctype, doc.name, action):
+			updated = apply_workflow(doc.as_dict(), action)
 	finally:
 		frappe.flags.workflow_hold_reason = None
 	state_field = _state_field(doctype)

@@ -1,5 +1,7 @@
 <script setup>
 // Subcontractor headcount on a phone (prototype SiteSubconManpowerFlow, S471/S476). Screens:
+//   Someone who reads headcounts but may not record them (the office) sees the same screens
+//   read-only: no Record, Record another or form.
 //   - the day (/p/:projectId/subcontractors): the subcontractors with a submitted work order on
 //     this project, the same set the project home's tile counts (get_subcontractor_day), each
 //     Record / Draft / Done; below it the project's Recent entries, searched and filtered (date,
@@ -54,7 +56,7 @@ const flowPath = computed(() => `/p/${encodeURIComponent(props.projectId)}/subco
 const recordPath = (name) => `${flowPath.value}/${encodeURIComponent(name)}`;
 const mode = computed(() => {
 	if (props.recordId) return route.query.edit === "1" ? "edit" : "view";
-	if (route.query.new === "1" && route.query.sub) return "new";
+	if (route.query.new === "1" && route.query.sub && mayRecord.value) return "new";
 	if (route.query.sub) return "sub";
 	return "day";
 });
@@ -459,7 +461,9 @@ watch(
 								? __("Done")
 								: cardState(s) === "draft"
 								? __("Draft")
-								: __("Record")
+								: mayRecord
+								? __("Record")
+								: __("Not recorded")
 						}}</span
 					>
 				</button>

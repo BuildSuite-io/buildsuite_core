@@ -6,7 +6,9 @@
   adds up to the project home's Documents tile;
 - a task's folder holds its files and its progress photos;
 - the viewer opens only the project's own documents;
-- someone off the project's team is refused."""
+- someone off the project's team is refused;
+- a file is removed (remove_file) by the person who added it or who may change its record, and
+  each listed file says whether the person may (can_remove); a file elsewhere is refused."""
 
 import io
 
@@ -181,3 +183,42 @@ class TestFieldDocuments(_PersonaBase):
 		frappe.set_user(users["Site Engineer"])
 		own = self._make_task(self.project.name)
 		self.assertTrue(docs.get_task_documents(self.project.name, own.name)["can_upload"])
+
+	def test_the_person_who_added_a_file_removes_it(self):
+		frappe.set_user(self.engineer)
+		own = self._make_task(self.project.name)
+		mine = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{self._n}-mine.txt",
+				"content": b"mine",
+				"is_private": 1,
+				"attached_to_doctype": "Task",
+				"attached_to_name": own.name,
+			}
+		).insert()
+		rows = {f["name"]: f for f in docs.list_task_files(self.project.name, own.name)["rows"]}
+		self.assertTrue(rows[mine.name]["can_remove"])
+		self.assertEqual(docs.remove_file(mine.name), {"removed": mine.name})
+		self.assertFalse(frappe.db.exists("File", mine.name))
+
+	def test_someone_who_may_not_change_the_record_may_not_remove_its_files(self):
+		frappe.set_user(self.engineer)
+		row = docs.list_project_files(self.project.name)["rows"][0]
+		self.assertEqual((row["name"], row["can_remove"]), (self.drawing.name, False))
+		self.assertFalse(docs.get_document(self.project.name, self.drawing.name)["can_remove"])
+		with self.assertRaises(frappe.PermissionError):
+			docs.remove_file(self.drawing.name)
+		self.assertTrue(frappe.db.exists("File", self.drawing.name))
+		# A file of a project they cannot see is not theirs to remove either.
+		with self.assertRaises(frappe.PermissionError):
+			docs.remove_file(self.other.name)
+
+	def test_someone_who_may_change_the_project_removes_its_files(self):
+		pm = self._make_user("Project Manager")
+		doc = frappe.get_doc("Project", self.project.name)
+		doc.append("custom_team_members", {"user": pm})
+		doc.save(ignore_permissions=True)
+		frappe.set_user(pm)
+		self.assertTrue(docs.list_project_files(self.project.name)["rows"][0]["can_remove"])
+		self.assertEqual(docs.remove_file(self.drawing.name), {"removed": self.drawing.name})

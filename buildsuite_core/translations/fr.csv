@@ -4089,3 +4089,29 @@ Workflow,Workflow
 Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
 {0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
 {0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+By {0},Par {0}
+Cheque or transfer number,Numéro de chèque ou de virement
+It is removed for everyone. This cannot be undone.,Il est supprimé pour tout le monde. Cette action est irréversible.
+Material taken from the site store and used is listed here.,Le matériel pris au magasin du chantier et utilisé est listé ici.
+No cash or bank account is set up for this company.,Aucun compte de caisse ou bancaire n'est configuré pour cette société.
+No consumption on this project,Aucune consommation sur ce projet
+No material requests on this project,Aucune demande de matériel sur ce projet
+Not approved yet,Pas encore approuvées
+Not recorded,Non saisi
+"Only the person who added it, or who may change its record, may remove it.","Seule la personne qui l'a ajouté, ou qui peut modifier son enregistrement, peut le supprimer."
+Pay {0},Payer {0}
+Pick a cash or bank account,Choisissez un compte de caisse ou bancaire
+Pick a project to see its expense accounts,Choisissez un projet pour voir ses comptes de charges
+Pick the account to pay it from,Choisissez le compte de paiement
+Reference (optional),Référence (facultatif)
+Remove this file?,Supprimer ce fichier ?
+Requests raised here are listed with their status.,Les demandes créées ici sont listées avec leur statut.
+"The record this file is on is submitted, so its files stay.",L'enregistrement de ce fichier est validé : ses fichiers restent.
+This file cannot be removed here.,Ce fichier ne peut pas être supprimé ici.
+This project's company has no expense account you may use.,La société de ce projet n'a aucun compte de charges que vous pouvez utiliser.
+{0} awaiting delivery,{0} en attente de livraison
+{0} drafts,{0} brouillons
+{0} not approved yet,{0} pas encore approuvées
+{0} not recorded today,{0} non saisis aujourd'hui
+{0} paid,{0} payée
+{0} removed,{0} supprimé
