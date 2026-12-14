@@ -27,6 +27,7 @@
   {
    "fieldname": "subcontractor",
    "fieldtype": "Link",
+   "in_global_search": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Subcontractor",
@@ -38,12 +39,14 @@
    "fetch_from": "subcontractor.supplier_name",
    "fieldname": "subcontractor_name",
    "fieldtype": "Data",
+   "in_global_search": 1,
    "label": "Subcontractor Name",
    "read_only": 1
   },
   {
    "fieldname": "project",
    "fieldtype": "Link",
+   "in_global_search": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Project",
@@ -137,7 +140,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-29 00:00:00.000000",
+ "modified": "2026-12-14 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Work Order",
@@ -161,6 +164,7 @@
   }
  ],
  "row_format": "Dynamic",
+ "show_name_in_global_search": 1,
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
