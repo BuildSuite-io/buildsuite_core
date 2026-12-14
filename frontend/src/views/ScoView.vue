@@ -34,9 +34,13 @@ const all = computed(() => kpiRes.data || []);
 const pendingCount = computed(
 	() => all.value.filter((s) => s.status === "Pending Approval").length
 );
-const totalImpact = computed(() => all.value.reduce((a, s) => a + (Number(s.impact) || 0), 0));
+// A rejected SCO never changes the project's cost, so the impact tiles sum only the live ones
+// (Approved + Pending Approval: the SCO workflow's states).
+const IMPACT_STATUSES = new Set(["Approved", "Pending Approval"]);
+const live = computed(() => all.value.filter((s) => IMPACT_STATUSES.has(s.status)));
+const totalImpact = computed(() => live.value.reduce((a, s) => a + (Number(s.impact) || 0), 0));
 const recoverableTotal = computed(() =>
-	all.value.filter((s) => s.recoverable).reduce((a, s) => a + (Number(s.impact) || 0), 0)
+	live.value.filter((s) => s.recoverable).reduce((a, s) => a + (Number(s.impact) || 0), 0)
 );
 
 const { projectOptions } = useProjectOptions();

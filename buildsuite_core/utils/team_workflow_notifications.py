@@ -198,12 +198,16 @@ def recipients(doc, roles, team_only_roles=()):
 
 
 def notify_on_workflow_change(doc, method=None):
-	"""doc_events["*"]["on_change"]: for a team-scoped workflow, notify the next step's users when the
+	"""on_change of the types in hooks.WORKFLOW_NOTIFICATION_DOCTYPES: for a team-scoped workflow, notify the next step's users when the
 	document reaches a state marked "Send Email"."""
 	from frappe.model.workflow import get_workflow_name
 
 	workflow = get_workflow_name(doc.doctype)  # cached by Frappe; None for most document types
 	if not workflow:
+		return
+	# A status change ERPNext stores mid-save (utils.procurement_workflow) runs on_change too; the
+	# save's own on_change, right after, notifies once.
+	if doc.flags.get("in_status_sync"):
 		return
 	wf = frappe.get_cached_doc("Workflow", workflow)
 	state_field = wf.workflow_state_field or "workflow_state"

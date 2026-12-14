@@ -6,11 +6,13 @@
 //
 // The item and its decisions are the Review inbox's own (api.review.get_review_item / decide):
 // the buttons are exactly the item's `actions`, which the server derives from Core's rules, and
-// each decision goes through Core's endpoint for that kind. Petty cash is paid in the full app
-// (paying needs an account), so it links there. A record no longer waiting says so.
+// each decision goes through Core's endpoint for that kind. Petty cash is paid here with the Pay
+// sheet (the account, the day and a reference; the full app's disburse endpoint) by whoever may
+// pay it. A record no longer waiting says so.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import FieldSheet from "../components/FieldSheet.vue";
+import FieldPettyCashPaySheet from "../components/FieldPettyCashPaySheet.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { decideReview, getReviewItem } from "@/data/reviewApi";
 import { appUrl } from "@/utils/appRoute";
@@ -46,8 +48,14 @@ watch(() => [props.kind, props.id], load, { immediate: true });
 const actions = computed(() => item.value?.actions || {});
 const waiting = computed(() => !!item.value?.waiting);
 const canAct = computed(
-	() => waiting.value && !!(actions.value.approve || actions.value.send_back)
+	() =>
+		waiting.value && !!(actions.value.approve || actions.value.send_back || actions.value.pay)
 );
+const paying = ref(false);
+function onPaid() {
+	paying.value = false;
+	router.push("/review");
+}
 const facts = computed(() => {
 	const r = item.value;
 	if (!r) return [];
@@ -182,9 +190,9 @@ function sendBack() {
 				</div>
 			</template>
 
-			<!-- petty cash is paid in the full app -->
+			<!-- petty cash: paid here (Pay), else in the full app -->
 			<div
-				v-if="waiting && actions.finish_in_core"
+				v-if="waiting && actions.finish_in_core && !actions.pay"
 				class="mt-5 bg-ink-50 rounded-2xl px-4 py-3 text-sm text-ink-700"
 			>
 				{{ __("Pay this in the full app: paying needs an account.") }}
@@ -220,8 +228,25 @@ function sendBack() {
 				>
 					{{ busy ? __("Saving…") : actions.approve }}
 				</button>
+				<button
+					v-if="actions.pay"
+					type="button"
+					class="h-12 rounded-xl bg-brand-600 text-white text-base font-semibold active:bg-brand-700 disabled:opacity-40"
+					:disabled="busy"
+					data-review-pay
+					@click="paying = true"
+				>
+					{{ actions.pay }}
+				</button>
 			</div>
 		</div>
+
+		<FieldPettyCashPaySheet
+			v-if="paying && item"
+			:name="item.name"
+			@paid="onPaid"
+			@close="paying = false"
+		/>
 
 		<FieldSheet
 			v-if="sendBackOpen"

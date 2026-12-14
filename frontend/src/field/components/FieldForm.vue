@@ -8,6 +8,7 @@ defineProps({
 	disabled: { type: Boolean, default: false },
 	busy: { type: Boolean, default: false },
 	blockNote: { type: String, default: "" }, // why it cannot be submitted (above the button)
+	readOnly: { type: Boolean, default: false }, // the person may only look: no button, the note says why
 });
 defineEmits(["submit"]);
 </script>
@@ -25,16 +26,18 @@ defineEmits(["submit"]);
 			<slot />
 		</div>
 
-		<div class="fixed bottom-0 inset-x-0 z-40">
+		<div v-if="!readOnly || blockNote" class="fixed bottom-0 inset-x-0 z-40">
 			<div class="field-col bg-white border-t border-ink-200 field-action-bar">
 				<p
 					v-if="blockNote"
-					class="text-sm text-danger-700 mb-2 px-1"
+					class="text-sm px-1"
+					:class="readOnly ? 'text-ink-600' : 'text-danger-700 mb-2'"
 					data-field-block-note
 				>
 					{{ blockNote }}
 				</p>
 				<button
+					v-if="!readOnly"
 					type="button"
 					class="w-full h-12 rounded-xl bg-brand-600 text-white text-base font-semibold active:bg-brand-700 disabled:opacity-40"
 					:disabled="disabled || busy"

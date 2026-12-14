@@ -4042,3 +4042,94 @@ Team-scoped Notifications (bell + email),Notifications limitées à l'équipe (c
 Approvers cannot open the document,Les approbateurs ne peuvent pas ouvrir le document
 "Nobody can act on {0} {1} ({2}): no user holding {3} can open it. Check the project team, User Permissions and these roles' permissions.","Personne ne peut agir sur {0} {1} ({2}) : aucun utilisateur ayant {3} ne peut l'ouvrir. Vérifiez l'équipe du projet, les autorisations utilisateur et les autorisations de ces rôles."
 Loading page,Chargement de la page
+Project {0} is completed: no new material can be requested for it.,Le projet {0} est terminé : aucun nouveau matériel ne peut être demandé pour lui.
+Project {0} is cancelled: no new material can be requested for it.,Le projet {0} est annulé : aucun nouveau matériel ne peut être demandé pour lui.
+Project closed,Projet clos
+Unknown action {0}.,Action inconnue {0}.
+{0} is {1}: it can't be changed that way.,{0} est {1} : il ne peut pas être modifié ainsi.
+Say why the order is on hold.,Indiquez pourquoi la commande est en attente.
+{0} is stopped: resume the request before ordering from it.,{0} est arrêtée : reprenez la demande avant de commander à partir d'elle.
+Stopped — resume the request first.,Arrêtée — reprenez d'abord la demande.
+Stop {0}?,Arrêter {0} ?
+Stop {0}? No further purchase orders can be raised from it until it is resumed.,Arrêter {0} ? Aucun autre bon de commande ne pourra en être créé tant qu'elle n'est pas reprise.
+Stop request,Arrêter la demande
+Request stopped.,Demande arrêtée.
+Request resumed.,Demande reprise.
+Stop further orders against this request,Bloquer toute nouvelle commande sur cette demande
+Stop,Arrêter
+Allow orders against this request again,Autoriser de nouveau les commandes sur cette demande
+Resume,Reprendre
+Stopped — no further orders can be raised from this request. Resume it to continue.,Arrêtée — aucune autre commande ne peut être créée à partir de cette demande. Reprenez-la pour continuer.
+(Stopped by {0} on {1}.),(Arrêtée par {0} le {1}.)
+On hold — resume the order first.,En attente — reprenez d'abord la commande.
+Closed — re-open the order first.,Clôturée — rouvrez d'abord la commande.
+Order put on hold.,Commande mise en attente.
+Order resumed.,Commande reprise.
+Close {0}?,Clôturer {0} ?
+Close {0}? Nothing more will be received or billed against it. You can re-open it later.,Clôturer {0} ? Plus rien ne sera reçu ni facturé sur cette commande. Vous pourrez la rouvrir plus tard.
+Close order,Clôturer la commande
+Order closed.,Commande clôturée.
+Order re-opened.,Commande rouverte.
+"Stop receipts, bills and payments until the order is resumed","Bloquer réceptions, factures et paiements jusqu'à la reprise de la commande"
+Hold,Mettre en attente
+Nothing more will be received or billed against it,Plus rien ne sera reçu ni facturé sur cette commande
+Re-open,Rouvrir
+On hold,En attente
+"by {0}, {1}","par {0}, {1}"
+"Receipts, bills and payments are blocked until it is resumed.","Réceptions, factures et paiements sont bloqués jusqu'à sa reprise."
+nothing more will be received or billed. Re-open to continue.,plus rien ne sera reçu ni facturé. Rouvrez-la pour continuer.
+Put {0} on hold?,Mettre {0} en attente ?
+"Receipts, bills and payments are blocked until the order is resumed.","Réceptions, factures et paiements sont bloqués jusqu'à la reprise de la commande."
+Reason for hold,Motif de la mise en attente
+e.g. Supplier failed the last quality test,ex. Le fournisseur a échoué au dernier contrôle qualité
+Shown on the order's page while it is on hold.,Affiché sur la page de la commande tant qu'elle est en attente.
+Put on hold,Mettre en attente
+Workflow,Workflow
+{0} is fully received and billed: there is nothing to hold or close.,"{0} est entièrement reçue et facturée : il n'y a rien à mettre en attente ni à clôturer."
+Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
+{0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
+{0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+Why we lose,Pourquoi nous perdons
+Lost reason,Motif de perte
+Search reasons…,Rechercher des motifs…
+"{0} rejected, worth {1}","{0} rejetées, d'une valeur de {1}"
+Account {0} does not exist.,Le compte {0} n'existe pas.
+"The Material Consumption Account must be an Expense ledger, not a group or a Stock account.","Le compte de consommation de matériaux doit être un compte de charges, ni un groupe ni un compte de stock."
+Material Consumption Account,Compte de consommation de matériaux
+Material Consumed at Site,Matériaux consommés sur chantier
+With a submitted work order,Avec un ordre de travail validé
+Delivery type not set.,Type de prestation non défini.
+Labour only — material supplied via company POs (not part of this WO).,Main-d'œuvre seule — matériaux fournis via les bons de commande de l'entreprise (hors de cet OT).
+Full sub — material + labour included.,Sous-traitance complète — matériaux + main-d'œuvre inclus.
+% Complete,% d'avancement
+Over-billed: more has been billed on this line than was ordered,Surfacturé : plus a été facturé sur cette ligne que ce qui a été commandé
+Revert {0} to Draft?,Remettre {0} en brouillon ?
+Its quantities stop counting towards measured-to-date on the work order until it is certified again.,Ses quantités ne comptent plus dans le métré cumulé de l'ordre de travail jusqu'à sa nouvelle certification.
+This measurement is already billed on {0} - cancel the bill first.,Ce métré est déjà facturé sur {0} - annulez d'abord la facture.
+Already billed,Déjà facturé
+By {0},Par {0}
+Cheque or transfer number,Numéro de chèque ou de virement
+It is removed for everyone. This cannot be undone.,Il est supprimé pour tout le monde. Cette action est irréversible.
+Material taken from the site store and used is listed here.,Le matériel pris au magasin du chantier et utilisé est listé ici.
+No cash or bank account is set up for this company.,Aucun compte de caisse ou bancaire n'est configuré pour cette société.
+No consumption on this project,Aucune consommation sur ce projet
+No material requests on this project,Aucune demande de matériel sur ce projet
+Not approved yet,Pas encore approuvées
+Not recorded,Non saisi
+"Only the person who added it, or who may change its record, may remove it.","Seule la personne qui l'a ajouté, ou qui peut modifier son enregistrement, peut le supprimer."
+Pay {0},Payer {0}
+Pick a cash or bank account,Choisissez un compte de caisse ou bancaire
+Pick a project to see its expense accounts,Choisissez un projet pour voir ses comptes de charges
+Pick the account to pay it from,Choisissez le compte de paiement
+Reference (optional),Référence (facultatif)
+Remove this file?,Supprimer ce fichier ?
+Requests raised here are listed with their status.,Les demandes créées ici sont listées avec leur statut.
+"The record this file is on is submitted, so its files stay.",L'enregistrement de ce fichier est validé : ses fichiers restent.
+This file cannot be removed here.,Ce fichier ne peut pas être supprimé ici.
+This project's company has no expense account you may use.,La société de ce projet n'a aucun compte de charges que vous pouvez utiliser.
+{0} awaiting delivery,{0} en attente de livraison
+{0} drafts,{0} brouillons
+{0} not approved yet,{0} pas encore approuvées
+{0} not recorded today,{0} non saisis aujourd'hui
+{0} paid,{0} payée
+{0} removed,{0} supprimé

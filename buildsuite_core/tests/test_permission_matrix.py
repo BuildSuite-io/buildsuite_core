@@ -22,8 +22,9 @@ there is nothing on the Python backend to assert. See the module docstring note.
 import frappe
 
 from buildsuite_core.api.permission import _CAP_PTYPES, get_resource_permissions
+from buildsuite_core.permissions.procurement_status import writes_only_as_director
 from buildsuite_core.permissions.resource_map import RESOURCE_DOCTYPES
-from buildsuite_core.permissions.setup import WORKFLOW_EDITOR_ROLE
+from buildsuite_core.permissions.setup import STATUS_STEP_DOCTYPES, WORKFLOW_EDITOR_ROLE
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 # persona record name -> the single BuildSuite/native role it manages.
@@ -301,8 +302,9 @@ _NONSUB_UNIVERSE = "crwd"
 #   Payment Entry backs the Supplier/Customer "advances" (there is no Advance doctype).
 PERSONA_CRUD_MATRIX = {
 	"Director / Owner": {
-		"Request for Quotation": "crwdsx",
-		"Supplier Quotation": "crwdsx",
+		"Request for Quotation": "r",  # read only (ISS-473): Procurement raises and sends them
+		"Supplier Quotation": "r",
+		"Schedule Snapshot": "rd",  # read + Delete revision; capture/restore need neither (ISS-473)
 		"Subcontractor Work Order": "crwdsx",
 		"Measurement Book": "r",
 		"Subcontractor Bill": "r",
@@ -345,7 +347,9 @@ PERSONA_CRUD_MATRIX = {
 		"Payment Entry": "r",  # Supplier / Customer advances — read-only
 		"Sales Invoice": "r",  # read-only (billing context, not raising)
 		"Employee": "crwd",  # Field Employee — full master maintenance
-		"Field Attendance": "crwdsx",  # full
+		"Field Attendance": "r",  # reads the muster; the site team and HR keep it
+		"Purchase Receipt": "r",  # reads deliveries; the site team and stores record them
+		"Timesheet": "crwdsx",  # still enters timesheets
 		"Crew": "crwd",  # full
 		"Labour Attendance Register": "r",  # derived register — read-only
 		"Overtime Attendance Register": "r",  # derived register — read-only
@@ -388,6 +392,7 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		"Stock Entry": "r",  # reads Material Issues to reconcile against the BOQ (ISS-474)
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "crwd",  # full — QS maintains subcontractors (per the QS ruling)
@@ -494,7 +499,7 @@ class TestPersonaCrudMatrix(_PersonaBase):
 		from buildsuite_core.permissions.setup import setup_record_permissions
 
 		setup_record_permissions()
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the matrix must outlive the per-test rollback (see above)
 		frappe.clear_cache()
 
 	def _allowed(self, email, doctype, ptype):
@@ -523,6 +528,48 @@ class TestPersonaCrudMatrix(_PersonaBase):
 							f"{persona} {'should' if should else 'should NOT'} have "
 							f"{ptype!r} on {doctype!r} (wanted {expected or 'no access'!r})",
 						)
+
+	def test_running_the_matrix_again_adds_no_duplicate_rule(self):
+		"""Frappe's add_permission looks only for a rule with if_owner off, so an "Only If Creator"
+		rule (petty cash, expenses, the site team's own material requests) used to gain a copy on
+		every run. One rule per role, doctype, level and if_owner, however often it runs."""
+		from buildsuite_core.permissions.setup import restore_role_permissions
+
+		def rules():
+			return frappe.db.sql(
+				"""select parent, role, permlevel, if_owner, count(*) from `tabCustom DocPerm`
+				where parent in ('Petty Cash Request', 'Expense Entry', 'Material Request')
+				group by parent, role, permlevel, if_owner""",
+			)
+
+		restore_role_permissions()
+		before = rules()
+		restore_role_permissions()
+		self.assertEqual(rules(), before)
+		self.assertEqual([r for r in before if r[4] > 1], [])
+
+	def test_site_team_and_raise_own_roles_change_only_their_own_records(self):
+		"""Doc-less checks say only create + read for an own-scoped right; per record, the owner may
+		edit / delete and someone else may not."""
+		cases = (
+			("Site Engineer", "Material Request", ("delete",)),
+			("Foreman / Supervisor", "Material Request", ("delete",)),
+			("Store Keeper", "Petty Cash Request", ("write", "delete")),
+			("Procurement Officer", "Expense Entry", ("write", "delete")),
+			("HR Manager", "Petty Cash Request", ("write", "delete")),
+			("Estimator", "Expense Entry", ("write", "delete")),
+		)
+		for persona, doctype, ptypes in cases:
+			with self.subTest(persona=persona, doctype=doctype):
+				user = self._make_user(persona)
+				mine = frappe.new_doc(doctype)
+				mine.owner = user
+				theirs = frappe.new_doc(doctype)
+				theirs.owner = "Administrator"
+				for ptype in ptypes:
+					self.assertFalse(frappe.has_permission(doctype, ptype, user=user))
+					self.assertTrue(frappe.has_permission(doctype, ptype, doc=mine, user=user), ptype)
+					self.assertFalse(frappe.has_permission(doctype, ptype, doc=theirs, user=user), ptype)
 
 	def test_director_matrix(self):
 		self._assert_persona_matrix("Director / Owner", PERSONA_CRUD_MATRIX["Director / Owner"])
@@ -625,6 +672,79 @@ class TestPersonaCrudMatrix(_PersonaBase):
 					)
 
 
+class TestDirectorReadOnly(_PersonaBase):
+	"""ISS-473: the Director reads Requests for Quotation and Supplier Quotations, and reads and deletes
+	Schedule Snapshots, and the patch for existing sites removes exactly those rights."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.clear_cache)
+
+	def _rule(self, doctype, role):
+		return frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": doctype, "role": role, "permlevel": 0},
+			["read", "write", "create", "delete", "submit", "cancel", "amend", "email", "report", "print"],
+			as_dict=True,
+		)
+
+	def test_the_patch_removes_exactly_the_director_write_rights(self):
+		from frappe.permissions import add_permission, update_permission_property
+
+		from buildsuite_core.patches.director_read_only_quotations_and_snapshots import execute
+		from buildsuite_core.permissions.setup import DIRECTOR_READ_ONLY_REMOVALS
+
+		# A site from before ISS-473: the Director held everything on all three.
+		for doctype in DIRECTOR_READ_ONLY_REMOVALS:
+			add_permission(doctype, "BuildSuite Director", 0)
+			for ptype in (
+				"read",
+				"write",
+				"create",
+				"delete",
+				"report",
+				"print",
+				"submit",
+				"cancel",
+				"amend",
+			):
+				update_permission_property(doctype, "BuildSuite Director", 0, ptype, 1, validate=False)
+		officer = self._rule("Request for Quotation", "BuildSuite Procurement Officer")
+		execute()
+
+		for doctype, removed in DIRECTOR_READ_ONLY_REMOVALS.items():
+			rule = self._rule(doctype, "BuildSuite Director")
+			for ptype in ("read", "report", "print"):
+				with self.subTest(doctype=doctype, kept=ptype):
+					self.assertEqual(rule[ptype], 1)
+			for ptype in removed:
+				if ptype in rule:
+					with self.subTest(doctype=doctype, removed=ptype):
+						self.assertEqual(rule[ptype], 0)
+		self.assertEqual(self._rule("Schedule Snapshot", "BuildSuite Director").delete, 1)
+		# Another role's rule on the same doctype is untouched.
+		self.assertEqual(self._rule("Request for Quotation", "BuildSuite Procurement Officer"), officer)
+
+	def test_a_director_reads_but_cannot_change_a_quotation_or_a_snapshot(self):
+		from buildsuite_core.permissions.setup import remove_director_write_rights
+
+		remove_director_write_rights()
+		director = self._make_user("Director / Owner")
+		for doctype in ("Request for Quotation", "Supplier Quotation"):
+			doc = frappe.get_doc({"doctype": doctype, "docstatus": 0})
+			with self.subTest(doctype=doctype):
+				self.assertTrue(frappe.has_permission(doctype, "read", doc=doc, user=director))
+				for ptype in ("create", "write", "delete", "submit"):
+					self.assertFalse(frappe.has_permission(doctype, ptype, doc=doc, user=director), ptype)
+		snap = frappe.get_doc({"doctype": "Schedule Snapshot"})
+		self.assertTrue(frappe.has_permission("Schedule Snapshot", "read", doc=snap, user=director))
+		self.assertTrue(frappe.has_permission("Schedule Snapshot", "delete", doc=snap, user=director))
+		for ptype in ("create", "write"):
+			self.assertFalse(
+				frappe.has_permission("Schedule Snapshot", ptype, doc=snap, user=director), ptype
+			)
+
+
 class TestPickerSelectPermissions(_PersonaBase):
 	"""Picker-only reference masters grant `select` (link-field resolution), not `read`.
 
@@ -703,7 +823,7 @@ class TestResourcePermissionDerivation(_PersonaBase):
 		from buildsuite_core.permissions.setup import setup_record_permissions
 
 		setup_record_permissions()
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as TestPersonaCrudMatrix: outlives the per-test rollback
 		frappe.clear_cache()
 
 	def test_resource_map_targets_are_real_doctypes(self):
@@ -731,9 +851,17 @@ class TestResourcePermissionDerivation(_PersonaBase):
 
 			for key, doctype in RESOURCE_DOCTYPES.items():
 				caps = payload[key]
+				# The one exception: the Director's write and submit on Purchase Order / Material
+				# Request are for workflow status steps only (permissions.procurement_status), so the
+				# payload reports neither.
+				status_steps_only = doctype in STATUS_STEP_DOCTYPES and writes_only_as_director(
+					doctype, email
+				)
 				# create / read / submit are reported verbatim — Frappe never owner-scopes them.
 				for cap, ptype in (("c", "create"), ("r", "read"), ("x", "submit")):
 					expected = bool(frappe.has_permission(doctype, ptype=ptype, user=email))
+					if status_steps_only and ptype == "submit":
+						expected = False
 					with self.subTest(persona=persona, resource=key, ptype=ptype):
 						self.assertEqual(
 							caps[cap],
@@ -751,6 +879,8 @@ class TestResourcePermissionDerivation(_PersonaBase):
 					expected_scope = (
 						"all" if owner_perms.get(ptype) else ("own" if ifo.get(ptype) else "none")
 					)
+					if status_steps_only and ptype == "write":
+						expected_scope = "none"
 					with self.subTest(persona=persona, resource=key, ptype=ptype):
 						self.assertEqual(
 							caps[scope_key],

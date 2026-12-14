@@ -10,7 +10,8 @@
 // server; Frappe's upload_file checks the same). Progress photos are still added with an update.
 //
 // A photo opens in the document viewer (the prototype's lightbox); any other file opens in a new
-// tab, as the full app opens it. Every file row has a Download button.
+// tab, as the full app opens it. Every file row has a Download button, and a Remove button for the
+// person who added it or who may change its record (api.field_documents.remove_file).
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -27,6 +28,7 @@ import {
 	uploadFieldDocument,
 } from "@/data/fieldDocumentsApi";
 import FieldLoadMore from "../components/FieldLoadMore.vue";
+import FieldRemoveFileSheet from "../components/FieldRemoveFileSheet.vue";
 import { usePagedList } from "../usePagedList";
 import { rememberProject } from "../useProjectName";
 import { showToast } from "@/utils/appToast";
@@ -119,6 +121,15 @@ function openFile(f) {
 		return;
 	}
 	window.open(fileHref(f.file_url), "_blank", "noopener");
+}
+
+// ---- removing a file: the person who added it, or who may change its record (can_remove) ----
+const removing = ref(null);
+function onRemoved() {
+	removing.value = null;
+	loadCounts();
+	if (openTask.value) loadTask(openTask.value);
+	else if (!folder.value) files.load();
 }
 
 // ---- adding files: to the project (top level) or to the open task's folder ---------------
@@ -340,6 +351,29 @@ function plural(n, kind) {
 							</span>
 						</span>
 					</button>
+					<button
+						v-if="f.can_remove"
+						type="button"
+						class="w-12 flex-shrink-0 flex items-center justify-center text-ink-500 active:bg-danger-50 active:text-danger-700"
+						:aria-label="__('Remove {0}', [f.file_name])"
+						:title="__('Remove')"
+						data-doc-remove
+						@click="removing = f"
+					>
+						<svg
+							width="20"
+							height="20"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+						</svg>
+					</button>
 					<a
 						:href="fileHref(f.file_url)"
 						:download="f.file_name"
@@ -461,6 +495,29 @@ function plural(n, kind) {
 							>
 						</span>
 					</button>
+					<button
+						v-if="f.can_remove"
+						type="button"
+						class="w-12 flex-shrink-0 flex items-center justify-center text-ink-500 active:bg-danger-50 active:text-danger-700"
+						:aria-label="__('Remove {0}', [f.file_name])"
+						:title="__('Remove')"
+						data-doc-remove
+						@click="removing = f"
+					>
+						<svg
+							width="20"
+							height="20"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+						</svg>
+					</button>
 					<a
 						:href="fileHref(f.file_url)"
 						:download="f.file_name"
@@ -501,26 +558,36 @@ function plural(n, kind) {
 				v-if="taskData.photos"
 				class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-2"
 			>
-				<button
-					v-for="p in taskPhotos.rows.value"
-					:key="p.name"
-					type="button"
-					class="text-left rounded-xl overflow-hidden border border-ink-200 active:opacity-80"
-					@click="openFile(p)"
-				>
-					<img
-						:src="fileHref(p.file_url)"
-						:alt="p.caption || ''"
-						class="w-full aspect-[4/3] object-cover bg-ink-50"
-						loading="lazy"
-					/>
-					<span class="block px-2 py-1.5 text-xs text-ink-600"
-						>{{ fmtDate(p.entry_date)
-						}}<template v-if="p.progress != null">
-							· {{ Math.round(p.progress) }}%</template
-						></span
+				<div v-for="p in taskPhotos.rows.value" :key="p.name" class="relative">
+					<button
+						type="button"
+						class="w-full text-left rounded-xl overflow-hidden border border-ink-200 active:opacity-80"
+						@click="openFile(p)"
 					>
-				</button>
+						<img
+							:src="fileHref(p.file_url)"
+							:alt="p.caption || ''"
+							class="w-full aspect-[4/3] object-cover bg-ink-50"
+							loading="lazy"
+						/>
+						<span class="block px-2 py-1.5 text-xs text-ink-600"
+							>{{ fmtDate(p.entry_date)
+							}}<template v-if="p.progress != null">
+								· {{ Math.round(p.progress) }}%</template
+							></span
+						>
+					</button>
+					<button
+						v-if="p.can_remove"
+						type="button"
+						class="absolute top-1 right-1 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
+						:aria-label="__('Remove photo')"
+						data-doc-photo-remove
+						@click="removing = p"
+					>
+						✕
+					</button>
+				</div>
 			</div>
 			<p v-else class="bg-ink-50 rounded-2xl px-4 py-6 text-center text-sm text-ink-500">
 				{{ __("No progress photos yet.") }}
@@ -540,5 +607,11 @@ function plural(n, kind) {
 			</button>
 		</p>
 		<p v-else class="text-sm text-ink-500">{{ __("Loading…") }}</p>
+		<FieldRemoveFileSheet
+			v-if="removing"
+			:file="removing"
+			@removed="onRemoved"
+			@close="removing = null"
+		/>
 	</div>
 </template>

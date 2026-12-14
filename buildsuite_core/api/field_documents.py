@@ -12,8 +12,14 @@ files. Files are read with frappe.get_list, so File's own permission rules apply
 private file only if they may read the record it is attached to (or it is theirs).
 
 Adding a file is Frappe's own upload (upload_file, attached to the Project or the Task), which
-checks write permission on that record. `can_upload` on get_documents (the Project) and
-get_task_documents (the Task) says whether the person may, so the screen offers it only then.
+checks write permission on that record (and the File itself checks it again). `can_upload` on
+get_documents (the Project) and get_task_documents (the Task) says whether the person may: write
+on the record and create on File, so the screen offers it only then.
+
+Removing one (remove_file) is for whoever added it or may change the record it is attached to,
+while that record is not submitted (a project or a task never is): Frappe's own File rule, plus
+the submitted check. Each listed file says whether the person may (`can_remove`). The same endpoint
+removes a photo on an expense or a progress update the person may still change.
 
 Every list is a page at a time (utils/field_paging): {rows, has_more, total}. The counts on the
 folders (get_documents, get_task_documents) count everything, not only a page."""
@@ -61,6 +67,7 @@ def _people(rows):
 
 def _shape(rows):
 	names = _people(rows)
+	may = _removable(rows)
 	return [
 		{
 			"name": r.name,
@@ -72,9 +79,60 @@ def _shape(rows):
 			"creation": str(r.creation),
 			"owner": r.owner,
 			"owner_name": names.get(r.owner) or r.owner,
+			"can_remove": may(r),
 		}
 		for r in rows
 	]
+
+
+# The records a removable file may be attached to: the project's documents, and the Field records
+# whose photos the app shows (an expense's receipts, a progress update's photos).
+REMOVABLE_ON = ("Project", "Task", "Task Progress Entry", "Expense Entry")
+# Records that are never submitted, whose files may always be corrected.
+_NEVER_SUBMITTED = ("Project", "Task")
+
+
+def _may_upload(record):
+	"""What Frappe's upload_file and the File check: write on the record, and create on File."""
+	return bool(frappe.has_permission(record.doctype, "write", record)) and bool(
+		frappe.has_permission("File", "create")
+	)
+
+
+def _removable(rows):
+	"""A function row -> whether the signed-in person may remove that file (see remove_file); each
+	attached record is looked at once."""
+	user = frappe.session.user
+	seen: dict[tuple, bool] = {}
+
+	def open_for(doctype, name):
+		key = (doctype, name)
+		if key not in seen:
+			seen[key] = _record_open_for_change(doctype, name)
+		return seen[key]
+
+	def may(row):
+		doctype, name = row.get("attached_to_doctype"), row.get("attached_to_name")
+		if doctype not in REMOVABLE_ON or not name:
+			return False
+		if not open_for(doctype, name):
+			return False
+		return row.get("owner") == user or _may_write(doctype, name)
+
+	return may
+
+
+def _record_open_for_change(doctype, name):
+	"""The attached record still takes changes: not submitted (a project or a task never is)."""
+	if doctype in _NEVER_SUBMITTED:
+		return True
+	return frappe.db.get_value(doctype, name, "docstatus") == 0
+
+
+def _may_write(doctype, name):
+	if not frappe.db.exists(doctype, name):
+		return False
+	return bool(frappe.has_permission(doctype, "write", doc=frappe.get_doc(doctype, name)))
 
 
 def _project(project):
@@ -168,7 +226,7 @@ def get_documents(project: str) -> dict:
 		"task_files": sum(files.values()),
 		"task_photos": sum(photos.values()),
 		"task_folders": len(set(files) | set(photos)),
-		"can_upload": bool(frappe.has_permission("Project", "write", doc)),
+		"can_upload": _may_upload(doc),
 	}
 
 
@@ -238,7 +296,7 @@ def get_task_documents(project: str, task: str) -> dict:
 		"work_package_name": wp.get(task_doc.get("work_package")) or "",
 		"files": files.get(task_doc.name, 0),
 		"photos": photos.get(task_doc.name, 0),
-		"can_upload": bool(frappe.has_permission("Task", "write", task_doc)),
+		"can_upload": _may_upload(task_doc),
 	}
 
 
@@ -337,3 +395,41 @@ def get_document(project: str, file: str) -> dict:
 		out["task"] = frappe.db.get_value("Task Progress Entry", row.attached_to_name, "task")
 	out["task_subject"] = frappe.db.get_value("Task", out["task"], "subject") if out["task"] else None
 	return out
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_file(file: str) -> dict:
+	"""Remove one file: a project's document (on the project, one of its tasks or their progress
+	updates) or a photo on an expense. Allowed to whoever added it or may change the record it is
+	attached to, while that record is not submitted (a project or a task never is). Deleted as the
+	person, so Frappe's own File rules apply as well."""
+	if not file or not isinstance(file, str) or not frappe.db.exists("File", file):
+		frappe.throw(_("Document not found."), frappe.DoesNotExistError)
+	row = frappe.get_doc("File", file)
+	row.check_permission("read")
+	if row.is_folder or row.attached_to_doctype not in REMOVABLE_ON or not row.attached_to_name:
+		frappe.throw(_("This file cannot be removed here."), frappe.PermissionError)
+	if row.attached_to_doctype != "Expense Entry":
+		project = _project_of(row)
+		if not project or not _belongs_to(row, project):
+			frappe.throw(_("Document not found."), frappe.DoesNotExistError)
+		_project(project)
+	if not _record_open_for_change(row.attached_to_doctype, row.attached_to_name):
+		frappe.throw(_("The record this file is on is submitted, so its files stay."))
+	if not _removable([row])(row):
+		frappe.throw(
+			_("Only the person who added it, or who may change its record, may remove it."),
+			frappe.PermissionError,
+		)
+	frappe.delete_doc("File", row.name)  # as the person: Frappe checks delete on the File too
+	return {"removed": row.name}
+
+
+def _project_of(row):
+	"""The project a project document belongs to (on the project, a task or a progress update)."""
+	if row.attached_to_doctype == "Project":
+		return row.attached_to_name
+	task = row.attached_to_name
+	if row.attached_to_doctype == "Task Progress Entry":
+		task = frappe.db.get_value("Task Progress Entry", row.attached_to_name, "task")
+	return frappe.db.get_value("Task", task, "project") if task else None

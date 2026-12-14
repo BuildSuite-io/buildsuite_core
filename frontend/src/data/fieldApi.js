@@ -28,5 +28,6 @@ export const getFieldHome = () => call("get_home");
 export const getFieldProjects = ({ start = 0, page_length = 20, search = "" } = {}) =>
 	call("get_projects", { start, page_length, ...(search ? { search } : {}) });
 // One project's home: { name, project_name, customer, tiles: { tasks, attendance_done,
-//   material_requests, deliveries, stock_items, documents, subcontractors: null | {total, left} } }
+//   material_requests, deliveries, consumption, documents,
+//   subcontractors: null | {total, left, can_record} } } (a tile's key only when it is readable)
 export const getFieldProject = (project) => call("get_project", { project });

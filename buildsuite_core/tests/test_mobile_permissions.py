@@ -18,10 +18,14 @@ class TestMobilePermissions(BuildSuiteTestCase):
 		from buildsuite_core.permissions.setup import setup_mobile_permissions
 
 		setup_mobile_permissions()
-		frappe.db.commit()  # noqa: bs-manual-commit — seed once for the whole class
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- seed once for the whole class (outlives the per-test rollback)
 
 	def _perm(self, doctype, role, ptype):
-		return frappe.db.get_value("Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0}, ptype)
+		# The role's main rule (a role may also have an "Only If Creator" one, e.g. the site team's
+		# delete on their own material requests).
+		return frappe.db.get_value(
+			"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": 0, "if_owner": 0}, ptype
+		)
 
 	def test_site_engineer_full_material_request(self):
 		for p in ("select", "read", "write", "create", "submit", "cancel"):
@@ -31,9 +35,13 @@ class TestMobilePermissions(BuildSuiteTestCase):
 		for p in ("read", "write", "create", "submit", "cancel"):
 			self.assertTrue(self._perm("Stock Entry", "BuildSuite Foreman", p), p)
 
-	def test_pm_full_purchase_receipt(self):
+	def test_pm_reads_purchase_receipts_only(self):
+		# The site team records deliveries; the PM reads them (approved removal, 2026-12-14).
+		self.assertTrue(self._perm("Purchase Receipt", "BuildSuite PM", "read"))
+		for p in ("write", "create", "submit", "cancel", "delete"):
+			self.assertFalse(self._perm("Purchase Receipt", "BuildSuite PM", p), p)
 		for p in ("read", "write", "create", "submit", "cancel"):
-			self.assertTrue(self._perm("Purchase Receipt", "BuildSuite PM", p), p)
+			self.assertTrue(self._perm("Purchase Receipt", "BuildSuite Site Engineer", p), p)
 
 	def test_engineer_task_progress_entry_crw(self):
 		for p in ("read", "write", "create"):

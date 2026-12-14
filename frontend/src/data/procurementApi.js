@@ -35,6 +35,12 @@ export const submitMaterialRequest = (name) => docCall("submit_material_request"
 export const cancelMaterialRequest = (name) => docCall("cancel_material_request", { name });
 export const amendMaterialRequest = (name) => docCall("amend_material_request", { name });
 export const deleteMaterialRequest = (name) => docCall("delete_material_request", { name });
+// Stop / Resume a submitted request (ERPNext's material_request.update_status, which checks write).
+export const setMaterialRequestStatus = (name, action) =>
+	docCall("set_material_request_status", { name, action });
+// {request: {count, first_item}} for the requests a list page is showing.
+export const getMaterialRequestItemsSummary = (names) =>
+	docCall("material_request_items_summary", { names: JSON.stringify(names || []) });
 
 // Purchase Order
 export const getPurchaseOrder = (name) => docCall("get_purchase_order", { name });
@@ -56,6 +62,10 @@ export const submitPurchaseOrder = (name) => docCall("submit_purchase_order", { 
 export const cancelPurchaseOrder = (name) => docCall("cancel_purchase_order", { name });
 export const amendPurchaseOrder = (name) => docCall("amend_purchase_order", { name });
 export const deletePurchaseOrder = (name) => docCall("delete_purchase_order", { name });
+// Hold (with a reason) / Resume / Close / Re-open a submitted order, through ERPNext's own
+// purchase_order.update_status and close_or_unclose_purchase_orders.
+export const setPurchaseOrderStatus = (name, action, reason) =>
+	docCall("set_purchase_order_status", { name, action, ...(reason ? { reason } : {}) });
 
 // Purchase Receipt (derived from a submitted PO)
 export const getOpenPurchaseOrders = () => docCall("get_open_purchase_orders");

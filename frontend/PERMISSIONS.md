@@ -94,7 +94,7 @@ hooks) and reaches the SPA in the access context as `stock_entry_purposes`:
 
 | Purpose           | Records it                                                             | Reads it                    |
 | ----------------- | ---------------------------------------------------------------------- | --------------------------- |
-| Material Issue    | Director, Admin, Store Keeper, Procurement, PM, Site Engineer, Foreman | + Accountant                |
+| Material Issue    | Director, Admin, Store Keeper, Procurement, PM, Site Engineer, Foreman | + Accountant, QS            |
 | Material Transfer | Director, Admin, Store Keeper, Procurement, PM                         | + Site Engineer, Accountant |
 | Material Receipt  | Director, Admin, Store Keeper, Procurement                             | + PM, Accountant            |
 
@@ -104,6 +104,46 @@ const { creatable, readable, canCreatePurpose, canReadPurpose } =
 ```
 
 Gate a purpose's New button and filter chips on these, on top of `canCreate("stockEntry")`.
+
+Cancelling follows the same "records it" list, within the DocPerm: the PM, Site Engineer and
+Foreman cancel (the PM in the base matrix, the site team through the mobile layer); the QS only
+reads Material Issues, to reconcile them against the BOQ cost codes.
+
+### Director: read only on quotations and schedule snapshots
+
+The Director reads Requests for Quotation and Supplier Quotations but no longer raises, edits,
+submits, cancels, deletes or emails them (the admin and the Procurement Officer do). On Schedule
+Snapshot the Director reads and deletes (the Schedule's Delete revision) but has no create or
+write; saving, undoing and restoring revisions never use those rights.
+
+### Director on Purchase Orders and Material Requests
+
+The Director holds, resumes, closes and re-opens Purchase Orders, and stops and resumes Material
+Requests, through their workflows. Frappe saves such a step on a submitted document only for a
+user with write and submit, so the Director's DocPerm on both doctypes is read + **write +
+submit** (no create, cancel, amend or delete). `buildsuite_core/permissions/procurement_status.py`
+(a deny-only `has_permission` hook) refuses that write and submit on any document not yet
+submitted, for a user whose write comes from the Director role alone. The access context drops
+them too: `purchaseOrder` and `materialRequest` report `e` and `x` false for that user, so no Edit
+or Submit shows. The status steps themselves are workflow buttons (`useWorkflow`).
+
+The one exception is a step the workflow gives the Director on a request not yet submitted:
+**Approve / Reject** a Material Request in Pending Approval. While the workflow bridge
+(`api.workflow.apply_action`) takes that step, the hook lets the save (Reject) or submit
+(Approve) of that request through, from its stored state to the state a Director transition of
+that action leads to. A plain edit or submit of a draft stays refused.
+
+### Field personas (own records, read-only receipts and attendance)
+
+- **Material Request:** the Site Engineer and the Foreman send their requests for approval (the
+  workflow's Submit for Approval, project team only) and delete their **own** drafts: a second,
+  "Only If Creator" DocPerm (`MATERIAL_REQUEST_OWN_RULES`). A doc-less check still says no delete;
+  the record's action bar asks per record.
+- **Petty Cash Request / Expense Entry:** every role on `_RAISE_OWN` (Store Keeper, Procurement,
+  Estimator, HR, and the QS on expenses) edits and deletes its **own** records (if_owner), like
+  the site team. Their scope reaches the SPA as `writeScope` / `deleteScope` = `"own"`.
+- **Purchase Receipt / Field Attendance:** the PM **reads** them (and prints and reports); it no
+  longer records receipts or attendance.
 
 ---
 

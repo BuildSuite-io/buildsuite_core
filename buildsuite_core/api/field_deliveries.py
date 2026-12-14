@@ -255,8 +255,11 @@ def get_delivery(purchase_order: str) -> dict:
 	received against an order on hold or closed) and each line's ordered, received, still-to-come
 	and still-receivable quantity (`receivable`: still to come plus ERPNext's over-receipt
 	allowance; None for no limit; 0 once fully received). Delivery facts only (no rates)."""
+	from buildsuite_core.utils.uom import whole_number_uoms
+
 	po = _order_for_delivery(purchase_order)
 	unlimited = _may_over_receive()
+	whole = whole_number_uoms(it.uom for it in po.items)
 	return {
 		"name": po.name,
 		"supplier": po.supplier,
@@ -273,6 +276,7 @@ def get_delivery(purchase_order: str) -> dict:
 				"item_code": it.item_code,
 				"item_name": it.item_name,
 				"uom": it.uom,
+				"whole_number": it.uom in whole,
 				"qty": flt(it.qty),
 				"received_qty": flt(it.received_qty),
 				"remaining": max(0.0, flt(it.qty) - flt(it.received_qty)),
@@ -335,7 +339,8 @@ def confirm_delivery(purchase_order: str, items: str | list, posting_date: str |
 @frappe.whitelist()
 def search_delivery_masters(doctype: str, txt: str = "") -> dict:
 	"""Suppliers or items matching what the person typed, for the unmatched-delivery form:
-	{rows: [{value, label}], has_more}. A typeahead, so at most SEARCH_HITS rows; has_more tells the
+	{rows: [{value, label}], has_more}; an item also carries its stock unit (uom) and whether that
+	unit takes whole numbers only (whole_number). A typeahead, so at most SEARCH_HITS rows; has_more tells the
 	screen to ask the person to keep typing. Read with their permissions (frappe.get_list); select
 	access is enough, as for a link field."""
 	if doctype not in _MASTERS:
@@ -349,18 +354,28 @@ def search_delivery_masters(doctype: str, txt: str = "") -> dict:
 		filters["has_variants"] = 0
 	txt = (txt or "").strip()
 	or_filters = {"name": ["like", f"%{txt}%"], label: ["like", f"%{txt}%"]} if txt else None
+	fields = ["name", label]
+	if doctype == "Item":
+		fields.append("stock_uom")
 	rows = frappe.get_list(
 		doctype,
 		filters=filters,
 		or_filters=or_filters,
-		fields=["name", label],
+		fields=fields,
 		order_by=f"{label} asc",
 		limit=SEARCH_HITS + 1,
 	)
-	return {
-		"rows": [{"value": r.name, "label": r.get(label) or r.name} for r in rows[:SEARCH_HITS]],
-		"has_more": len(rows) > SEARCH_HITS,
-	}
+	has_more = len(rows) > SEARCH_HITS
+	rows = rows[:SEARCH_HITS]
+	out = [{"value": r.name, "label": r.get(label) or r.name} for r in rows]
+	if doctype == "Item":
+		from buildsuite_core.utils.uom import whole_number_uoms
+
+		whole = whole_number_uoms(r.stock_uom for r in rows)
+		for row, r in zip(out, rows, strict=True):
+			row["uom"] = r.stock_uom
+			row["whole_number"] = r.stock_uom in whole
+	return {"rows": out, "has_more": has_more}
 
 
 @frappe.whitelist()

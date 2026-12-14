@@ -7,6 +7,7 @@ buildsuite_core.permissions.project and buildsuite_core.permissions.task.
 """
 
 import frappe
+from frappe.utils import cint
 
 # Per-role base permissions on Project at permlevel 0 (from the persona spec).
 # System Manager is intentionally absent — it keeps its native full Project perms.
@@ -75,6 +76,15 @@ TASK_ROLE_PERMS = {
 	"BuildSuite HR Manager": {"read": 1, "report": 1, "print": 1},
 }
 
+# Schedule Snapshot (schedule undo + saved revisions) follows Task, except the Director, who only
+# reads and deletes them. Capturing, undoing and restoring never use these rights (api.schedule_snapshot
+# inserts with ignore_permissions after a Project read check), so the Director still takes revisions
+# and restores them; Delete revision on the Schedule is the Schedule Snapshot delete right.
+SCHEDULE_SNAPSHOT_ROLE_PERMS = {
+	**TASK_ROLE_PERMS,
+	"BuildSuite Director": {"read": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+}
+
 # The estimation write roles: BuildSuite Administrator + Director + PM + Estimator +
 # QS. System Manager is omitted here — it keeps native full perms on custom doctypes.
 _ESTIMATION_ROLES = (
@@ -136,9 +146,18 @@ _UOM_READ_ROLES = (*_ESTIMATION_ROLES, "BuildSuite Procurement Officer")
 # Purchase & Stock (native ERPNext doctypes). `project` is required per config and
 # drives warehouse defaulting; the rate-update prompt on PO submit is gated
 # separately (RATE_UPDATE_GOVERNANCE_ROLES).
+# The Director holds, closes and stops procurement documents through their workflow (Hold / Resume /
+# Close / Re-open, Stop / Resume: utils.procurement_workflow). Frappe saves such a step on a
+# submitted document only for a user with write AND submit (Document.save checks write, a
+# submitted-to-submitted save checks submit), so the Director has both, and nothing else: no create,
+# cancel, amend or delete. permissions.procurement_status refuses the write and the submit on any
+# document not yet submitted, so it still neither edits nor submits a draft.
+_STATUS_STEPS = {**_READ, "write": 1, "submit": 1}
+DIRECTOR_STATUS_STEP_PERMS = {"BuildSuite Director": _STATUS_STEPS}
+STATUS_STEP_DOCTYPES = ("Purchase Order", "Material Request")
 MATERIAL_REQUEST_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
+	"BuildSuite Director": _STATUS_STEPS,
 	"BuildSuite PM": _CRWS,  # PM authors + submits; approval is the workflow action
 	"BuildSuite Site Engineer": _RAISE,  # raise own MR only
 	"BuildSuite Foreman": _RAISE,  # raise own MR only
@@ -146,9 +165,16 @@ MATERIAL_REQUEST_ROLE_PERMS = {
 	"BuildSuite Store Keeper": _READ,
 	"BuildSuite Accountant": _READ,
 }
+# The site team deletes its OWN draft requests: a second, "Only If Creator" rule (delete on the
+# requests they raised). Their main rule (above, raised by the mobile layer) raises and edits; they
+# send a request for approval through the Material Request Approval workflow (project team only).
+MATERIAL_REQUEST_OWN_RULES = {
+	role: {"read": 1, "delete": 1, "if_owner": 1}
+	for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
+}
 PURCHASE_ORDER_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
+	"BuildSuite Director": _STATUS_STEPS,
 	"BuildSuite PM": _READ,
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _READ,
@@ -163,13 +189,14 @@ SITE_TEAM_PO_READ = {
 	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
 }
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
-# and the Procurement Officer ONLY, to read as well as to write. What competing suppliers quoted
-# is narrower than a purchase order: a PM, store keeper or accountant works from the order that
-# results, not from what the others quoted. One matrix for both doctypes, so they cannot drift.
+# and the Procurement Officer ONLY. The admin and the Procurement Officer raise and send them; the
+# Director reads them (ISS-473). What competing suppliers quoted is narrower than a purchase order:
+# a PM, store keeper or accountant works from the order that results, not from what the others
+# quoted. One matrix for both doctypes, so they cannot drift.
 _RFQ_FULL = {**_FULL_SUB, "email": 1}  # CRWDSX + send it to the suppliers
 RFQ_ROLE_PERMS = {
 	"BuildSuite Administrator": _RFQ_FULL,
-	"BuildSuite Director": _RFQ_FULL,
+	"BuildSuite Director": _READ,
 	"BuildSuite Procurement Officer": _RFQ_FULL,
 }
 RFQ_DOCTYPES = ("Request for Quotation", "Supplier Quotation")
@@ -196,12 +223,17 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 STOCK_ENTRY_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
 	"BuildSuite Director": _FULL_SUB,
-	"BuildSuite PM": _CRWS,  # issues and transfers
+	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
+	# reverses stock. No delete or amend.
+	"BuildSuite PM": {**_CRWS, "cancel": 1},
 	"BuildSuite Site Engineer": _CRWS,  # posts Material Issue for consumption
 	"BuildSuite Foreman": _CRWS,  # posts Material Issue from site
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _FULL_SUB,
 	"BuildSuite Accountant": _READ,
+	# Reads what was issued against each BOQ cost code, to reconcile actuals (ISS-474); the purpose
+	# gate (permissions/stock_entry.py) keeps it to Material Issues.
+	"BuildSuite QS": _READ,
 }
 ITEM_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL,
@@ -461,10 +493,44 @@ def _grant_system_manager(doctype):
 		update_permission_property(doctype, "System Manager", 0, ptype, 1, validate=False)
 
 
+def _role_rule(doctype, role, if_owner=None, strict=False):
+	"""The name of the role's level-0 Custom DocPerm on `doctype`: the one with this `if_owner` when
+	given and present, else (unless `strict`) the role's oldest rule, else None.
+
+	Frappe's add_permission looks only for a rule with if_owner off, so a role whose rule is "Only
+	If Creator" got a new copy of it on every run of the matrix; finding the rule whatever its
+	if_owner keeps one rule per role."""
+	filters = {"parent": doctype, "role": role, "permlevel": 0}
+	if if_owner is not None:
+		name = frappe.db.get_value(
+			"Custom DocPerm", {**filters, "if_owner": cint(if_owner)}, "name", order_by="creation asc"
+		)
+		if name or strict:
+			return name
+	return frappe.db.get_value("Custom DocPerm", filters, "name", order_by="creation asc")
+
+
+def _ensure_role_rule(doctype, role, if_owner=0):
+	"""The role's level-0 rule on `doctype` (see _role_rule), added (read only) when it has none."""
+	from frappe.permissions import add_permission
+
+	name = _role_rule(doctype, role, if_owner)
+	if name:
+		return name
+	# add_permission first copies the doctype's standard perms into Custom DocPerm when it has none;
+	# when that copy already holds a rule for the role it adds nothing.
+	return add_permission(doctype, role, 0) or _role_rule(doctype, role, if_owner)
+
+
+def _set_rule(name, values):
+	from frappe.core.doctype.custom_docperm.custom_docperm import update_custom_docperm
+
+	update_custom_docperm(name, values)
+
+
 def _apply_role_perms(doctype, role_perms, ptypes=_PTYPES):
 	if not frappe.db.exists("DocType", doctype):
 		return
-	from frappe.permissions import add_permission, update_permission_property
 
 	# The matrix is the single source of truth: drop any stale custom grant for a
 	# BuildSuite role no longer listed (e.g. a role dropped from an earlier read
@@ -476,19 +542,40 @@ def _apply_role_perms(doctype, role_perms, ptypes=_PTYPES):
 
 	for role, perms in role_perms.items():
 		_ensure_role(role)
-		add_permission(doctype, role, 0)
-		for ptype in ptypes:
-			update_permission_property(
-				doctype,
-				role,
-				0,
-				ptype,
-				perms.get(ptype, 0),
-				validate=False,
-			)
 		# `if_owner` scopes the whole grant to records the user owns (owner == user). Always set
 		# it (default 0) so the matrix stays authoritative — a role never keeps a stale own-scope.
-		update_permission_property(doctype, role, 0, "if_owner", perms.get("if_owner", 0), validate=False)
+		want = cint(perms.get("if_owner", 0))
+		name = _ensure_role_rule(doctype, role, want)
+		_set_rule(name, {**{ptype: perms.get(ptype, 0) for ptype in ptypes}, "if_owner": want})
+
+
+def _apply_own_rules(doctype, own_rules, ptypes=_PTYPES):
+	"""A role's SECOND rule on `doctype`, "Only If Creator" (if_owner): what it may do with the records
+	it created, on top of its main rule (e.g. delete its own draft). Only that if_owner rule is set;
+	the role's main rule is left as the matrix made it."""
+	if not frappe.db.exists("DocType", doctype):
+		return
+	from frappe.permissions import setup_custom_perms
+
+	setup_custom_perms(doctype)
+	for role, perms in own_rules.items():
+		_ensure_role(role)
+		values = {**{ptype: perms.get(ptype, 0) for ptype in ptypes}, "if_owner": 1}
+		name = _role_rule(doctype, role, 1, strict=True)
+		if name:
+			_set_rule(name, values)
+			continue
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": doctype,
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": role,
+				"permlevel": 0,
+				**values,
+			}
+		).insert(ignore_permissions=True)
 
 
 def _grant_missing_role_perms(doctype, role_perms, ptypes=_PTYPES):
@@ -544,14 +631,13 @@ def _upgrade_role_perms(doctype, role_perms, ptypes=_PTYPES):
 	use this to upgrade the writers while the mirror keeps the readers."""
 	if not frappe.db.exists("DocType", doctype):
 		return
-	from frappe.permissions import add_permission, update_permission_property
 
 	_grant_system_manager(doctype)
 	for role, perms in role_perms.items():
 		_ensure_role(role)
-		add_permission(doctype, role, 0)
-		for ptype in ptypes:
-			update_permission_property(doctype, role, 0, ptype, perms.get(ptype, 0), validate=False)
+		# The role's rule with the same if_owner (its own-scope is not changed here), else its rule.
+		name = _ensure_role_rule(doctype, role, cint(perms.get("if_owner", 0)))
+		_set_rule(name, {ptype: perms.get(ptype, 0) for ptype in ptypes})
 
 
 def setup_project_permissions():
@@ -563,10 +649,9 @@ def setup_task_permissions():
 
 
 def setup_schedule_snapshot_permissions():
-	# Schedule undo/revision snapshots follow Task-edit rights — whoever can change
-	# the schedule can capture, restore and delete its snapshots. Restore additionally
-	# enforces per-Task write on save.
-	_apply_role_perms("Schedule Snapshot", TASK_ROLE_PERMS)
+	# Schedule undo/revision snapshots follow Task-edit rights (SCHEDULE_SNAPSHOT_ROLE_PERMS: the
+	# Director reads and deletes only). Restore additionally enforces per-Task write on save.
+	_apply_role_perms("Schedule Snapshot", SCHEDULE_SNAPSHOT_ROLE_PERMS)
 
 
 def setup_work_package_permissions():
@@ -599,6 +684,7 @@ def setup_estimation_master_permissions():
 def setup_purchase_stock_permissions():
 	"""BuildSuite-role DocPerms on the native ERPNext buying / stock doctypes."""
 	_apply_role_perms("Material Request", MATERIAL_REQUEST_ROLE_PERMS, _SUBMIT_PTYPES)
+	_apply_own_rules("Material Request", MATERIAL_REQUEST_OWN_RULES, _SUBMIT_PTYPES)
 	_apply_role_perms("Purchase Order", PURCHASE_ORDER_ROLE_PERMS, _SUBMIT_PTYPES)
 	for doctype in RFQ_DOCTYPES:
 		_apply_role_perms(doctype, RFQ_ROLE_PERMS, _RFQ_PTYPES)
@@ -676,6 +762,70 @@ def grant_missing_rfq_permissions():
 				link_targets.setdefault(df.options, set()).update(roles)
 	_grant_mirror_read(child_targets)
 	_grant_link_select(link_targets)
+
+
+def grant_missing_director_status_step_permissions():
+	"""Existing sites: the Director's write and submit on Purchase Order and Material Request
+	(DIRECTOR_STATUS_STEP_PERMS), turned on where missing. Nothing is lowered or removed."""
+	for doctype in STATUS_STEP_DOCTYPES:
+		_raise_missing_role_perms(doctype, DIRECTOR_STATUS_STEP_PERMS, _SUBMIT_PTYPES)
+		frappe.clear_cache(doctype=doctype)
+
+
+# ISS-473: the Director only reads these. A patch turns exactly these flags off on the Director's
+# rules on existing sites (remove_director_write_rights); read, select, report, export and print stay.
+DIRECTOR_READ_ONLY_REMOVALS = {
+	"Request for Quotation": ("write", "create", "delete", "submit", "cancel", "amend", "email", "import"),
+	"Supplier Quotation": ("write", "create", "delete", "submit", "cancel", "amend", "email", "import"),
+	# Delete stays: it is the Schedule's Delete revision (see SCHEDULE_SNAPSHOT_ROLE_PERMS).
+	"Schedule Snapshot": ("write", "create", "import"),
+}
+
+
+def remove_director_write_rights():
+	"""Existing sites (an approved removal): turn off DIRECTOR_READ_ONLY_REMOVALS on the BuildSuite
+	Director's rules on those doctypes. No other role, doctype or flag is touched, no rule is
+	deleted, and a site where the Director holds no rule there is left as it is."""
+	for doctype, flags in DIRECTOR_READ_ONLY_REMOVALS.items():
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		rules = frappe.get_all(
+			"Custom DocPerm",
+			filters={"parent": doctype, "role": "BuildSuite Director"},
+			fields=["name", *flags],
+		)
+		for rule in rules:
+			off = {flag: 0 for flag in flags if rule.get(flag)}
+			if off:
+				frappe.db.set_value("Custom DocPerm", rule.name, off)
+		frappe.clear_cache(doctype=doctype)
+
+
+# ISS-474: the PM cancels a wrong stock entry and the QS reads Material Issues.
+MATERIAL_ISSUE_GRANTS = {role: STOCK_ENTRY_ROLE_PERMS[role] for role in ("BuildSuite PM", "BuildSuite QS")}
+
+
+def grant_missing_material_issue_permissions():
+	"""Existing sites: the PM's and the QS's Stock Entry rule from the matrix (MATERIAL_ISSUE_GRANTS),
+	raised where it lacks a flag and created where the role has none, plus the QS's read on the
+	entry's child tables and pick on its link targets, which the screens need. Nothing is lowered or
+	removed (see _raise_missing_role_perms)."""
+	doctype = "Stock Entry"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	_raise_missing_role_perms(doctype, MATERIAL_ISSUE_GRANTS, _SUBMIT_PTYPES)
+	qs = "BuildSuite QS"
+	if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": qs, "read": 1}):
+		meta = frappe.get_meta(doctype)
+		_grant_mirror_read({df.options: {qs} for df in meta.get_table_fields() if df.options})
+		_grant_link_select(
+			{
+				df.options: {qs}
+				for df in meta.get_link_fields()
+				if df.options and df.options not in _READ_MIRROR_DENYLIST
+			}
+		)
+	frappe.clear_cache(doctype=doctype)
 
 
 def grant_missing_delivery_permissions():
@@ -946,7 +1096,9 @@ def setup_sco_permissions():
 # Accountant. EVERY other role — the PM included — is if_owner-scoped (own records only). All of
 # this is retunable in Role Permission Manager with no code change.
 _PETTY_CASH_SITE = {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "print": 1, "if_owner": 1}
-_RAISE_OWN = {**_RAISE, "if_owner": 1}  # raise + read own (beneficiary) records only
+# Raise own (beneficiary) records, and edit or delete them while they may be changed (a request
+# still Requested, an expense still a draft: the documents' own rules); nobody else's.
+_RAISE_OWN = {**_RAISE, "write": 1, "delete": 1, "if_owner": 1}
 _READ_OWN = {**_READ, "if_owner": 1}  # read own (beneficiary) records only
 PETTY_CASH_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL,
@@ -1070,9 +1222,10 @@ def setup_subcontract_permissions():
 
 # --- M3 — Workforce -----------------------------------------------------------
 # Field Attendance is the muster (submittable): Site Engineer + Foreman submit at
-# site; HR Manager has the same rights for office-side correction; PM full; Director
+# site; HR Manager has the same rights for office-side correction; PM, Director
 # + Accountant read. Estimator / QS / Procurement / Store Keeper have no access.
-FIELD_ATTENDANCE_ROLE_PERMS = {
+# Timesheets (native ERPNext) are entered by the muster keepers and the PM, with full rights.
+TIMESHEET_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
 	"BuildSuite PM": _FULL_SUB,
 	"BuildSuite Site Engineer": _FULL_SUB,
@@ -1081,6 +1234,8 @@ FIELD_ATTENDANCE_ROLE_PERMS = {
 	"BuildSuite Director": _READ,
 	"BuildSuite Accountant": _READ,
 }
+# The muster: the PM reads it (the site team and HR keep it), like the Director and the Accountant.
+FIELD_ATTENDANCE_ROLE_PERMS = {**TIMESHEET_ROLE_PERMS, "BuildSuite PM": _READ}
 # Labour / Overtime Attendance are DERIVED registers — system-written when a Field
 # Attendance is submitted. No role edits them directly (corrections go through cancel
 # + amend on the muster), so every role that can see them reads them; only HR Manager may
@@ -1129,8 +1284,8 @@ CREW_ROLE_PERMS = {
 
 def setup_workforce_permissions():
 	_apply_role_perms("Field Attendance", FIELD_ATTENDANCE_ROLE_PERMS, _SUBMIT_PTYPES)
-	# Timesheets (native ERPNext doctype) are entered by whoever keeps the muster, with the same rights.
-	_apply_role_perms("Timesheet", FIELD_ATTENDANCE_ROLE_PERMS, _SUBMIT_PTYPES)
+	# Timesheets (native ERPNext doctype): the muster keepers and the PM.
+	_apply_role_perms("Timesheet", TIMESHEET_ROLE_PERMS, _SUBMIT_PTYPES)
 	# Worker master + Crew (the M3 matrix missed both — Crew had no BuildSuite grant at all,
 	# and Employee was read-only via the picker mirror, so HR/PM/admin couldn't maintain it).
 	_upgrade_role_perms("Employee", EMPLOYEE_WRITE_ROLE_PERMS)
@@ -1553,7 +1708,7 @@ _M_PM = "BuildSuite PM"
 _M_ENGINEER = "BuildSuite Site Engineer"
 _M_FOREMAN = "BuildSuite Foreman"
 # Roles that may create a Field Attendance muster (from FIELD_ATTENDANCE_ROLE_PERMS).
-_MOBILE_FIELD_ATT_ROLES = (_M_PM, _M_ENGINEER, _M_FOREMAN, "BuildSuite HR Manager")
+_MOBILE_FIELD_ATT_ROLES = (_M_ENGINEER, _M_FOREMAN, "BuildSuite HR Manager")
 # Every BuildSuite persona — an Expense Entry can be raised by all of them (→ Account read), and
 # File is available to all in the mobile app.
 _MOBILE_ALL_ROLES = (
@@ -1582,9 +1737,10 @@ _RECEIPT_PARTY_PTYPES = tuple(_RECEIPT_PARTY_PERM)
 
 def _receipt_creator_roles():
 	"""The BuildSuite roles that may create a Purchase Receipt: the base matrix plus the mobile
-	layer (setup_mobile_permissions grants the site team and the PM the full receipt lifecycle)."""
+	layer (setup_mobile_permissions grants the site team the full receipt lifecycle; the PM only
+	reads receipts)."""
 	base = {role for role, perms in PURCHASE_RECEIPT_ROLE_PERMS.items() if perms.get("create")}
-	return sorted(base | {_M_ENGINEER, _M_FOREMAN, _M_PM})
+	return sorted(base | {_M_ENGINEER, _M_FOREMAN})
 
 
 def receipt_party_role_perms():
@@ -1626,8 +1782,8 @@ def setup_mobile_permissions():
 	_upgrade_role_perms("Item", _mobile_perm(eng_fore, _MOBILE_SR), sr)
 	# Task Progress Entry — Site Engineer + Foreman + PM, create/edit.
 	_upgrade_role_perms("Task Progress Entry", _mobile_perm(eng_fore_pm, _MOBILE_CRW), crw)
-	# Purchase Receipt — Site Engineer + Foreman + PM, full lifecycle.
-	_upgrade_role_perms("Purchase Receipt", _mobile_perm(eng_fore_pm, _MOBILE_FULL), full)
+	# Purchase Receipt — Site Engineer + Foreman, full lifecycle (the PM reads receipts: base matrix).
+	_upgrade_role_perms("Purchase Receipt", _mobile_perm(eng_fore, _MOBILE_FULL), full)
 	# UOM — Site Engineer + Foreman + PM, read/select.
 	_upgrade_role_perms("UOM", _mobile_perm(eng_fore_pm, _MOBILE_SR), sr)
 

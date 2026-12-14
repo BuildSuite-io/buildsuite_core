@@ -22,3 +22,9 @@ class BuildSuiteCoreSettings(Document):
 			from buildsuite_core.utils.petty_cash import validate_petty_cash_account
 
 			validate_petty_cash_account(self.default_petty_cash_account)
+
+		consumption = self.get("default_material_consumption_account")
+		if consumption and self.has_value_changed("default_material_consumption_account"):
+			from buildsuite_core.utils.consumption_account import validate_consumption_account
+
+			validate_consumption_account(consumption)

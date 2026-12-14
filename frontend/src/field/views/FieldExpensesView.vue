@@ -117,16 +117,19 @@ function pick(p) {
 // The expense accounts of the project's company (an account must belong to it).
 const company = computed(() => project.value?.company || "");
 const accounts = ref([]);
+const accountsLoaded = ref(false);
 watch(
 	company,
 	async (c) => {
 		accounts.value = [];
+		accountsLoaded.value = false;
 		if (!c) return;
 		try {
 			accounts.value = (await listExpenseAccounts(c)).map((a) => a.name);
 		} catch (err) {
 			showToast(err.message, "error");
 		}
+		accountsLoaded.value = true;
 		if (!accounts.value.includes(expenseAccount.value)) {
 			expenseAccount.value = accounts.value.length === 1 ? accounts.value[0] : "";
 		}
@@ -349,6 +352,7 @@ const pastRows = computed(() =>
 			:facts="recordFacts"
 			:attachments="record?.attachments || []"
 			:attachments-label="__('Receipts')"
+			@removed="loadRecord"
 		>
 			<template v-if="recordLines.length">
 				<p class="text-sm font-medium text-ink-700 mt-5 mb-2">{{ __("Lines") }}</p>
@@ -555,15 +559,28 @@ const pastRows = computed(() =>
 			<label for="field-exp-account" class="block text-sm font-medium text-ink-700 mb-2">{{
 				__("Expense account")
 			}}</label>
-			<select
-				id="field-exp-account"
-				v-model="expenseAccount"
-				class="w-full h-12 px-4 text-base bg-white border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
-				data-field-exp-account
+			<!-- An account belongs to the project's company: the project comes first. -->
+			<p
+				v-if="!company"
+				class="h-12 px-4 flex items-center text-sm text-ink-500 bg-ink-50 border border-ink-200 rounded-xl"
+				data-field-exp-account-needs-project
 			>
-				<option value="" disabled>{{ __("Pick an account…") }}</option>
-				<option v-for="a in accounts" :key="a" :value="a">{{ a }}</option>
-			</select>
+				{{ __("Pick a project to see its expense accounts") }}
+			</p>
+			<template v-else>
+				<select
+					id="field-exp-account"
+					v-model="expenseAccount"
+					class="w-full h-12 px-4 text-base bg-white border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+					data-field-exp-account
+				>
+					<option value="" disabled>{{ __("Pick an account…") }}</option>
+					<option v-for="a in accounts" :key="a" :value="a">{{ a }}</option>
+				</select>
+				<p v-if="accountsLoaded && !accounts.length" class="mt-1 text-sm text-ink-500">
+					{{ __("This project's company has no expense account you may use.") }}
+				</p>
+			</template>
 		</div>
 		<div>
 			<p class="block text-sm font-medium text-ink-700 mb-2">{{ __("Receipt photo") }}</p>
@@ -576,7 +593,12 @@ const pastRows = computed(() =>
 						  ])
 				}}
 			</p>
-			<FieldPhotoStrip v-model="photos" :label="__('Capture receipt')" />
+			<FieldPhotoStrip
+				v-model="photos"
+				:label="__('Capture receipt')"
+				:saved="editing ? record?.attachments || [] : []"
+				@removed="loadRecord"
+			/>
 		</div>
 	</FieldForm>
 </template>

@@ -3,6 +3,7 @@
 // This app adds a mandatory parent `project` custom field, so the list carries a project
 // column + filter (like PO / Receipt). Requested-by resolves from the doc owner to a name.
 // Row click / New open the in-app detail + form (full CRUD lives in the Vue app now).
+// The Items column ("N items · first item") is read off the lines of the rows on screen only.
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -15,6 +16,7 @@ import { useProjectNames } from "@/composables/useProjectNames";
 import { useActiveCompany, activeCompanyFilter } from "@/composables/useActiveCompany";
 import { fmtDate } from "@/utils/format";
 import { usePermissions } from "@/composables/usePermissions";
+import { getMaterialRequestItemsSummary } from "@/data/procurementApi";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
@@ -37,12 +39,36 @@ const FIELDS = [
 const columns = [
 	{ key: "name", label: __("MR") },
 	{ key: "project", label: __("Project") },
+	// Not a field: the request's line count and first item, fetched per page.
+	{ key: "items_summary", label: __("Items") },
 	{ key: "transaction_date", label: __("Date") },
 	{ key: "schedule_date", label: __("Required by") },
 	{ key: "owner", label: __("Requested by") },
 	{ key: "per_ordered", label: __("Ordered"), align: "right" },
 	{ key: "status", label: __("Status") },
 ];
+
+// {request: {count, first_item}} for the requests on screen — fetched per page (paging, filters,
+// search) for rows not seen yet, in one call.
+const itemsSummary = ref({});
+async function onRowsChange(rows) {
+	const names = (rows || []).map((r) => r.name).filter((n) => n && !(n in itemsSummary.value));
+	if (!names.length) return;
+	try {
+		itemsSummary.value = {
+			...itemsSummary.value,
+			...((await getMaterialRequestItemsSummary(names)) || {}),
+		};
+	} catch {
+		// the list still shows; only the Items column stays blank for these rows
+	}
+}
+function itemsLabel(name) {
+	const s = itemsSummary.value[name];
+	if (!s) return "";
+	const count = s.count === 1 ? __("{0} item", [s.count]) : __("{0} items", [s.count]);
+	return s.first_item ? `${count} · ${s.first_item}` : count;
+}
 
 const statusFilter = ref("");
 const projectFilter = ref("");
@@ -106,6 +132,7 @@ const breadcrumbs = [
 			:search-placeholder="__('Search material request…')"
 			:empty-message="__('No material requests yet.')"
 			@row-click="openDetail"
+			@rows-change="onRowsChange"
 		>
 			<template #filter-chips>
 				<DeskSelect v-model="statusFilter" class="!w-44">
@@ -157,6 +184,9 @@ const breadcrumbs = [
 			</template>
 			<template #cell-project="{ row }">
 				<span class="text-ink-700">{{ projectName(row.project) || "—" }}</span>
+			</template>
+			<template #cell-items_summary="{ row }">
+				<span class="text-xs text-ink-600">{{ itemsLabel(row.name) }}</span>
 			</template>
 			<template #cell-transaction_date="{ row }">
 				<span class="text-ink-500 whitespace-nowrap">{{

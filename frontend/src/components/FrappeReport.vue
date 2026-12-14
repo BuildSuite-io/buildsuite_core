@@ -41,7 +41,8 @@ const chart = ref(null); // frappe-charts spec
 // This also covers reports whose filters we can't evaluate client-side — e.g. ERPNext's
 // financial statements, whose script pulls filters from erpnext.financial_statements
 // (absent from our shim), so they'd otherwise run with no filters and error.
-const ROUTE_KEYS = new Set(["from", "fromLabel"]);
+// Navigation-only params (breadcrumb + subtitle), never report filters.
+const ROUTE_KEYS = new Set(["from", "fromLabel", "desc"]);
 const urlFilters = computed(() => {
 	const out = {};
 	for (const [k, v] of Object.entries(route.query || {})) {

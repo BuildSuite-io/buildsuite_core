@@ -5,6 +5,7 @@
 // to is saved. Then each is uploaded as a private File attached to that record, as the full app
 // attaches files (Frappe's upload_file).
 import { getFrappeHost } from "@/utils/session";
+import { postWithCsrfRetry } from "@/utils/frappeRequest";
 
 export const SITE_PHOTO = { maxDimension: 1400, quality: 0.8, maxBytes: 20 * 1024 * 1024 };
 
@@ -63,12 +64,8 @@ export async function uploadSitePhoto(photo, doctype, name) {
 	form.append("is_private", "1");
 	form.append("doctype", doctype);
 	form.append("docname", name);
-	const response = await fetch(`${getFrappeHost()}/api/method/upload_file`, {
-		method: "POST",
-		credentials: "include",
-		headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },
-		body: form,
-	});
+	// A stale token (the session changed under the tab) is refreshed and the upload retried once.
+	const response = await postWithCsrfRetry(`${getFrappeHost()}/api/method/upload_file`, form);
 	if (!response.ok) throw new Error(`upload failed (${response.status})`);
 	return (await response.json())?.message?.file_url;
 }

@@ -21,6 +21,7 @@ from frappe.utils import cint, flt, getdate, nowdate
 
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils.amend import amended_copy
+from buildsuite_core.utils.consumption_account import apply_consumption_account
 from buildsuite_core.utils.list_filters import parse_list_filters
 from buildsuite_core.utils.project import default_company
 from buildsuite_core.utils.stock_entry import get_warehouse_from_project
@@ -65,10 +66,9 @@ def get_site_stock(project: str) -> dict:
 
 def _whole_number_uoms(uoms) -> set:
 	"""The UOMs among these marked "Must be Whole Number" (a quantity in them cannot be a fraction)."""
-	uoms = list({u for u in uoms if u})
-	if not uoms:
-		return set()
-	return set(frappe.get_all("UOM", filters={"name": ["in", uoms], "must_be_whole_number": 1}, pluck="name"))
+	from buildsuite_core.utils.uom import whole_number_uoms
+
+	return whole_number_uoms(uoms)
 
 
 @frappe.whitelist()
@@ -218,6 +218,8 @@ def save_material_consumption(
 	for row in rows:
 		doc.append("items", {**{k: row.get(k) for k in _ITEM_FIELDS}, "s_warehouse": warehouse})
 
+	# The cost goes to the site consumption account, not ERPNext's Stock Adjustment fallback.
+	apply_consumption_account(doc)
 	apply_custom_fields(doc, custom_fields)  # an installed app's Custom Fields (allow-listed)
 	doc.save()
 	return _serialize(doc)
@@ -251,6 +253,8 @@ def submit_material_consumption(name: str) -> dict:
 	"""Post the issue. ERPNext rejects it here if the store holds too little."""
 	_guard_workflow()
 	doc = _material_issue(name)
+	# A draft saved before the consumption account existed still holds Stock Adjustment.
+	apply_consumption_account(doc)
 	doc.submit()
 	return _serialize(doc)
 
@@ -275,6 +279,7 @@ def amend_material_consumption(name: str) -> dict:
 		frappe.throw(_("This entry is already amended."))
 
 	amended = amended_copy(src)
+	apply_consumption_account(amended)  # an entry posted before the fix carries Stock Adjustment
 	amended.insert()
 	return _serialize(amended)
 

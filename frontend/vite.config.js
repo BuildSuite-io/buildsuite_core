@@ -64,12 +64,18 @@ export default defineConfig(({ command }) => ({
 					"./node_modules/frappe-ui/src/utils/config.ts"
 				),
 			},
+			// frappe-ui's request, wrapped by src/utils/frappeRequest.js (a stale CSRF token is
+			// refreshed and the request retried once); the wrapper imports the original as -base.
 			{
-				find: "frappe-ui-frappe-request",
+				find: "frappe-ui-frappe-request-base",
 				replacement: path.resolve(
 					__dirname,
 					"./node_modules/frappe-ui/src/utils/frappeRequest.js"
 				),
+			},
+			{
+				find: "frappe-ui-frappe-request",
+				replacement: path.resolve(__dirname, "./src/utils/frappeRequest.js"),
 			},
 			{
 				find: "frappe-ui-list-resource",
