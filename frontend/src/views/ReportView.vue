@@ -6,6 +6,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import FrappeReport from "@/components/FrappeReport.vue";
+import { __ } from "@/utils/translate";
 
 const route = useRoute();
 const report = computed(() => route.params.report || "");
@@ -18,7 +19,7 @@ const backLabel = computed(() => route.query.fromLabel || "Reports");
 
 const breadcrumbs = computed(() => {
 	const crumbs = [{ label: "BuildSuite Core", to: "/" }];
-	if (backTo.value) crumbs.push({ label: backLabel.value, to: backTo.value });
+	if (backTo.value) crumbs.push({ label: __(backLabel.value), to: backTo.value });
 	crumbs.push({ label: report.value });
 	return crumbs;
 });
