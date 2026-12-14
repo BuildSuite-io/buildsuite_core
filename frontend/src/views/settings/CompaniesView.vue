@@ -33,9 +33,7 @@ const breadcrumbs = [
 ];
 
 const shown = ref(0);
-const subtitle = computed(() =>
-	__("{0} of {1} · multi-company per CLAUDE.md §14", [shown.value, store.companies.length])
-);
+const subtitle = computed(() => __("{0} of {1}", [shown.value, store.companies.length]));
 
 function onRowClick(row) {
 	router.push(`/settings/companies/${row.name}`);

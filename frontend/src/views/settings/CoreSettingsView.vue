@@ -239,7 +239,7 @@ const breadcrumbs = [
 						:label="__('Enable company awareness')"
 						:hint="
 							__(
-								'Master switch. Off → single-company UX: the topbar company switcher is hidden and lists/pickers are not company-scoped. On → the switcher scopes every list, Link/Select picker, and new-record company default to the selected company.'
+								'Master switch. Off → single-company UX: the topbar company switcher is hidden and lists/pickers are not company-scoped. On → the switcher scopes every list, dropdown, and new-record company default to the selected company.'
 							)
 						"
 					>
@@ -261,7 +261,7 @@ const breadcrumbs = [
 						:label="__('Default company')"
 						:hint="
 							__(
-								'The company new records default to — the system default company (Global Defaults). Read-only here while the app runs single-company.'
+								'The company new records use unless you choose another — your system\'s default company. Read-only here while the app runs single-company.'
 							)
 						"
 					>
