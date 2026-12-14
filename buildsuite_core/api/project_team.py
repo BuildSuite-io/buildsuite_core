@@ -22,7 +22,7 @@ def get_project_team(project: str):
 	return _team(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def add_project_team_member(project: str, user: str):
 	doc = frappe.get_doc("Project", project)
 	doc.check_permission("write")
@@ -38,7 +38,7 @@ def add_project_team_member(project: str, user: str):
 	return _team(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def remove_project_team_member(project: str, user: str):
 	doc = frappe.get_doc("Project", project)
 	doc.check_permission("write")

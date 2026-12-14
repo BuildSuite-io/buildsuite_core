@@ -91,7 +91,7 @@ def company_branding(company: str | None = None) -> dict:
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_company_branding(
 	logo: str | None = None,
 	letter_head_subtext: str | None = None,
@@ -121,7 +121,7 @@ def update_company_branding(
 	return company_branding(company)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def rename_company(company: str, new_name: str) -> dict:
 	"""Rename a company (administrator only). A Company is named after its `company_name`, so the
 	name can't be edited in place: Frappe's rename re-points every link to it, ERPNext's
@@ -140,7 +140,7 @@ def rename_company(company: str, new_name: str) -> dict:
 	return {"company": frappe.rename_doc("Company", company, new_name, force=True)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_full_day_hours(company: str, hours: float) -> dict:
 	"""Set a company's full day hours (administrator only). The SPA's Company page uses this rather
 	than the generic record save, since a BuildSuite Administrator edits company settings through
@@ -233,7 +233,7 @@ def full_day_hours(project: str | None = None, company: str | None = None) -> di
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_active_company(company: str) -> str:
 	"""Set the working company for the session (the topbar switcher). Persists it as the user's
 	default Company so the server-side `default_company()` resolver — and every company-scoped

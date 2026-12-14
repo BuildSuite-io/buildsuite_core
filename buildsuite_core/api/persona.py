@@ -82,7 +82,7 @@ def list_assignable_roles():
 	return sorted(roles - {WORKFLOW_EDITOR_ROLE})
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_persona(
 	name: str | None = None,
 	persona_name: str | None = None,
@@ -132,7 +132,7 @@ def save_persona(
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_persona(name: str):
 	"""Delete a persona once no user is assigned it."""
 	_require_admin()

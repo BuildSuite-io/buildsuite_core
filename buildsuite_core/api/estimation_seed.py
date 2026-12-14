@@ -51,8 +51,15 @@ ASSEMBLIES = {
 		"In-situ Concrete C25/30",
 		"Concrete",
 		"Cubic Meter",
-		[("CEM-OPC", 7.0), ("SAND-SHARP", 0.5), ("AGG-20", 0.8),
-		 ("LAB-MASON", 0.3), ("LAB-GEN", 0.8), ("EQ-MIXER", 0.15), ("EQ-VIB", 0.1)],
+		[
+			("CEM-OPC", 7.0),
+			("SAND-SHARP", 0.5),
+			("AGG-20", 0.8),
+			("LAB-MASON", 0.3),
+			("LAB-GEN", 0.8),
+			("EQ-MIXER", 0.15),
+			("EQ-VIB", 0.1),
+		],
 	),
 	"ASM-REBAR": (
 		"Reinforcement Fixing (Y16)",
@@ -98,16 +105,18 @@ def _ensure_user(email, full_name, persona):
 		doc.enabled = 1
 		doc.persona = persona
 	else:
-		doc = frappe.get_doc({
-			"doctype": "User",
-			"email": email,
-			"first_name": first,
-			"last_name": last,
-			"enabled": 1,
-			"send_welcome_email": 0,
-			"persona": persona,
-			"new_password": DEMO_PASSWORD,
-		})
+		doc = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": first,
+				"last_name": last,
+				"enabled": 1,
+				"send_welcome_email": 0,
+				"persona": persona,
+				"new_password": DEMO_PASSWORD,
+			}
+		)
 	doc.flags.ignore_password_policy = True
 	doc.save(ignore_permissions=True)
 	return email
@@ -117,14 +126,16 @@ def _ensure_rate(code):
 	name, category, uom, rate = RATES[code]
 	if frappe.db.exists("Construction Rate Master", code):
 		return code
-	frappe.get_doc({
-		"doctype": "Construction Rate Master",
-		"rate_code": code,
-		"rate_name": name,
-		"category": category,
-		"uom": uom,
-		"current_rate": rate,
-	}).insert(ignore_permissions=True)
+	frappe.get_doc(
+		{
+			"doctype": "Construction Rate Master",
+			"rate_code": code,
+			"rate_name": name,
+			"category": category,
+			"uom": uom,
+			"current_rate": rate,
+		}
+	).insert(ignore_permissions=True)
 	return code
 
 
@@ -132,20 +143,25 @@ def _ensure_assembly(code):
 	name, category, uom, comps = ASSEMBLIES[code]
 	if frappe.db.exists("Assembly", code):
 		return code
-	doc = frappe.get_doc({
-		"doctype": "Assembly",
-		"assembly_code": code,
-		"assembly_name": name,
-		"category": category,
-		"uom": uom,
-	})
+	doc = frappe.get_doc(
+		{
+			"doctype": "Assembly",
+			"assembly_code": code,
+			"assembly_name": name,
+			"category": category,
+			"uom": uom,
+		}
+	)
 	for resource_code, coeff in comps:
-		doc.append("components", {
-			"resource": resource_code,
-			"resource_name": RATES[resource_code][0],
-			"coefficient": coeff,
-			"uom": RATES[resource_code][2],
-		})
+		doc.append(
+			"components",
+			{
+				"resource": resource_code,
+				"resource_name": RATES[resource_code][0],
+				"coefficient": coeff,
+				"uom": RATES[resource_code][2],
+			},
+		)
 	doc.insert(ignore_permissions=True)  # validate() prices components + rate_per_unit
 	return code
 
@@ -155,28 +171,72 @@ def _ensure_template():
 	if frappe.db.exists("Estimate Template", code):
 		return code
 	project_type = "Commercial" if frappe.db.exists("Project Type", "Commercial") else None
-	doc = frappe.get_doc({
-		"doctype": "Estimate Template",
-		"template_code": code,
-		"template_name": "Commercial RC Frame — Shell & Core",
-		"description": "Reusable shell-and-core skeleton for a commercial RC-frame building.",
-		"project_type": project_type,
-		"enabled": 1,
-		"rows": [
-			{"group_name": "Substructure", "line_type": "Assembly", "assembly": "ASM-C25",
-			 "description": "Foundation concrete C25/30", "placeholder_qty": 120, "uom": "Cubic Meter", "cost_head": "Material"},
-			{"group_name": "Substructure", "line_type": "Assembly", "assembly": "ASM-REBAR",
-			 "description": "Reinforcement to foundations", "placeholder_qty": 9000, "uom": "Kg", "cost_head": "Material"},
-			{"group_name": "Superstructure", "line_type": "Assembly", "assembly": "ASM-C25",
-			 "description": "Columns, beams & slabs concrete", "placeholder_qty": 480, "uom": "Cubic Meter", "cost_head": "Material"},
-			{"group_name": "Superstructure", "line_type": "Assembly", "assembly": "ASM-FORM",
-			 "description": "Formwork to frame", "placeholder_qty": 2600, "uom": "Square Meter", "cost_head": "Material"},
-			{"group_name": "Finishes", "line_type": "Assembly", "assembly": "ASM-BLK",
-			 "description": "200mm blockwork walls", "placeholder_qty": 3400, "uom": "Square Meter", "cost_head": "Material"},
-			{"group_name": "Finishes", "line_type": "Resource", "resource": "LAB-GEN",
-			 "description": "General site cleaning & handover", "placeholder_qty": 200, "uom": "Day", "cost_head": "Labour"},
-		],
-	})
+	doc = frappe.get_doc(
+		{
+			"doctype": "Estimate Template",
+			"template_code": code,
+			"template_name": "Commercial RC Frame — Shell & Core",
+			"description": "Reusable shell-and-core skeleton for a commercial RC-frame building.",
+			"project_type": project_type,
+			"enabled": 1,
+			"rows": [
+				{
+					"group_name": "Substructure",
+					"line_type": "Assembly",
+					"assembly": "ASM-C25",
+					"description": "Foundation concrete C25/30",
+					"placeholder_qty": 120,
+					"uom": "Cubic Meter",
+					"cost_head": "Material",
+				},
+				{
+					"group_name": "Substructure",
+					"line_type": "Assembly",
+					"assembly": "ASM-REBAR",
+					"description": "Reinforcement to foundations",
+					"placeholder_qty": 9000,
+					"uom": "Kg",
+					"cost_head": "Material",
+				},
+				{
+					"group_name": "Superstructure",
+					"line_type": "Assembly",
+					"assembly": "ASM-C25",
+					"description": "Columns, beams & slabs concrete",
+					"placeholder_qty": 480,
+					"uom": "Cubic Meter",
+					"cost_head": "Material",
+				},
+				{
+					"group_name": "Superstructure",
+					"line_type": "Assembly",
+					"assembly": "ASM-FORM",
+					"description": "Formwork to frame",
+					"placeholder_qty": 2600,
+					"uom": "Square Meter",
+					"cost_head": "Material",
+				},
+				{
+					"group_name": "Finishes",
+					"line_type": "Assembly",
+					"assembly": "ASM-BLK",
+					"description": "200mm blockwork walls",
+					"placeholder_qty": 3400,
+					"uom": "Square Meter",
+					"cost_head": "Material",
+				},
+				{
+					"group_name": "Finishes",
+					"line_type": "Resource",
+					"resource": "LAB-GEN",
+					"description": "General site cleaning & handover",
+					"placeholder_qty": 200,
+					"uom": "Day",
+					"cost_head": "Labour",
+				},
+			],
+		}
+	)
 	doc.insert(ignore_permissions=True)
 	return code
 
@@ -186,17 +246,19 @@ def _ensure_project(company, pm):
 	if name:
 		return frappe.get_doc("Project", name)
 	start = today()
-	doc = frappe.get_doc({
-		"doctype": "Project",
-		"project_name": "Riverside Commercial Tower",
-		"custom_project_id": PROJECT_CODE,
-		"project_status": "Ongoing",
-		"company": company,
-		"is_group": 0,
-		"expected_start_date": start,
-		"expected_end_date": add_months(start, 18),
-		"project_manager": pm,          # auto-adds PM to the team
-	})
+	doc = frappe.get_doc(
+		{
+			"doctype": "Project",
+			"project_name": "Riverside Commercial Tower",
+			"custom_project_id": PROJECT_CODE,
+			"project_status": "Ongoing",
+			"company": company,
+			"is_group": 0,
+			"expected_start_date": start,
+			"expected_end_date": add_months(start, 18),
+			"project_manager": pm,  # auto-adds PM to the team
+		}
+	)
 	doc.insert(ignore_permissions=True)
 	return doc
 
@@ -216,19 +278,23 @@ def _ensure_work_packages(project):
 	wp_by_name = {}
 	start = frappe.db.get_value("Project", project, "expected_start_date")
 	for i, (wp_name, code) in enumerate(WORK_PACKAGES):
-		existing = frappe.db.get_value("Work Package", {"project": project, "work_package_name": wp_name}, "name")
+		existing = frappe.db.get_value(
+			"Work Package", {"project": project, "work_package_name": wp_name}, "name"
+		)
 		if existing:
 			wp_by_name[wp_name] = existing
 			continue
-		doc = frappe.get_doc({
-			"doctype": "Work Package",
-			"project": project,
-			"work_package_name": wp_name,
-			"code": code,
-			"status": "Planned",
-			"start_date": add_months(start, i * 4),
-			"end_date": add_months(start, i * 4 + 5),
-		}).insert(ignore_permissions=True)
+		doc = frappe.get_doc(
+			{
+				"doctype": "Work Package",
+				"project": project,
+				"work_package_name": wp_name,
+				"code": code,
+				"status": "Planned",
+				"start_date": add_months(start, i * 4),
+				"end_date": add_months(start, i * 4 + 5),
+			}
+		).insert(ignore_permissions=True)
 		wp_by_name[wp_name] = doc.name
 	return wp_by_name
 
@@ -236,20 +302,28 @@ def _ensure_work_packages(project):
 def _ensure_task(project, wp, subject, pct):
 	name = frappe.db.get_value("Task", {"project": project, "subject": subject}, "name")
 	if not name:
-		name = frappe.get_doc({
-			"doctype": "Task",
-			"subject": subject,
-			"project": project,
-			"work_package": wp,
-			"task_status": "In Progress",
-		}).insert(ignore_permissions=True).name
+		name = (
+			frappe.get_doc(
+				{
+					"doctype": "Task",
+					"subject": subject,
+					"project": project,
+					"work_package": wp,
+					"task_status": "In Progress",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 	if not frappe.db.exists("Task Progress Entry", {"task": name}):
-		frappe.get_doc({
-			"doctype": "Task Progress Entry",
-			"task": name,
-			"entry_date": today(),
-			"cumulative_progress": pct,
-		}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Task Progress Entry",
+				"task": name,
+				"entry_date": today(),
+				"cumulative_progress": pct,
+			}
+		).insert(ignore_permissions=True)
 	return name
 
 
@@ -258,64 +332,72 @@ def _rebuild_boq(project, company, prepared_by, wp_by_name, task_for_columns):
 	for old in frappe.get_all("BOQ", filters={"project": project}, pluck="name"):
 		frappe.delete_doc("BOQ", old, force=True, ignore_permissions=True)
 
-	boq = frappe.get_doc({
-		"doctype": "BOQ",
-		"project": project,
-		"company": company,
-		"title": "Tender BOQ — Rev 1",
-		"revision": 1,
-		"status": "Draft",
-		"prepared_by": prepared_by,
-		"prepared_date": today(),
-		"margin_rate": 15.0,
-		"tax_rate": 7.5,
-	}).insert(ignore_permissions=True)
+	boq = frappe.get_doc(
+		{
+			"doctype": "BOQ",
+			"project": project,
+			"company": company,
+			"title": "Tender BOQ — Rev 1",
+			"revision": 1,
+			"status": "Draft",
+			"prepared_by": prepared_by,
+			"prepared_date": today(),
+			"margin_rate": 15.0,
+			"tax_rate": 7.5,
+		}
+	).insert(ignore_permissions=True)
 
 	# groups: code -> (name, group doc)
 	groups = {}
 	for code, gname in [("A", "Substructure"), ("B", "Superstructure"), ("C", "Finishes")]:
-		g = frappe.get_doc({
-			"doctype": "BOQ Group",
-			"boq": boq.name,
-			"code": code,
-			"group_name": gname,
-			"idx_order": ord(code) - ord("A") + 1,
-		}).insert(ignore_permissions=True)
+		g = frappe.get_doc(
+			{
+				"doctype": "BOQ Group",
+				"boq": boq.name,
+				"code": code,
+				"group_name": gname,
+				"idx_order": ord(code) - ord("A") + 1,
+			}
+		).insert(ignore_permissions=True)
 		groups[code] = g.name
 
 	def assembly_item(group_code, code, desc, assembly, driving_qty, wp, task=None):
-		item = frappe.get_doc({
-			"doctype": "BOQ Item",
-			"boq": boq.name,
-			"boq_group": groups[group_code],
-			"code": code,
-			"description": desc,
-			"unit": ASSEMBLIES[assembly][2],
-			"planned_qty": driving_qty,
-			"driving_qty": driving_qty,
-			"quantity_source": "Assembly",
-			"assembly": assembly,
-			"work_package": wp,
-			"task": task,
-			"cost_head": "Material",
-		}).insert(ignore_permissions=True)
+		item = frappe.get_doc(
+			{
+				"doctype": "BOQ Item",
+				"boq": boq.name,
+				"boq_group": groups[group_code],
+				"code": code,
+				"description": desc,
+				"unit": ASSEMBLIES[assembly][2],
+				"planned_qty": driving_qty,
+				"driving_qty": driving_qty,
+				"quantity_source": "Assembly",
+				"assembly": assembly,
+				"work_package": wp,
+				"task": task,
+				"cost_head": "Material",
+			}
+		).insert(ignore_permissions=True)
 		boq_api.explode_item(item.name)  # snapshots sub-items + sets item.rate
 		return item.name
 
 	def manual_item(group_code, code, desc, unit, qty, rate, wp, cost_head="Material"):
-		frappe.get_doc({
-			"doctype": "BOQ Item",
-			"boq": boq.name,
-			"boq_group": groups[group_code],
-			"code": code,
-			"description": desc,
-			"unit": unit,
-			"planned_qty": qty,
-			"rate": rate,
-			"quantity_source": "Manual",
-			"work_package": wp,
-			"cost_head": cost_head,
-		}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "BOQ Item",
+				"boq": boq.name,
+				"boq_group": groups[group_code],
+				"code": code,
+				"description": desc,
+				"unit": unit,
+				"planned_qty": qty,
+				"rate": rate,
+				"quantity_source": "Manual",
+				"work_package": wp,
+				"cost_head": cost_head,
+			}
+		).insert(ignore_permissions=True)
 
 	sub = wp_by_name["Substructure"]
 	sup = wp_by_name["Superstructure"]
@@ -325,12 +407,16 @@ def _rebuild_boq(project, company, prepared_by, wp_by_name, task_for_columns):
 	assembly_item("A", "A2", "Reinforcement to foundations", "ASM-REBAR", 9000, sub)
 	manual_item("A", "A3", "Blinding concrete under footings", "Cubic Meter", 40, 85.0, sub)
 
-	assembly_item("B", "B1", "Columns, beams & slabs concrete C25/30", "ASM-C25", 480, sup, task=task_for_columns)
+	assembly_item(
+		"B", "B1", "Columns, beams & slabs concrete C25/30", "ASM-C25", 480, sup, task=task_for_columns
+	)
 	assembly_item("B", "B2", "Reinforcement to frame", "ASM-REBAR", 52000, sup)
 	assembly_item("B", "B3", "Formwork to frame", "ASM-FORM", 2600, sup)
 
 	assembly_item("C", "C1", "200mm blockwork walls", "ASM-BLK", 3400, fin)
-	manual_item("C", "C2", "Allowance — external works & landscaping", "Nos", 1, 45000.0, fin, cost_head="Other")
+	manual_item(
+		"C", "C2", "Allowance — external works & landscaping", "Nos", 1, 45000.0, fin, cost_head="Other"
+	)
 
 	# Pull actuals from the linked task's live progress.
 	boq_api.recalculate_actuals(boq.name)
@@ -346,7 +432,7 @@ def _guard():
 		frappe.throw(frappe._("This seed helper is only available in developer / test mode"))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def seed_estimation_demo():
 	_guard()
 
@@ -385,7 +471,7 @@ def seed_estimation_demo():
 		"boq_actual_amount": boq.actual_amount,
 		"password": DEMO_PASSWORD,
 	}
-	print(frappe.as_json(summary))  # noqa: T201 - visible in bench execute output
+	print(frappe.as_json(summary))  # visible in bench execute output
 	return summary
 
 

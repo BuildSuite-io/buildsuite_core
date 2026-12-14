@@ -193,7 +193,7 @@ def list_finance_accounts(company: str | None = None):
 	return [_serialize(a, petty, company) for a in accounts]
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_finance_account(
 	name: str,
 	type: str,
@@ -256,7 +256,7 @@ def _set_petty_cash_account(account, company):
 	settings.save()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_finance_account(account: str):
 	"""Delete a finance account. Refused if it has any posted GL movement."""
 	_guard()

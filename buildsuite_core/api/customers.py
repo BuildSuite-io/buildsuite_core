@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Project Finance › Customers master, plus the inline create used by the New
+"""Project Finance > Customers master, plus the inline create used by the New
 Project form's client picker. Customers are native ERPNext Customers; contact
 person / phone / email live on a linked Contact (see utils.party). "Advance held"
 is the customer's unallocated Payment Entry balance."""
@@ -60,7 +60,7 @@ def list_customers():
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_customer(
 	customer_name: str,
 	customer_type: str = "Company",
@@ -95,7 +95,7 @@ def create_customer(
 	return {"name": doc.name, "customer_name": doc.customer_name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_customer(
 	name: str,
 	new_name: str | None = None,

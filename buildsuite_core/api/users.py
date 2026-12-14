@@ -65,15 +65,13 @@ def get_hidden_user_names():
 	)
 	if sysman:
 		with_persona = set(
-			frappe.get_all(
-				"User", filters={"name": ["in", sysman], "persona": ["is", "set"]}, pluck="name"
-			)
+			frappe.get_all("User", filters={"name": ["in", sysman], "persona": ["is", "set"]}, pluck="name")
 		)
 		hidden |= set(sysman) - with_persona
 	return sorted(hidden)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_buildsuite_user(
 	full_name: str,
 	email: str,
@@ -124,7 +122,7 @@ def create_buildsuite_user(
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_buildsuite_user(
 	email: str,
 	full_name: str | None = None,
@@ -158,14 +156,14 @@ def update_buildsuite_user(
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_user_welcome(email: str):
 	_require_admin()
 	frappe.get_doc("User", email).send_welcome_mail_to_user()
 	return {"ok": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_user_password_reset(email: str):
 	_require_admin()
 	from frappe.core.doctype.user.user import reset_password
@@ -176,7 +174,7 @@ def send_user_password_reset(email: str):
 	return {"ok": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_buildsuite_user(email: str):
 	_require_admin()
 	if email in SYSTEM_ACCOUNTS:

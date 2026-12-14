@@ -294,7 +294,7 @@ def get_mr_for_rfq(material_request: str):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_request_for_quotation(
 	name: str | None = None,
 	project: str | None = None,
@@ -381,7 +381,7 @@ def save_request_for_quotation(
 	return _serialize_rfq(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_request_for_quotation(name: str):
 	_guard_workflow(RFQ, _("Request for Quotation"))
 	doc = frappe.get_doc(RFQ, name)
@@ -393,7 +393,7 @@ def submit_request_for_quotation(name: str):
 	return get_request_for_quotation(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_request_for_quotation(name: str):
 	_guard_workflow(RFQ, _("Request for Quotation"))
 	doc = frappe.get_doc(RFQ, name)
@@ -405,7 +405,7 @@ def cancel_request_for_quotation(name: str):
 	return get_request_for_quotation(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_request_for_quotation(name: str):
 	src = frappe.get_doc(RFQ, name)
 	src.check_permission("amend")
@@ -421,7 +421,7 @@ def amend_request_for_quotation(name: str):
 	return get_request_for_quotation(amended.name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_request_for_quotation(name: str):
 	doc = frappe.get_doc(RFQ, name)
 	doc.check_permission("delete")  # before any business rule tells the caller about the request
@@ -440,7 +440,7 @@ def _supplier_row(doc, supplier):
 	return row
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_rfq_supplier_contact(
 	name: str, supplier: str, contact_person: str | None = None, email_id: str | None = None
 ):
@@ -469,7 +469,7 @@ def set_rfq_supplier_contact(
 	return get_request_for_quotation(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_rfq_contact_to_supplier(name: str, supplier: str):
 	"""Put the contact person and email on a request's supplier row back on the Supplier's
 	primary Contact, so the next request starts from them."""
@@ -586,7 +586,7 @@ def _rfq_attachment(doc, supplier):
 		return {"fname": f"{doc.name}.html", "fcontent": frappe.get_print(RFQ, doc.name, **kwargs)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_rfq_emails(name: str, suppliers: str | None = None):
 	"""Email a submitted request to some (or all) of its suppliers, each with its own copy
 	attached. Records when each one was sent; a supplier with no valid address is skipped and
@@ -926,7 +926,7 @@ def _apply_sq_taxes(doc, template):
 		)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_supplier_quotation(
 	name: str | None = None,
 	supplier: str | None = None,
@@ -1041,7 +1041,7 @@ def _sync_rfq_quote_status(request_for_quotation):
 			frappe.db.set_value(RFQ_SUPPLIER, row.name, "quote_status", status)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_supplier_quotation(name: str):
 	_guard_workflow(SQ, _("Supplier Quotation"))
 	doc = frappe.get_doc(SQ, name)
@@ -1069,7 +1069,7 @@ def submit_supplier_quotation(name: str):
 	return get_supplier_quotation(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_supplier_quotation(name: str):
 	_guard_workflow(SQ, _("Supplier Quotation"))
 	doc = frappe.get_doc(SQ, name)
@@ -1086,7 +1086,7 @@ def cancel_supplier_quotation(name: str):
 	return get_supplier_quotation(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_supplier_quotation(name: str):
 	src = frappe.get_doc(SQ, name)
 	src.check_permission("amend")
@@ -1099,7 +1099,7 @@ def amend_supplier_quotation(name: str):
 	return get_supplier_quotation(amended.name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_supplier_quotation(name: str):
 	doc = frappe.get_doc(SQ, name)
 	doc.check_permission("delete")

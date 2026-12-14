@@ -147,7 +147,7 @@ def get_wo_print_data(name: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_work_order(
 	name: str | None = None,
 	subcontractor: str | None = None,
@@ -191,7 +191,7 @@ def save_work_order(
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_work_order(name: str):
 	"""Submit a draft Work Order — it becomes committed cost (docstatus 1)."""
 	doc = frappe.get_doc(WORK_ORDER, name)
@@ -200,7 +200,7 @@ def submit_work_order(name: str):
 	return get_work_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_work_order(name: str):
 	"""Cancel a submitted Work Order (blocked by the controller if MBs/Bills reference it)."""
 	doc = frappe.get_doc(WORK_ORDER, name)
@@ -209,7 +209,7 @@ def cancel_work_order(name: str):
 	return get_work_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_work_order(name: str):
 	"""Amend a cancelled Work Order — a fresh editable Draft copy linked via amended_from; the
 	original stays Cancelled."""
@@ -523,7 +523,7 @@ def get_measurement_book(name: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_measurement_book(
 	name: str | None = None,
 	work_order: str | None = None,
@@ -759,7 +759,7 @@ def get_subcontractor(name: str):
 	return _serialize_subcontractor(sup)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_subcontractor(
 	subcontractor_name: str,
 	trade: str | None = None,
@@ -783,7 +783,7 @@ def create_subcontractor(
 	return _serialize_subcontractor(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_subcontractor(
 	name: str,
 	subcontractor_name: str | None = None,

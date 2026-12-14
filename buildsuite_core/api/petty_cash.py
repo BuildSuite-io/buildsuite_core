@@ -82,7 +82,7 @@ def get_request(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_request(payload: str):
 	"""Create or edit a Requested petty cash request."""
 	data = frappe.parse_json(payload)
@@ -173,7 +173,7 @@ def undisburse(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_request(name: str):
 	"""Withdraw a Requested request (mark Cancelled)."""
 	doc = frappe.get_doc(DOCTYPE, name)
@@ -186,7 +186,7 @@ def cancel_request(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_request(name: str):
 	doc = frappe.get_doc(DOCTYPE, name)
 	doc.check_permission("delete")

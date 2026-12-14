@@ -30,7 +30,7 @@ def _require_draft(doc):
 # --- workflow -------------------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_boq(boq: str):
 	"""Draft -> Submitted."""
 	_require_write(boq)
@@ -94,7 +94,7 @@ def _validate_codes_for_approval(doc):
 		)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def approve_boq(boq: str):
 	"""Approve a Submitted BOQ; supersede any other Approved revision of the same
 	project. Gated on BOQ_APPROVE_ROLES (server-authoritative)."""
@@ -232,7 +232,7 @@ def _bid_lines_from_boq(boq_name: str, line_mode: str) -> list[dict]:
 	return lines
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_bid_from_boq(
 	boq: str,
 	kind: str,
@@ -507,7 +507,7 @@ def _customer_of_won_quotation(won):
 	return None
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_project_from_boq(
 	boq: str,
 	name: str | None = None,
@@ -616,7 +616,7 @@ def create_project_from_boq(
 	return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids: str | list | None = None):
 	"""Create Work Packages and Tasks from an Approved BOQ already attached to a project — the
 	"set up work packages and tasks" path. Idempotent (see ``_set_up_work_from_boq``)."""
@@ -854,7 +854,7 @@ def _revision_peers(doc):
 	return list(lineage)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_revision(boq: str, source_sco: str | None = None, title: str | None = None):
 	"""Clone a BOQ into a new Draft revision (revision = max+1, base_revision = src)."""
 	if not frappe.has_permission("BOQ", "create"):
@@ -937,7 +937,7 @@ def clone_boq(
 # --- template import ------------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def import_template(boq: str, estimate_template: str):
 	"""Seed groups + items from an Estimate Template into a Draft BOQ. Assembly rows
 	auto-explode; Resource rows get a single rate-analysis sub-item."""
@@ -1047,7 +1047,7 @@ def estimate_template_preview(estimate_template: str):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def import_rows(boq: str, payload: str | dict):
 	"""Create groups + items on a Draft BOQ from a parsed spreadsheet import.
 

@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Project Finance › Payments — a unified register of party payments over ERPNext Payment
+"""Project Finance > Payments — a unified register of party payments over ERPNext Payment
 Entries. Every invoice receipt, customer/supplier/subcontractor advance, bill payment and
 subcontractor payment IS a Payment Entry; this classifies each by direction (money in/out) and
 a friendly movement type, and cancels (reverses) one on request. Petty-cash disbursements are
@@ -103,7 +103,7 @@ def list_payments(company: str | None = None):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_payment(name: str):
 	"""Cancel (reverse) a Payment Entry. ERPNext discipline: posted transactions are cancelled,
 	not edited — the linked invoice/bill outstanding (or the party's unallocated advance)
