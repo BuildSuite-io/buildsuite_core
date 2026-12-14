@@ -25,7 +25,7 @@ from buildsuite_core.field_app import (
 	shell_files,
 	web_manifest,
 )
-from buildsuite_core.tests.test_permission_matrix import _PersonaBase
+from buildsuite_core.tests.test_permission_matrix import PERSONA_ROLE, _PersonaBase
 from buildsuite_core.www import field as field_page
 from buildsuite_core.www.core import page_assets
 
@@ -68,6 +68,40 @@ class TestFieldPage(_PersonaBase):
 		context = field_page.get_context()
 		self.assertEqual(context.title, "BuildSuite Field")
 		self.assertEqual(context.manifest_url, "/field.webmanifest")
+
+
+class TestFieldOnAppsScreen(_PersonaBase):
+	"""Field has its own tile on the apps screen (add_to_apps_screen), opening /field, shown to
+	exactly whoever may open the /field page."""
+
+	def _field_entry(self):
+		entries = [e for e in frappe.get_hooks("add_to_apps_screen") if e.get("name") == "buildsuite_field"]
+		self.assertEqual(len(entries), 1)
+		return entries[0]
+
+	def test_the_field_tile_opens_the_field_page(self):
+		entry = self._field_entry()
+		self.assertEqual(entry["route"], "/field")
+		self.assertEqual(entry["title"], "BuildSuite Field")
+		self.assertTrue(entry["logo"].startswith("/assets/buildsuite_core/images/field/"))
+
+	def test_every_buildsuite_persona_sees_the_tile(self):
+		has_permission = frappe.get_attr(self._field_entry()["has_permission"])
+		for persona in PERSONA_ROLE:
+			with self.subTest(persona=persona):
+				frappe.set_user(self._make_user(persona))
+				self.assertTrue(has_permission())
+
+	def test_someone_who_may_not_open_buildsuite_does_not_see_it(self):
+		has_permission = frappe.get_attr(self._field_entry()["has_permission"])
+		email = f"field-tile-{self._n}@example.com"
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "Web", "user_type": "Website User"}
+		).insert(ignore_permissions=True)
+		frappe.set_user(email)
+		self.assertFalse(has_permission())
+		frappe.set_user("Guest")
+		self.assertFalse(has_permission())
 
 
 class TestFieldAppFiles(_PersonaBase):

@@ -11,6 +11,11 @@ app_license = "mit"
 # (frontend/src/utils/appRoute.js) to match. Keep all three in sync.
 APP_ROUTE = "core"
 
+# BuildSuite Field: the phone app for the site team, an installable PWA served at /field
+# (www/field.{py,html}). Its service worker and web manifest are served by FieldAppFiles at
+# /field-sw.js and /field.webmanifest (see buildsuite_core/field_app).
+FIELD_ROUTE = "field"
+
 # Apps
 # ------------------
 
@@ -36,12 +41,16 @@ add_to_apps_screen = [
 		"route": f"/{APP_ROUTE}/todo",
 		"has_permission": "buildsuite_core.api.permission.has_app_permission",
 	},
+	# BuildSuite Field (/field) is a separate page, so it gets its own tile. Same gate as
+	# the page itself (www/field.py): anyone who may open BuildSuite may open Field.
+	{
+		"name": "buildsuite_field",
+		"logo": "/assets/buildsuite_core/images/field/icon-192.png",
+		"title": "BuildSuite Field",
+		"route": f"/{FIELD_ROUTE}",
+		"has_permission": "buildsuite_core.api.permission.has_app_permission",
+	},
 ]
-
-# BuildSuite Field: the phone app for the site team, an installable PWA served at /field
-# (www/field.{py,html}). Its service worker and web manifest are served by FieldAppFiles at
-# /field-sw.js and /field.webmanifest (see buildsuite_core/field_app).
-FIELD_ROUTE = "field"
 
 website_route_rules = [
 	{"from_route": f"/{APP_ROUTE}/<path:app_path>", "to_route": APP_ROUTE},
