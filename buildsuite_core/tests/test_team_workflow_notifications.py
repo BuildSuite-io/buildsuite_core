@@ -252,12 +252,20 @@ class TestShippedWorkflowsNotifyOnlyWhereSomeoneMustAct(BuildSuiteTestCase):
 	an email route switched on, an approval would otherwise tell everyone who may cancel it."""
 
 	QUIET = frozenset({"Approved", "Cancelled"})
+	# The submitted states of the status workflows (utils.procurement_workflow): nothing is waited
+	# for on an open or closed order or a stopped request (an order on hold waits for a decision).
+	# A Purchase Order draft has no approval step: whoever wrote it submits it.
+	SHIPPED_QUIET = QUIET | {"Submitted", "Closed", "Stopped"}
+	QUIET_DRAFT = frozenset({"Purchase Order Approval"})
 
 	def test_seeded_definitions(self):
 		path = Path(frappe.get_app_path("buildsuite_core", "data", "workflows.json"))
 		for definition in json.loads(path.read_text()):
 			for state in definition["states"]:
-				expected = 0 if state["state"] in self.QUIET else 1
+				quiet = state["state"] in self.SHIPPED_QUIET or (
+					state["state"] == "Draft" and definition["workflow_name"] in self.QUIET_DRAFT
+				)
+				expected = 0 if quiet else 1
 				self.assertEqual(
 					state.get("send_email", 1), expected, f"{definition['workflow_name']}: {state['state']}"
 				)
@@ -273,3 +281,31 @@ class TestShippedWorkflowsNotifyOnlyWhereSomeoneMustAct(BuildSuiteTestCase):
 		states = {s.state: s.send_email for s in built[0].states}
 		for state, send_email in states.items():
 			self.assertEqual(send_email, 0 if state in self.QUIET else 1, state)
+
+
+class TestMarketplaceHookShape(BuildSuiteTestCase):
+	"""Frappe Marketplace code-quality checks: no wildcard doc_events, no full controller overrides."""
+
+	def test_notifications_hook_named_doctypes_not_a_wildcard(self):
+		from buildsuite_core import hooks
+
+		self.assertNotIn("*", hooks.doc_events)
+		handler = "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"
+		for doctype in hooks.WORKFLOW_NOTIFICATION_DOCTYPES:
+			self.assertIn(handler, hooks.doc_events[doctype]["on_change"], doctype)
+
+	def test_controllers_are_extended_not_overridden(self):
+		from frappe.model.base_document import get_controller
+
+		from buildsuite_core import hooks
+		from buildsuite_core.overrides.employee import BuildSuiteEmployee
+		from buildsuite_core.overrides.project import BuildSuiteProject
+		from buildsuite_core.overrides.task import BuildSuiteTask
+
+		self.assertFalse(getattr(hooks, "override_doctype_class", None))
+		for doctype, mixin in (
+			("Project", BuildSuiteProject),
+			("Task", BuildSuiteTask),
+			("Employee", BuildSuiteEmployee),
+		):
+			self.assertIn(mixin, get_controller(doctype).__mro__, doctype)

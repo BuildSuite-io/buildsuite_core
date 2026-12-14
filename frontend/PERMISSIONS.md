@@ -105,6 +105,17 @@ const { creatable, readable, canCreatePurpose, canReadPurpose } =
 
 Gate a purpose's New button and filter chips on these, on top of `canCreate("stockEntry")`.
 
+### Director on Purchase Orders and Material Requests
+
+The Director holds, resumes, closes and re-opens Purchase Orders, and stops and resumes Material
+Requests, through their workflows. Frappe saves such a step on a submitted document only for a
+user with write and submit, so the Director's DocPerm on both doctypes is read + **write +
+submit** (no create, cancel, amend or delete). `buildsuite_core/permissions/procurement_status.py`
+(a deny-only `has_permission` hook) refuses that write and submit on any document not yet
+submitted, for a user whose write comes from the Director role alone. The access context drops
+them too: `purchaseOrder` and `materialRequest` report `e` and `x` false for that user, so no Edit
+or Submit shows. The status steps themselves are workflow buttons (`useWorkflow`).
+
 ---
 
 ## 2. Screens — route guards

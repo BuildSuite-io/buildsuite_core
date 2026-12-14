@@ -35,6 +35,7 @@ import { addProjectTeamMember, removeProjectTeamMember } from "@/data/projectTea
 import { PROJECT_TABS } from "@/data/projectTabs";
 import { getProjectTabOverrides, setProjectTabOverrides } from "@/data/projectSettingsApi";
 import { toDateInputValue } from "@/utils/dateInput";
+import { shownProjectStatus } from "@/utils/projectStatus";
 import { fmtINR, fmtCompactINR, fmtDate } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import ProjectEditModal from "@/views/project-detail/ProjectEditModal.vue";
@@ -638,21 +639,23 @@ const scheduleSummary = computed(() => {
 // Project Dashboard helper — larger of progress-slip and calendar overrun.
 const delayedDays = computed(() => {
 	const p = project.value;
-	if (!p || !p.startDate || !p.endDate) return 0;
+	if (!p || !p.endDate) return 0;
 	const today = new Date();
-	const start = new Date(p.startDate).getTime();
 	const end = new Date(p.endDate).getTime();
+	const overdueDays =
+		today.getTime() > end && p.progress < 100
+			? Math.ceil((today.getTime() - end) / 86400000)
+			: 0;
+	// Progress slip needs a planned span; a project with only an end date can still be overdue.
+	if (!p.startDate) return overdueDays;
+	const start = new Date(p.startDate).getTime();
 	const total = end - start;
-	if (total <= 0) return 0;
+	if (total <= 0) return overdueDays;
 	const totalDays = total / 86400000;
 	const elapsed = Math.max(0, today.getTime() - start);
 	const expectedPct = Math.min(100, (elapsed / total) * 100);
 	const progressSlip =
 		expectedPct > p.progress ? Math.ceil(((expectedPct - p.progress) / 100) * totalDays) : 0;
-	const overdueDays =
-		today.getTime() > end && p.progress < 100
-			? Math.ceil((today.getTime() - end) / 86400000)
-			: 0;
 	return Math.max(progressSlip, overdueDays);
 });
 
@@ -1198,7 +1201,9 @@ const breadcrumbs = computed(() => {
 });
 
 const titleStatuses = computed(() =>
-	project.value ? [project.value.status, project.value.priority] : []
+	project.value
+		? [shownProjectStatus(project.value.status, delayedDays.value > 0), project.value.priority]
+		: []
 );
 
 // Schedule-based variance + progress-bar color, same as the list view.

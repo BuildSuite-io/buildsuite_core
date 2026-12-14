@@ -18,5 +18,6 @@ async function call(method, args) {
 
 // name is optional — omit it to just probe whether the doctype has an active workflow.
 export const getWorkflowInfo = (doctype, name) => call("get_workflow_info", { doctype, name });
-export const applyWorkflowAction = (doctype, name, action) =>
-	call("apply_action", { doctype, name, action });
+// reason: the hold reason a Purchase Order's Hold step needs (kept as its "Reason for hold").
+export const applyWorkflowAction = (doctype, name, action, reason) =>
+	call("apply_action", reason ? { doctype, name, action, reason } : { doctype, name, action });

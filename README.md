@@ -62,17 +62,9 @@ These are the decisions that shape the codebase. They're worth reading before co
 
 For Indian GST, install [India Compliance](https://github.com/resilient-tech/india-compliance) alongside. BuildSuite generates standard Purchase Invoices, so they reconcile against GSTR-2B in the normal way.
 
-## Installation
+## Getting started
 
-```bash
-# from your bench directory
-bench get-app https://github.com/BuildSuite-io/buildsuite_core
-bench --site <your-site> install-app buildsuite_core
-bench --site <your-site> migrate
-bench build
-```
-
-Then open your site and follow the setup wizard. It seeds the construction chart of accounts, the finance accounts, GST tax templates and cost heads — you should not need to configure accounts by hand.
+Install BuildSuite Core from the Frappe Cloud Marketplace, or on your own bench as described in [docs/installation.md](docs/installation.md). Then open your site and follow the setup wizard. It seeds the construction chart of accounts, the finance accounts, GST tax templates and cost heads — you should not need to configure accounts by hand.
 
 ## First project in five minutes
 

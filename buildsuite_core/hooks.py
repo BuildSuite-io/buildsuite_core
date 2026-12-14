@@ -181,29 +181,53 @@ has_permission = {
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.has_stage_planning_permission",
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
+	# The Director's write / submit is for the workflow status steps of a submitted document only.
+	"Purchase Order": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
+	"Material Request": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
 
-# Override the Project controller so its record name honours the BuildSuite Core
-# Settings "Project Naming" option (Project ID vs an ERPNext naming series), the Task
-# controller so it never auto-fills the end date from expected_time, and the Employee
-# controller so an entered Employee code becomes the record name.
-override_doctype_class = {  # nosemgrep: override-doctype-class -- intentional, documented Project/Task/Employee controller overrides
-	"Project": "buildsuite_core.overrides.project.BuildSuiteProject",
-	"Task": "buildsuite_core.overrides.task.BuildSuiteTask",
-	"Employee": "buildsuite_core.overrides.employee.BuildSuiteEmployee",
+# Extend (not replace) three controllers, Frappe v16's extend_doctype_class: the class is mixed in
+# ahead of the doctype's controller, so ERPNext's and other apps' (hrms overrides Project and
+# Employee) still apply and upstream fixes keep reaching them. Project: its record name honours the
+# BuildSuite Core Settings "Project Naming" option (Project ID vs a naming series). Task: never
+# auto-fill the end date from expected_time. Employee: an entered code becomes a worker's name.
+extend_doctype_class = {
+	"Project": ["buildsuite_core.overrides.project.BuildSuiteProject"],
+	"Task": ["buildsuite_core.overrides.task.BuildSuiteTask"],
+	"Employee": ["buildsuite_core.overrides.employee.BuildSuiteEmployee"],
 }
 
 # Document Events
 # ---------------
 # Hook on document methods and events
 
+# Team-scoped workflow notifications (utils.team_workflow_notifications) run on these document
+# types only, not as a wildcard on every document on the bench (Marketplace guidance): the types
+# BuildSuite ships approval workflows for (data/workflows.json, default_workflows.py) and the Field
+# app's record types, where a site is likely to add one. A workflow an admin adds on another type
+# works as usual but gets Frappe's own notifications only, until its type is added here.
+# For a workflow ticked "Team-scoped notifications", the next step's users are notified, following
+# their persona's project-team setting; on any workflow, when nobody can take the next step, the
+# mover and the System Managers are told.
+WORKFLOW_NOTIFICATION_DOCTYPES = (
+	"Stage Planning",
+	"Scope Change Order",
+	"Material Request",
+	"Purchase Order",
+	"Purchase Receipt",
+	"Purchase Invoice",
+	"Sales Invoice",
+	"Subcontractor Bill",
+	"Field Attendance",
+	"Stock Entry",
+	"Subcontractor Manpower Entry",
+	"Petty Cash Request",
+	"Expense Entry",
+)
+_NOTIFY_ON_WORKFLOW_CHANGE = "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"
+
 doc_events = {
-	# Team-scoped workflow notifications (utils.team_workflow_notifications): for a workflow ticked
-	# "Team-scoped notifications", the next step's users are notified, following their persona's
-	# project-team setting; on any workflow, when nobody can take the next step, the mover and the System
-	# Managers are told. A document type without a workflow returns at once.
-	"*": {"on_change": "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"},
 	"Workflow": {
 		"validate": [
 			"buildsuite_core.utils.team_workflow_notifications.workflow_validate",
@@ -219,6 +243,22 @@ doc_events = {
 	# 	"on_trash": "buildsuite_core.utils.project.delete_warehouse_for_project"
 	# },
 	"Purchase Receipt": {"on_update": "buildsuite_core.utils.purchase_receipt.create_remarks"},
+	# No new material is requested for a Completed (or Cancelled) project: refused on save and
+	# submit, so the desk, the SPA and Field agree. Cancel / Stop of an old request still work.
+	# ERPNext's status as workflow states (utils.procurement_workflow): a workflow Stop / Resume (MR),
+	# Hold / Resume / Close / Re-open (PO) runs ERPNext's update_status; ERPNext's own status change
+	# moves the workflow state to match.
+	"Material Request": {
+		"validate": "buildsuite_core.utils.closed_project.refuse_closed_project",
+		"before_update_after_submit": "buildsuite_core.utils.procurement_workflow.before_update_after_submit",
+		"on_update_after_submit": "buildsuite_core.utils.procurement_workflow.on_update_after_submit",
+		"on_change": "buildsuite_core.utils.procurement_workflow.on_change",
+	},
+	"Purchase Order": {
+		"before_update_after_submit": "buildsuite_core.utils.procurement_workflow.before_update_after_submit",
+		"on_update_after_submit": "buildsuite_core.utils.procurement_workflow.on_update_after_submit",
+		"on_change": "buildsuite_core.utils.procurement_workflow.on_change",
+	},
 	# A report's roles can't exceed the visibility of a workspace it's tiled in — grant a role a
 	# report only if that role can see the workspace (else the tile never shows). Interactive only;
 	# skipped during install/migrate/patch where seeders set the baseline.
@@ -362,6 +402,12 @@ doc_events = {
 	# deletion; admin-added types stay freely deletable.
 	"Task Type": {"on_trash": "buildsuite_core.utils.task_type.protect_core_task_types"},
 }
+
+for _doctype in WORKFLOW_NOTIFICATION_DOCTYPES:
+	_events = doc_events.setdefault(_doctype, {})
+	_existing = _events.get("on_change")
+	_handlers = [_existing] if isinstance(_existing, str) else list(_existing or [])
+	_events["on_change"] = [*_handlers, _NOTIFY_ON_WORKFLOW_CHANGE]
 # 	"*": {
 # 		"on_update": "method",
 # 		"on_cancel": "method",

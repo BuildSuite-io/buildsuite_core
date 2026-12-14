@@ -22,8 +22,9 @@ there is nothing on the Python backend to assert. See the module docstring note.
 import frappe
 
 from buildsuite_core.api.permission import _CAP_PTYPES, get_resource_permissions
+from buildsuite_core.permissions.procurement_status import writes_only_as_director
 from buildsuite_core.permissions.resource_map import RESOURCE_DOCTYPES
-from buildsuite_core.permissions.setup import WORKFLOW_EDITOR_ROLE
+from buildsuite_core.permissions.setup import STATUS_STEP_DOCTYPES, WORKFLOW_EDITOR_ROLE
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 # persona record name -> the single BuildSuite/native role it manages.
@@ -494,7 +495,7 @@ class TestPersonaCrudMatrix(_PersonaBase):
 		from buildsuite_core.permissions.setup import setup_record_permissions
 
 		setup_record_permissions()
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the matrix must outlive the per-test rollback (see above)
 		frappe.clear_cache()
 
 	def _allowed(self, email, doctype, ptype):
@@ -703,7 +704,7 @@ class TestResourcePermissionDerivation(_PersonaBase):
 		from buildsuite_core.permissions.setup import setup_record_permissions
 
 		setup_record_permissions()
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as TestPersonaCrudMatrix: outlives the per-test rollback
 		frappe.clear_cache()
 
 	def test_resource_map_targets_are_real_doctypes(self):
@@ -731,9 +732,17 @@ class TestResourcePermissionDerivation(_PersonaBase):
 
 			for key, doctype in RESOURCE_DOCTYPES.items():
 				caps = payload[key]
+				# The one exception: the Director's write and submit on Purchase Order / Material
+				# Request are for workflow status steps only (permissions.procurement_status), so the
+				# payload reports neither.
+				status_steps_only = doctype in STATUS_STEP_DOCTYPES and writes_only_as_director(
+					doctype, email
+				)
 				# create / read / submit are reported verbatim — Frappe never owner-scopes them.
 				for cap, ptype in (("c", "create"), ("r", "read"), ("x", "submit")):
 					expected = bool(frappe.has_permission(doctype, ptype=ptype, user=email))
+					if status_steps_only and ptype == "submit":
+						expected = False
 					with self.subTest(persona=persona, resource=key, ptype=ptype):
 						self.assertEqual(
 							caps[cap],
@@ -751,6 +760,8 @@ class TestResourcePermissionDerivation(_PersonaBase):
 					expected_scope = (
 						"all" if owner_perms.get(ptype) else ("own" if ifo.get(ptype) else "none")
 					)
+					if status_steps_only and ptype == "write":
+						expected_scope = "none"
 					with self.subTest(persona=persona, resource=key, ptype=ptype):
 						self.assertEqual(
 							caps[scope_key],
