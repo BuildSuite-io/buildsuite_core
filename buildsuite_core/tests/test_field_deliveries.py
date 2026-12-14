@@ -298,6 +298,93 @@ class TestFieldDeliveries(_DeliveryData):
 			search_delivery_masters("User", "a")
 
 
+class TestDeliveryPhotos(_DeliveryData):
+	"""The photos taken while confirming a delivery go up as the Field app sends them (Frappe's
+	upload_file, as the person, private, attached to the receipt they just made) and show on the
+	web's purchase receipt page (prototype S498) for whoever may read the receipt."""
+
+	def _upload(self, receipt, filename):
+		"""Frappe's upload_file, as the Field app calls it (photos.js uploadSitePhoto)."""
+		import io
+
+		from frappe.handler import upload_file
+		from PIL import Image
+		from werkzeug.test import EnvironBuilder
+		from werkzeug.wrappers import Request
+
+		jpeg = io.BytesIO()
+		Image.new("RGB", (4, 4), "grey").save(jpeg, "JPEG")
+		jpeg.seek(0)
+		previous = (getattr(frappe.local, "request", None), frappe.local.form_dict)
+		builder = EnvironBuilder(method="POST", data={"file": (jpeg, filename)})
+		try:
+			frappe.local.request = Request(builder.get_environ())
+			frappe.local.form_dict = frappe._dict(is_private="1", doctype="Purchase Receipt", docname=receipt)
+			return upload_file()
+		finally:
+			builder.close()
+			frappe.local.request, frappe.local.form_dict = previous
+
+	def _drop(self, files):
+		# The File rows roll back, their bytes on disk do not: delete them (which removes both).
+		frappe.set_user("Administrator")
+		for f in files:
+			frappe.delete_doc("File", f.name, force=True, ignore_permissions=True)
+
+	def test_photos_attach_to_the_confirmed_receipt_and_show_on_it(self):
+		from buildsuite_core.api.procurement_docs import get_purchase_receipt_photos
+
+		po = self._po(qty=4)
+		engineer = self._on_team("Site Engineer")
+		frappe.set_user(engineer)
+		line = get_delivery(po.name)["items"][0]
+		pr = confirm_delivery(
+			po.name,
+			frappe.as_json(
+				[{"item_code": self.item.name, "received_qty": 4, "purchase_order_item": line["name"]}]
+			),
+		)["name"]
+		files = [self._upload(pr, f"challan-{self._n}.jpg"), self._upload(pr, f"goods-{self._n}.jpg")]
+		self.addCleanup(self._drop, files)
+		self.assertEqual(frappe.session.user, engineer)
+		for f in files:
+			self.assertEqual((f.attached_to_doctype, f.attached_to_name), ("Purchase Receipt", pr))
+			self.assertTrue(f.is_private)
+			self.assertEqual(f.owner, engineer)
+
+		photos = get_purchase_receipt_photos(pr)
+		self.assertEqual([p.name for p in photos], [f.name for f in files])
+		# Still there once the receipt is posted.
+		submit_purchase_receipt(pr)
+		self.assertEqual(len(get_purchase_receipt_photos(pr)), 2)
+
+		# The office (the project's PM, who reads receipts) sees them; someone who may not read
+		# receipts gets nothing.
+		frappe.set_user(self._pm())
+		self.assertEqual(len(get_purchase_receipt_photos(pr)), 2)
+		frappe.set_user(self._on_team("Estimator"))
+		self.assertFalse(frappe.has_permission("Purchase Receipt", "read"))
+		with self.assertRaises(frappe.PermissionError):
+			get_purchase_receipt_photos(pr)
+
+	def test_someone_who_only_reads_receipts_may_not_attach_to_one(self):
+		po = self._po(qty=4)
+		frappe.set_user(self._on_team("Site Engineer"))
+		line = get_delivery(po.name)["items"][0]
+		pr = confirm_delivery(
+			po.name,
+			frappe.as_json(
+				[{"item_code": self.item.name, "received_qty": 1, "purchase_order_item": line["name"]}]
+			),
+		)["name"]
+		# The PM only reads receipts, so may not attach to one (Frappe's upload_file needs write).
+		frappe.set_user(self._pm())
+		self.assertFalse(frappe.has_permission("Purchase Receipt", "write", doc=pr))
+		with self.assertRaises(frappe.PermissionError):
+			self._upload(pr, f"stray-{self._n}.jpg")
+		self.assertFalse(frappe.db.exists("File", {"attached_to_name": pr}))
+
+
 class TestDeliveryReceiptRules(_DeliveryData):
 	"""The receipt as ERPNext would take it: addresses and contacts filled as the person, and no
 	more than the over-receipt allowance."""

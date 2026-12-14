@@ -4,11 +4,11 @@
 // Cancelled → Amend / Delete. Submitting posts stock; cancelling reverses it.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { frappeRequest } from "frappe-ui-frappe-request";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import {
 	getPurchaseReceipt,
+	getPurchaseReceiptPhotos,
 	submitPurchaseReceipt,
 	cancelPurchaseReceipt,
 	amendPurchaseReceipt,
@@ -17,6 +17,8 @@ import {
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
+import AttachmentLightbox from "@/components/AttachmentLightbox.vue";
+import { useUserNames } from "@/composables/useUserNames";
 import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
@@ -57,33 +59,18 @@ async function load() {
 }
 watch(() => props.id, load, { immediate: true });
 
-// Photos from site (prototype S231): the challan / delivery photos the Field app attaches to the
-// receipt, as native Files. Read with the person's permissions (frappe.client.get_list); only
-// images show here.
-const IMAGE_EXTS = ["jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "heic"];
+// Photos from site (prototype S498): the challan / delivery photos the Field app attaches to the
+// receipt when the delivery is confirmed, as private native Files. Read only by someone who may
+// read the receipt (api.procurement_docs.get_purchase_receipt_photos); a click opens one full size.
+const { userName } = useUserNames();
 const sitePhotos = ref([]);
-function isImage(file) {
-	const ext = (file.file_url || file.file_name || "").split("?")[0].split(".").pop();
-	return IMAGE_EXTS.includes((ext || "").toLowerCase());
-}
+const lightbox = ref(null); // { items, index }
 async function loadPhotos(id) {
 	sitePhotos.value = [];
+	lightbox.value = null;
 	if (!id) return;
 	try {
-		const files = await frappeRequest({
-			url: "frappe.client.get_list",
-			params: {
-				doctype: "File",
-				fields: JSON.stringify(["name", "file_name", "file_url"]),
-				filters: JSON.stringify([
-					["attached_to_doctype", "=", "Purchase Receipt"],
-					["attached_to_name", "=", id],
-				]),
-				order_by: "creation asc",
-				limit_page_length: 100,
-			},
-		});
-		sitePhotos.value = (files || []).filter((f) => f.file_url && isImage(f));
+		sitePhotos.value = (await getPurchaseReceiptPhotos(id)) || [];
 	} catch {
 		// No photos is not an error worth a toast on the receipt page.
 		sitePhotos.value = [];
@@ -372,14 +359,13 @@ const breadcrumbs = computed(() => [
 				{{ __("Photos from site ({0})", [sitePhotos.length]) }}
 			</div>
 			<div class="flex flex-wrap gap-2">
-				<a
-					v-for="f in sitePhotos"
+				<button
+					v-for="(f, i) in sitePhotos"
 					:key="f.name"
-					:href="f.file_url"
-					target="_blank"
-					rel="noopener"
+					type="button"
 					class="w-28 h-28 rounded-lg overflow-hidden border border-ink-200 hover:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-200"
-					:title="f.file_name"
+					:title="`${f.file_name} · ${f.owner ? userName(f.owner) : ''}`"
+					@click="lightbox = { items: sitePhotos, index: i }"
 				>
 					<img
 						:src="f.file_url"
@@ -387,9 +373,16 @@ const breadcrumbs = computed(() => [
 						class="w-full h-full object-cover"
 						loading="lazy"
 					/>
-				</a>
+				</button>
 			</div>
 		</section>
+		<AttachmentLightbox
+			v-if="lightbox"
+			:items="lightbox.items"
+			:index="lightbox.index"
+			@update:index="(i) => (lightbox.index = i)"
+			@close="lightbox = null"
+		/>
 	</DeskPage>
 
 	<div v-else class="px-3 py-2 text-sm text-ink-500">
