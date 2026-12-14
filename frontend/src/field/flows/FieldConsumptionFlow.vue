@@ -2,8 +2,9 @@
 // Material consumption (prototype SiteConsumptionFlow, S231/S493/S498/S499): the phone's name for
 // the desktop's Material Issue (NewConsumptionView), the same record through the same endpoints
 // (api.material_consumption). Four screens on one route:
-//   - the list (/p/:projectId/consumption): my entries on this project, searched by id or item and
-//     filtered by state on the server; a row opens the entry;
+//   - the list (/p/:projectId/consumption): the entries on this project the person may read
+//     ("Mine" keeps their own), searched by id or item and filtered by state on the server; a row
+//     opens the entry. The project home's tile opens it on Draft (?status=Draft), what it counts;
 //   - the record view (:recordId): items, store, cost code, posting date and state, with the one
 //     action bar (FieldRecordActions: Edit while a draft, Submit or the workflow's step, Cancel,
 //     Delete);
@@ -259,18 +260,21 @@ async function save() {
 	}
 }
 
-// ---- my entries on this project: a page at a time, state and search on the server ----------
+// ---- the entries on this project: a page at a time, state and search on the server ----------
 const STATUS_FILTERS = [
 	{ value: "", label: __("All") },
 	{ value: "Draft", label: __("Draft") },
 	{ value: "Submitted", label: __("Submitted") },
 	{ value: "Cancelled", label: __("Cancelled") },
 ];
-const statusFilter = ref("");
+const statusFilter = ref(
+	STATUS_FILTERS.some((f) => f.value === route.query.status) ? route.query.status : ""
+);
+const mineOnly = ref(false);
 const list = usePagedList(async ({ start, page_length, search: text }) => {
 	const res = await listMaterialConsumption({
 		project: props.projectId,
-		filters: JSON.stringify([["owner", "=", session.user]]),
+		filters: mineOnly.value ? JSON.stringify([["owner", "=", session.user]]) : undefined,
 		status: statusFilter.value || undefined,
 		search: text || undefined,
 		start,
@@ -282,7 +286,7 @@ const list = usePagedList(async ({ start, page_length, search: text }) => {
 });
 const { rows: past, total, hasMore, loading, loadingMore } = list;
 watch(list.error, (msg) => msg && showToast(msg, "error"));
-watch(statusFilter, () => list.load());
+watch([statusFilter, mineOnly], () => list.load());
 watch(
 	() => [props.projectId, mode.value],
 	([, m]) => {
@@ -354,7 +358,7 @@ const searchPlaceholder = computed(() => {
 	<!-- the list -->
 	<FieldRecordList
 		v-if="mode === 'list'"
-		:title="__('My material consumption')"
+		:title="mineOnly ? __('My material consumption') : __('Material consumption')"
 		:rows="pastRows"
 		:loading="loading"
 		:total="total"
@@ -367,10 +371,12 @@ const searchPlaceholder = computed(() => {
 		:filter="statusFilter"
 		:new-label="__('+ New material consumption')"
 		:can-create="canRecord"
-		:empty-title="__('No consumption from you on this project')"
-		:empty-text="__('Material you take from the site store and use is listed here.')"
+		:empty-title="__('No consumption on this project')"
+		:empty-text="__('Material taken from the site store and used is listed here.')"
+		:mine="mineOnly"
 		@update:search="(v) => (list.search.value = v)"
 		@update:filter="(v) => (statusFilter = v)"
+		@update:mine="(v) => (mineOnly = v)"
 		@more="list.loadMore"
 	/>
 
@@ -573,6 +579,7 @@ const searchPlaceholder = computed(() => {
 						:min="0"
 						:max="l.available"
 						:step="l.whole_number ? 1 : 0.5"
+						:whole="l.whole_number"
 						:unit="l.uom ? ' ' + l.uom : ''"
 						compact
 						@update:model-value="(v) => setQty(l, v)"

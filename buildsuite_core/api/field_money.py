@@ -355,4 +355,17 @@ def get_my_expense(name: str) -> dict:
 	) or data.get("project")
 	data["status"] = EXPENSE_STATUS.get(data["docstatus"], "Draft")
 	data["sent_back"] = _sent_back(EXPENSE, name) if data["docstatus"] == 0 else None
+	# A receipt may be removed by whoever added it or may change the expense, while it is a draft
+	# (api.field_documents.remove_file); a legacy per-line receipt (no File) is not removable here.
+	from buildsuite_core.api.field_documents import _removable
+
+	may = _removable([])
+	for a in data.get("attachments") or []:
+		a["can_remove"] = bool(a.get("name")) and may(
+			frappe._dict(
+				attached_to_doctype=EXPENSE,
+				attached_to_name=name,
+				owner=frappe.db.get_value("File", a["name"], "owner") if a.get("name") else None,
+			)
+		)
 	return data

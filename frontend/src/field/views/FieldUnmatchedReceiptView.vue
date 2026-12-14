@@ -79,7 +79,13 @@ function pickSupplier(hit) {
 function addLine(hit = itemHits.value[0]) {
 	if (!hit) return;
 	if (!lines.value.find((l) => l.item_code === hit.value))
-		lines.value.push({ item_code: hit.value, label: hit.label, qty: 1 });
+		lines.value.push({
+			item_code: hit.value,
+			label: hit.label,
+			uom: hit.uom || "",
+			whole_number: !!hit.whole_number,
+			qty: 1,
+		});
 	newItem.value = "";
 	itemHits.value = [];
 }
@@ -234,7 +240,14 @@ const hitCls =
 							{{ __("Remove") }}
 						</button>
 					</div>
-					<FieldStepper v-model="l.qty" :min="0" :step="1" compact />
+					<FieldStepper
+						v-model="l.qty"
+						:min="0"
+						:step="1"
+						:whole="l.whole_number"
+						:unit="l.uom ? ' ' + l.uom : ''"
+						compact
+					/>
 				</div>
 			</div>
 		</div>

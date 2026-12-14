@@ -12,7 +12,9 @@
 //
 // Filters: `filters` ([{ value, label }], "" is All) shows a row of chips, v-model:filter the chosen
 // one; `sorts` ([{ value, label }]) a sort select, v-model:sort. The parent reloads from the server
-// on a change, so they apply to the whole list, not the loaded page.
+// on a change, so they apply to the whole list, not the loaded page. A list of everything the
+// person may read passes v-model:mine (a Boolean): a "Mine" chip before the status chips keeps the
+// ones they raised, combined with the chosen status.
 import { useRoute, useRouter } from "vue-router";
 import FieldLoadMore from "./FieldLoadMore.vue";
 
@@ -35,8 +37,9 @@ defineProps({
 	filter: { type: String, default: "" },
 	sorts: { type: Array, default: () => [] },
 	sort: { type: String, default: "" },
+	mine: { type: Boolean, default: null }, // null: no "Mine" chip
 });
-defineEmits(["more", "update:search", "update:filter", "update:sort"]);
+defineEmits(["more", "update:search", "update:filter", "update:sort", "update:mine"]);
 const router = useRouter();
 const route = useRoute();
 function startNew() {
@@ -58,10 +61,26 @@ function startNew() {
 			@input="$emit('update:search', $event.target.value)"
 		/>
 		<div
-			v-if="filters.length"
+			v-if="filters.length || mine !== null"
 			class="flex gap-2 overflow-x-auto -mx-4 px-4 pb-3 no-scrollbar"
 			data-field-list-filters
 		>
+			<button
+				v-if="mine !== null"
+				type="button"
+				class="h-9 px-3.5 rounded-full text-sm whitespace-nowrap border flex-shrink-0"
+				:class="
+					mine
+						? 'bg-brand-600 border-brand-600 text-white'
+						: 'bg-white border-ink-200 text-ink-700 active:bg-ink-50'
+				"
+				:aria-pressed="mine"
+				data-field-list-mine
+				@click="$emit('update:mine', !mine)"
+			>
+				{{ __("Mine") }}
+			</button>
+			<span v-if="mine !== null && filters.length" class="w-px bg-ink-200 flex-shrink-0" />
 			<button
 				v-for="f in filters"
 				:key="f.value"
@@ -130,7 +149,7 @@ function startNew() {
 		<p v-else-if="search.trim()" class="text-sm text-ink-500 px-1">
 			{{ __("Nothing matches “{0}”.", [search.trim()]) }}
 		</p>
-		<p v-else-if="filter" class="text-sm text-ink-500 px-1">
+		<p v-else-if="filter || mine" class="text-sm text-ink-500 px-1">
 			{{ __("Nothing here with this filter.") }}
 		</p>
 		<div v-else class="bg-ink-50 rounded-2xl px-4 py-10 text-center">

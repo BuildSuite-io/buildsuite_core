@@ -93,6 +93,7 @@ def save_request(payload: str):
 		if doc.status != "Requested":
 			frappe.throw(_("Only a Requested petty cash request can be edited."))
 	else:
+		frappe.has_permission(DOCTYPE, "create", throw=True)
 		doc = frappe.new_doc(DOCTYPE)
 
 	doc.project = data.get("project")
@@ -102,19 +103,22 @@ def save_request(payload: str):
 		doc.request_date = data.get("request_date")
 	if data.get("requested_by") and _can_disburse():
 		doc.requested_by = data.get("requested_by")  # an approver may raise on behalf of a holder
-	doc.flags.ignore_permissions = True
+	# Saved with the person's own permission (create checked above, write on an edit): the request
+	# has no child rows or linked records written with it, so nothing needs more than that.
 	doc.save()
 	return _serialize(doc)
 
 
-@frappe.whitelist()
-def disburse(name: str, paid_from: str, disbursement_date: str | None = None):
+@frappe.whitelist(methods=["POST"])
+def disburse(name: str, paid_from: str, disbursement_date: str | None = None, reference: str | None = None):
 	"""Pay out a request from a cash/bank account, posted on the day the cash was paid
-	(`disbursement_date`, today when not given)."""
+	(`disbursement_date`, today when not given), with an optional cheque or transfer number
+	(`reference`, the Journal Entry's reference). The desktop and BuildSuite Field both pay here."""
 	doc = frappe.get_doc(DOCTYPE, name)
+	doc.check_permission("read")
 	if not _can_disburse():
 		frappe.throw(_("You are not authorised to disburse petty cash."), frappe.PermissionError)
-	doc.disburse(paid_from, disbursement_date)
+	doc.disburse(paid_from, disbursement_date, reference)
 	return _serialize(doc)
 
 

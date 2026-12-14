@@ -201,6 +201,7 @@ def _no_actions():
 		"send_back_action": None,
 		"reason_required": True,
 		"finish_in_core": False,
+		"pay": None,
 	}
 
 
@@ -237,7 +238,11 @@ def _actions(kind, doc):
 		if reject:
 			out["send_back"], out["send_back_action"] = _("Send back"), reject
 	elif kind == "petty":
-		out["finish_in_core"] = bool(_role_gate(kind))
+		# Paying needs an account and a date: the full app's Disburse form, or BuildSuite Field's
+		# Pay sheet (both api.petty_cash.disburse). Whoever may pay gets both.
+		may_pay = bool(_role_gate(kind))
+		out["finish_in_core"] = may_pay
+		out["pay"] = _("Pay") if may_pay else None
 	elif kind == "mb":
 		if frappe.has_permission("Measurement Book", "write", doc=doc):
 			out["approve"] = _(APPROVE_LABEL[kind])
@@ -727,7 +732,7 @@ def _checks(kind, row, doc, lines=None):
 		if kind == "expense":
 			return _expense_checks(row)
 		if kind == "petty":
-			return [_check(False, _("Pick the account to pay it from, in Core"))]
+			return [_check(False, _("Pick the account to pay it from"))]
 	except Exception:
 		frappe.log_error(f"Review: checks failed for {kind} {row.name}")
 	return []
