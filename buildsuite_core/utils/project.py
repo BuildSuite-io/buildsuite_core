@@ -409,7 +409,11 @@ def _apply_template(project_doc, template, seed_wps, seed_stages, seed_tasks):
 
 @frappe.whitelist()
 def import_project_template(
-	project: str, work_packages=0, stages=0, tasks=0, project_category: str | None = None
+	project: str,
+	work_packages: bool | int | str = 0,
+	stages: bool | int | str = 0,
+	tasks: bool | int | str = 0,
+	project_category: str | None = None,
 ):
 	"""Import a Project Template into an EXISTING project (⋯ menu → Import project template).
 	Appends the chosen layers — the project's existing Work Packages / Tasks / Stages are kept.

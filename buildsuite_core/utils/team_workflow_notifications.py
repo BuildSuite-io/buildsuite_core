@@ -198,7 +198,7 @@ def recipients(doc, roles, team_only_roles=()):
 
 
 def notify_on_workflow_change(doc, method=None):
-	"""doc_events["*"]["on_change"]: for a team-scoped workflow, notify the next step's users when the
+	"""on_change of the types in hooks.WORKFLOW_NOTIFICATION_DOCTYPES: for a team-scoped workflow, notify the next step's users when the
 	document reaches a state marked "Send Email"."""
 	from frappe.model.workflow import get_workflow_name
 

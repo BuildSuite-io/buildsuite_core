@@ -518,7 +518,7 @@ def create_project_from_boq(
 	end_date: str | None = None,
 	pm: str | None = None,
 	work: str = "tasks",
-	group_ids=None,
+	group_ids: str | list | None = None,
 ):
 	"""Create a Project from an Approved, project-less BOQ, mapping its groups to Work Packages and
 	(unless ``work`` is ``'packages'`` / ``'none'``) its items to Tasks. Relinks the whole revision
@@ -617,7 +617,7 @@ def create_project_from_boq(
 
 
 @frappe.whitelist()
-def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids=None):
+def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids: str | list | None = None):
 	"""Create Work Packages and Tasks from an Approved BOQ already attached to a project — the
 	"set up work packages and tasks" path. Idempotent (see ``_set_up_work_from_boq``)."""
 	src = frappe.get_doc("BOQ", boq)
@@ -1048,7 +1048,7 @@ def estimate_template_preview(estimate_template: str):
 
 
 @frappe.whitelist()
-def import_rows(boq: str, payload):
+def import_rows(boq: str, payload: str | dict):
 	"""Create groups + items on a Draft BOQ from a parsed spreadsheet import.
 
 	``payload`` (the frontend ``buildPayload`` output) is

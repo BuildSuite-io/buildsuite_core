@@ -8,6 +8,7 @@ import { getLoginUrl } from "@/utils/session";
 import { APP_ROUTE, APP_TITLE } from "@/utils/appRoute";
 import { __ } from "@/utils/translate";
 import { setRouteCheck } from "@/router/access";
+import { installRouteProgress } from "@/utils/routeProgress";
 
 // The Project Finance pages behind /project-finance/:section and /project-finance/report/:slug,
 // named as their headings.
@@ -1711,6 +1712,9 @@ setRouteCheck((to) => {
 	if (!resolved.matched.length || resolved.name === "not-found") return false;
 	return !routeRedirect(resolved, useSessionStore().access, useDataStore());
 });
+
+// The progress bar first, so it starts before the guards below wait on the server.
+installRouteProgress(router);
 
 router.beforeEach(async (to) => {
 	const unprotected = new Set(["forbidden"]);

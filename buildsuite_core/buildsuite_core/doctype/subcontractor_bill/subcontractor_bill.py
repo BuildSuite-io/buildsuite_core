@@ -127,7 +127,7 @@ class SubcontractorBill(
 
 		self.purchase_invoice = generate_purchase_invoice(self)
 		self.db_set("purchase_invoice", self.purchase_invoice)
-		self._sync_status()
+		self._persist_status()
 
 	def before_cancel(self):
 		# Cancelling voids the bill and its Purchase Invoice — blocked while payments exist
@@ -151,7 +151,7 @@ class SubcontractorBill(
 
 	def on_cancel(self):
 		self._cancel_purchase_invoice()
-		self._sync_status()
+		self._persist_status()
 
 	# --- helpers ----------------------------------------------------------
 
@@ -306,8 +306,17 @@ class SubcontractorBill(
 			- flt(self.advance_recovery),
 		)
 
+	def _status_for_docstatus(self):
+		return {0: "Draft", 1: "Submitted", 2: "Cancelled"}.get(self.docstatus, "Draft")
+
 	def _sync_status(self):
-		self.status = {0: "Draft", 1: "Submitted", 2: "Cancelled"}.get(self.docstatus, "Draft")
+		"""validate: the status follows the docstatus, written by the save that runs validate."""
+		self.status = self._status_for_docstatus()
+
+	def _persist_status(self):
+		"""on_submit / on_cancel run after Frappe has written the document (and cancel runs no
+		validate), so the status is written here, or a cancelled bill would stay "Submitted"."""
+		self.db_set("status", self._status_for_docstatus())
 
 	def _cancel_purchase_invoice(self):
 		if not self.purchase_invoice:

@@ -5,11 +5,12 @@
 
 Field Attendance gets full_day_hours = 8. Labour Attendance Register gets full_day_hours = 8,
 regular_hours = 8 / 4 / 0 by status and source = Attendance. Overtime Attendance Register gets
-full_day_hours = 8 and source = Attendance. Plain SQL updates: the rows may be submitted (and
+full_day_hours = 8 and source = Attendance. Direct updates: the rows may be submitted (and
 cancelled), and nothing about them is recalculated. Idempotent - only rows still unset are touched.
 """
 
 import frappe
+from frappe.query_builder import Case
 
 from buildsuite_core.utils.full_day import DEFAULT_FULL_DAY_HOURS
 
@@ -20,20 +21,31 @@ def execute():
 	frappe.reload_doc("buildsuite_core", "doctype", "overtime_attendance_register")
 
 	day = DEFAULT_FULL_DAY_HOURS
-	unset = "(full_day_hours IS NULL OR full_day_hours = 0)"
 
-	frappe.db.sql(f"UPDATE `tabField Attendance` SET full_day_hours = %s WHERE {unset}", day)
+	def unset(table):
+		return table.full_day_hours.isnull() | (table.full_day_hours == 0)
 
-	frappe.db.sql(
-		f"""UPDATE `tabLabour Attendance Register`
-		SET full_day_hours = %(day)s,
-			regular_hours = CASE status WHEN 'Full Day' THEN %(day)s WHEN 'Half Day' THEN %(day)s / 2 ELSE 0 END,
-			source = 'Attendance'
-		WHERE {unset}""",
-		{"day": day},
+	sheet = frappe.qb.DocType("Field Attendance")
+	frappe.qb.update(sheet).set(sheet.full_day_hours, day).where(unset(sheet)).run()
+
+	labour = frappe.qb.DocType("Labour Attendance Register")
+	regular = (
+		Case().when(labour.status == "Full Day", day).when(labour.status == "Half Day", day / 2).else_(0)
+	)
+	(
+		frappe.qb.update(labour)
+		.set(labour.full_day_hours, day)
+		.set(labour.regular_hours, regular)
+		.set(labour.source, "Attendance")
+		.where(unset(labour))
+		.run()
 	)
 
-	frappe.db.sql(
-		f"UPDATE `tabOvertime Attendance Register` SET full_day_hours = %s, source = 'Attendance' WHERE {unset}",
-		day,
+	overtime = frappe.qb.DocType("Overtime Attendance Register")
+	(
+		frappe.qb.update(overtime)
+		.set(overtime.full_day_hours, day)
+		.set(overtime.source, "Attendance")
+		.where(unset(overtime))
+		.run()
 	)
