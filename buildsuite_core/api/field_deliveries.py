@@ -315,7 +315,7 @@ def _check_over_receipt(po, doc):
 		)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def confirm_delivery(purchase_order: str, items: str | list, posting_date: str | None = None) -> dict:
 	"""A DRAFT Purchase Receipt against the order, built as the desk's save_purchase_receipt builds
 	one, as the person: ERPNext's order-to-receipt mapping, then the received quantities (zero lines
@@ -378,7 +378,7 @@ def search_delivery_masters(doctype: str, txt: str = "") -> dict:
 	return {"rows": out, "has_more": has_more}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def capture_unmatched_delivery(project: str, supplier: str, items: str | list) -> dict:
 	"""Something arrived on site with no purchase order: a DRAFT Purchase Receipt on the project
 	(company from the project, the project's store as warehouse), remarked for the office, who link

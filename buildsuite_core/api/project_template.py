@@ -33,9 +33,10 @@ def _serialize(template):
 	"""Shape a Project Template doc into the flat payload the editor expects."""
 	tasks = []
 	for row in template.tasks:
-		tt = frappe.db.get_value(
-			"Task", row.task, ["subject", "priority", "expected_time"], as_dict=True
-		) or {}
+		tt = (
+			frappe.db.get_value("Task", row.task, ["subject", "priority", "expected_time"], as_dict=True)
+			or {}
+		)
 		tasks.append(
 			{
 				"subject": tt.get("subject"),
@@ -87,8 +88,13 @@ def get_project_template(project_category: str):
 	return _serialize(frappe.get_doc("Project Template", name))
 
 
-@frappe.whitelist()
-def save_project_template(project_category: str, work_packages: str | None = None, stages: str | None = None, tasks: str | None = None):
+@frappe.whitelist(methods=["POST"])
+def save_project_template(
+	project_category: str,
+	work_packages: str | None = None,
+	stages: str | None = None,
+	tasks: str | None = None,
+):
 	"""Upsert the category's template. Replaces its Work Packages, Stages and Tasks
 	wholesale from the payload. Each task row becomes a fresh is_template Task; the
 	previous template Tasks are removed so re-saving doesn't accumulate orphans."""

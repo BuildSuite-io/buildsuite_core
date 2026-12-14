@@ -694,7 +694,7 @@ def get_item_details(item_code: str):
 # --------------------------------------------------------------------------- #
 # Writes
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_bill(payload: str):
 	"""Create or edit a DRAFT supplier Purchase Invoice. Same shape as the customer invoice,
 	plus an optional supplier bill_no/bill_date (the supplier's own reference)."""
@@ -846,7 +846,7 @@ def _guard_workflow():
 		frappe.throw(_("Purchase Invoice is governed by a workflow — use a workflow action."))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_bill(name: str):
 	_guard_workflow()
 	pi = frappe.get_doc(PI, name)
@@ -856,7 +856,7 @@ def submit_bill(name: str):
 	return {"name": pi.name, "payment": _payment_summary(name)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_bill(name: str):
 	_guard_workflow()
 	pi = frappe.get_doc(PI, name)
@@ -866,7 +866,7 @@ def cancel_bill(name: str):
 	return {"name": name, "cancelled": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_bill(name: str):
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("delete")
@@ -879,7 +879,7 @@ def delete_bill(name: str):
 # --------------------------------------------------------------------------- #
 # Pay (Payment Entry against the PI)
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_payment(
 	name: str,
 	amount: str | float | None = None,
@@ -953,7 +953,7 @@ def list_payments(name: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_advance(
 	supplier: str | None,
 	amount: str | float,
@@ -1100,7 +1100,7 @@ def _reconcile_advance(pi, pe, amount):
 	pr.reconcile()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a supplier advance against this bill, reducing its outstanding."""
 	pi = frappe.get_doc(PI, name)
@@ -1161,7 +1161,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	return {"payment": _payment_summary(name)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def unlink_advance(name: str, payment_entry: str):
 	"""Reverse an advance adjustment — remove the draft `advances` row, or unreconcile the
 	Payment Entry from a submitted bill (native Unreconcile Payment)."""

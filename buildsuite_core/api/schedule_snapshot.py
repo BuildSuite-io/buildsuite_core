@@ -127,7 +127,7 @@ def _apply_snapshot(rows):
 	return changed
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def restore_snapshot(name: str, capture_undo: int = 1):
 	"""Restore a snapshot's dates. Captures an Undo of the current state first (so
 	the restore is itself undoable) unless capture_undo=0."""
@@ -169,7 +169,7 @@ def undo_last(project: str):
 # --- revisions ------------------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_revision(project: str, label: str):
 	"""Save a named Revision snapshot of the project's current schedule."""
 	if not frappe.has_permission("Project", "read", project):
@@ -196,7 +196,7 @@ def list_snapshots(project: str, kind: str | None = None):
 	)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_snapshot(name: str):
 	"""Delete a snapshot (enforces the Schedule Snapshot delete permission)."""
 	frappe.delete_doc(SNAPSHOT, name)

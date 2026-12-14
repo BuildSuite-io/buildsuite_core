@@ -292,7 +292,7 @@ def ledger(
 	return pc.get_transaction_list(employee, transaction_type, project, from_date, to_date)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_expense(payload: str):
 	"""Create or edit a draft Expense Entry (PF-04).
 
@@ -404,7 +404,7 @@ def list_cash_bank_accounts(project: str | None = None, company: str | None = No
 	return [a for a in accounts if a.name != petty]
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_expense(name: str):
 	"""Approve (submit) a draft Expense Entry — posts the Journal Entry."""
 	if not _can_submit():
@@ -417,7 +417,7 @@ def submit_expense(name: str):
 	return {"name": doc.name, "journal_entry": doc.journal_entry}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_expense(name: str):
 	"""Cancel a submitted Expense Entry (reverses its Journal Entry) or delete a draft."""
 	doc = frappe.get_doc(DOCTYPE, name)

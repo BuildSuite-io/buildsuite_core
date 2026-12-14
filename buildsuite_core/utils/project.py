@@ -407,7 +407,7 @@ def _apply_template(project_doc, template, seed_wps, seed_stages, seed_tasks):
 	return created
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def import_project_template(
 	project: str,
 	work_packages: bool | int | str = 0,
@@ -501,7 +501,7 @@ def _seed_stages_from_template(project_doc, template, tasks_by_stage=None):
 	return count
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def seed_stages_from_template(project: str):
 	"""Append the matching category template's stages onto an EXISTING project.
 	Mirrors the create-time seed. Returns the number of stages created."""
@@ -572,7 +572,7 @@ def _ensure_team_member(project_name, user):
 	).insert(ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_warehouse_for_project(doc: Document, method: str | None = None):
 	# Create Projects Group Warehouse
 	if not frappe.db.exists("Warehouse", {"warehouse_name": "Projects", "company": doc.company}):
@@ -616,7 +616,7 @@ def create_warehouse_for_project(doc: Document, method: str | None = None):
 		warehouse.insert(ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_warehouse_for_project(doc: Document, method: str | None = None):
 	"""Remove the per-project warehouses created in create_warehouse_for_project so a
 	project delete leaves no orphans: the "<project> Store" leaf first, then its

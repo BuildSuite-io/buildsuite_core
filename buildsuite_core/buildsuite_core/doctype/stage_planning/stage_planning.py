@@ -166,7 +166,7 @@ def _activity_type_from_content(content):
 	return "info"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def reject_stage_planning(name: str, reason: str):
 	"""Reject a Stage Planning with a mandatory reason.
 
@@ -191,7 +191,7 @@ def reject_stage_planning(name: str, reason: str):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def add_stage_delay_reason(
 	stage: str,
 	reason: str,

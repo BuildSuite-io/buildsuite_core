@@ -200,7 +200,7 @@ class OvertimeAttendanceRegister(Document):
 	pass
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_wage(employee_id: str, wage: str):
 	if not (employee_id and wage):
 		return

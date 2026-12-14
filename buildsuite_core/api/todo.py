@@ -209,7 +209,7 @@ def list_my_open_todos(limit: int = 20) -> dict:
 	return {"total": frappe.db.count(DOCTYPE, filters), "todos": rows}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def mark_todo_read(name: str):
 	"""Mark a to-do read for the current user (its Frappe `_seen`) — called when it's opened."""
 	_mark_read(name)
@@ -384,7 +384,7 @@ def get_todo(name: str):
 	return {"todo": row, "activity": activity}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_todo(
 	name: str | None = None,
 	description: str | None = None,
@@ -435,7 +435,7 @@ def save_todo(
 	return {"name": doc.name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_todo_status(name: str, status: str):
 	"""Move a to-do to Open / In Progress / Closed / Cancelled (the board's one-tap advance + menu)."""
 	if status not in _STATUSES:
@@ -446,7 +446,7 @@ def set_todo_status(name: str, status: str):
 	return {"name": doc.name, "status": status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_todo(name: str):
 	"""Delete a to-do."""
 	frappe.delete_doc(DOCTYPE, name)

@@ -32,7 +32,7 @@ def get_task_assignee(task: str):
 	return _current_assignee(task)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_task_assignee(task: str, assignee: str | None = None):
 	"""Single-assignee model on top of `_assign`: drop whatever was assigned
 	before, then assign the given user (if any). Returns the resulting assignee."""

@@ -74,7 +74,7 @@ def list_terms():
 	)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_terms(
 	name: str | None = None,
 	title: str | None = None,
@@ -135,7 +135,7 @@ def default_terms(applicable_for: str):
 	return rows[0] if rows else None
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_terms(name: str):
 	doc = frappe.get_doc(DOCTYPE, name)
 	doc.check_permission("delete")

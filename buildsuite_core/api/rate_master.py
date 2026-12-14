@@ -79,7 +79,7 @@ def get_rate_update_threshold():
 	return flt(raw) if raw else 5.0
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_rates_from_po(purchase_order: str, updates: str | list, supplier: str | None = None):
 	if isinstance(updates, str):
 		updates = json.loads(updates)

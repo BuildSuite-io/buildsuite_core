@@ -333,7 +333,7 @@ def list_withholding_categories():
 # --------------------------------------------------------------------------- #
 # Writes
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_bill(payload: str):
 	"""Create or update a DRAFT bill (both modes). WO-bill lines are re-derived server-side
 	from the Measurement Books (never trusted from the client); direct-bill lines are taken
@@ -431,7 +431,7 @@ def _guard_workflow():
 		frappe.throw(_("Subcontractor Bill is governed by a workflow — use a workflow action."))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_bill(name: str):
 	_guard_workflow()
 	doc = frappe.get_doc(BILL, name)
@@ -440,7 +440,7 @@ def submit_bill(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_bill(name: str):
 	_guard_workflow()
 	doc = frappe.get_doc(BILL, name)
@@ -449,7 +449,7 @@ def cancel_bill(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_bill(name: str):
 	doc = frappe.get_doc(BILL, name)
 	doc.check_permission("delete")
@@ -459,7 +459,7 @@ def delete_bill(name: str):
 	return {"ok": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_bill(name: str):
 	"""Amend a cancelled bill — a fresh editable Draft copy linked via amended_from; the original
 	stays Cancelled."""
@@ -477,7 +477,7 @@ def amend_bill(name: str):
 # --------------------------------------------------------------------------- #
 # Payment (real ERPNext Payment Entry against the generated PI)
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def make_payment_entry(name: str):
 	"""Create a DRAFT Payment Entry against the bill's Purchase Invoice and return its name, so
 	the Vue 'Make Payment' button can open it in Desk (/app/payment-entry/<name>) pre-filled for
@@ -495,7 +495,7 @@ def make_payment_entry(name: str):
 	return {"payment_entry": pe.name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_payment(
 	name: str,
 	amount: str | float | None = None,
@@ -590,7 +590,7 @@ def available_advances(name: str):
 	return _sb.available_advances(bill.purchase_invoice)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a subcontractor advance against this bill, reducing its outstanding."""
 	from buildsuite_core.api import supplier_bill as _sb
@@ -603,7 +603,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	return {"payment": _serialize(frappe.get_doc(BILL, name))["payment"]}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def unlink_advance(name: str, payment_entry: str):
 	"""Reverse an advance adjustment on this bill (native Unreconcile Payment)."""
 	from buildsuite_core.api import supplier_bill as _sb
