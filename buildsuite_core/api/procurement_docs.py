@@ -1121,6 +1121,29 @@ def get_purchase_receipt(name: str):
 	return out
 
 
+_PHOTO_EXTS = frozenset(("jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "heic"))
+
+
+def _is_image(file_url: str | None) -> bool:
+	return (file_url or "").split("?")[0].rsplit(".", 1)[-1].lower() in _PHOTO_EXTS
+
+
+@frappe.whitelist()
+def get_purchase_receipt_photos(name: str) -> list[dict]:
+	"""The photos taken on site when the delivery was confirmed (prototype S498): the receipt's image
+	Files, oldest first, for the web's purchase receipt page. Only for someone who may read the
+	receipt; the Files are then read with their own permissions (frappe.get_list)."""
+	frappe.get_doc(PURCHASE_RECEIPT, name).check_permission("read")
+	files = frappe.get_list(
+		"File",
+		filters={"attached_to_doctype": PURCHASE_RECEIPT, "attached_to_name": name, "is_folder": 0},
+		fields=["name", "file_name", "file_url", "file_size", "owner", "creation"],
+		order_by="creation asc",
+		limit=100,
+	)
+	return [f for f in files if _is_image(f.file_url)]
+
+
 @frappe.whitelist()
 def submit_purchase_receipt(name: str):
 	_guard_workflow(PURCHASE_RECEIPT, _("Purchase Receipt"))
