@@ -55,7 +55,7 @@ function woStatus(wo) {
 	return { 0: "Draft", 1: "Submitted", 2: "Cancelled" }[wo.docstatus] || "Draft";
 }
 const subsRes = useDocTypeList("Supplier", {
-	fields: ["company", "name", "supplier_name", "disabled"],
+	fields: ["name", "supplier_name", "disabled"],
 	filters: [["supplier_type", "=", "Subcontractor"]],
 	orderBy: "supplier_name asc",
 	pageLength: 0,
@@ -95,7 +95,8 @@ const billsRes = useDocTypeList("Subcontractor Bill", {
 });
 
 const wos = computed(() => scoped(wosRes.data));
-const subs = computed(() => scoped(subsRes.data));
+// Not company-scoped: a Supplier has no company, so the tile counts them like /subcontractors does.
+const subs = computed(() => subsRes.data || []);
 const bills = computed(() => scoped(billsRes.data));
 const recentMBs = computed(() => scoped(mbsRes.data).slice(0, 5));
 const recentWorkOrders = computed(() => wos.value.slice(0, 6));
