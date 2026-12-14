@@ -32,7 +32,7 @@ PURPOSES = {
 	"Foreman / Supervisor": ({ISSUE}, {ISSUE}),
 	"Accountant": (set(), {ISSUE, TRANSFER, RECEIPT}),
 	"Estimator": (set(), set()),
-	"Quantity Surveyor": (set(), set()),
+	"Quantity Surveyor": (set(), {ISSUE}),  # reconciles issues against the BOQ cost codes
 	"HR Manager": (set(), set()),
 }
 
@@ -59,7 +59,7 @@ MATRIX = {
 	"Procurement Officer": {**OWNER, "Item": ("crwd", ""), "Stock Ledger Entry": ("r", "")},
 	"Store Keeper": {**OWNER, "Item": ("crw", "d"), "Stock Ledger Entry": ("r", "")},
 	"Project Manager": {
-		"Stock Entry": ("crwu", "d"),
+		"Stock Entry": ("crwux", "d"),  # cancels a wrong issue; no delete
 		"Item": ("crwd", ""),
 		"Item Group": ("r", "cwd"),
 		"Warehouse": ("r", "cwd"),
@@ -94,7 +94,7 @@ MATRIX = {
 		"Warehouse": ("s", "cwd"),
 	},
 	"Quantity Surveyor": {
-		"Stock Entry": ("", "rcwd"),
+		"Stock Entry": ("r", "cwdux"),  # reads Material Issues only (the purpose gate)
 		"Item": ("r", "cwd"),
 		"Item Group": ("r", "cwd"),
 		"Warehouse": ("s", "cwd"),
@@ -204,7 +204,13 @@ class TestStockPermissions(_PersonaBase):
 		self.project = self._make_project(company=self.company)
 		entries = {p: self._entry(p) for p in (ISSUE, TRANSFER, RECEIPT)}
 		mine = [e.name for e in entries.values()]
-		for persona in ("Foreman / Supervisor", "Site Engineer", "Project Manager", "Accountant"):
+		for persona in (
+			"Foreman / Supervisor",
+			"Site Engineer",
+			"Project Manager",
+			"Accountant",
+			"Quantity Surveyor",
+		):
 			read = PURPOSES[persona][1]
 			self._as(persona)
 			listed = set(frappe.get_list("Stock Entry", filters={"name": ["in", mine]}, pluck="name"))
@@ -282,3 +288,46 @@ class TestStockPermissions(_PersonaBase):
 		for ptype in ("create", "write", "submit", "read"):
 			self.assertEqual(flag("Stock Entry", "BuildSuite Director", ptype), 1)
 		self.assertEqual(flag("Item", "BuildSuite Store Keeper", "delete"), 1)  # kept, not lowered
+
+	def test_the_material_issue_patch_gives_the_pm_cancel_and_the_qs_read_and_lowers_nothing(self):
+		from frappe.permissions import update_permission_property
+
+		from buildsuite_core.patches.grant_material_issue_pm_cancel_qs_read import execute
+
+		# A site from before ISS-474: the PM could not cancel, the QS had no rule, and the site gave
+		# the Site Engineer delete of its own accord.
+		update_permission_property("Stock Entry", "BuildSuite PM", 0, "cancel", 0, validate=False)
+		frappe.db.delete("Custom DocPerm", {"parent": "Stock Entry", "role": "BuildSuite QS"})
+		update_permission_property("Stock Entry", "BuildSuite Site Engineer", 0, "delete", 1, validate=False)
+		execute()
+
+		def rule(role):
+			return frappe.db.get_value(
+				"Custom DocPerm",
+				{"parent": "Stock Entry", "role": role, "permlevel": 0},
+				["read", "write", "create", "submit", "cancel", "delete", "amend"],
+				as_dict=True,
+			)
+
+		pm = rule("BuildSuite PM")
+		self.assertEqual((pm.cancel, pm.delete, pm.amend), (1, 0, 0))
+		qs = rule("BuildSuite QS")
+		self.assertEqual((qs.read, qs.write, qs.create, qs.submit, qs.cancel, qs.delete), (1, 0, 0, 0, 0, 0))
+		self.assertEqual(rule("BuildSuite Site Engineer").delete, 1)  # kept, not lowered
+		self.assertTrue(
+			frappe.db.exists(
+				"Custom DocPerm", {"parent": "Stock Entry Detail", "role": "BuildSuite QS", "read": 1}
+			)
+		)
+
+	def test_a_pm_cancels_an_issue_and_a_qs_only_reads_one(self):
+		issue = frappe.get_doc({"doctype": "Stock Entry", "purpose": ISSUE, "docstatus": 1})
+		self._as("Project Manager")
+		self.assertTrue(frappe.has_permission(doc=issue, ptype="cancel"))
+		frappe.set_user(self._user("Quantity Surveyor"))
+		self.assertTrue(frappe.has_permission(doc=issue, ptype="read"))
+		for ptype in ("create", "write", "submit", "cancel", "delete"):
+			with self.subTest(ptype=ptype):
+				self.assertFalse(frappe.has_permission(doc=issue, ptype=ptype))
+		transfer = frappe.get_doc({"doctype": "Stock Entry", "purpose": TRANSFER})
+		self.assertFalse(frappe.has_permission(doc=transfer, ptype="read"))
