@@ -3,7 +3,8 @@
 The Stock Entry DocPerm matrix (setup.py STOCK_ENTRY_ROLE_PERMS) is the union over purposes: every
 role that may create any purpose can create a Stock Entry. These hooks narrow it per purpose:
 
-	Material Issue     what the site used. The site team records it.
+	Material Issue     what the site used. The site team records it; the QS reads it to reconcile
+	                   actuals against the BOQ cost codes.
 	Material Transfer  project to project. Stores, procurement and the PM.
 	Material Receipt   stock coming in with no purchase order (opening stock, free-issue material).
 	                   Stores and procurement.
@@ -24,13 +25,14 @@ _PM = "BuildSuite PM"
 _SITE = "BuildSuite Site Engineer"
 _FOREMAN = "BuildSuite Foreman"
 _ACCOUNTANT = "BuildSuite Accountant"
+_QS = "BuildSuite QS"
 
 # purpose -> {"create": roles, "read": roles}. Create (and edit, submit, cancel, delete, within what
 # the DocPerm allows) needs a "create" role; read needs a "read" role.
 STOCK_ENTRY_PURPOSE_ROLES = {
 	"Material Issue": {
 		"create": (*_OWNERS, _PM, _SITE, _FOREMAN),
-		"read": (*_OWNERS, _PM, _SITE, _FOREMAN, _ACCOUNTANT),
+		"read": (*_OWNERS, _PM, _SITE, _FOREMAN, _ACCOUNTANT, _QS),
 	},
 	"Material Transfer": {
 		"create": (*_OWNERS, _PM),

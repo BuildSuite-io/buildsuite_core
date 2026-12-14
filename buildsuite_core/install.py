@@ -300,10 +300,13 @@ FINANCE_ACCOUNTS = [
 def seed_company_accounts(company):
 	"""Create the BuildSuite ledger accounts a finance posting depends on, for ONE company.
 	Idempotent — reuses accounts a prior pass (or ERPNext's default CoA) already created."""
+	from buildsuite_core.utils.consumption_account import ensure_account as ensure_consumption_account
 	from buildsuite_core.utils.petty_cash import resolve_petty_cash_account
 	from buildsuite_core.utils.subcontract_billing import _ensure_account
 
 	resolve_petty_cash_account(company)  # the "Petty Cash" imprest float (Cash In Hand)
+	# "Material Consumed at Site": where a Material Issue's cost goes (Direct Expenses).
+	ensure_consumption_account(company)
 	for account_name, root_type, account_type, parent_hint in FINANCE_ACCOUNTS:
 		_ensure_account(company, account_name, root_type, account_type, parent_hint)
 
