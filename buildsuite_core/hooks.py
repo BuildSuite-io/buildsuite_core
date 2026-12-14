@@ -372,6 +372,7 @@ doc_events = {
 		"validate": "buildsuite_core.utils.full_day.validate_company_full_day_hours",
 		"on_update": [
 			"buildsuite_core.utils.petty_cash.create_account",
+			"buildsuite_core.utils.consumption_account.create_account",
 			"buildsuite_core.utils.branding.rebuild_letter_head_on_company_change",
 		],
 		"after_rename": "buildsuite_core.utils.branding.rebuild_letter_head_after_company_rename",
