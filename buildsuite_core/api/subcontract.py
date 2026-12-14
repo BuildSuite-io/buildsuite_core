@@ -574,15 +574,77 @@ def certify_measurement_book(name: str):
 	return _serialize_mb(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def revert_measurement_book(name: str):
-	"""Send a Certified measurement book back to Draft (clears the certifier)."""
+	"""Send a Certified measurement book back to Draft (clears the certifier). Refused once a
+	submitted Subcontractor Bill has billed what it measured (see `_bills_consuming_mb`)."""
 	doc = frappe.get_doc(MEASUREMENT_BOOK, name)
 	doc.check_permission("write")
+	if doc.status == "Certified":
+		billed_on = _bills_consuming_mb(doc)
+		if billed_on:
+			frappe.throw(
+				_("This measurement is already billed on {0} - cancel the bill first.").format(
+					", ".join(billed_on)
+				),
+				title=_("Already billed"),
+			)
 	doc.status = "Draft"
 	doc.certified_by = None
 	doc.save()
 	return _serialize_mb(doc)
+
+
+def _bills_consuming_mb(mb):
+	"""The SUBMITTED Subcontractor Bills that have consumed this certified measurement book.
+
+	A bill consumes an MB in one of two ways:
+	- a manpower (man-day) bill is raised FROM one MB and names it in `source_measurement_book`;
+	- a measured-quantity bill claims, per SOV line, up to the work order's certified
+	  measured-to-date (the sum over ALL its certified MBs) less what earlier bills billed. It
+	  does not record which MB it drew on, so the MB counts as consumed when sending it back to
+	  Draft would leave a line's measured-to-date below what submitted bills have billed on it.
+	  Those bills (the ones claiming quantity on such a line) are returned.
+	Cancelled and draft bills never count."""
+	bill = frappe.qb.DocType("Subcontractor Bill")
+	billed = set(
+		frappe.get_all(
+			"Subcontractor Bill",
+			filters={"source_measurement_book": mb.name, "docstatus": 1},
+			pluck="name",
+		)
+	)
+	if mb.work_order:
+		this_mb = {}
+		for e in mb.entries:
+			if e.work_order_line:
+				this_mb[e.work_order_line] = this_mb.get(e.work_order_line, 0) + (
+					-1 if e.is_deduction else 1
+				) * flt(e.quantity)
+		lines = [k for k, v in this_mb.items() if v > 0]
+		if lines:
+			measured = get_wo_measurements(mb.work_order).get("measured_by_line", {})
+			line = frappe.qb.DocType("Subcontractor Bill Line")
+			rows = (
+				frappe.qb.from_(line)
+				.join(bill)
+				.on(bill.name == line.parent)
+				.select(bill.name, line.work_order_line, line.this_period_qty)
+				.where(bill.work_order == mb.work_order)
+				.where(bill.docstatus == 1)
+				.where(line.parenttype == "Subcontractor Bill")
+				.where(line.work_order_line.isin(lines))
+				.where(line.this_period_qty > 0)
+				.run(as_dict=True)
+			)
+			billed_qty = {}
+			for r in rows:
+				billed_qty[r.work_order_line] = billed_qty.get(r.work_order_line, 0) + flt(r.this_period_qty)
+			short = {
+				ln for ln in lines if billed_qty.get(ln, 0) > flt(measured.get(ln, 0)) - this_mb[ln] + 1e-9
+			}
+			billed |= {r.name for r in rows if r.work_order_line in short}
+	return sorted(billed)
 
 
 @frappe.whitelist()
@@ -618,6 +680,37 @@ def get_wo_measurements(work_order: str):
 		b["entries_count"] = entry_counts.get(b.name, 0)
 
 	return {"books": books, "measured_by_line": measured_by_line}
+
+
+@frappe.whitelist()
+def get_wo_billed_by_line(work_order: str):
+	"""Billed-to-date per SOV line of a Work Order: the sum of `this_period_amount` on the lines
+	of its SUBMITTED Subcontractor Bills (drafts haven't billed anything yet, cancelled ones
+	billed nothing). Only bills the caller may read count. Powers the WO detail's Billed and
+	% Complete columns."""
+	frappe.get_doc(WORK_ORDER, work_order).check_permission("read")
+	if not frappe.has_permission("Subcontractor Bill", "read"):
+		return {}  # e.g. the Estimator reads work orders but no bills: nothing billed to show
+	bills = frappe.get_list(
+		"Subcontractor Bill",
+		filters={"work_order": work_order, "docstatus": 1},
+		pluck="name",
+	)
+	if not bills:
+		return {}
+	line = frappe.qb.DocType("Subcontractor Bill Line")
+	rows = (
+		frappe.qb.from_(line)
+		.select(line.work_order_line, line.this_period_amount)
+		.where(line.parenttype == "Subcontractor Bill")
+		.where(line.parent.isin(bills))
+		.run(as_dict=True)
+	)
+	out = {}
+	for r in rows:
+		if r.work_order_line:
+			out[r.work_order_line] = out.get(r.work_order_line, 0) + flt(r.this_period_amount)
+	return out
 
 
 # ---------------------------------------------------------------------------
