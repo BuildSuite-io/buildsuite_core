@@ -273,3 +273,31 @@ class TestShippedWorkflowsNotifyOnlyWhereSomeoneMustAct(BuildSuiteTestCase):
 		states = {s.state: s.send_email for s in built[0].states}
 		for state, send_email in states.items():
 			self.assertEqual(send_email, 0 if state in self.QUIET else 1, state)
+
+
+class TestMarketplaceHookShape(BuildSuiteTestCase):
+	"""Frappe Marketplace code-quality checks: no wildcard doc_events, no full controller overrides."""
+
+	def test_notifications_hook_named_doctypes_not_a_wildcard(self):
+		from buildsuite_core import hooks
+
+		self.assertNotIn("*", hooks.doc_events)
+		handler = "buildsuite_core.utils.team_workflow_notifications.notify_on_workflow_change"
+		for doctype in hooks.WORKFLOW_NOTIFICATION_DOCTYPES:
+			self.assertIn(handler, hooks.doc_events[doctype]["on_change"], doctype)
+
+	def test_controllers_are_extended_not_overridden(self):
+		from frappe.model.base_document import get_controller
+
+		from buildsuite_core import hooks
+		from buildsuite_core.overrides.employee import BuildSuiteEmployee
+		from buildsuite_core.overrides.project import BuildSuiteProject
+		from buildsuite_core.overrides.task import BuildSuiteTask
+
+		self.assertFalse(getattr(hooks, "override_doctype_class", None))
+		for doctype, mixin in (
+			("Project", BuildSuiteProject),
+			("Task", BuildSuiteTask),
+			("Employee", BuildSuiteEmployee),
+		):
+			self.assertIn(mixin, get_controller(doctype).__mro__, doctype)
