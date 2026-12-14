@@ -411,7 +411,7 @@ watch(
 						<p class="text-[11px] text-ink-500">
 							Logo and subtext for
 							<b>{{ brandCompanyName || company.name }}</b
-							>, materialised into the
+							>, shown in the
 							<span class="font-mono">{{
 								letterHeadName || __("letter head")
 							}}</span>

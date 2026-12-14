@@ -2764,7 +2764,7 @@ Machinery,Machines
 Machinery Register,Registre des machines
 Machinery Usage,Utilisation des machines
 Machinery Usage Log,Journal d’utilisation des machines
-"Master switch. Off → single-company UX: the topbar company switcher is hidden and lists/pickers are not company-scoped. On → the switcher scopes every list, Link/Select picker, and new-record company default to the selected company.","Interrupteur principal. Désactivé → expérience mono-société : le sélecteur de société de la barre supérieure est masqué et les listes/sélecteurs ne sont pas limités à une société. Activé → le sélecteur limite chaque liste, sélecteur Link/Select et la société par défaut des nouveaux enregistrements à la société sélectionnée."
+"Master switch. Off → single-company UX: the topbar company switcher is hidden and lists/pickers are not company-scoped. On → the switcher scopes every list, dropdown, and new-record company default to the selected company.","Interrupteur principal. Désactivé → expérience mono-société : le sélecteur de société de la barre supérieure est masqué et les listes/sélecteurs ne sont pas limités à une société. Activé → le sélecteur limite chaque liste, liste déroulante et la société par défaut des nouveaux enregistrements à la société sélectionnée."
 Mobile,Mobile
 Month,Mois
 Move down,Descendre
@@ -2966,7 +2966,6 @@ letter head,en-tête de lettre
 name@company.com,nom@societe.com
 users,utilisateurs
 {0} of {1} tabs shown by default.,{0} sur {1} onglets affichés par défaut.
-{0} of {1} · multi-company per CLAUDE.md §14,{0} sur {1} · multi-société selon CLAUDE.md §14
 {0} project references this company,{0} projet référence cette société
 {0} projects reference this company,{0} projets référencent cette société
 {0} records,{0} enregistrements
