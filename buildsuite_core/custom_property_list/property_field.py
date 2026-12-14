@@ -56,6 +56,17 @@ def get_property_setters():
 			"property_type": "Check",
 		},
 		{
+			# A supplier row's email is fetched from its Contact (contact.email_id). Without
+			# fetch_if_empty every save re-fetches it, so an address typed on the row for this
+			# request (a different one, or one the Contact lacks) is replaced on save.
+			"doctype_or_field": "DocField",
+			"doctype": "Request for Quotation Supplier",
+			"fieldname": "email_id",
+			"property": "fetch_if_empty",
+			"value": "1",
+			"property_type": "Check",
+		},
+		{
 			# Add "Petty Cash" as a Journal Entry Entry Type. The petty-cash disbursement JE
 			# uses it, and the Petty Cash Request link field shows only for this type.
 			"doctype_or_field": "DocField",

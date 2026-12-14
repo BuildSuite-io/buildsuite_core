@@ -15,21 +15,43 @@ from frappe.utils import flt
 PE = "Payment Entry"
 
 
-def primary_contact(doctype, name):
-	"""The party's primary/first linked Contact as {contact_person, phone, email}."""
-	rows = frappe.get_all(
+# The party's own pointer to its primary Contact (ERPNext fetches the party's email_id and
+# mobile_no from it, and its Desk form, prints and new documents read them from there).
+_PRIMARY_CONTACT_FIELD = {"Supplier": "supplier_primary_contact", "Customer": "customer_primary_contact"}
+
+
+def _primary_contact_field(doctype):
+	field = _PRIMARY_CONTACT_FIELD.get(doctype)
+	return field if field and frappe.get_meta(doctype).has_field(field) else None
+
+
+def _linked_contacts(doctype, name):
+	return frappe.get_all(
 		"Contact",
 		filters=[
 			["Dynamic Link", "link_doctype", "=", doctype],
 			["Dynamic Link", "link_name", "=", name],
 		],
-		fields=["name", "first_name", "mobile_no", "phone", "email_id"],
+		fields=["name", "first_name", "mobile_no", "phone", "email_id", "is_primary_contact"],
 		order_by="creation asc",
-		limit=1,
 	)
+
+
+def primary_contact(doctype, name):
+	"""The party's primary Contact as {contact_person, phone, email}: the one the party points at
+	(supplier_primary_contact / customer_primary_contact), else the Contact marked primary, else
+	the first linked one. The same Contact upsert_primary_contact writes, so a reload shows the
+	saved values."""
+	rows = _linked_contacts(doctype, name)
 	if not rows:
 		return {"contact_person": "", "phone": "", "email": ""}
-	c = rows[0]
+	field = _primary_contact_field(doctype)
+	pointer = frappe.db.get_value(doctype, name, field) if field else None
+	c = (
+		next((r for r in rows if r.name == pointer), None)
+		or next((r for r in rows if r.is_primary_contact), None)
+		or rows[0]
+	)
 	return {
 		"contact_person": c.first_name or "",
 		"phone": c.mobile_no or c.phone or "",
@@ -39,7 +61,9 @@ def primary_contact(doctype, name):
 
 
 def upsert_primary_contact(doctype, name, party_display, contact_person, phone, email):
-	"""Create or update the party's primary Contact. No-op when nothing was supplied."""
+	"""Create or update the party's primary Contact. No-op when nothing was supplied.
+
+	Callers check write on the party first: the Contact is part of the party's master record."""
 	contact_person = (contact_person or "").strip()
 	phone = (phone or "").strip()
 	email = (email or "").strip()
@@ -49,6 +73,7 @@ def upsert_primary_contact(doctype, name, party_display, contact_person, phone, 
 	existing = primary_contact(doctype, name)
 	doc = frappe.get_doc("Contact", existing["_name"]) if existing.get("_name") else frappe.new_doc("Contact")
 	doc.first_name = contact_person or party_display
+	doc.is_primary_contact = 1
 	if doc.is_new():
 		doc.append("links", {"link_doctype": doctype, "link_name": name})
 
@@ -62,6 +87,25 @@ def upsert_primary_contact(doctype, name, party_display, contact_person, phone, 
 
 	doc.flags.ignore_permissions = True
 	doc.save()
+	_point_party_at(doctype, name, doc)
+
+
+def _point_party_at(doctype, name, contact):
+	"""Set the party's primary-contact link and the email / mobile ERPNext fetches from it, as
+	ERPNext's own Supplier.create_primary_contact does (db_set). The party's fetched copies only
+	refresh when the party is saved, so they are written here after the Contact changes."""
+	field = _primary_contact_field(doctype)
+	if not field:
+		return
+	meta = frappe.get_meta(doctype)
+	values = {field: contact.name}
+	if meta.has_field("email_id"):
+		values["email_id"] = contact.email_id or ""
+	if meta.has_field("mobile_no"):
+		values["mobile_no"] = contact.mobile_no or ""
+	current = frappe.db.get_value(doctype, name, list(values), as_dict=True) or {}
+	if any((current.get(k) or "") != (v or "") for k, v in values.items()):
+		frappe.db.set_value(doctype, name, values)
 
 
 def unallocated_advance(party_type, party, company=None):
