@@ -19,6 +19,7 @@ import { navItemsList, navGroupTitle } from "@/sdk/registry";
 import { canOpenRoute } from "@/router/access";
 import { searchPlaces, decorateRecord, decorateDoctype } from "@/data/search";
 import { commandPalette } from "@/data/searchApi";
+import { BUILDSUITE_APPS } from "@/data/apps";
 
 const route = useRoute();
 const router = useRouter();
@@ -362,12 +363,51 @@ const navGroups = computed(() =>
 				<div v-if="appMenuOpen" class="fixed inset-0 z-[55]" @click="closeAppMenu"></div>
 				<div
 					v-if="appMenuOpen"
-					class="absolute left-2 right-2 top-full mt-1 z-[56] bg-white border border-ink-200 rounded-md shadow-fp-lg py-1"
+					class="absolute left-2 top-full mt-1 w-[248px] z-[56] bg-white border border-ink-200 rounded-md shadow-fp-lg py-1"
 				>
 					<div class="px-3 py-2 border-b border-ink-100">
 						<div class="text-xs font-semibold text-ink-900">BuildSuite</div>
 						<div class="text-[10px] text-brand-700 mt-0.5">Core edition</div>
 					</div>
+					<!-- App switcher (prototype S327/S328): the other BuildSuite apps as a grid of
+					     icon + name, description on hover. Each is its own page (e.g. /field), so a
+					     tile is a full-page link, not a route in this SPA. -->
+					<div
+						class="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-wider text-ink-400 font-semibold"
+					>
+						{{ __("Switch to") }}
+					</div>
+					<div class="grid grid-cols-3 gap-1 px-2">
+						<a
+							v-for="a in BUILDSUITE_APPS"
+							:key="a.id"
+							:href="a.href"
+							class="flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-lg hover:bg-ink-50"
+							:title="__(a.desc)"
+							@click="closeAppMenu"
+						>
+							<span
+								class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-brand-600 text-white"
+							>
+								<svg
+									class="w-6 h-6"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.6"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+									v-html="getWorkspaceIconPath(a.icon)"
+								/>
+							</span>
+							<span
+								class="text-[11px] leading-tight text-center text-ink-700 truncate w-full"
+								>{{ a.name }}</span
+							>
+						</a>
+					</div>
+					<div class="border-t border-ink-100 mt-2 pt-1"></div>
 					<button
 						type="button"
 						class="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
