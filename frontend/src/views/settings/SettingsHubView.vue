@@ -9,6 +9,8 @@
 import { computed, ref, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useDataStore } from "@/stores";
+import { useSessionStore } from "@/stores/session";
+import { useDocTypeList } from "@/composables/useDocTypeList";
 import { listBuildsuiteUsers } from "@/data/usersApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
@@ -18,12 +20,22 @@ import { listSettingsPages } from "@/data/settingsPagesApi";
 import { settingsTilesList } from "@/sdk/registry";
 
 const store = useDataStore();
+const session = useSessionStore();
 const router = useRouter();
 
 const breadcrumbs = [{ label: __("BuildSuite Core"), to: "/" }, { label: __("Settings") }];
 
 const isAdmin = computed(() => store.isAdmin);
 const isBSA = computed(() => store.isBSA);
+
+// The signed-in user's own User record. Not useUserNames: that directory hides platform admins,
+// who are the people most likely to open this page.
+const meRes = useDocTypeList("User", {
+	fields: ["name", "full_name"],
+	filters: [["name", "=", session.user]],
+	pageLength: 1,
+});
+const myName = computed(() => meRes.data?.[0]?.full_name || session.user);
 
 const userCount = ref(undefined);
 // Settings pages installed apps declare (each a Single DocType), shown as tiles of their own.
@@ -238,11 +250,11 @@ function onTileClick(tile) {
 				class="flex items-center gap-3 mb-6 px-4 py-3 border border-ink-200 bg-white"
 				style="border-radius: 8px"
 			>
-				<UserAvatar :user-id="store.user?.id" size="sm" />
+				<UserAvatar :user-id="session.user" :name="myName" size="sm" />
 				<div class="flex-1 min-w-0">
 					<div class="text-sm text-ink-900">
 						{{ __("Signed in as") }}
-						<span class="font-medium">{{ store.user?.name }}</span>
+						<span class="font-medium">{{ myName }}</span>
 					</div>
 					<div class="text-[11px] text-ink-500 mt-0.5">
 						{{ __("Role:") }}
