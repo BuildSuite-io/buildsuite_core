@@ -6,6 +6,7 @@ import { resolvePersona } from "@/data/roles";
 import { toasts } from "@/utils/appToast";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import { useConfirmState } from "@/composables/useConfirm";
+import RouteProgressBar from "@/components/RouteProgressBar.vue";
 
 const { state: confirmState, onConfirm, onCancel } = useConfirmState();
 
@@ -37,6 +38,7 @@ watch(
 </script>
 
 <template>
+	<RouteProgressBar />
 	<router-view v-slot="{ Component }">
 		<transition name="fade" mode="out-in">
 			<component :is="Component" />

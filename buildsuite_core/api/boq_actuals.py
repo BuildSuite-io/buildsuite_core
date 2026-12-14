@@ -422,7 +422,7 @@ def get_actuals_summary(project: str):
 
 
 @frappe.whitelist()
-def get_actuals_totals(projects):
+def get_actuals_totals(projects: str | list):
 	"""Total actual cost per project — the cost-code actuals log summed per project, for the BOQ
 	list's Actual column. Takes a JSON list (or comma string) of project ids and returns
 	{project: total} in ONE call, so the list doesn't fire a summary request per BOQ. Same

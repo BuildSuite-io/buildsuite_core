@@ -18,7 +18,6 @@ autoname rule), so defining one here takes precedence via override_doctype_class
 """
 
 import frappe
-from erpnext.projects.doctype.project.project import Project as _ERPNextProject
 from frappe import _
 from frappe.model.naming import set_name_by_naming_series
 
@@ -51,9 +50,9 @@ def autoname_project(doc, method=None):
 	in either naming mode. The ID is optional - with none entered, the name comes from the naming
 	series (the per-project pick, else the doctype default).
 
-	Wired as the `autoname` doc event (and called by the class override below) rather than relying on
-	the class override alone: hrms overrides the Project class too, and the last app's override wins,
-	which silently dropped this naming on a site with both installed."""
+	Called by the class extension below (hooks.extend_doctype_class), which layers on top of hrms's own
+	Project class instead of replacing it. Also wired as the `autoname` doc event, from when a class
+	override lost to hrms's; harmless, as a named document returns at once."""
 	if doc.name:  # already named (the controller ran first, or an event before this one)
 		return
 	project_id = (doc.get("custom_project_id") or "").strip()
@@ -72,7 +71,9 @@ def autoname_project(doc, method=None):
 	doc.custom_project_id = doc.name
 
 
-class BuildSuiteProject(_ERPNextProject):
+class BuildSuiteProject:
+	"""Mixed in ahead of the Project controller (ERPNext's, or hrms's EmployeeProject)."""
+
 	def autoname(self):
 		autoname_project(self)
 

@@ -16,8 +16,16 @@ from frappe.utils import strip_html
 
 DOCTYPE = "Notification Log"
 _FIELDS = [
-	"name", "subject", "type", "document_type", "document_name",
-	"from_user", "read", "creation", "link", "email_content",
+	"name",
+	"subject",
+	"type",
+	"document_type",
+	"document_name",
+	"from_user",
+	"read",
+	"creation",
+	"link",
+	"email_content",
 ]
 
 
@@ -40,7 +48,9 @@ def _enrich(rows):
 	names = (
 		{
 			u.name: (u.full_name or u.name)
-			for u in frappe.get_all("User", filters={"name": ["in", list(senders)]}, fields=["name", "full_name"])
+			for u in frappe.get_all(
+				"User", filters={"name": ["in", list(senders)]}, fields=["name", "full_name"]
+			)
 		}
 		if senders
 		else {}
@@ -55,7 +65,7 @@ def _enrich(rows):
 
 
 @frappe.whitelist()
-def list_notifications(limit=20):
+def list_notifications(limit: int | str = 20):
 	"""The current user's notifications (newest first), enriched — the bell dropdown. Returns
 	{me, notifications}."""
 	me = frappe.session.user
@@ -76,7 +86,7 @@ def my_unseen_count():
 
 
 @frappe.whitelist()
-def get_notification(name):
+def get_notification(name: str):
 	"""One notification — must belong to the current user — enriched, and marked read as a side
 	effect. A notification that isn't yours is reported as not-found, so the response never confirms
 	that someone else's notification exists."""
@@ -97,7 +107,7 @@ def get_notification(name):
 
 
 @frappe.whitelist()
-def mark_notification_read(name):
+def mark_notification_read(name: str):
 	"""Mark one of my notifications read (its `read` flag)."""
 	frappe.db.set_value(
 		DOCTYPE, {"name": str(name), "for_user": frappe.session.user}, "read", 1, update_modified=False
@@ -108,10 +118,7 @@ def mark_notification_read(name):
 @frappe.whitelist()
 def mark_all_notifications_read():
 	"""Mark all of the current user's unread notifications read (the dropdown's 'Mark all as read')."""
-	names = [
-		d.name
-		for d in frappe.get_all(DOCTYPE, filters={"for_user": frappe.session.user, "read": 0})
-	]
+	names = [d.name for d in frappe.get_all(DOCTYPE, filters={"for_user": frappe.session.user, "read": 0})]
 	if names:
 		frappe.db.set_value(DOCTYPE, {"name": ["in", names]}, "read", 1, update_modified=False)
 	return {"count": len(names)}

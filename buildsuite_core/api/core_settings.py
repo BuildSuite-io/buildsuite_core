@@ -66,7 +66,7 @@ def get_core_settings():
 
 
 @frappe.whitelist()
-def set_multi_company_enabled(enabled):
+def set_multi_company_enabled(enabled: bool | int | str):
 	"""Turn company awareness on/off (administrator only). On = the topbar switcher scopes lists,
 	pickers and new-record company defaults to the selected company; off keeps the app
 	single-company."""

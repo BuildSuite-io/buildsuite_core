@@ -1,0 +1,48 @@
+{
+ "actions": [],
+ "creation": "2026-12-12 10:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "mobile_app_section",
+  "enable_new_field_app"
+ ],
+ "fields": [
+  {
+   "fieldname": "mobile_app_section",
+   "fieldtype": "Section Break",
+   "label": "Mobile App"
+  },
+  {
+   "default": "1",
+   "description": "On: the BuildSuite mobile app opens the new Field app screens. Off: it keeps showing the current app screens. Applies to every user of this site, the next time their app checks this setting.",
+   "fieldname": "enable_new_field_app",
+   "fieldtype": "Check",
+   "label": "Enable New Field App in Mobile App"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-12 10:00:00",
+ "modified_by": "Administrator",
+ "module": "BuildSuite Core",
+ "name": "BuildSuite Field App Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "BuildSuite Administrator",
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

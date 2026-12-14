@@ -562,7 +562,7 @@ def get_workspace_shortcuts_config():
 	]
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_workspace_shortcuts(workspace: str, shortcuts: str | None = None):
 	"""Replace one workspace's shortcut rows (order preserved). Admin only. `shortcuts` is a
 	JSON list of {label, icon, route, sort_order, enabled}. Who sees each one follows Frappe
@@ -590,8 +590,7 @@ def set_workspace_shortcuts(workspace: str, shortcuts: str | None = None):
 		doc.sort_order = row.get("sort_order") if row.get("sort_order") is not None else i + 1
 		doc.enabled = 1 if row.get("enabled", True) else 0
 		doc.insert(ignore_permissions=True)
-	frappe.db.commit()
-	return get_workspace_shortcuts_config()
+	return get_workspace_shortcuts_config()  # the request commits on success
 
 
 # --- ERPNext sidebar nav toggle ---------------------------------------------
@@ -605,7 +604,7 @@ def get_erpnext_nav_enabled():
 
 
 @frappe.whitelist()
-def set_erpnext_nav_enabled(enabled):
+def set_erpnext_nav_enabled(enabled: bool | int | str):
 	"""Show/hide the ERPNext navigation section in the app sidebar, site-wide. Admin only."""
 	_require_admin()
 	settings = frappe.get_single(SETTINGS)
