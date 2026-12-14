@@ -16,7 +16,8 @@ from frappe import _
 from frappe.utils import flt, getdate, now_datetime, today
 
 from buildsuite_core.utils.lead import convert_lead_to_customer
-from buildsuite_core.utils.quotation import offer_status
+from buildsuite_core.utils.project import company_scope
+from buildsuite_core.utils.quotation import OFFER_STATUS_FILTERS, offer_status
 
 
 def _names(value):
@@ -111,3 +112,52 @@ def quotation_kpis():
 		"win_rate": round(accepted * 100 / decided) if decided else None,
 		"past_validity": past_validity,
 	}
+
+
+@frappe.whitelist()
+def quotation_lost_reason_stats():
+	"""Why quotations are lost: each lost reason with how many rejected quotations name it and
+	their value in company currency, most frequent first. Over the rejected quotations the user
+	can read (frappe.get_list), in the list's company scope. One query: a quotation and its reason
+	rows joined, summed here; a rejection with no reason picked is not counted."""
+	filters = dict(OFFER_STATUS_FILTERS["Rejected"])
+	company = company_scope()
+	if company:
+		filters["company"] = company
+	rows = frappe.get_list(
+		"Quotation",
+		filters=filters,
+		fields=["name", "base_grand_total", "`tabQuotation Lost Reason Detail`.lost_reason as reason"],
+		limit_page_length=0,
+	)
+	by_reason = {}
+	seen = set()
+	for r in rows:
+		if not r.reason or (r.name, r.reason) in seen:
+			continue
+		seen.add((r.name, r.reason))
+		stat = by_reason.setdefault(r.reason, {"reason": r.reason, "count": 0, "value": 0.0})
+		stat["count"] += 1
+		stat["value"] += flt(r.base_grand_total)
+	return sorted(by_reason.values(), key=lambda x: (-x["count"], -x["value"], x["reason"]))
+
+
+@frappe.whitelist()
+def quotation_lost_reasons(names: str | list):
+	"""The lost reasons of the given quotations (the list rows on screen), as {name: [reason]}.
+	Only rows the user can read come back (frappe.get_list); a quotation with none is left out."""
+	names = _names(names)
+	if not names:
+		return {}
+	rows = frappe.get_list(
+		"Quotation",
+		filters={"name": ["in", names]},
+		fields=["name", "`tabQuotation Lost Reason Detail`.lost_reason as reason"],
+		order_by="name asc",
+		limit_page_length=0,
+	)
+	out = {}
+	for r in rows:
+		if r.reason and r.reason not in out.setdefault(r.name, []):
+			out[r.name].append(r.reason)
+	return {name: reasons for name, reasons in out.items() if reasons}

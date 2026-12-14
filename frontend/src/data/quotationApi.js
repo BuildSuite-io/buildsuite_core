@@ -32,3 +32,9 @@ export const rejectQuotation = (
 // The Quotations list's figures: { awaiting_value, won_value, win_rate (null when nothing is
 // decided), past_validity }
 export const getQuotationKpis = () => call("quotation_kpis");
+// Why quotations are lost: [{ reason, count, value }], most frequent first, over the rejected
+// quotations the user can read.
+export const getQuotationLostReasonStats = () => call("quotation_lost_reason_stats");
+// The lost reasons of the rows on screen: { name: [reason] }
+export const getQuotationLostReasons = (names) =>
+	call("quotation_lost_reasons", { names: JSON.stringify(names) });
