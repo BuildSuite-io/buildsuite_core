@@ -11,6 +11,7 @@
   "default_subcontractor_expense_account",
   "finance_section",
   "default_petty_cash_account",
+  "default_material_consumption_account",
   "multi_company_section",
   "multi_company_enabled"
  ],
@@ -59,6 +60,13 @@
    "options": "Account"
   },
   {
+   "description": "The expense account a Material Consumption (Material Issue) posts its cost to, so material used on site is a direct site cost, not a stock adjustment. Used for the company it belongs to; otherwise each company's 'Material Consumed at Site' account (under Direct Expenses). An item's own default expense account still wins.",
+   "fieldname": "default_material_consumption_account",
+   "fieldtype": "Link",
+   "label": "Material Consumption Account",
+   "options": "Account"
+  },
+  {
    "fieldname": "multi_company_section",
    "fieldtype": "Section Break",
    "label": "Multi-company"
@@ -74,7 +82,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-07-15 20:52:17.220438",
+ "modified": "2026-12-14 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Core Settings",

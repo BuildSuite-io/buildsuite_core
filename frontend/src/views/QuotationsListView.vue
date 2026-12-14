@@ -9,11 +9,17 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
+import DeskLink from "@/components/desk/DeskLink.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import { useCustomerOptions } from "@/composables/useCustomerOptions";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { OFFER_STATUSES, OFFER_STATUS_FILTERS, offerStatus } from "@/data/offerStatus";
-import { getQuotationKpis } from "@/data/quotationApi";
+import {
+	getQuotationKpis,
+	getQuotationLostReasonStats,
+	getQuotationLostReasons,
+} from "@/data/quotationApi";
+import { useDocTypeList } from "@/composables/useDocTypeList";
 import { fmtCompactCurrency, fmtCurrency, fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
@@ -31,10 +37,19 @@ const statusFilter = ref("");
 const toKindFilter = ref("");
 const fromFilter = ref("");
 const toFilter = ref("");
+// Rejected for this reason: the reason sits on ERPNext's lost_reasons child table, so the filter
+// names that table and the server narrows the list (rows and total alike).
+const lostFilter = ref("");
 
 const baseFilters = computed(() => [
 	...(OFFER_STATUS_FILTERS[statusFilter.value] || []),
 	...(toKindFilter.value ? [["quotation_to", "=", toKindFilter.value]] : []),
+	...(lostFilter.value
+		? [
+				...OFFER_STATUS_FILTERS.Rejected,
+				["Quotation Lost Reason Detail", "lost_reason", "=", lostFilter.value],
+		  ]
+		: []),
 ]);
 
 const filterValues = computed(() => ({
@@ -55,6 +70,53 @@ onMounted(async () => {
 	}
 });
 
+// Why we lose: each lost reason with how many rejected quotations name it, most frequent first
+// (api.quotation.quotation_lost_reason_stats). A chip filters the list by its reason.
+const lostStats = ref([]);
+onMounted(async () => {
+	try {
+		lostStats.value = (await getQuotationLostReasonStats()) || [];
+	} catch {
+		lostStats.value = [];
+	}
+});
+function toggleLost(reason) {
+	lostFilter.value = lostFilter.value === reason ? "" : reason;
+}
+
+const reasonsResource = useDocTypeList("Quotation Lost Reason", {
+	fields: ["name"],
+	orderBy: "name asc",
+	pageLength: 0,
+	cache: "buildsuite-quotation-lost-reasons",
+	// No reasons to pick from leaves the filter empty; the list is unaffected.
+	onError: () => {},
+});
+const lostReasonOptions = computed(() =>
+	(reasonsResource.data || []).map((r) => ({ value: r.name, label: r.name }))
+);
+
+// A rejected row says why under its status; read for the rows on screen only.
+const rowReasons = ref({});
+async function onRowsChange(rows) {
+	const names = (rows || [])
+		.filter((r) => offerStatus(r) === "Rejected" && !(r.name in rowReasons.value))
+		.map((r) => r.name);
+	if (!names.length) return;
+	try {
+		const got = (await getQuotationLostReasons(names)) || {};
+		rowReasons.value = {
+			...rowReasons.value,
+			...Object.fromEntries(names.map((n) => [n, got[n] || []])),
+		};
+	} catch {
+		// the list still shows; only the reason line stays blank for these rows
+	}
+}
+function reasonsOf(row) {
+	return (rowReasons.value[row.name] || []).join(", ");
+}
+
 // A quotation past its validity date is not wrong, but it is no longer an offer — worth
 // spotting in the column before someone quotes it back at you.
 const TODAY = new Date().toISOString().slice(0, 10);
@@ -69,24 +131,28 @@ const breadcrumbs = [
 // entirely, so any field a cell template reads has to be named on its own column.
 const columns = [
 	{ key: "name", label: __("Quotation"), fields: ["name", "customer_type"] },
-	{ key: "title", label: __("Scope") },
+	{ key: "title", label: __("For") },
 	{
 		key: "party_name",
-		label: __("For"),
+		label: __("To"),
 		fields: ["party_name", "customer_name", "quotation_to"],
 	},
-	{
-		key: "offer_status",
-		label: __("Status"),
-		fields: ["docstatus", "status", "accepted_on"],
-	},
 	{ key: "transaction_date", label: __("Issued") },
-	{ key: "valid_till", label: __("Valid to") },
+	{
+		key: "valid_till",
+		label: __("Valid to"),
+		fields: ["valid_till", "docstatus", "status", "accepted_on"],
+	},
 	{
 		key: "grand_total",
 		label: __("Value"),
 		align: "right",
 		fields: ["grand_total", "currency"],
+	},
+	{
+		key: "offer_status",
+		label: __("Status"),
+		fields: ["docstatus", "status", "accepted_on"],
 	},
 ];
 </script>
@@ -157,6 +223,33 @@ const columns = [
 			</div>
 		</div>
 
+		<div
+			v-if="lostStats.length"
+			class="mb-3 flex flex-wrap items-center gap-1.5 text-xs"
+			data-lost-stats
+		>
+			<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mr-1">{{
+				__("Why we lose")
+			}}</span>
+			<button
+				v-for="x in lostStats"
+				:key="x.reason"
+				type="button"
+				class="px-2.5 py-1 border transition-colors"
+				style="border-radius: 9999px"
+				:class="
+					lostFilter === x.reason
+						? 'bg-danger-50 border-danger-300 text-danger-700'
+						: 'bg-white border-ink-200 text-ink-700 hover:bg-ink-50'
+				"
+				:aria-pressed="lostFilter === x.reason"
+				:title="__('{0} rejected, worth {1}', [x.count, fmtCurrency(x.value)])"
+				@click="toggleLost(x.reason)"
+			>
+				{{ x.reason }} <span class="tabular-nums text-ink-500">× {{ x.count }}</span>
+			</button>
+		</div>
+
 		<DocTypeListView
 			doctype="Quotation"
 			:columns="columns"
@@ -176,6 +269,7 @@ const columns = [
 				__('No quotations yet. Build one when a customer asks you for a price.')
 			"
 			@row-click="openQuotation"
+			@rows-change="onRowsChange"
 		>
 			<template #filter-chips>
 				<label class="flex items-center gap-1.5">
@@ -229,6 +323,21 @@ const columns = [
 
 				<label class="flex items-center gap-1.5">
 					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Lost reason")
+					}}</span>
+					<span class="w-48 inline-block">
+						<DeskSearchableSelect
+							v-model="lostFilter"
+							:options="lostReasonOptions"
+							allow-clear
+							:placeholder="__('Any')"
+							:search-placeholder="__('Search reasons…')"
+						/>
+					</span>
+				</label>
+
+				<label class="flex items-center gap-1.5">
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
 						__("Issued")
 					}}</span>
 					<DeskInput v-model="fromFilter" type="date" class="!w-36" />
@@ -238,41 +347,63 @@ const columns = [
 			</template>
 
 			<template #cell-name="{ row }">
-				<div class="font-mono text-xs text-brand-700">{{ row.name }}</div>
-				<div v-if="row.customer_type" class="text-[10px] text-ink-500">
-					{{ __(row.customer_type) }}
+				<DeskLink
+					:to="`/quotations/${encodeURIComponent(row.name)}`"
+					class="font-mono text-xs"
+					@click.stop
+					>{{ row.name }}</DeskLink
+				>
+				<div class="text-[10px] text-ink-500">
+					{{ row.customer_type ? __(row.customer_type) : "" }}
 				</div>
 			</template>
 
+			<template #cell-title="{ row }">
+				<div class="text-ink-900 font-medium">{{ row.title || "—" }}</div>
+			</template>
+
+			<!-- A quotation still with a lead (one not yet converted) is marked as one: accepting
+			     converts the lead and re-points its quotations to the customer. -->
 			<template #cell-party_name="{ row }">
-				<span class="text-ink-900">{{ row.customer_name || row.party_name || "—" }}</span>
+				<span>{{ row.customer_name || row.party_name || "—" }}</span>
 				<span
 					v-if="row.quotation_to === 'Lead'"
-					class="ml-1.5 text-[10px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-info-50 text-info-700"
+					class="ml-1.5 text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-info-50 text-info-700 align-middle"
 					style="border-radius: 4px"
 					>{{ __("Lead") }}</span
 				>
 			</template>
 
-			<template #cell-offer_status="{ row }">
-				<StatusBadge :status="offerStatus(row)" size="xs" />
-			</template>
-
-			<template #cell-title="{ row }">
-				<span class="text-ink-900 font-medium">{{ row.title || "—" }}</span>
-			</template>
-
 			<template #cell-valid_till="{ row }">
 				<span v-if="!row.valid_till" class="text-ink-400">—</span>
-				<span v-else :class="row.valid_till < TODAY ? 'text-warning-700 font-medium' : ''">
+				<span
+					v-else
+					:class="
+						offerStatus(row) === 'Sent' && row.valid_till < TODAY
+							? 'text-warning-700 font-medium'
+							: ''
+					"
+				>
 					{{ fmtDate(row.valid_till) }}
 				</span>
 			</template>
 
 			<template #cell-grand_total="{ row }">
-				<span class="text-xs tabular-nums text-ink-900 font-medium">
+				<span class="tabular-nums font-medium text-ink-900">
 					{{ fmtCurrency(row.grand_total, row.currency) }}
 				</span>
+			</template>
+
+			<template #cell-offer_status="{ row }">
+				<StatusBadge :status="offerStatus(row)" size="xs" />
+				<!-- A rejected quotation says why, at a glance. -->
+				<div
+					v-if="offerStatus(row) === 'Rejected' && reasonsOf(row)"
+					class="text-[10px] text-danger-700 mt-0.5 max-w-[10rem] truncate"
+					:title="reasonsOf(row)"
+				>
+					{{ reasonsOf(row) }}
+				</div>
 			</template>
 		</DocTypeListView>
 	</DeskPage>

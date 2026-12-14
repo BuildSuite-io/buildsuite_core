@@ -75,6 +75,15 @@ TASK_ROLE_PERMS = {
 	"BuildSuite HR Manager": {"read": 1, "report": 1, "print": 1},
 }
 
+# Schedule Snapshot (schedule undo + saved revisions) follows Task, except the Director, who only
+# reads and deletes them. Capturing, undoing and restoring never use these rights (api.schedule_snapshot
+# inserts with ignore_permissions after a Project read check), so the Director still takes revisions
+# and restores them; Delete revision on the Schedule is the Schedule Snapshot delete right.
+SCHEDULE_SNAPSHOT_ROLE_PERMS = {
+	**TASK_ROLE_PERMS,
+	"BuildSuite Director": {"read": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+}
+
 # The estimation write roles: BuildSuite Administrator + Director + PM + Estimator +
 # QS. System Manager is omitted here — it keeps native full perms on custom doctypes.
 _ESTIMATION_ROLES = (
@@ -172,13 +181,14 @@ SITE_TEAM_PO_READ = {
 	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
 }
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
-# and the Procurement Officer ONLY, to read as well as to write. What competing suppliers quoted
-# is narrower than a purchase order: a PM, store keeper or accountant works from the order that
-# results, not from what the others quoted. One matrix for both doctypes, so they cannot drift.
+# and the Procurement Officer ONLY. The admin and the Procurement Officer raise and send them; the
+# Director reads them (ISS-473). What competing suppliers quoted is narrower than a purchase order:
+# a PM, store keeper or accountant works from the order that results, not from what the others
+# quoted. One matrix for both doctypes, so they cannot drift.
 _RFQ_FULL = {**_FULL_SUB, "email": 1}  # CRWDSX + send it to the suppliers
 RFQ_ROLE_PERMS = {
 	"BuildSuite Administrator": _RFQ_FULL,
-	"BuildSuite Director": _RFQ_FULL,
+	"BuildSuite Director": _READ,
 	"BuildSuite Procurement Officer": _RFQ_FULL,
 }
 RFQ_DOCTYPES = ("Request for Quotation", "Supplier Quotation")
@@ -205,12 +215,17 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 STOCK_ENTRY_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
 	"BuildSuite Director": _FULL_SUB,
-	"BuildSuite PM": _CRWS,  # issues and transfers
+	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
+	# reverses stock. No delete or amend.
+	"BuildSuite PM": {**_CRWS, "cancel": 1},
 	"BuildSuite Site Engineer": _CRWS,  # posts Material Issue for consumption
 	"BuildSuite Foreman": _CRWS,  # posts Material Issue from site
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _FULL_SUB,
 	"BuildSuite Accountant": _READ,
+	# Reads what was issued against each BOQ cost code, to reconcile actuals (ISS-474); the purpose
+	# gate (permissions/stock_entry.py) keeps it to Material Issues.
+	"BuildSuite QS": _READ,
 }
 ITEM_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL,
@@ -572,10 +587,9 @@ def setup_task_permissions():
 
 
 def setup_schedule_snapshot_permissions():
-	# Schedule undo/revision snapshots follow Task-edit rights — whoever can change
-	# the schedule can capture, restore and delete its snapshots. Restore additionally
-	# enforces per-Task write on save.
-	_apply_role_perms("Schedule Snapshot", TASK_ROLE_PERMS)
+	# Schedule undo/revision snapshots follow Task-edit rights (SCHEDULE_SNAPSHOT_ROLE_PERMS: the
+	# Director reads and deletes only). Restore additionally enforces per-Task write on save.
+	_apply_role_perms("Schedule Snapshot", SCHEDULE_SNAPSHOT_ROLE_PERMS)
 
 
 def setup_work_package_permissions():
@@ -693,6 +707,62 @@ def grant_missing_director_status_step_permissions():
 	for doctype in STATUS_STEP_DOCTYPES:
 		_raise_missing_role_perms(doctype, DIRECTOR_STATUS_STEP_PERMS, _SUBMIT_PTYPES)
 		frappe.clear_cache(doctype=doctype)
+
+
+# ISS-473: the Director only reads these. A patch turns exactly these flags off on the Director's
+# rules on existing sites (remove_director_write_rights); read, select, report, export and print stay.
+DIRECTOR_READ_ONLY_REMOVALS = {
+	"Request for Quotation": ("write", "create", "delete", "submit", "cancel", "amend", "email", "import"),
+	"Supplier Quotation": ("write", "create", "delete", "submit", "cancel", "amend", "email", "import"),
+	# Delete stays: it is the Schedule's Delete revision (see SCHEDULE_SNAPSHOT_ROLE_PERMS).
+	"Schedule Snapshot": ("write", "create", "import"),
+}
+
+
+def remove_director_write_rights():
+	"""Existing sites (an approved removal): turn off DIRECTOR_READ_ONLY_REMOVALS on the BuildSuite
+	Director's rules on those doctypes. No other role, doctype or flag is touched, no rule is
+	deleted, and a site where the Director holds no rule there is left as it is."""
+	for doctype, flags in DIRECTOR_READ_ONLY_REMOVALS.items():
+		if not frappe.db.exists("DocType", doctype):
+			continue
+		rules = frappe.get_all(
+			"Custom DocPerm",
+			filters={"parent": doctype, "role": "BuildSuite Director"},
+			fields=["name", *flags],
+		)
+		for rule in rules:
+			off = {flag: 0 for flag in flags if rule.get(flag)}
+			if off:
+				frappe.db.set_value("Custom DocPerm", rule.name, off)
+		frappe.clear_cache(doctype=doctype)
+
+
+# ISS-474: the PM cancels a wrong stock entry and the QS reads Material Issues.
+MATERIAL_ISSUE_GRANTS = {role: STOCK_ENTRY_ROLE_PERMS[role] for role in ("BuildSuite PM", "BuildSuite QS")}
+
+
+def grant_missing_material_issue_permissions():
+	"""Existing sites: the PM's and the QS's Stock Entry rule from the matrix (MATERIAL_ISSUE_GRANTS),
+	raised where it lacks a flag and created where the role has none, plus the QS's read on the
+	entry's child tables and pick on its link targets, which the screens need. Nothing is lowered or
+	removed (see _raise_missing_role_perms)."""
+	doctype = "Stock Entry"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	_raise_missing_role_perms(doctype, MATERIAL_ISSUE_GRANTS, _SUBMIT_PTYPES)
+	qs = "BuildSuite QS"
+	if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": qs, "read": 1}):
+		meta = frappe.get_meta(doctype)
+		_grant_mirror_read({df.options: {qs} for df in meta.get_table_fields() if df.options})
+		_grant_link_select(
+			{
+				df.options: {qs}
+				for df in meta.get_link_fields()
+				if df.options and df.options not in _READ_MIRROR_DENYLIST
+			}
+		)
+	frappe.clear_cache(doctype=doctype)
 
 
 def grant_missing_delivery_permissions():

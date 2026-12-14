@@ -4090,3 +4090,21 @@ Workflow,Workflow
 Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
 {0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
 {0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+Why we lose,Pourquoi nous perdons
+Lost reason,Motif de perte
+Search reasons…,Rechercher des motifs…
+"{0} rejected, worth {1}","{0} rejetées, d'une valeur de {1}"
+Account {0} does not exist.,Le compte {0} n'existe pas.
+"The Material Consumption Account must be an Expense ledger, not a group or a Stock account.","Le compte de consommation de matériaux doit être un compte de charges, ni un groupe ni un compte de stock."
+Material Consumption Account,Compte de consommation de matériaux
+Material Consumed at Site,Matériaux consommés sur chantier
+With a submitted work order,Avec un ordre de travail validé
+Delivery type not set.,Type de prestation non défini.
+Labour only — material supplied via company POs (not part of this WO).,Main-d'œuvre seule — matériaux fournis via les bons de commande de l'entreprise (hors de cet OT).
+Full sub — material + labour included.,Sous-traitance complète — matériaux + main-d'œuvre inclus.
+% Complete,% d'avancement
+Over-billed: more has been billed on this line than was ordered,Surfacturé : plus a été facturé sur cette ligne que ce qui a été commandé
+Revert {0} to Draft?,Remettre {0} en brouillon ?
+Its quantities stop counting towards measured-to-date on the work order until it is certified again.,Ses quantités ne comptent plus dans le métré cumulé de l'ordre de travail jusqu'à sa nouvelle certification.
+This measurement is already billed on {0} - cancel the bill first.,Ce métré est déjà facturé sur {0} - annulez d'abord la facture.
+Already billed,Déjà facturé

@@ -46,20 +46,30 @@ const companiesResource = useDocTypeList("Company", {
 
 const isMultiCompany = computed(() => (companiesResource.data?.length ?? 0) > 1);
 
-// Honor ?status= deep links (Home "Active projects" tile). "active" = the live project statuses
-// (base filter); a real status seeds the status chip. Mirrors home.py's _ACTIVE set.
+// Honor ?status= deep links (Home "Active projects" tile) and keep them in step with the chip.
+// The status chip is the one status filter: "active" (the live statuses, mirroring home.py's
+// _ACTIVE set) is one of its options, so the chip always shows what is applied and picking
+// another status replaces it instead of ANDing with a hidden one. The query is watched, not read
+// once, so following a link while the list is open re-filters it.
 const route = useRoute();
 const ACTIVE_PROJECT_STATUSES = ["New", "Ongoing", "Delayed"];
-const queryStatus = route.query.status || "";
-if (queryStatus && queryStatus !== "active") statusFilter.value = queryStatus;
+const queryStatus = () => (typeof route.query.status === "string" ? route.query.status : "");
+watch(queryStatus, (status) => (statusFilter.value = status), { immediate: true });
+watch(statusFilter, (status) => {
+	if (status === queryStatus()) return;
+	const query = { ...route.query };
+	if (status) query.status = status;
+	else delete query.status;
+	router.replace({ query });
+});
 const baseFilters = computed(() => {
 	const f = [["parent_project", "is", "not set"]];
-	if (queryStatus === "active") f.push(["project_status", "in", ACTIVE_PROJECT_STATUSES]);
+	if (statusFilter.value === "active") f.push(["project_status", "in", ACTIVE_PROJECT_STATUSES]);
 	return f;
 });
 
 const filterValues = computed(() => ({
-	status: statusFilter.value,
+	status: statusFilter.value === "active" ? "" : statusFilter.value,
 	type: typeFilter.value,
 	company: companyFilter.value,
 }));
@@ -134,6 +144,7 @@ function onRowClick(row) {
 			<template #filter-chips>
 				<DeskSelect v-model="statusFilter" class="!w-32">
 					<option value="">{{ __("Status: Any") }}</option>
+					<option value="active">{{ __("Active") }}</option>
 					<option value="New">{{ __("New") }}</option>
 					<option value="Ongoing">{{ __("Ongoing") }}</option>
 					<option value="Delayed">{{ __("Delayed") }}</option>

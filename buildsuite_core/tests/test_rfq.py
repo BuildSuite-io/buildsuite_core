@@ -651,9 +651,12 @@ class TestRfqPermissions(RfqTestCase):
 			set(RFQ_ROLE_PERMS),
 			{"BuildSuite Administrator", "BuildSuite Director", "BuildSuite Procurement Officer"},
 		)
-		for perms in RFQ_ROLE_PERMS.values():
-			for ptype in ("read", "write", "create", "delete", "submit", "cancel", "amend", "email"):
-				self.assertEqual(perms.get(ptype), 1, ptype)
+		writes = ("write", "create", "delete", "submit", "cancel", "amend", "email")
+		for role, perms in RFQ_ROLE_PERMS.items():
+			self.assertEqual(perms.get("read"), 1, role)
+			for ptype in writes:
+				# The Director only reads them (ISS-473); the admin and Procurement raise and send them.
+				self.assertEqual(bool(perms.get(ptype)), role != "BuildSuite Director", (role, ptype))
 
 	def test_seeded_rules_keep_the_other_personas_out(self):
 		from buildsuite_core.permissions.setup import BUILDSUITE_ROLES, setup_purchase_stock_permissions
