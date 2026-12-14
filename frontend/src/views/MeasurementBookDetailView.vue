@@ -85,6 +85,15 @@ async function onCertify() {
 }
 
 async function onRevert() {
+	const ok = await confirmDialog({
+		title: __("Revert {0} to Draft?", [mb.value.name]),
+		message: __(
+			"Its quantities stop counting towards measured-to-date on the work order until it is certified again."
+		),
+		confirmLabel: __("Revert to Draft"),
+		destructive: true,
+	});
+	if (!ok) return;
 	busy.value = true;
 	try {
 		const res = await revertMeasurementBook(mb.value.name);

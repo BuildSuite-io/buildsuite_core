@@ -6,7 +6,10 @@
 RECORDS reuse the SAME permission-safe search the Desk omnibar uses —
 `frappe.utils.global_search.search` (the `__global_search` full-text index), which filters to the
 doctypes the user can read AND per-document `has_permission()`. So the palette can never read a
-record out of a doctype the user can't open.
+record out of a doctype the user can't open. Ahead of it, a document id or title typed in full or in
+part ("PUR-ORD-2026-00012", "00012", a supplier's name) is matched with a name / title LIKE over
+the app's record doctypes, read through frappe.get_list (the user's own permissions): the full-text
+index splits a hyphenated id into words and only holds records synced since its last run.
 
 DOCTYPES let a query name a doctype ("journal entry") and jump to its records via the generic
 records browser (/records/<doctype>) — the universal fallback for any doctype the SPA has no
@@ -91,21 +94,82 @@ def global_search(text: str, limit: int = 12):
 	limit = max(1, min(int(limit or 12), 25))
 	if len(text) < 2:
 		return []
-	raw = _global_search(text, 0, max(limit * 3, 30)) or []
+	# Document ids first: the full-text index tokenises a hyphenated id ("PUR-ORD-2026-00012") into
+	# words, so an id search ranks every PO of the year alike, and a record saved since the last
+	# index sync isn't there at all. A permission-checked name / title LIKE finds both.
+	id_hits, title_hits = _name_matches(text, limit)
 	out = []
-	for row in raw:
-		if row.get("doctype") in _NOISE_DOCTYPES:
-			continue
-		out.append(
-			{
-				"doctype": row.get("doctype"),
-				"name": row.get("name"),
-				"title": row.get("title") or row.get("name"),
-			}
-		)
-		if len(out) >= limit:
-			break
+	seen = set()
+
+	def add(doctype, name, title):
+		key = (doctype, name)
+		if key in seen or len(out) >= limit:
+			return
+		seen.add(key)
+		out.append({"doctype": doctype, "name": name, "title": title or name})
+
+	for row in id_hits + title_hits:
+		add(row["doctype"], row["name"], row["title"])
+	if len(out) < limit:
+		for row in _global_search(text, 0, max(limit * 3, 30)) or []:
+			if row.get("doctype") in _NOISE_DOCTYPES:
+				continue
+			add(row.get("doctype"), row.get("name"), row.get("title"))
 	return out
+
+
+# Rows per doctype for the name / title match: enough to fill the palette from one doctype when
+# the id is specific, few enough that a broad query doesn't scan big tables for nothing.
+_NAME_MATCH_PER_DOCTYPE = 5
+
+
+def _name_match_doctypes():
+	"""The record doctypes the palette covers: those with their own place plus the enrolled ones."""
+	return sorted(_COVERED_DOCTYPES | set(_GLOBAL_SEARCH_DOCTYPES))
+
+
+def _name_matches(text: str, limit: int):
+	"""Records whose id (name) or title field contains `text`, read with the user's own permissions
+	(frappe.get_list) from each covered doctype they can read. Returns (id_hits, title_hits): id
+	hits ranked exact, then prefix, then contains; title-only hits after them."""
+	needle = text.lower()
+	like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+	id_hits, title_hits = [], []
+	for dt in _name_match_doctypes():
+		try:
+			if not frappe.has_permission(dt, "read"):
+				continue
+			meta = frappe.get_meta(dt)
+		except frappe.DoesNotExistError:
+			# A doctype not installed on this site (an optional ERPNext module).
+			frappe.clear_messages()
+			continue
+		title_field = meta.title_field if meta.title_field and meta.has_field(meta.title_field) else None
+		fields = ["name"] + ([title_field] if title_field else [])
+		or_filters = {"name": ["like", like]}
+		if title_field:
+			or_filters[title_field] = ["like", like]
+		rows = frappe.get_list(
+			dt,
+			fields=fields,
+			or_filters=or_filters,
+			order_by="modified desc",
+			limit=_NAME_MATCH_PER_DOCTYPE,
+		)
+		for row in rows:
+			name = str(row.name)
+			title = row.get(title_field) if title_field else None
+			hit = {"doctype": dt, "name": name, "title": title or name}
+			lowered = name.lower()
+			if needle in lowered:
+				hit["rank"] = 0 if lowered == needle else 1 if lowered.startswith(needle) else 2
+				id_hits.append(hit)
+			else:
+				title_hits.append(hit)
+	id_hits.sort(key=lambda h: (h["rank"], h["name"]))
+	for hit in id_hits:
+		hit.pop("rank")
+	return id_hits[:limit], title_hits[:limit]
 
 
 @frappe.whitelist()

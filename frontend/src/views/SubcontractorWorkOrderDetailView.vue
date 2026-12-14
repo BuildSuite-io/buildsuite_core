@@ -18,6 +18,7 @@ import {
 	cancelWorkOrder,
 	amendWorkOrder,
 	getWoMeasurements,
+	getWoBilledByLine,
 } from "@/data/subcontractApi";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
@@ -45,6 +46,8 @@ const adapter = createDataAdapter(useDataStore());
 const wo = ref(null);
 const actions = ref([]);
 const measurements = ref({ books: [], measured_by_line: {} });
+// Billed-to-date per SOV line (submitted bills only), keyed by the WO line's name.
+const billedByLine = ref({});
 const loading = ref(true);
 const busy = ref(false);
 
@@ -59,6 +62,7 @@ async function load() {
 			books: [],
 			measured_by_line: {},
 		}));
+		billedByLine.value = await getWoBilledByLine(props.id).catch(() => ({}));
 		if (canReadManpower.value) {
 			getWorkOrderManpower(props.id)
 				.then((m) => (manpowerCount.value = m.entries.length))
@@ -91,25 +95,43 @@ const bills = computed(() =>
 		status: { 0: "Draft", 1: "Submitted", 2: "Cancelled" }[b.docstatus] || "Draft",
 	}))
 );
-// Billed-to-date + retention held across this WO's non-cancelled bills.
-const totalBilled = computed(() =>
-	(billsRes.data || []).reduce((a, b) => (b.docstatus === 2 ? a : a + (Number(b.gross) || 0)), 0)
-);
+// Retention held: only a SUBMITTED bill has withheld anything (a draft hasn't been billed yet).
+// "Billed to date" in the header is the Schedule of values footer (sovBilled / sovPct below):
+// submitted bills only, uncapped, so the two figures on this page always agree.
 const totalRetention = computed(() =>
 	(billsRes.data || []).reduce(
-		(a, b) => (b.docstatus === 2 ? a : a + (Number(b.retention_amount) || 0)),
+		(a, b) => (b.docstatus === 1 ? a + (Number(b.retention_amount) || 0) : a),
 		0
 	)
 );
-const woPct = computed(() => {
-	const total = Number(wo.value?.total_value) || 0;
-	if (total <= 0) return 0;
-	return Math.min(100, Math.round((totalBilled.value / total) * 1000) / 10);
-});
 const measuredByLine = computed(() => measurements.value.measured_by_line || {});
 function lineMeasured(name) {
 	return Number(measuredByLine.value[name] || 0);
 }
+function lineBilled(name) {
+	return Number(billedByLine.value[name] || 0);
+}
+// Not capped: past 100 means more was billed on the line than was ordered, and must read so.
+function pctOf(billed, total) {
+	if (!(Number(total) > 0)) return 0;
+	return Math.round((billed / Number(total)) * 1000) / 10;
+}
+function linePct(line) {
+	return pctOf(lineBilled(line.name), line.amount);
+}
+const sovBilled = computed(() =>
+	(wo.value?.lines || []).reduce((a, l) => a + lineBilled(l.name), 0)
+);
+const sovPct = computed(() => pctOf(sovBilled.value, wo.value?.total_value));
+// The SOV header note: who supplies material under this order's delivery type.
+const deliveryNote = computed(() => {
+	const t = wo.value?.delivery_type;
+	if (!t) return __("Delivery type not set.");
+	if (t === "Labour-only")
+		return __("Labour only — material supplied via company POs (not part of this WO).");
+	if (t === "Full sub") return __("Full sub — material + labour included.");
+	return __(t);
+});
 function onRecordMeasurement() {
 	router.push(`/measurement-books/new?work_order=${wo.value.name}`);
 }
@@ -357,9 +379,14 @@ const tabs = computed(() => [
 					{{ __("Billed to date") }}
 				</div>
 				<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
-					{{ fmtINR(totalBilled) }}
+					{{ fmtINR(sovBilled) }}
 				</div>
-				<div class="text-[10px] text-ink-700">{{ woPct }}%</div>
+				<div
+					class="text-[10px]"
+					:class="sovPct > 100 ? 'text-danger-700 font-medium' : 'text-ink-700'"
+				>
+					{{ sovPct }}%
+				</div>
 			</div>
 			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -410,11 +437,9 @@ const tabs = computed(() => [
 				<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
 					{{ __("Schedule of values") }}
 				</h3>
-				<span v-if="wo.delivery_type" class="text-[10px] text-ink-500 italic">{{
-					__(wo.delivery_type)
-				}}</span>
+				<span class="text-[10px] text-ink-500 italic">{{ deliveryNote }}</span>
 			</div>
-			<table class="w-full text-xs" style="min-width: 640px">
+			<table class="w-full text-xs" style="min-width: 820px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
 						<th class="text-left px-3 py-2">{{ __("Scope") }}</th>
@@ -424,6 +449,8 @@ const tabs = computed(() => [
 						<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
 						<th class="text-right px-3 py-2">{{ __("Line value") }}</th>
 						<th class="text-right px-3 py-2">{{ __("Measured to date") }}</th>
+						<th class="text-right px-3 py-2">{{ __("Billed") }}</th>
+						<th class="text-right px-3 py-2">{{ __("% Complete") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -472,6 +499,42 @@ const tabs = computed(() => [
 						>
 							{{ lineMeasured(line.name).toLocaleString("en-IN") }} {{ line.uom }}
 						</td>
+						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							{{ fmtINR(lineBilled(line.name)) }}
+						</td>
+						<td class="px-3 py-2 text-right">
+							<div class="flex items-center justify-end gap-2">
+								<div class="w-16 h-1.5 bg-ink-100 rounded">
+									<div
+										class="h-full rounded"
+										:class="
+											linePct(line) > 100
+												? 'bg-danger-500'
+												: linePct(line) >= 100
+												? 'bg-success-500'
+												: 'bg-brand-500'
+										"
+										:style="`width: ${Math.min(100, linePct(line))}%`"
+									></div>
+								</div>
+								<span
+									class="text-[11px] tabular-nums w-12 text-right"
+									:class="
+										linePct(line) > 100
+											? 'text-danger-700 font-semibold'
+											: 'text-ink-700'
+									"
+									:title="
+										linePct(line) > 100
+											? __(
+													'Over-billed: more has been billed on this line than was ordered'
+											  )
+											: ''
+									"
+									>{{ linePct(line) }}%</span
+								>
+							</div>
+						</td>
 					</tr>
 				</tbody>
 				<tfoot>
@@ -488,6 +551,17 @@ const tabs = computed(() => [
 							{{ fmtINR(wo.total_value) }}
 						</td>
 						<td></td>
+						<td class="px-3 py-2 text-right tabular-nums text-sm text-ink-900">
+							{{ fmtINR(sovBilled) }}
+						</td>
+						<td
+							class="px-3 py-2 text-right tabular-nums text-sm"
+							:class="
+								sovPct > 100 ? 'text-danger-700 font-semibold' : 'text-ink-700'
+							"
+						>
+							{{ sovPct }}%
+						</td>
 					</tr>
 				</tfoot>
 			</table>

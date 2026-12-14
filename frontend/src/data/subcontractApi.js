@@ -69,6 +69,8 @@ export const certifyMeasurementBook = (name) => call("certify_measurement_book",
 export const revertMeasurementBook = (name) => call("revert_measurement_book", { name });
 export const getWoMeasurements = (workOrder) =>
 	call("get_wo_measurements", { work_order: workOrder });
+export const getWoBilledByLine = (workOrder) =>
+	call("get_wo_billed_by_line", { work_order: workOrder });
 
 // --- Subcontractor Bill -------------------------------------------------
 // The bill is the front-end instrument; Submit generates a linked Purchase

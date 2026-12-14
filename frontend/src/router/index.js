@@ -1765,9 +1765,14 @@ router.beforeEach(async (to) => {
 
 // Set a distinct browser title per route. A view may further refine it (e.g. to a
 // record name) via usePageTitle once its data loads.
-router.afterEach((to) => {
+// A route's page title (untranslated), or "" when it has none.
+export function pageTitleFor(to) {
 	const entry = PAGE_TITLES[to.name] ?? to.meta?.title;
-	const label = typeof entry === "function" ? entry(to) : entry;
+	return (typeof entry === "function" ? entry(to) : entry) || "";
+}
+
+router.afterEach((to) => {
+	const label = pageTitleFor(to);
 	document.title = label ? `${__(label)} · ${APP_TITLE}` : APP_TITLE;
 });
 

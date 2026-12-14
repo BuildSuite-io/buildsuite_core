@@ -302,8 +302,9 @@ _NONSUB_UNIVERSE = "crwd"
 #   Payment Entry backs the Supplier/Customer "advances" (there is no Advance doctype).
 PERSONA_CRUD_MATRIX = {
 	"Director / Owner": {
-		"Request for Quotation": "crwdsx",
-		"Supplier Quotation": "crwdsx",
+		"Request for Quotation": "r",  # read only (ISS-473): Procurement raises and sends them
+		"Supplier Quotation": "r",
+		"Schedule Snapshot": "rd",  # read + Delete revision; capture/restore need neither (ISS-473)
 		"Subcontractor Work Order": "crwdsx",
 		"Measurement Book": "r",
 		"Subcontractor Bill": "r",
@@ -389,6 +390,7 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		"Stock Entry": "r",  # reads Material Issues to reconcile against the BOQ (ISS-474)
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "crwd",  # full — QS maintains subcontractors (per the QS ruling)
@@ -624,6 +626,79 @@ class TestPersonaCrudMatrix(_PersonaBase):
 						f"{persona} must NOT read {doctype!r} — ERPNext footprint leak "
 						f"(a `select` grant for a picker is fine, `read` is not)",
 					)
+
+
+class TestDirectorReadOnly(_PersonaBase):
+	"""ISS-473: the Director reads Requests for Quotation and Supplier Quotations, and reads and deletes
+	Schedule Snapshots, and the patch for existing sites removes exactly those rights."""
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.clear_cache)
+
+	def _rule(self, doctype, role):
+		return frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": doctype, "role": role, "permlevel": 0},
+			["read", "write", "create", "delete", "submit", "cancel", "amend", "email", "report", "print"],
+			as_dict=True,
+		)
+
+	def test_the_patch_removes_exactly_the_director_write_rights(self):
+		from frappe.permissions import add_permission, update_permission_property
+
+		from buildsuite_core.patches.director_read_only_quotations_and_snapshots import execute
+		from buildsuite_core.permissions.setup import DIRECTOR_READ_ONLY_REMOVALS
+
+		# A site from before ISS-473: the Director held everything on all three.
+		for doctype in DIRECTOR_READ_ONLY_REMOVALS:
+			add_permission(doctype, "BuildSuite Director", 0)
+			for ptype in (
+				"read",
+				"write",
+				"create",
+				"delete",
+				"report",
+				"print",
+				"submit",
+				"cancel",
+				"amend",
+			):
+				update_permission_property(doctype, "BuildSuite Director", 0, ptype, 1, validate=False)
+		officer = self._rule("Request for Quotation", "BuildSuite Procurement Officer")
+		execute()
+
+		for doctype, removed in DIRECTOR_READ_ONLY_REMOVALS.items():
+			rule = self._rule(doctype, "BuildSuite Director")
+			for ptype in ("read", "report", "print"):
+				with self.subTest(doctype=doctype, kept=ptype):
+					self.assertEqual(rule[ptype], 1)
+			for ptype in removed:
+				if ptype in rule:
+					with self.subTest(doctype=doctype, removed=ptype):
+						self.assertEqual(rule[ptype], 0)
+		self.assertEqual(self._rule("Schedule Snapshot", "BuildSuite Director").delete, 1)
+		# Another role's rule on the same doctype is untouched.
+		self.assertEqual(self._rule("Request for Quotation", "BuildSuite Procurement Officer"), officer)
+
+	def test_a_director_reads_but_cannot_change_a_quotation_or_a_snapshot(self):
+		from buildsuite_core.permissions.setup import remove_director_write_rights
+
+		remove_director_write_rights()
+		director = self._make_user("Director / Owner")
+		for doctype in ("Request for Quotation", "Supplier Quotation"):
+			doc = frappe.get_doc({"doctype": doctype, "docstatus": 0})
+			with self.subTest(doctype=doctype):
+				self.assertTrue(frappe.has_permission(doctype, "read", doc=doc, user=director))
+				for ptype in ("create", "write", "delete", "submit"):
+					self.assertFalse(frappe.has_permission(doctype, ptype, doc=doc, user=director), ptype)
+		snap = frappe.get_doc({"doctype": "Schedule Snapshot"})
+		self.assertTrue(frappe.has_permission("Schedule Snapshot", "read", doc=snap, user=director))
+		self.assertTrue(frappe.has_permission("Schedule Snapshot", "delete", doc=snap, user=director))
+		for ptype in ("create", "write"):
+			self.assertFalse(
+				frappe.has_permission("Schedule Snapshot", ptype, doc=snap, user=director), ptype
+			)
 
 
 class TestPickerSelectPermissions(_PersonaBase):

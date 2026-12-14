@@ -94,7 +94,7 @@ hooks) and reaches the SPA in the access context as `stock_entry_purposes`:
 
 | Purpose           | Records it                                                             | Reads it                    |
 | ----------------- | ---------------------------------------------------------------------- | --------------------------- |
-| Material Issue    | Director, Admin, Store Keeper, Procurement, PM, Site Engineer, Foreman | + Accountant                |
+| Material Issue    | Director, Admin, Store Keeper, Procurement, PM, Site Engineer, Foreman | + Accountant, QS            |
 | Material Transfer | Director, Admin, Store Keeper, Procurement, PM                         | + Site Engineer, Accountant |
 | Material Receipt  | Director, Admin, Store Keeper, Procurement                             | + PM, Accountant            |
 
@@ -104,6 +104,17 @@ const { creatable, readable, canCreatePurpose, canReadPurpose } =
 ```
 
 Gate a purpose's New button and filter chips on these, on top of `canCreate("stockEntry")`.
+
+Cancelling follows the same "records it" list, within the DocPerm: the PM, Site Engineer and
+Foreman cancel (the PM in the base matrix, the site team through the mobile layer); the QS only
+reads Material Issues, to reconcile them against the BOQ cost codes.
+
+### Director: read only on quotations and schedule snapshots
+
+The Director reads Requests for Quotation and Supplier Quotations but no longer raises, edits,
+submits, cancels, deletes or emails them (the admin and the Procurement Officer do). On Schedule
+Snapshot the Director reads and deletes (the Schedule's Delete revision) but has no create or
+write; saving, undoing and restoring revisions never use those rights.
 
 ### Director on Purchase Orders and Material Requests
 
