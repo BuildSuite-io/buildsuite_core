@@ -4090,6 +4090,10 @@ Workflow,Workflow
 Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
 {0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
 {0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+Account {0} does not exist.,Le compte {0} n'existe pas.
+"The Material Consumption Account must be an Expense ledger, not a group or a Stock account.","Le compte de consommation de matériaux doit être un compte de charges, ni un groupe ni un compte de stock."
+Material Consumption Account,Compte de consommation de matériaux
+Material Consumed at Site,Matériaux consommés sur chantier
 With a submitted work order,Avec un ordre de travail validé
 Delivery type not set.,Type de prestation non défini.
 Labour only — material supplied via company POs (not part of this WO).,Main-d'œuvre seule — matériaux fournis via les bons de commande de l'entreprise (hors de cet OT).
