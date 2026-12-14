@@ -8,11 +8,13 @@
 // `enabled` lets a caller gate the whole group behind an extra condition (Project Finance
 // only shows reports once ledger finance is available); it stays hidden while false.
 import { ref, computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
 import TileGridSkeleton from "@/components/workspaces/TileGridSkeleton.vue";
 import { getWorkspaceReports } from "@/data/workspaceSettingApi";
 import { tilesFor } from "@/sdk/registry";
 import { __ } from "@/utils/translate";
+import { pageTitleFor } from "@/router";
 
 const props = defineProps({
 	workspace: { type: String, required: true },
@@ -21,6 +23,7 @@ const props = defineProps({
 	spacing: { type: String, default: "mt-8" },
 });
 
+const route = useRoute();
 const reports = ref([]);
 const loading = ref(true);
 
@@ -44,12 +47,20 @@ const show = computed(
 );
 
 // Carry the tile's description into the report route so the report page can show it as its
-// subtitle (otherwise ReportView falls back to a generic label). Appended as a query param so it
-// works whether or not the route already carries one.
+// subtitle (otherwise ReportView falls back to a generic label), and, for the generic report
+// page (/reports/view/...), the workspace it was opened from so its breadcrumb points back here
+// (ReportView reads `from` + `fromLabel`). Bespoke report pages set their own breadcrumbs.
 function reportTo(r) {
-	if (r.external || !r.route || !r.description) return r.route;
-	const sep = r.route.includes("?") ? "&" : "?";
-	return `${r.route}${sep}desc=${encodeURIComponent(r.description)}`;
+	if (r.external || !r.route) return r.route;
+	const params = new URLSearchParams();
+	if (r.description) params.set("desc", r.description);
+	if (r.route.startsWith("/reports/view/")) {
+		params.set("from", route.path);
+		params.set("fromLabel", pageTitleFor(route) || props.workspace);
+	}
+	const qs = params.toString();
+	if (!qs) return r.route;
+	return `${r.route}${r.route.includes("?") ? "&" : "?"}${qs}`;
 }
 </script>
 
