@@ -198,3 +198,102 @@ class TestQuotationLifecycle(BuildSuiteTestCase):
 		self.assertIsNone(res["customer"])
 		self.assertEqual(offer_status(q.docstatus, q.status, q.accepted_on), "Accepted")
 		self.assertNotEqual(frappe.db.get_value("Lead", lead.name, "status"), "Converted")
+
+	# --- why we lose: the list's lost-reason chips and filter -----------------------------
+	def _lost_reason(self, label):
+		return (
+			frappe.get_doc({"doctype": "Quotation Lost Reason", "order_lost_reason": f"{label} {self._n}"})
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _rejected(self, lead, reasons):
+		q = self._quotation(lead)
+		quotation_api.send_quotation(q.name)
+		quotation_api.reject_quotation(q.name, frappe.as_json(reasons), None, "Lost it")
+		return q
+
+	def _persona(self, role):
+		email = f"lost-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "Lost",
+				"user_type": "System User",
+				"send_welcome_email": 0,
+				"roles": [{"role": role}] if role else [],
+			}
+		).insert(ignore_permissions=True)
+		return email
+
+	def _stats_for(self, reasons):
+		return {s["reason"]: s for s in quotation_api.quotation_lost_reason_stats() if s["reason"] in reasons}
+
+	def test_lost_reason_stats_count_rejected_quotations_per_reason(self):
+		lead = self._lead()
+		price, rival = self._lost_reason("Price"), self._lost_reason("Rival")
+		a = self._rejected(lead, [price])
+		b = self._rejected(lead, [price, rival])
+		# Neither a sent quotation nor a won one counts.
+		quotation_api.send_quotation(self._quotation(lead).name)
+
+		stats = self._stats_for({price, rival})
+		self.assertEqual(stats[price]["count"], 2)
+		self.assertEqual(stats[rival]["count"], 1)
+		self.assertAlmostEqual(stats[price]["value"], a.base_grand_total + b.base_grand_total)
+		self.assertAlmostEqual(stats[rival]["value"], b.base_grand_total)
+		# Most frequent first.
+		order = [s["reason"] for s in quotation_api.quotation_lost_reason_stats()]
+		self.assertLess(order.index(price), order.index(rival))
+
+	def test_the_lost_reason_filter_narrows_the_list_on_the_server(self):
+		"""The exact filters QuotationsListView sends for a picked reason: Rejected plus the
+		reason on the child table, through get_list (rows) and reportview.get_count (the total)."""
+		from frappe.desk.reportview import get_count
+
+		lead = self._lead()
+		price, rival = self._lost_reason("Price"), self._lost_reason("Rival")
+		a = self._rejected(lead, [price])
+		b = self._rejected(lead, [price, rival])
+		filters = [
+			["docstatus", "=", 1],
+			["status", "=", "Lost"],
+			["Quotation Lost Reason Detail", "lost_reason", "=", rival],
+		]
+		names = set(frappe.get_list("Quotation", filters=filters, pluck="name"))
+		self.assertEqual(names, {b.name})
+		self.assertNotIn(a.name, names)
+		# get_count reads its arguments from the request, as the list's call sends them.
+		saved = frappe.local.form_dict
+		frappe.local.form_dict = frappe._dict(doctype="Quotation", filters=frappe.as_json(filters))
+		try:
+			self.assertEqual(get_count(), 1)
+		finally:
+			frappe.local.form_dict = saved
+
+	def test_each_row_reads_its_own_lost_reasons(self):
+		lead = self._lead()
+		price, rival = self._lost_reason("Price"), self._lost_reason("Rival")
+		b = self._rejected(lead, [price, rival])
+		sent = self._quotation(lead)
+		got = quotation_api.quotation_lost_reasons(frappe.as_json([b.name, sent.name]))
+		self.assertEqual(sorted(got[b.name]), sorted([price, rival]))
+		self.assertNotIn(sent.name, got)
+		self.assertEqual(quotation_api.quotation_lost_reasons("[]"), {})
+
+	def test_lost_reason_stats_follow_the_readers_permissions(self):
+		lead = self._lead()
+		price = self._lost_reason("Price")
+		q = self._rejected(lead, [price])
+		pm, outsider = self._persona("BuildSuite PM"), self._persona("BuildSuite Store Keeper")
+		try:
+			frappe.set_user(pm)  # reads quotations
+			self.assertEqual(self._stats_for({price})[price]["count"], 1)
+			frappe.set_user(outsider)  # no read on Quotation
+			with self.assertRaises(frappe.PermissionError):
+				quotation_api.quotation_lost_reason_stats()
+			with self.assertRaises(frappe.PermissionError):
+				quotation_api.quotation_lost_reasons([q.name])
+		finally:
+			frappe.set_user("Administrator")

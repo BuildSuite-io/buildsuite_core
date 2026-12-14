@@ -4090,3 +4090,7 @@ Workflow,Workflow
 Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
 {0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
 {0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+Why we lose,Pourquoi nous perdons
+Lost reason,Motif de perte
+Search reasons…,Rechercher des motifs…
+"{0} rejected, worth {1}","{0} rejetées, d'une valeur de {1}"
