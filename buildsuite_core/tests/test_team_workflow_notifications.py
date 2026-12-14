@@ -252,12 +252,20 @@ class TestShippedWorkflowsNotifyOnlyWhereSomeoneMustAct(BuildSuiteTestCase):
 	an email route switched on, an approval would otherwise tell everyone who may cancel it."""
 
 	QUIET = frozenset({"Approved", "Cancelled"})
+	# The submitted states of the status workflows (utils.procurement_workflow): nothing is waited
+	# for on an open or closed order or a stopped request (an order on hold waits for a decision).
+	# A Purchase Order draft has no approval step: whoever wrote it submits it.
+	SHIPPED_QUIET = QUIET | {"Submitted", "Closed", "Stopped"}
+	QUIET_DRAFT = frozenset({"Purchase Order Approval"})
 
 	def test_seeded_definitions(self):
 		path = Path(frappe.get_app_path("buildsuite_core", "data", "workflows.json"))
 		for definition in json.loads(path.read_text()):
 			for state in definition["states"]:
-				expected = 0 if state["state"] in self.QUIET else 1
+				quiet = state["state"] in self.SHIPPED_QUIET or (
+					state["state"] == "Draft" and definition["workflow_name"] in self.QUIET_DRAFT
+				)
+				expected = 0 if quiet else 1
 				self.assertEqual(
 					state.get("send_email", 1), expected, f"{definition['workflow_name']}: {state['state']}"
 				)

@@ -69,8 +69,8 @@ const canOrder = computed(() => isSubmitted.value && (mr.value?.per_ordered || 0
 const isStopped = computed(() => mr.value?.status === "Stopped");
 const STOPPED_REASON = __("Stopped — resume the request first.");
 
-async function onStop() {
-	const ok = await confirmDialog({
+function confirmStop() {
+	return confirmDialog({
 		title: __("Stop {0}?", [mr.value.name]),
 		message: __(
 			"Stop {0}? No further purchase orders can be raised from it until it is resumed.",
@@ -80,7 +80,9 @@ async function onStop() {
 		cancelLabel: __("Cancel"),
 		destructive: true,
 	});
-	if (!ok) return;
+}
+async function onStop() {
+	if (!(await confirmStop())) return;
 	await changeStatus("Stop", __("Request stopped."));
 }
 function onResume() {
@@ -153,12 +155,15 @@ async function onCancel() {
 }
 // Workflow-driven transition (only rendered when an active workflow governs Material Request).
 // The transition that submits the doc runs on_submit, so any MR submit-time logic still fires.
-async function onWorkflowAction(action) {
+// The Stop step (its next state is Stopped) is confirmed, as the button without a workflow is.
+async function onWorkflowAction(t) {
+	if (t.next_state === "Stopped" && !(await confirmStop())) return;
+	const action = t.action;
 	busy.value = true;
 	try {
 		await applyWorkflowAction(mr.value.name, action);
 		await load();
-		showToast(__("{0} done.", [action]));
+		showToast(__("{0} done.", [__(action)]));
 	} catch (err) {
 		showToast(err.message || __("Action failed"), "error");
 	} finally {
@@ -309,7 +314,7 @@ const breadcrumbs = computed(() => [
 				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
 				style="border-radius: 6px"
 				:disabled="busy"
-				@click="onWorkflowAction(t.action)"
+				@click="onWorkflowAction(t)"
 			>
 				{{ __(t.action) }}
 			</button>

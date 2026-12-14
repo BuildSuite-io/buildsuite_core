@@ -103,14 +103,24 @@ async function changeStatus(action, done, reason) {
 		busy.value = false;
 	}
 }
+// The workflow's Hold step (its next state is On Hold) asks for the reason the same way.
+const pendingHoldAction = ref(null);
 async function onHoldConfirm(reason) {
+	if (pendingHoldAction.value) {
+		if (await runWorkflowAction(pendingHoldAction.value, reason)) holdOpen.value = false;
+		return;
+	}
 	if (await changeStatus("Hold", __("Order put on hold."), reason)) holdOpen.value = false;
+}
+function onHoldClose() {
+	holdOpen.value = false;
+	pendingHoldAction.value = null;
 }
 function onResumeHold() {
 	return changeStatus("Resume", __("Order resumed."));
 }
-async function onClose() {
-	const ok = await confirmDialog({
+function confirmClose() {
+	return confirmDialog({
 		title: __("Close {0}?", [po.value.name]),
 		message: __(
 			"Close {0}? Nothing more will be received or billed against it. You can re-open it later.",
@@ -120,7 +130,9 @@ async function onClose() {
 		cancelLabel: __("Cancel"),
 		destructive: true,
 	});
-	if (!ok) return;
+}
+async function onClose() {
+	if (!(await confirmClose())) return;
 	await changeStatus("Close", __("Order closed."));
 }
 function onReopen() {
@@ -179,14 +191,27 @@ async function onCancel() {
 }
 // Workflow-driven transition (only rendered when an active workflow governs Purchase Order).
 // The transition that submits the doc runs on_submit, so any PO submit-time logic still fires.
-async function onWorkflowAction(action) {
+// Hold asks for the reason and Close for a confirmation, as the buttons without a workflow do.
+async function onWorkflowAction(t) {
+	if (t.next_state === "On Hold") {
+		pendingHoldAction.value = t.action;
+		holdOpen.value = true;
+		return;
+	}
+	if (t.next_state === "Closed" && !(await confirmClose())) return;
+	await runWorkflowAction(t.action);
+}
+async function runWorkflowAction(action, reason) {
 	busy.value = true;
 	try {
-		await applyWorkflowAction(po.value.name, action);
+		await applyWorkflowAction(po.value.name, action, reason);
+		pendingHoldAction.value = null;
 		await load();
-		showToast(__("{0} done.", [action]));
+		showToast(__("{0} done.", [__(action)]));
+		return true;
 	} catch (err) {
 		showToast(err.message || __("Action failed"), "error");
+		return false;
 	} finally {
 		busy.value = false;
 	}
@@ -379,7 +404,7 @@ const breadcrumbs = computed(() => [
 				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
 				style="border-radius: 6px"
 				:disabled="busy"
-				@click="onWorkflowAction(t.action)"
+				@click="onWorkflowAction(t)"
 			>
 				{{ __(t.action) }}
 			</button>
@@ -695,7 +720,7 @@ const breadcrumbs = computed(() => [
 			:open="holdOpen"
 			:po-id="po.name"
 			:busy="busy"
-			@close="holdOpen = false"
+			@close="onHoldClose"
 			@confirm="onHoldConfirm"
 		/>
 	</DeskPage>

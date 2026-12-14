@@ -181,6 +181,9 @@ has_permission = {
 	"Stage Planning": "buildsuite_core.permissions.stage_planning.has_stage_planning_permission",
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
+	# The Director's write / submit is for the workflow status steps of a submitted document only.
+	"Purchase Order": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
+	"Material Request": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
 
@@ -221,7 +224,20 @@ doc_events = {
 	"Purchase Receipt": {"on_update": "buildsuite_core.utils.purchase_receipt.create_remarks"},
 	# No new material is requested for a Completed (or Cancelled) project: refused on save and
 	# submit, so the desk, the SPA and Field agree. Cancel / Stop of an old request still work.
-	"Material Request": {"validate": "buildsuite_core.utils.closed_project.refuse_closed_project"},
+	# ERPNext's status as workflow states (utils.procurement_workflow): a workflow Stop / Resume (MR),
+	# Hold / Resume / Close / Re-open (PO) runs ERPNext's update_status; ERPNext's own status change
+	# moves the workflow state to match.
+	"Material Request": {
+		"validate": "buildsuite_core.utils.closed_project.refuse_closed_project",
+		"before_update_after_submit": "buildsuite_core.utils.procurement_workflow.before_update_after_submit",
+		"on_update_after_submit": "buildsuite_core.utils.procurement_workflow.on_update_after_submit",
+		"on_change": "buildsuite_core.utils.procurement_workflow.on_change",
+	},
+	"Purchase Order": {
+		"before_update_after_submit": "buildsuite_core.utils.procurement_workflow.before_update_after_submit",
+		"on_update_after_submit": "buildsuite_core.utils.procurement_workflow.on_update_after_submit",
+		"on_change": "buildsuite_core.utils.procurement_workflow.on_change",
+	},
 	# A report's roles can't exceed the visibility of a workspace it's tiled in — grant a role a
 	# report only if that role can see the workspace (else the tile never shows). Interactive only;
 	# skipped during install/migrate/patch where seeders set the baseline.

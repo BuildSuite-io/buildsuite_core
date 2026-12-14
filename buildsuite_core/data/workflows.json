@@ -434,6 +434,13 @@
     "is_optional_state": 0
    },
    {
+    "state": "Stopped",
+    "doc_status": "1",
+    "allow_edit": "System Manager",
+    "send_email": 0,
+    "is_optional_state": 1
+   },
+   {
     "state": "Cancelled",
     "doc_status": "2",
     "allow_edit": "System Manager",
@@ -595,6 +602,372 @@
     "allowed": "System Manager",
     "allow_self_approval": 1,
     "condition": ""
+   },
+   {
+    "state": "Approved",
+    "action": "Stop",
+    "next_state": "Stopped",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Approved",
+    "action": "Stop",
+    "next_state": "Stopped",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Approved",
+    "action": "Stop",
+    "next_state": "Stopped",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Approved",
+    "action": "Stop",
+    "next_state": "Stopped",
+    "allowed": "BuildSuite PM",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Stopped",
+    "action": "Resume",
+    "next_state": "Approved",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Stopped",
+    "action": "Resume",
+    "next_state": "Approved",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Stopped",
+    "action": "Resume",
+    "next_state": "Approved",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Stopped",
+    "action": "Resume",
+    "next_state": "Approved",
+    "allowed": "BuildSuite PM",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   }
+  ]
+ },
+ {
+  "doctype": "Workflow",
+  "name": "Purchase Order Approval",
+  "workflow_name": "Purchase Order Approval",
+  "document_type": "Purchase Order",
+  "is_active": 1,
+  "override_status": 0,
+  "send_email_alert": 0,
+  "workflow_state_field": "workflow_state",
+  "states": [
+   {
+    "state": "Draft",
+    "doc_status": "0",
+    "allow_edit": "BuildSuite Procurement Officer",
+    "send_email": 0,
+    "is_optional_state": 0
+   },
+   {
+    "state": "Submitted",
+    "doc_status": "1",
+    "allow_edit": "System Manager",
+    "send_email": 0,
+    "is_optional_state": 0
+   },
+   {
+    "state": "On Hold",
+    "doc_status": "1",
+    "allow_edit": "System Manager",
+    "send_email": 1,
+    "is_optional_state": 1
+   },
+   {
+    "state": "Closed",
+    "doc_status": "1",
+    "allow_edit": "System Manager",
+    "send_email": 0,
+    "is_optional_state": 1
+   },
+   {
+    "state": "Cancelled",
+    "doc_status": "2",
+    "allow_edit": "System Manager",
+    "send_email": 0,
+    "is_optional_state": 1
+   }
+  ],
+  "transitions": [
+   {
+    "state": "Draft",
+    "action": "Submit",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Draft",
+    "action": "Submit",
+    "next_state": "Submitted",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Draft",
+    "action": "Submit",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Draft",
+    "action": "Submit",
+    "next_state": "Submitted",
+    "allowed": "Purchase Manager",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Draft",
+    "action": "Submit",
+    "next_state": "Submitted",
+    "allowed": "Purchase User",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Submitted",
+    "action": "Hold",
+    "next_state": "On Hold",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Hold",
+    "next_state": "On Hold",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Hold",
+    "next_state": "On Hold",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Hold",
+    "next_state": "On Hold",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "On Hold",
+    "action": "Resume",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Resume",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Resume",
+    "next_state": "Submitted",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Resume",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Submitted",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "On Hold",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "On Hold",
+    "action": "Close",
+    "next_state": "Closed",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Closed",
+    "action": "Re-open",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Director",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Closed",
+    "action": "Re-open",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Closed",
+    "action": "Re-open",
+    "next_state": "Submitted",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Closed",
+    "action": "Re-open",
+    "next_state": "Submitted",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Submitted",
+    "action": "Cancel",
+    "next_state": "Cancelled",
+    "allowed": "BuildSuite Administrator",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Cancel",
+    "next_state": "Cancelled",
+    "allowed": "System Manager",
+    "allow_self_approval": 1,
+    "condition": ""
+   },
+   {
+    "state": "Submitted",
+    "action": "Cancel",
+    "next_state": "Cancelled",
+    "allowed": "BuildSuite Procurement Officer",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Submitted",
+    "action": "Cancel",
+    "next_state": "Cancelled",
+    "allowed": "Purchase Manager",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
+   },
+   {
+    "state": "Submitted",
+    "action": "Cancel",
+    "next_state": "Cancelled",
+    "allowed": "Purchase User",
+    "allow_self_approval": 1,
+    "condition": "",
+    "custom_project_team_only": 1
    }
   ]
  }

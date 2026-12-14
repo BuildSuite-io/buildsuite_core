@@ -60,12 +60,8 @@ _WORKFLOW_ROLES = {
 		"BuildSuite Administrator",
 		"System Manager",
 	],
-	"Purchase Order": [
-		"BuildSuite Procurement Officer",
-		"BuildSuite PM",
-		"BuildSuite Administrator",
-		"System Manager",
-	],
+	# Purchase Order is no longer here: it ships an active workflow of its own (data/workflows.json,
+	# seed_workflows), with Hold / Close. LEGACY_PURCHASE_ORDER_ROLES below is what sites got before.
 	"Purchase Receipt": [
 		"BuildSuite Store Keeper",
 		"BuildSuite Procurement Officer",
@@ -73,6 +69,16 @@ _WORKFLOW_ROLES = {
 		"System Manager",
 	],
 }
+
+
+# The roles of the opt-in Purchase Order Approval that sites got before Purchase Order shipped its
+# own workflow: the patch add_procurement_status_workflows recognises an untouched copy by them.
+LEGACY_PURCHASE_ORDER_ROLES = [
+	"BuildSuite Procurement Officer",
+	"BuildSuite PM",
+	"BuildSuite Administrator",
+	"System Manager",
+]
 
 
 def _ensure_masters():

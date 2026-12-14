@@ -4084,3 +4084,8 @@ Reason for hold,Motif de la mise en attente
 e.g. Supplier failed the last quality test,ex. Le fournisseur a échoué au dernier contrôle qualité
 Shown on the order's page while it is on hold.,Affiché sur la page de la commande tant qu'elle est en attente.
 Put on hold,Mettre en attente
+Workflow,Workflow
+{0} is fully received and billed: there is nothing to hold or close.,"{0} est entièrement reçue et facturée : il n'y a rien à mettre en attente ni à clôturer."
+Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
+{0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
+{0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."

@@ -136,9 +136,18 @@ _UOM_READ_ROLES = (*_ESTIMATION_ROLES, "BuildSuite Procurement Officer")
 # Purchase & Stock (native ERPNext doctypes). `project` is required per config and
 # drives warehouse defaulting; the rate-update prompt on PO submit is gated
 # separately (RATE_UPDATE_GOVERNANCE_ROLES).
+# The Director holds, closes and stops procurement documents through their workflow (Hold / Resume /
+# Close / Re-open, Stop / Resume: utils.procurement_workflow). Frappe saves such a step on a
+# submitted document only for a user with write AND submit (Document.save checks write, a
+# submitted-to-submitted save checks submit), so the Director has both, and nothing else: no create,
+# cancel, amend or delete. permissions.procurement_status refuses the write and the submit on any
+# document not yet submitted, so it still neither edits nor submits a draft.
+_STATUS_STEPS = {**_READ, "write": 1, "submit": 1}
+DIRECTOR_STATUS_STEP_PERMS = {"BuildSuite Director": _STATUS_STEPS}
+STATUS_STEP_DOCTYPES = ("Purchase Order", "Material Request")
 MATERIAL_REQUEST_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
+	"BuildSuite Director": _STATUS_STEPS,
 	"BuildSuite PM": _CRWS,  # PM authors + submits; approval is the workflow action
 	"BuildSuite Site Engineer": _RAISE,  # raise own MR only
 	"BuildSuite Foreman": _RAISE,  # raise own MR only
@@ -148,7 +157,7 @@ MATERIAL_REQUEST_ROLE_PERMS = {
 }
 PURCHASE_ORDER_ROLE_PERMS = {
 	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
+	"BuildSuite Director": _STATUS_STEPS,
 	"BuildSuite PM": _READ,
 	"BuildSuite Procurement Officer": _FULL_SUB,
 	"BuildSuite Store Keeper": _READ,
@@ -676,6 +685,14 @@ def grant_missing_rfq_permissions():
 				link_targets.setdefault(df.options, set()).update(roles)
 	_grant_mirror_read(child_targets)
 	_grant_link_select(link_targets)
+
+
+def grant_missing_director_status_step_permissions():
+	"""Existing sites: the Director's write and submit on Purchase Order and Material Request
+	(DIRECTOR_STATUS_STEP_PERMS), turned on where missing. Nothing is lowered or removed."""
+	for doctype in STATUS_STEP_DOCTYPES:
+		_raise_missing_role_perms(doctype, DIRECTOR_STATUS_STEP_PERMS, _SUBMIT_PTYPES)
+		frappe.clear_cache(doctype=doctype)
 
 
 def grant_missing_delivery_permissions():
