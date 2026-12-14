@@ -1156,9 +1156,31 @@ EXPENSE_ENTRY_ROLE_PERMS = {
 }
 
 
+# The Accountant runs expenses end to end, so on top of CRWD + submit/cancel/amend it also selects,
+# emails, imports and shares them (the Role Permissions Manager row the business set). Those four
+# aren't in the matrix's ptypes, so _apply_role_perms never touches them: they're turned on here,
+# for the Accountant's one rule (not "Only If Creator"), and never off. Mask stays off.
+_ACCOUNTANT_EXPENSE_EXTRA_PTYPES = ("select", "email", "import", "share")
+ACCOUNTANT_EXPENSE_ENTRY_PERMS = {
+	**_FULL_SUB,
+	**{ptype: 1 for ptype in _ACCOUNTANT_EXPENSE_EXTRA_PTYPES},
+}
+
+
+def grant_accountant_expense_entry_rights():
+	"""Install and patch: the BuildSuite Accountant's full Expense Entry rule, added where missing
+	(never lowered, no other role touched)."""
+	_raise_missing_role_perms(
+		"Expense Entry",
+		{"BuildSuite Accountant": ACCOUNTANT_EXPENSE_ENTRY_PERMS},
+		(*_SUBMIT_PTYPES, *_ACCOUNTANT_EXPENSE_EXTRA_PTYPES),
+	)
+
+
 def setup_petty_cash_permissions():
 	_apply_role_perms("Petty Cash Request", PETTY_CASH_ROLE_PERMS)
 	_apply_role_perms("Expense Entry", EXPENSE_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
+	grant_accountant_expense_entry_rights()
 	# The disburse / expense Journal Entry + its account picker read accounting masters.
 	_read = {role: _READ for role in PETTY_CASH_DISBURSE_ROLES}
 	_apply_role_perms("Journal Entry", _read)
