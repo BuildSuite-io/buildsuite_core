@@ -37,6 +37,7 @@ const wosRes = useDocTypeList("Subcontractor Work Order", {
 	fields: [
 		"company",
 		"name",
+		"subcontractor",
 		"subcontractor_name",
 		"project",
 		"date",
@@ -54,13 +55,6 @@ const wosRes = useDocTypeList("Subcontractor Work Order", {
 function woStatus(wo) {
 	return { 0: "Draft", 1: "Submitted", 2: "Cancelled" }[wo.docstatus] || "Draft";
 }
-const subsRes = useDocTypeList("Supplier", {
-	fields: ["company", "name", "supplier_name", "disabled"],
-	filters: [["supplier_type", "=", "Subcontractor"]],
-	orderBy: "supplier_name asc",
-	pageLength: 0,
-	cache: "buildsuite-subcontractor-dashboard",
-});
 const mbsRes = useDocTypeList("Measurement Book", {
 	fields: ["company", "name", "project", "work_order", "date", "measured_total", "status"],
 	orderBy: "date desc",
@@ -95,7 +89,6 @@ const billsRes = useDocTypeList("Subcontractor Bill", {
 });
 
 const wos = computed(() => scoped(wosRes.data));
-const subs = computed(() => scoped(subsRes.data));
 const bills = computed(() => scoped(billsRes.data));
 const recentMBs = computed(() => scoped(mbsRes.data).slice(0, 5));
 const recentWorkOrders = computed(() => wos.value.slice(0, 6));
@@ -106,7 +99,11 @@ const openWos = computed(() => wos.value.filter((w) => w.docstatus === 1));
 const openWosValue = computed(() =>
 	openWos.value.reduce((a, w) => a + (Number(w.total_value) || 0), 0)
 );
-const activeSubs = computed(() => subs.value.filter((s) => !s.disabled).length);
+// Active subcontractors = distinct suppliers holding a submitted work order. Suppliers are
+// company-agnostic (no `company` field), so the count is company-scoped through the work order.
+const activeSubs = computed(
+	() => new Set(openWos.value.map((w) => w.subcontractor).filter(Boolean)).size
+);
 
 const totalBilledToDate = computed(() =>
 	bills.value.reduce((a, b) => a + (Number(b.gross) || 0), 0)
@@ -236,7 +233,9 @@ function woPercent(wo) {
 					<div class="text-2xl font-semibold text-ink-900 tabular-nums mt-1.5">
 						{{ activeSubs }}
 					</div>
-					<div class="text-[10px] text-ink-400 mt-1">{{ __("In the master") }}</div>
+					<div class="text-[10px] text-ink-400 mt-1">
+						{{ __("With a submitted work order") }}
+					</div>
 				</RouterLink>
 			</div>
 
