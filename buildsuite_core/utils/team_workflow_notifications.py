@@ -205,6 +205,10 @@ def notify_on_workflow_change(doc, method=None):
 	workflow = get_workflow_name(doc.doctype)  # cached by Frappe; None for most document types
 	if not workflow:
 		return
+	# A status change ERPNext stores mid-save (utils.procurement_workflow) runs on_change too; the
+	# save's own on_change, right after, notifies once.
+	if doc.flags.get("in_status_sync"):
+		return
 	wf = frappe.get_cached_doc("Workflow", workflow)
 	state_field = wf.workflow_state_field or "workflow_state"
 	if not doc.has_value_changed(state_field):

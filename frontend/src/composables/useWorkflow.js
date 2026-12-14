@@ -46,8 +46,8 @@ export function useWorkflow(doctype) {
 
 	// Apply an action, then hand the fresh snapshot back to the caller (which usually
 	// reloads the whole doc anyway).
-	async function applyAction(name, action) {
-		return await applyWorkflowAction(doctype, name, action);
+	async function applyAction(name, action, reason) {
+		return await applyWorkflowAction(doctype, name, action, reason);
 	}
 
 	return { active, stateField, state, transitions, loading, refresh, applyAction };

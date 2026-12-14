@@ -12,11 +12,14 @@ has no parent project in ERPNext, so we treat the request as single-project and
 stamp that project on every item line, deriving the request's project back from
 its lines for display."""
 
+import html
+
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, nowdate
+from frappe.utils import escape_html, flt, getdate, nowdate, strip_html_tags
 
 from buildsuite_core.utils.amend import amended_copy
+from buildsuite_core.utils.procurement_workflow import HOLD_REASON_PREFIX, governs_status
 from buildsuite_core.utils.project import default_company
 
 MATERIAL_REQUEST = "Material Request"
@@ -100,7 +103,7 @@ def _mr_actions(doc):
 		return ["edit", "submit", "delete"]
 	if doc.docstatus == 1:
 		actions = ["cancel"]
-		if flt(doc.per_ordered) < 100:
+		if flt(doc.per_ordered) < 100 and doc.status != "Stopped":
 			actions.insert(0, "create_po")
 		return actions
 	return ["amend", "delete"]
@@ -116,6 +119,106 @@ def get_material_request(name: str):
 	from buildsuite_core.api.rfq import rfqs_for_material_request
 
 	out["rfqs"] = rfqs_for_material_request(doc.name)
+	out.update(_mr_status_actions(doc))
+	return out
+
+
+def _last_status_comment(doctype, name, comment_type, startswith=None):
+	"""The newest timeline comment of `comment_type` on the document (its text, who, when)."""
+	filters = {"reference_doctype": doctype, "reference_name": name, "comment_type": comment_type}
+	if startswith:
+		filters["content"] = ["like", f"{startswith}%"]
+	rows = frappe.get_all(
+		"Comment",
+		filters=filters,
+		fields=["content", "owner", "creation"],
+		order_by="creation desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
+def _mr_status_actions(doc):
+	"""Stop / Resume (ERPNext's Material Request update_status): offered on a submitted request to
+	whoever may write it, which is what ERPNext's own endpoint checks. Stop is ERPNext's rule:
+	not stopped and not yet fully received. While the request's workflow has a Stopped state, its
+	own Stop / Resume actions do this instead (`workflow_status`) and none is offered here."""
+	governed = governs_status(MATERIAL_REQUEST)
+	may_write = frappe.has_permission(MATERIAL_REQUEST, "write", doc)
+	may_write = doc.docstatus == 1 and bool(may_write) and not governed
+	stopped = doc.status == "Stopped"
+	out = {
+		"workflow_status": governed,
+		"can_stop": may_write and not stopped and flt(doc.per_received) < 100,
+		"can_resume": may_write and stopped,
+		"stopped_by": None,
+		"stopped_at": None,
+	}
+	if stopped:
+		# ERPNext leaves a status label on the timeline when it stops the request.
+		label = _last_status_comment(MATERIAL_REQUEST, doc.name, "Label")
+		if label:
+			out["stopped_by"] = label.owner
+			out["stopped_at"] = str(label.creation)
+	return out
+
+
+def _refuse_when_workflow_governs(doctype):
+	"""BuildSuite's own status endpoints are the fallback for a site with the workflow switched off."""
+	if governs_status(doctype):
+		frappe.throw(
+			_("{0} is governed by a workflow: use its actions.").format(_(doctype)),
+			title=_("Workflow"),
+		)
+
+
+# action -> the status ERPNext's update_status takes (its desk re-opens with "Submitted").
+_MR_STATUS_CHANGES = {"Stop": "Stopped", "Resume": "Submitted"}
+
+
+@frappe.whitelist()
+def set_material_request_status(name: str, action: str):
+	"""Stop a submitted request, or Resume a stopped one, through ERPNext's own
+	material_request.update_status (which checks write permission on the request)."""
+	doc = frappe.get_doc(MATERIAL_REQUEST, name)
+	doc.check_permission("write")
+	_refuse_when_workflow_governs(MATERIAL_REQUEST)
+	if action not in _MR_STATUS_CHANGES:
+		frappe.throw(_("Unknown action {0}.").format(action))
+	flags = _mr_status_actions(doc)
+	if not flags["can_stop" if action == "Stop" else "can_resume"]:
+		frappe.throw(_("{0} is {1}: it can't be changed that way.").format(doc.name, _(doc.status)))
+	from erpnext.stock.doctype.material_request.material_request import update_status
+
+	update_status(doc.name, _MR_STATUS_CHANGES[action])
+	return get_material_request(doc.name)
+
+
+@frappe.whitelist()
+def material_request_items_summary(names: str | list | None = None):
+	"""{request: {"count": lines, "first_item": name}} for the requests a list page is showing, in
+	one query. Only the requests the user may read are answered."""
+	frappe.has_permission(MATERIAL_REQUEST, "read", throw=True)
+	names = frappe.parse_json(names) if isinstance(names, str) else names
+	names = [n for n in (names or []) if isinstance(n, str)][:500]
+	if not names:
+		return {}
+	readable = frappe.get_list(
+		MATERIAL_REQUEST, filters={"name": ["in", names]}, pluck="name", limit_page_length=0
+	)
+	out = {n: {"count": 0, "first_item": ""} for n in readable}
+	if not readable:
+		return out
+	for row in frappe.get_all(
+		"Material Request Item",
+		filters={"parent": ["in", readable], "parenttype": MATERIAL_REQUEST},
+		fields=["parent", "item_code", "item_name"],
+		order_by="parent, idx",
+	):
+		entry = out[row.parent]
+		if not entry["count"]:
+			entry["first_item"] = row.item_name or row.item_code
+		entry["count"] += 1
 	return out
 
 
@@ -336,7 +439,7 @@ def _po_actions(doc):
 		return ["edit", "submit", "delete"]
 	if doc.docstatus == 1:
 		actions = ["cancel"]
-		if flt(doc.per_received) < 100:
+		if flt(doc.per_received) < 100 and doc.status not in ("On Hold", "Closed"):
 			actions.insert(0, "create_receipt")
 		return actions
 	return ["amend", "delete"]
@@ -353,7 +456,90 @@ def get_purchase_order(name: str):
 	from buildsuite_core.api.supplier_bill import has_billable_quantity
 
 	out["billable"] = has_billable_quantity(doc)
+	out.update(_po_status_actions(doc))
 	return out
+
+
+def _po_status_actions(doc):
+	"""Hold / Resume / Close / Re-open, as ERPNext's desk offers them on a submitted order. ERPNext's
+	update_status (hold, resume) checks submit on the order; close_or_unclose_purchase_orders also
+	checks write on Purchase Order. While the order's workflow has On Hold / Closed states, its own
+	actions do this instead (`workflow_status`) and none is offered here; the hold reason still is."""
+	governed = governs_status(PURCHASE_ORDER)
+	may_submit = frappe.has_permission(PURCHASE_ORDER, "submit", doc)
+	may_submit = doc.docstatus == 1 and bool(may_submit) and not governed
+	may_write = frappe.has_permission(PURCHASE_ORDER, "write")
+	may_close = may_submit and bool(may_write)
+	open_qty = flt(doc.per_received) < 100 or flt(doc.per_billed) < 100
+	status = doc.status
+	out = {
+		"workflow_status": governed,
+		"can_hold": may_submit and open_qty and status not in ("On Hold", "Closed", "Delivered"),
+		"can_resume": may_submit and status == "On Hold",
+		"can_close": may_close and open_qty and status != "Closed",
+		"can_reopen": may_close and status == "Closed",
+		"hold_reason": None,
+		"held_by": None,
+		"held_at": None,
+	}
+	if status == "On Hold":
+		comment = _last_status_comment(PURCHASE_ORDER, doc.name, "Comment", HOLD_REASON_PREFIX)
+		if comment:
+			text = html.unescape(strip_html_tags(comment.content or ""))
+			out["hold_reason"] = text[len(HOLD_REASON_PREFIX) :].strip()
+			out["held_by"] = comment.owner
+			out["held_at"] = str(comment.creation)
+	return out
+
+
+def _erpnext_po_update_status(status, name):
+	try:
+		from erpnext.buying.doctype.purchase_order.purchase_order import update_status
+	except ImportError:  # older ERPNext: the controller method, after the same permission check
+		doc = frappe.get_doc(PURCHASE_ORDER, name)
+		doc.check_permission("submit")
+		doc.update_status(status)
+		return
+	update_status(status, name)
+
+
+def _erpnext_po_close_or_unclose(name, status):
+	try:
+		from erpnext.buying.doctype.purchase_order.purchase_order import close_or_unclose_purchase_orders
+	except ImportError:  # older ERPNext: update_status takes Closed / Submitted too
+		_erpnext_po_update_status(status, name)
+		return
+	close_or_unclose_purchase_orders(frappe.as_json([name]), status)
+
+
+@frappe.whitelist()
+def set_purchase_order_status(name: str, action: str, reason: str | None = None):
+	"""Hold (reason required, kept as ERPNext's "Reason for hold" timeline comment), Resume, Close
+	or Re-open a submitted order, through ERPNext's own purchase_order endpoints."""
+	doc = frappe.get_doc(PURCHASE_ORDER, name)
+	doc.check_permission("submit")
+	_refuse_when_workflow_governs(PURCHASE_ORDER)
+	flags = _po_status_actions(doc)
+	allowed = {"Hold": "can_hold", "Resume": "can_resume", "Close": "can_close", "Re-open": "can_reopen"}
+	if action not in allowed:
+		frappe.throw(_("Unknown action {0}.").format(action))
+	if not flags[allowed[action]]:
+		frappe.throw(_("{0} is {1}: it can't be changed that way.").format(doc.name, _(doc.status)))
+
+	if action == "Hold":
+		reason = (reason or "").strip()
+		if not reason:
+			frappe.throw(_("Say why the order is on hold."))
+		doc.add_comment("Comment", HOLD_REASON_PREFIX + escape_html(reason))
+		_erpnext_po_update_status("On Hold", doc.name)
+	elif action == "Resume":
+		# ERPNext's desk resumes with "Draft": the status is then worked out again from the order.
+		_erpnext_po_update_status("Draft", doc.name)
+	elif action == "Close":
+		_erpnext_po_close_or_unclose(doc.name, "Closed")
+	else:
+		_erpnext_po_close_or_unclose(doc.name, "Submitted")
+	return get_purchase_order(doc.name)
 
 
 def _supplier_detail(supplier):
@@ -407,6 +593,8 @@ def get_mr_for_po(material_request: str):
 	request's project and its still-to-order lines (qty net of already-ordered)."""
 	doc = frappe.get_doc(MATERIAL_REQUEST, material_request)
 	doc.check_permission("read")
+	if doc.status == "Stopped":
+		frappe.throw(_("{0} is stopped: resume the request before ordering from it.").format(doc.name))
 	project = _mr_project(doc)
 	lines = []
 	for it in doc.items:

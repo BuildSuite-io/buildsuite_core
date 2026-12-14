@@ -68,13 +68,20 @@ def get_workflow_info(doctype: str, name: str | None = None):
 	return info
 
 
-@frappe.whitelist()
-def apply_action(doctype: str, name: str, action: str):
+@frappe.whitelist(methods=["POST"])
+def apply_action(doctype: str, name: str, action: str, reason: str | None = None):
 	"""Apply a workflow `action` to (doctype, name) through Frappe's engine, then return
 	the new lifecycle snapshot. Frappe enforces the transition's role, condition and
-	self-approval rules, and drives docstatus when the target state is submitted/cancelled."""
+	self-approval rules, and drives docstatus when the target state is submitted/cancelled.
+
+	`reason` is what a Purchase Order's Hold needs (utils.procurement_workflow keeps it as ERPNext's
+	"Reason for hold" comment when the step runs ERPNext's status change)."""
 	doc = frappe.get_doc(doctype, name)
-	updated = apply_workflow(doc.as_dict(), action)
+	frappe.flags.workflow_hold_reason = reason
+	try:
+		updated = apply_workflow(doc.as_dict(), action)
+	finally:
+		frappe.flags.workflow_hold_reason = None
 	state_field = _state_field(doctype)
 	return {
 		"name": updated.name,

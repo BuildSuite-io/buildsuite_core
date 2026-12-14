@@ -18,7 +18,7 @@ const PILL = {
 	// Shared
 	Draft: "bg-ink-100 text-ink-700",
 	Cancelled: "bg-ink-100 text-ink-500",
-	Closed: "bg-ink-100 text-ink-500",
+	Closed: "bg-ink-100 text-ink-600",
 	// Request for Quotation / Supplier Quotation — Submitted is their live state (a supplier's
 	// quote on a request reads Pending / Received, below); a quotation past its validity is Expired.
 	Submitted: "bg-info-50 text-info-700",
@@ -35,13 +35,13 @@ const PILL = {
 	"Partially Received": "bg-info-50 text-info-700",
 	Issued: "bg-success-50 text-success-700",
 	Transferred: "bg-success-50 text-success-700",
-	Stopped: "bg-ink-100 text-ink-500",
+	Stopped: "bg-danger-50 text-danger-700",
 	// Purchase Order
 	"To Receive and Bill": "bg-warning-50 text-warning-700",
 	"To Receive": "bg-info-50 text-info-700",
 	"To Bill": "bg-info-50 text-info-700",
 	Completed: "bg-success-50 text-success-700",
-	"On Hold": "bg-warning-50 text-warning-700",
+	"On Hold": "bg-danger-50 text-danger-700",
 	Delivered: "bg-success-50 text-success-700",
 	// Purchase Receipt
 	"Partly Billed": "bg-info-50 text-info-700",

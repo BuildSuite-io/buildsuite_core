@@ -1,8 +1,9 @@
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.procurement_status import writes_only_as_director
 from buildsuite_core.permissions.resource_map import RESOURCE_DOCTYPES
-from buildsuite_core.permissions.setup import BUILDSUITE_ROLES
+from buildsuite_core.permissions.setup import BUILDSUITE_ROLES, STATUS_STEP_DOCTYPES
 
 # Roles permitted to open the BuildSuite Core app. System Manager is always allowed;
 # the BuildSuite personas are sourced from the permission seed to avoid drift.
@@ -150,6 +151,10 @@ def _resource_permissions() -> dict:
 		caps["deleteScope"] = _scope(perms, ifo, "delete")
 		caps["e"] = caps["writeScope"] != "none"
 		caps["d"] = caps["deleteScope"] != "none"
+		if doctype in STATUS_STEP_DOCTYPES and writes_only_as_director(doctype):
+			# The Director writes and submits these only to take their workflow status steps
+			# (permissions.procurement_status): no Edit or Submit for a draft.
+			caps.update({"e": False, "x": False, "writeScope": "none"})
 		out[key] = caps
 	return out
 

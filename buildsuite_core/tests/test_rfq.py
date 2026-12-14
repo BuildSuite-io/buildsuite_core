@@ -559,6 +559,17 @@ class TestRfqGuards(RfqTestCase):
 		self.assertEqual(frappe.db.get_value("Supplier Quotation", sq["name"], "status"), "Expired")
 
 
+def _po_step(name, plain, action):
+	"""Submit or cancel an order the way the app does: through the workflow's action when one
+	governs Purchase Order (the plain endpoint refuses then), else the plain endpoint."""
+	from buildsuite_core.api.workflow import apply_action, workflow_active
+
+	if workflow_active("Purchase Order"):
+		apply_action("Purchase Order", name, action)
+	else:
+		plain(name)
+
+
 class TestPurchaseOrderFromQuotation(RfqTestCase):
 	def _order(self, pre, lines=None, submit=False):
 		po = docs.save_purchase_order(
@@ -569,7 +580,7 @@ class TestPurchaseOrderFromQuotation(RfqTestCase):
 			items=frappe.as_json(lines if lines is not None else pre["lines"]),
 		)
 		if submit:
-			docs.submit_purchase_order(po["name"])
+			_po_step(po["name"], docs.submit_purchase_order, "Submit")
 		return po
 
 	def test_order_takes_rates_and_links_and_leaves_nothing_to_order(self):
@@ -616,7 +627,7 @@ class TestPurchaseOrderFromQuotation(RfqTestCase):
 		po = self._order(api.get_sq_for_po(sq["name"]), submit=True)
 		self.assertEqual(api.get_sq_for_po(sq["name"])["lines"], [])
 
-		docs.cancel_purchase_order(po["name"])
+		_po_step(po["name"], docs.cancel_purchase_order, "Cancel")
 		self.assertEqual([ln["qty"] for ln in api.get_sq_for_po(sq["name"])["lines"]], [6800])
 
 	def test_order_date_is_the_users_but_never_in_the_future(self):
