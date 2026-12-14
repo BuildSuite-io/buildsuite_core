@@ -3,8 +3,11 @@
 // top, why it was sent back when it was, what it is for, the facts (project, dates, who), then the
 // receipts. The record screen puts FieldRecordActions under it; this page clears that bottom bar.
 //
-// facts: [[label, value]] (empty values are left out); attachments: [{ file_url, file_name }].
-import { computed } from "vue";
+// facts: [[label, value]] (empty values are left out); attachments: [{ name, file_url, file_name,
+// can_remove }]. A receipt with can_remove has a Remove button (confirmed in a sheet); "removed"
+// is emitted with the File's name once it is gone.
+import { computed, ref } from "vue";
+import FieldRemoveFileSheet from "./FieldRemoveFileSheet.vue";
 import { fileHref } from "@/data/fieldDocumentsApi";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
@@ -24,15 +27,24 @@ const props = defineProps({
 	attachmentsLabel: { type: String, default: "" },
 });
 
+const emit = defineEmits(["removed"]);
+const removing = ref(null);
+function onRemoved(name) {
+	removing.value = null;
+	emit("removed", name);
+}
+
 const shownFacts = computed(() => props.facts.filter(([, v]) => v));
 const IMAGE = /\.(jpe?g|png|gif|webp|heic)(\?|$)/i;
 const files = computed(() =>
 	props.attachments
 		.filter((a) => a?.file_url)
 		.map((a) => ({
+			file: a.name,
 			url: fileHref(a.file_url),
 			name: a.file_name || a.file_url.split("/").pop(),
 			image: IMAGE.test(a.file_url),
+			canRemove: !!a.can_remove && !!a.name,
 		}))
 );
 </script>
@@ -105,29 +117,45 @@ const files = computed(() =>
 					{{ attachmentsLabel || __("Attachments") }}
 				</p>
 				<div class="grid grid-cols-2 gap-2" data-field-money-files>
-					<a
-						v-for="f in files"
-						:key="f.url"
-						:href="f.url"
-						target="_blank"
-						rel="noopener"
-						class="block border border-ink-200 rounded-2xl overflow-hidden bg-white active:bg-ink-50"
-					>
-						<img
-							v-if="f.image"
-							:src="f.url"
-							:alt="f.name"
-							class="w-full aspect-[4/3] object-cover bg-ink-50"
-							loading="lazy"
-						/>
-						<span
-							v-else
-							class="flex items-center justify-center aspect-[4/3] bg-ink-50 text-sm text-ink-600 px-2 text-center break-all"
-							>{{ f.name }}</span
+					<div v-for="f in files" :key="f.url" class="relative">
+						<a
+							:href="f.url"
+							target="_blank"
+							rel="noopener"
+							class="block border border-ink-200 rounded-2xl overflow-hidden bg-white active:bg-ink-50"
 						>
-					</a>
+							<img
+								v-if="f.image"
+								:src="f.url"
+								:alt="f.name"
+								class="w-full aspect-[4/3] object-cover bg-ink-50"
+								loading="lazy"
+							/>
+							<span
+								v-else
+								class="flex items-center justify-center aspect-[4/3] bg-ink-50 text-sm text-ink-600 px-2 text-center break-all"
+								>{{ f.name }}</span
+							>
+						</a>
+						<button
+							v-if="f.canRemove"
+							type="button"
+							class="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
+							:aria-label="__('Remove {0}', [f.name])"
+							data-field-money-file-remove
+							@click="removing = { name: f.file, file_name: f.name }"
+						>
+							✕
+						</button>
+					</div>
 				</div>
 			</template>
 		</template>
+		<FieldRemoveFileSheet
+			v-if="removing"
+			:file="removing"
+			@removed="onRemoved"
+			@close="removing = null"
+		/>
 	</div>
 </template>

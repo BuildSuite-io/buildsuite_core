@@ -2,8 +2,10 @@
 # For license information, please see license.txt
 """BuildSuite Field's "My material requests" (api.field_material), as the personas who use it:
 
-- a site engineer sees the requests they raised on the project (through the desktop's
-  save_material_request), each with its first item and line count, and not someone else's;
+- the list holds every request on the project the person may read (their persona's project and
+  team visibility, as frappe.get_list gives it), each with its first item, line count and who raised
+  it; "mine" keeps the ones they raised; the project home's tile counts the list's "open" chip;
+- an item in a whole-number unit says so (whole_number), in the picker and on a saved request;
 - a request sent back carries the reason it was sent back;
 - the list searches (request id, item code or name), filters by status and sorts on the server;
 - one request reads back with its lines and state, and a draft is edited in place;
@@ -14,7 +16,13 @@
 
 import frappe
 
-from buildsuite_core.api.field_material import get_my_material_request, list_my_material_requests
+from buildsuite_core.api.field import get_project
+from buildsuite_core.api.field_material import (
+	count_open_material_requests,
+	get_my_material_request,
+	list_items,
+	list_my_material_requests,
+)
 from buildsuite_core.api.material_consumption import list_material_consumption, save_material_consumption
 from buildsuite_core.api.procurement_docs import save_material_request
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
@@ -52,20 +60,61 @@ class TestFieldMaterialRequests(_PersonaBase):
 			items=frappe.as_json([{"item_code": code, "qty": 5} for code in items]),
 		)
 
-	def test_site_engineer_sees_own_requests_only(self):
+	def test_the_list_holds_what_the_person_may_read_and_mine_keeps_their_own(self):
 		other = self._raise([self.sand])  # raised by Administrator
-		engineer = self._make_user("Site Engineer")
-		frappe.set_user(engineer)
-		mine = self._raise([self.cement, self.sand])
+		for persona in ("Site Engineer", "Director / Owner", "Accountant"):
+			with self.subTest(persona=persona):
+				frappe.set_user("Administrator")
+				user = self._make_user(persona)
+				frappe.set_user(user)
+				mine = self._raise([self.cement, self.sand]) if persona == "Site Engineer" else None
+				readable = set(
+					frappe.get_list("Material Request", filters={"project": self.project}, pluck="name")
+				)
+				page = list_my_material_requests(self.project)
+				self.assertEqual({r["name"] for r in page["rows"]}, readable)
+				self.assertEqual(page["total"], len(readable))
+				if persona != "Site Engineer":
+					# The office sees the site team's requests (the director and accountant read all).
+					self.assertIn(other["name"], readable)
+					self.assertEqual(list_my_material_requests(self.project, mine=True)["rows"], [])
+					continue
+				row = next(r for r in page["rows"] if r["name"] == mine["name"])
+				self.assertEqual(row["first_item"], f"UAT Cement {self._n}")
+				self.assertEqual(row["item_count"], 2)
+				self.assertEqual((row["docstatus"], row["owner"]), (0, user))
+				own = list_my_material_requests(self.project, mine=True)
+				self.assertEqual([r["name"] for r in own["rows"]], [mine["name"]])
 
-		rows = list_my_material_requests(self.project)["rows"]
+	def test_the_tile_counts_the_lists_open_chip(self):
+		self._raise([self.sand])
+		self._raise([self.cement])
+		for persona in ("Director / Owner", "Site Engineer"):
+			with self.subTest(persona=persona):
+				frappe.set_user("Administrator")
+				user = self._make_user(persona)
+				project = frappe.get_doc("Project", self.project)
+				project.append("custom_team_members", {"user": user})  # the site team sees its projects
+				project.save(ignore_permissions=True)
+				frappe.set_user(user)
+				listed = list_my_material_requests(self.project, status_filter="open")["total"]
+				self.assertEqual(count_open_material_requests(self.project), listed)
+				self.assertEqual(get_project(self.project)["tiles"].get("material_requests"), listed)
 
-		self.assertEqual([r["name"] for r in rows], [mine["name"]])
-		row = rows[0]
-		self.assertEqual(row["first_item"], f"UAT Cement {self._n}")
-		self.assertEqual(row["item_count"], 2)
-		self.assertEqual(row["docstatus"], 0)
-		self.assertNotIn(other["name"], [r["name"] for r in rows])
+	def test_whole_number_units_are_flagged(self):
+		whole = frappe.db.get_value("UOM", {"must_be_whole_number": 1}, "name")
+		if not whole:
+			self.skipTest("no whole-number UOM on this site")
+		frappe.db.set_value("Item", self.cement, "stock_uom", whole)
+		frappe.set_user(self._make_user("Site Engineer"))
+		rows = {r.name: r for r in list_items(search=f"UAT-Cement-{self._n}")["rows"]}
+		self.assertTrue(rows[self.cement]["whole_number"])
+		mr = save_material_request(
+			project=self.project,
+			schedule_date=frappe.utils.add_days(frappe.utils.nowdate(), 7),
+			items=frappe.as_json([{"item_code": self.cement, "qty": 2, "uom": whole}]),
+		)
+		self.assertTrue(get_my_material_request(mr["name"])["items"][0]["whole_number"])
 
 	def test_sent_back_request_carries_its_reason(self):
 		if not frappe.get_meta("Material Request").has_field("workflow_state"):

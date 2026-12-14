@@ -9,6 +9,7 @@
 //
 // A request has no draft state: saved, it is Requested (waiting for finance to pay it), and the
 // action bar then offers Edit, Cancel (withdraw) and Delete, each per the person's permission.
+// Someone who may pay petty cash (the full app's Disburse) also has Pay on a Requested one.
 // It is saved through the full app's endpoint (api.petty_cash.save_request): the requester is
 // the holder, and only someone linked to an Employee may hold petty cash. Spending more than the
 // cash in hand is allowed (the difference is owed to the holder), so nothing here caps it.
@@ -16,6 +17,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
 import FieldMoneyRecord from "../components/FieldMoneyRecord.vue";
+import FieldPettyCashPaySheet from "../components/FieldPettyCashPaySheet.vue";
 import FieldRecordActions from "../components/FieldRecordActions.vue";
 import FieldRecordList from "../components/FieldRecordList.vue";
 import { usePagedList } from "../usePagedList";
@@ -106,6 +108,15 @@ const pastRows = computed(() =>
 // ---- one request (view, edit) ------------------------------------------------------------
 const record = ref(null);
 const recordLoading = ref(false);
+// Pay (the full app's Disburse) for those who may pay petty cash, while it is Requested.
+const paying = ref(false);
+const mayPay = computed(
+	() => !!record.value?.can_disburse && record.value?.status === "Requested"
+);
+function onPaid() {
+	paying.value = false;
+	loadRecord();
+}
 async function loadRecord() {
 	if (!props.recordId) return;
 	recordLoading.value = true;
@@ -222,6 +233,22 @@ function onChanged() {
 			:sent-back="record?.status === 'Requested' ? record?.sent_back : null"
 			:facts="recordFacts"
 			:attachments="record?.attachments || []"
+		>
+			<button
+				v-if="mayPay"
+				type="button"
+				class="mt-4 w-full h-12 rounded-xl bg-brand-600 text-white text-base font-semibold active:bg-brand-700"
+				data-field-petty-pay-open
+				@click="paying = true"
+			>
+				{{ __("Pay") }}
+			</button>
+		</FieldMoneyRecord>
+		<FieldPettyCashPaySheet
+			v-if="paying && record"
+			:name="record.name"
+			@paid="onPaid"
+			@close="paying = false"
 		/>
 		<FieldRecordActions
 			v-if="record"

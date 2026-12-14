@@ -116,6 +116,24 @@ submitted, for a user whose write comes from the Director role alone. The access
 them too: `purchaseOrder` and `materialRequest` report `e` and `x` false for that user, so no Edit
 or Submit shows. The status steps themselves are workflow buttons (`useWorkflow`).
 
+The one exception is a step the workflow gives the Director on a request not yet submitted:
+**Approve / Reject** a Material Request in Pending Approval. While the workflow bridge
+(`api.workflow.apply_action`) takes that step, the hook lets the save (Reject) or submit
+(Approve) of that request through, from its stored state to the state a Director transition of
+that action leads to. A plain edit or submit of a draft stays refused.
+
+### Field personas (own records, read-only receipts and attendance)
+
+- **Material Request:** the Site Engineer and the Foreman send their requests for approval (the
+  workflow's Submit for Approval, project team only) and delete their **own** drafts: a second,
+  "Only If Creator" DocPerm (`MATERIAL_REQUEST_OWN_RULES`). A doc-less check still says no delete;
+  the record's action bar asks per record.
+- **Petty Cash Request / Expense Entry:** every role on `_RAISE_OWN` (Store Keeper, Procurement,
+  Estimator, HR, and the QS on expenses) edits and deletes its **own** records (if_owner), like
+  the site team. Their scope reaches the SPA as `writeScope` / `deleteScope` = `"own"`.
+- **Purchase Receipt / Field Attendance:** the PM **reads** them (and prints and reports); it no
+  longer records receipts or attendance.
+
 ---
 
 ## 2. Screens — route guards

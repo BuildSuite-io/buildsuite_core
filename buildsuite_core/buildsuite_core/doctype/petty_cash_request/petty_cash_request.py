@@ -31,9 +31,10 @@ class PettyCashRequest(Document):
 			frappe.throw(_("A disbursed request can't be deleted — cancel the disbursement first."))
 
 	# --- actions ----------------------------------------------------------
-	def disburse(self, paid_from, disbursement_date=None):
+	def disburse(self, paid_from, disbursement_date=None, reference=None):
 		"""Record the cash going out to the holder and post the Journal Entry, on the day it was
-		paid (`disbursement_date`, today unless given — utils.petty_cash.disbursement_date_for)."""
+		paid (`disbursement_date`, today unless given — utils.petty_cash.disbursement_date_for).
+		`reference` (optional: a cheque or transfer number) is the Journal Entry's reference."""
 		from buildsuite_core.utils.petty_cash import disbursement_date_for, post_disbursement_journal_entry
 
 		if self.status != "Requested":
@@ -60,6 +61,7 @@ class PettyCashRequest(Document):
 		self.disbursement_date = disbursement_date_for(disbursement_date, self.request_date)
 		self.disbursed_by = frappe.session.user
 		self.disbursed_on = now_datetime()  # when it was recorded; the money moved on disbursement_date
+		self.flags.disbursement_reference = (reference or "").strip()[:140] or None
 		self.journal_entry = post_disbursement_journal_entry(self)
 		self.status = "Disbursed"
 		self.save(ignore_permissions=True)

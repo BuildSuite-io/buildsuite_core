@@ -346,7 +346,9 @@ PERSONA_CRUD_MATRIX = {
 		"Payment Entry": "r",  # Supplier / Customer advances — read-only
 		"Sales Invoice": "r",  # read-only (billing context, not raising)
 		"Employee": "crwd",  # Field Employee — full master maintenance
-		"Field Attendance": "crwdsx",  # full
+		"Field Attendance": "r",  # reads the muster; the site team and HR keep it
+		"Purchase Receipt": "r",  # reads deliveries; the site team and stores record them
+		"Timesheet": "crwdsx",  # still enters timesheets
 		"Crew": "crwd",  # full
 		"Labour Attendance Register": "r",  # derived register — read-only
 		"Overtime Attendance Register": "r",  # derived register — read-only
@@ -524,6 +526,48 @@ class TestPersonaCrudMatrix(_PersonaBase):
 							f"{persona} {'should' if should else 'should NOT'} have "
 							f"{ptype!r} on {doctype!r} (wanted {expected or 'no access'!r})",
 						)
+
+	def test_running_the_matrix_again_adds_no_duplicate_rule(self):
+		"""Frappe's add_permission looks only for a rule with if_owner off, so an "Only If Creator"
+		rule (petty cash, expenses, the site team's own material requests) used to gain a copy on
+		every run. One rule per role, doctype, level and if_owner, however often it runs."""
+		from buildsuite_core.permissions.setup import restore_role_permissions
+
+		def rules():
+			return frappe.db.sql(
+				"""select parent, role, permlevel, if_owner, count(*) from `tabCustom DocPerm`
+				where parent in ('Petty Cash Request', 'Expense Entry', 'Material Request')
+				group by parent, role, permlevel, if_owner""",
+			)
+
+		restore_role_permissions()
+		before = rules()
+		restore_role_permissions()
+		self.assertEqual(rules(), before)
+		self.assertEqual([r for r in before if r[4] > 1], [])
+
+	def test_site_team_and_raise_own_roles_change_only_their_own_records(self):
+		"""Doc-less checks say only create + read for an own-scoped right; per record, the owner may
+		edit / delete and someone else may not."""
+		cases = (
+			("Site Engineer", "Material Request", ("delete",)),
+			("Foreman / Supervisor", "Material Request", ("delete",)),
+			("Store Keeper", "Petty Cash Request", ("write", "delete")),
+			("Procurement Officer", "Expense Entry", ("write", "delete")),
+			("HR Manager", "Petty Cash Request", ("write", "delete")),
+			("Estimator", "Expense Entry", ("write", "delete")),
+		)
+		for persona, doctype, ptypes in cases:
+			with self.subTest(persona=persona, doctype=doctype):
+				user = self._make_user(persona)
+				mine = frappe.new_doc(doctype)
+				mine.owner = user
+				theirs = frappe.new_doc(doctype)
+				theirs.owner = "Administrator"
+				for ptype in ptypes:
+					self.assertFalse(frappe.has_permission(doctype, ptype, user=user))
+					self.assertTrue(frappe.has_permission(doctype, ptype, doc=mine, user=user), ptype)
+					self.assertFalse(frappe.has_permission(doctype, ptype, doc=theirs, user=user), ptype)
 
 	def test_director_matrix(self):
 		self._assert_persona_matrix("Director / Owner", PERSONA_CRUD_MATRIX["Director / Owner"])

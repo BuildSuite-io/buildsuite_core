@@ -342,6 +342,25 @@ class TestFieldSubcontractorDay(_FieldBase):
 		tile = get_project(self.project)["tiles"]["subcontractors"]
 		self.assertEqual((tile["total"], tile["left"]), (day["count"], day["count"] - day["recorded"]))
 
+	def test_readers_see_the_day_read_only(self):
+		"""The office reads headcounts without recording them (director, accountant, procurement):
+		the project home shows them the Subcontractors tile and the day, marked can_record false; the
+		site engineer records."""
+		self._work_order(self._sub())
+		for persona in ("Director / Owner", "Accountant", "Procurement Officer"):
+			with self.subTest(persona=persona):
+				frappe.set_user("Administrator")
+				frappe.set_user(self._make_user(persona))
+				self.assertFalse(frappe.has_permission(ENTRY, "create"))
+				tile = get_project(self.project)["tiles"]["subcontractors"]
+				self.assertEqual((tile["total"], tile["left"], tile["can_record"]), (1, 1, False))
+				day = get_subcontractor_day(self.project)
+				self.assertEqual((day["count"], day["can_record"]), (1, False))
+		frappe.set_user("Administrator")
+		frappe.set_user(self._engineer())
+		self.assertTrue(get_subcontractor_day(self.project)["can_record"])
+		self.assertTrue(get_project(self.project)["tiles"]["subcontractors"]["can_record"])
+
 	def test_the_day_is_paged_but_counts_all(self):
 		subs = [self._sub() for _ in range(3)]
 		for sub in subs:
@@ -359,8 +378,10 @@ class TestFieldSubcontractorDay(_FieldBase):
 		self.assertEqual([r["subcontractor"] for r in one["rows"]], [subs[2].name])
 		self.assertEqual(one["count"], 3)
 
-	def test_someone_who_only_reads_headcounts_is_refused(self):
-		frappe.set_user(self._make_user("Accountant"))
+	def test_someone_who_may_not_read_headcounts_is_refused(self):
+		# A reader sees the day read-only (test_readers_see_the_day_read_only); HR does not read it.
+		frappe.set_user(self._make_user("HR Manager"))
+		self.assertFalse(frappe.has_permission(ENTRY, "read"))
 		with self.assertRaises(frappe.PermissionError):
 			get_subcontractor_day(self.project)
 

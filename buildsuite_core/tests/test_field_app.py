@@ -271,6 +271,45 @@ class TestFieldProjects(_FieldData):
 		self.assertFalse(home["tiles"]["attendance_done"])
 		self.assertEqual(home["tiles"]["documents"], 0)
 
+	def test_a_tile_shows_only_what_the_person_may_read(self):
+		"""get_project sends a tile's key only when the person may read what it opens (the app hides
+		the rest): HR keeps no material, delivery, consumption or subcontractor tile; procurement no
+		attendance; the site engineer has them all; the consumption tile counts its drafts."""
+		project = self._make_project()
+		expect = {
+			"HR Manager": {
+				"attendance_done": True,
+				"material_requests": False,
+				"deliveries": False,
+				"consumption": False,
+			},
+			"Procurement Officer": {"attendance_done": False, "material_requests": True},
+			"Site Engineer": {
+				"attendance_done": True,
+				"material_requests": True,
+				"deliveries": True,
+				"consumption": True,
+			},
+		}
+		for persona, keys in expect.items():
+			with self.subTest(persona=persona):
+				frappe.set_user("Administrator")
+				user = self._make_user(persona)
+				self._team(project, user)
+				frappe.set_user(user)
+				tiles = get_project(project.name)["tiles"]
+				for key, shown in keys.items():
+					self.assertEqual(key in tiles, shown, key)
+				if persona == "HR Manager":
+					self.assertIsNone(tiles.get("subcontractors"))
+				if "consumption" in tiles:
+					drafts = frappe.get_list(
+						"Stock Entry",
+						filters={"project": project.name, "purpose": "Material Issue", "docstatus": 0},
+						pluck="name",
+					)
+					self.assertEqual(tiles["consumption"], len(drafts))
+
 	def test_a_project_off_their_team_is_refused(self):
 		engineer = self._make_user("Site Engineer")
 		elsewhere = self._make_project()

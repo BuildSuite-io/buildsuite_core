@@ -65,10 +65,9 @@ def get_site_stock(project: str) -> dict:
 
 def _whole_number_uoms(uoms) -> set:
 	"""The UOMs among these marked "Must be Whole Number" (a quantity in them cannot be a fraction)."""
-	uoms = list({u for u in uoms if u})
-	if not uoms:
-		return set()
-	return set(frappe.get_all("UOM", filters={"name": ["in", uoms], "must_be_whole_number": 1}, pluck="name"))
+	from buildsuite_core.utils.uom import whole_number_uoms
+
+	return whole_number_uoms(uoms)
 
 
 @frappe.whitelist()
