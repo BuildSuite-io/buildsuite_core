@@ -6,9 +6,11 @@
 // permission, as on the desk), then posted when the person may submit
 // receipts, as the prototype posts a confirmed delivery. Challan photos attach to the receipt first.
 //
-// A line takes no more than ERPNext allows (the server's `receivable`: still to come plus the
-// over-receipt allowance), so the stepper stops there and says "up to N"; a line already fully
-// received is shown as received and cannot be changed. The server refuses anything over it too.
+// A line takes no more than ERPNext allows (the server's `receivable`: the ordered quantity plus
+// the over-receipt allowance, less what is received), so the stepper stops there and says "up to
+// N". ERPNext limits stock items only, and not someone with the over-receive role: the server
+// sends no limit then, and the stepper has no cap. A line already fully received is shown as
+// received and cannot be changed. The server refuses anything over the limit too.
 // Someone who may not record a receipt (e.g. the project manager, who reads deliveries) sees the
 // order's lines read-only: no steppers, photos or Confirm button.
 import { computed, ref, watch } from "vue";
