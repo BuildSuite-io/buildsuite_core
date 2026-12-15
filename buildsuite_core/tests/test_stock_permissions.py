@@ -98,6 +98,7 @@ MATRIX = {
 		"Item": ("r", "cwd"),
 		"Item Group": ("r", "cwd"),
 		"Warehouse": ("s", "cwd"),
+		"Stock Ledger Entry": ("r", "cwd"),  # the Stock Ledger report, read only (2026-12-15)
 	},
 }
 
@@ -106,6 +107,7 @@ STOCK_REPORTS = {
 	"BuildSuite Stock Ledger": {
 		"Director / Owner",
 		"Project Manager",
+		"Quantity Surveyor",
 		"Site Engineer",
 		"Procurement Officer",
 		"Store Keeper",

@@ -79,6 +79,8 @@ export const PROJECT_REPORTS = [
 		icon: "wallet",
 		label: "Project P&L",
 		to: { name: "finance-report", params: { slug: "pnl" } },
+		// Shown only to whoever may open the report (its backend anchor): not the PM or the QS.
+		reportRoute: "/project-finance/report/pnl",
 		desc: "Income vs direct costs and overheads, from posted invoices, bills and verified expenses.",
 	},
 	{
