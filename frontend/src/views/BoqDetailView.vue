@@ -2183,7 +2183,7 @@ const breadcrumbs = computed(() => {
 									{{ fmtCompactINR(item.plannedAmount) }}
 								</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm text-info-700"
+									class="px-3 py-1.5 text-end tabular-nums text-sm text-info-700"
 								>
 									<button
 										v-if="itemCommitted(item)"
