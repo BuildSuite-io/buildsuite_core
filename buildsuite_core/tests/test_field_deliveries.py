@@ -9,7 +9,10 @@
   contact: the receipt is built like the desk's and is theirs, and once posted the order leaves the
   list; someone off the project's team, or who may not read orders, is refused;
 - the list searches, filters and sorts on the server: latest expected first, undated after;
-- a receipt takes no more than ERPNext's over-receipt allowance, and a fully received line no more;
+- a receipt takes no more than ERPNext's over-receipt rule allows (a stock item: the ordered
+  quantity plus the Item's or Stock Settings' allowance; a non-stock item and someone with the
+  over-receive role: no limit), the same as ERPNext when the receipt is posted, and a fully
+  received line no more;
 - something that arrived without a purchase order becomes a draft Purchase Receipt on the project,
   for the office; a persona who may only read receipts is refused;
 - the pickers for that form search suppliers and items with the person's own access."""
@@ -59,7 +62,7 @@ class _DeliveryData(_PersonaBase):
 		self._n = frappe.generate_hash(length=6)
 		return super()._make_project(status=status, parent=parent, company=company)
 
-	def _po(self, project=None, days=7, submit=True, qty=10):
+	def _po(self, project=None, days=7, submit=True, qty=10, item=None):
 		due = add_days(nowdate(), days)
 		po = frappe.get_doc(
 			{
@@ -70,7 +73,7 @@ class _DeliveryData(_PersonaBase):
 				"schedule_date": due,
 				"items": [
 					{
-						"item_code": self.item.name,
+						"item_code": item or self.item.name,
 						"qty": qty,
 						"rate": 100,
 						"schedule_date": due,
@@ -231,7 +234,8 @@ class TestFieldDeliveries(_DeliveryData):
 			confirm_delivery(po.name, frappe.as_json([{"item_code": self.item.name, "received_qty": 1}]))
 
 	def test_unmatched_delivery_is_a_draft_receipt_on_the_project(self):
-		pm = self._pm()
+		# The site team captures it (the PM only reads receipts).
+		pm = self._on_team("Site Engineer")
 		frappe.set_user(pm)
 		out = capture_unmatched_delivery(
 			self.project.name,
@@ -251,13 +255,30 @@ class TestFieldDeliveries(_DeliveryData):
 		self.assertEqual(pr.owner, pm)
 
 	def test_unmatched_delivery_needs_a_supplier_and_an_item(self):
-		frappe.set_user(self._pm())
+		frappe.set_user(self._on_team("Site Engineer"))
 		with self.assertRaises(frappe.ValidationError):
 			capture_unmatched_delivery(
 				self.project.name, "", frappe.as_json([{"item_code": self.item.name, "qty": 1}])
 			)
 		with self.assertRaises(frappe.ValidationError):
 			capture_unmatched_delivery(self.project.name, self.supplier.name, "[]")
+
+	def test_the_pm_reads_deliveries_but_records_none(self):
+		po = self._po()
+		frappe.set_user(self._pm())
+		self.assertEqual(count_open_deliveries(self.project.name), 1)
+		self.assertEqual(get_delivery(po.name)["name"], po.name)
+		self.assertTrue(frappe.has_permission("Purchase Receipt", "read"))
+		for ptype in ("create", "write", "submit", "cancel", "delete"):
+			self.assertFalse(frappe.has_permission("Purchase Receipt", ptype), ptype)
+		with self.assertRaises(frappe.PermissionError):
+			confirm_delivery(po.name, frappe.as_json([{"item_code": self.item.name, "received_qty": 1}]))
+		with self.assertRaises(frappe.PermissionError):
+			capture_unmatched_delivery(
+				self.project.name,
+				self.supplier.name,
+				frappe.as_json([{"item_code": self.item.name, "qty": 1}]),
+			)
 
 	def test_a_reader_of_receipts_may_not_capture_one(self):
 		director = self._make_user("Director / Owner")
@@ -278,6 +299,93 @@ class TestFieldDeliveries(_DeliveryData):
 		self.assertIn(self.supplier.name, [r["value"] for r in suppliers["rows"]])
 		with self.assertRaises(frappe.PermissionError):
 			search_delivery_masters("User", "a")
+
+
+class TestDeliveryPhotos(_DeliveryData):
+	"""The photos taken while confirming a delivery go up as the Field app sends them (Frappe's
+	upload_file, as the person, private, attached to the receipt they just made) and show on the
+	web's purchase receipt page (prototype S498) for whoever may read the receipt."""
+
+	def _upload(self, receipt, filename):
+		"""Frappe's upload_file, as the Field app calls it (photos.js uploadSitePhoto)."""
+		import io
+
+		from frappe.handler import upload_file
+		from PIL import Image
+		from werkzeug.test import EnvironBuilder
+		from werkzeug.wrappers import Request
+
+		jpeg = io.BytesIO()
+		Image.new("RGB", (4, 4), "grey").save(jpeg, "JPEG")
+		jpeg.seek(0)
+		previous = (getattr(frappe.local, "request", None), frappe.local.form_dict)
+		builder = EnvironBuilder(method="POST", data={"file": (jpeg, filename)})
+		try:
+			frappe.local.request = Request(builder.get_environ())
+			frappe.local.form_dict = frappe._dict(is_private="1", doctype="Purchase Receipt", docname=receipt)
+			return upload_file()
+		finally:
+			builder.close()
+			frappe.local.request, frappe.local.form_dict = previous
+
+	def _drop(self, files):
+		# The File rows roll back, their bytes on disk do not: delete them (which removes both).
+		frappe.set_user("Administrator")
+		for f in files:
+			frappe.delete_doc("File", f.name, force=True, ignore_permissions=True)
+
+	def test_photos_attach_to_the_confirmed_receipt_and_show_on_it(self):
+		from buildsuite_core.api.procurement_docs import get_purchase_receipt_photos
+
+		po = self._po(qty=4)
+		engineer = self._on_team("Site Engineer")
+		frappe.set_user(engineer)
+		line = get_delivery(po.name)["items"][0]
+		pr = confirm_delivery(
+			po.name,
+			frappe.as_json(
+				[{"item_code": self.item.name, "received_qty": 4, "purchase_order_item": line["name"]}]
+			),
+		)["name"]
+		files = [self._upload(pr, f"challan-{self._n}.jpg"), self._upload(pr, f"goods-{self._n}.jpg")]
+		self.addCleanup(self._drop, files)
+		self.assertEqual(frappe.session.user, engineer)
+		for f in files:
+			self.assertEqual((f.attached_to_doctype, f.attached_to_name), ("Purchase Receipt", pr))
+			self.assertTrue(f.is_private)
+			self.assertEqual(f.owner, engineer)
+
+		photos = get_purchase_receipt_photos(pr)
+		self.assertEqual([p.name for p in photos], [f.name for f in files])
+		# Still there once the receipt is posted.
+		submit_purchase_receipt(pr)
+		self.assertEqual(len(get_purchase_receipt_photos(pr)), 2)
+
+		# The office (the project's PM, who reads receipts) sees them; someone who may not read
+		# receipts gets nothing.
+		frappe.set_user(self._pm())
+		self.assertEqual(len(get_purchase_receipt_photos(pr)), 2)
+		frappe.set_user(self._on_team("Estimator"))
+		self.assertFalse(frappe.has_permission("Purchase Receipt", "read"))
+		with self.assertRaises(frappe.PermissionError):
+			get_purchase_receipt_photos(pr)
+
+	def test_someone_who_only_reads_receipts_may_not_attach_to_one(self):
+		po = self._po(qty=4)
+		frappe.set_user(self._on_team("Site Engineer"))
+		line = get_delivery(po.name)["items"][0]
+		pr = confirm_delivery(
+			po.name,
+			frappe.as_json(
+				[{"item_code": self.item.name, "received_qty": 1, "purchase_order_item": line["name"]}]
+			),
+		)["name"]
+		# The PM only reads receipts, so may not attach to one (Frappe's upload_file needs write).
+		frappe.set_user(self._pm())
+		self.assertFalse(frappe.has_permission("Purchase Receipt", "write", doc=pr))
+		with self.assertRaises(frappe.PermissionError):
+			self._upload(pr, f"stray-{self._n}.jpg")
+		self.assertFalse(frappe.db.exists("File", {"attached_to_name": pr}))
 
 
 class TestDeliveryReceiptRules(_DeliveryData):
@@ -304,9 +412,31 @@ class TestDeliveryReceiptRules(_DeliveryData):
 		return confirm_delivery(
 			po.name,
 			frappe.as_json(
-				[{"item_code": self.item.name, "received_qty": qty, "purchase_order_item": line["name"]}]
+				[{"item_code": line["item_code"], "received_qty": qty, "purchase_order_item": line["name"]}]
 			),
 		)
+
+	def _desk_draft(self, po, qty):
+		"""A draft receipt saved on the desk, which leaves the over-receipt rule to ERPNext."""
+		line = po.items[0]
+		return save_purchase_receipt(
+			purchase_order=po.name,
+			items=frappe.as_json(
+				[{"item_code": line.item_code, "received_qty": qty, "purchase_order_item": line.name}]
+			),
+		)["name"]
+
+	def _non_stock_item(self):
+		return frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": f"UAT-FIELD-NS-{self._n}",
+				"item_name": f"UAT Field Labour {self._n}",
+				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+			}
+		).insert(ignore_permissions=True)
 
 	def _allowance(self, pct, item=None):
 		if item is None:
@@ -385,6 +515,46 @@ class TestDeliveryReceiptRules(_DeliveryData):
 		po = self._po(qty=10)
 		frappe.set_user(self._on_team("Site Engineer"))
 		self.assertEqual(get_delivery(po.name)["items"][0]["receivable"], 12)
+		with self.assertRaises(frappe.ValidationError):
+			self._confirm(po, 13)
+		self._confirm(po, 12)
+
+	def test_erpnext_refuses_the_same_over_receipt_when_it_is_posted(self):
+		"""The phone's check is ERPNext's own: a desk draft of 11 against 10 saves (ERPNext checks on
+		posting), and posting it is refused for the same reason the phone refuses it on saving."""
+		po = self._po(qty=10)
+		frappe.set_user(self._on_team("Site Engineer"))
+		draft = self._desk_draft(po, 11)
+		with self.assertRaises(frappe.ValidationError) as caught:
+			submit_purchase_receipt(draft)
+		self.assertIn("Over Receipt/Delivery Allowance", str(caught.exception))
+
+	def test_a_non_stock_line_is_not_limited_as_in_erpnext(self):
+		"""ERPNext checks over-receipt on stock items only, so a non-stock line takes more than was
+		ordered on the phone too, and ERPNext posts it."""
+		labour = self._non_stock_item()
+		po = self._po(qty=10, item=labour.name)
+		frappe.set_user(self._on_team("Site Engineer"))
+		self.assertIsNone(get_delivery(po.name)["items"][0]["receivable"])
+		pr = self._confirm(po, 11)
+		self.assertEqual(frappe.get_doc("Purchase Receipt", pr["name"]).items[0].received_qty, 11)
+		# ERPNext agrees: posting it is not refused.
+		submit_purchase_receipt(pr["name"])
+		self.assertEqual(frappe.db.get_value("Purchase Receipt", pr["name"], "docstatus"), 1)
+
+	def test_the_over_receive_role_is_not_limited(self):
+		"""Someone with the role Stock Settings lets over-receive has no limit, as in ERPNext."""
+		role = frappe.get_doc({"doctype": "Role", "role_name": f"UAT Over Receive {self._n}"}).insert(
+			ignore_permissions=True
+		)
+		frappe.db.set_single_value("Stock Settings", "role_allowed_to_over_deliver_receive", role.name)
+		po = self._po(qty=10)
+		engineer = self._on_team("Site Engineer")
+		frappe.get_doc("User", engineer).add_roles(role.name)
+		frappe.set_user(engineer)
+		self.assertIsNone(get_delivery(po.name)["items"][0]["receivable"])
+		pr = self._confirm(po, 15)
+		self.assertEqual(frappe.get_doc("Purchase Receipt", pr["name"]).items[0].received_qty, 15)
 
 	def test_a_fully_received_line_stays_blocked(self):
 		self._allowance(10)

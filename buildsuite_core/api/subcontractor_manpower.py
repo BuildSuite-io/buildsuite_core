@@ -278,7 +278,7 @@ def get_entry(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_entry(payload: str):
 	"""Create or update a DRAFT entry (header + rows)."""
 	data = frappe.parse_json(payload)
@@ -300,7 +300,7 @@ def save_entry(payload: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_entry(name: str):
 	doc = frappe.get_doc(ENTRY, name)
 	doc.check_permission("submit")
@@ -308,7 +308,7 @@ def submit_entry(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_entry(name: str):
 	doc = frappe.get_doc(ENTRY, name)
 	doc.check_permission("cancel")
@@ -316,7 +316,7 @@ def cancel_entry(name: str):
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_entry(name: str):
 	"""A corrected draft from a cancelled entry: new record, new rows, linked by amended_from."""
 	src = frappe.get_doc(ENTRY, name)

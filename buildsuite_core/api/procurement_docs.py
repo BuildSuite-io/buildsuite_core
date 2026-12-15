@@ -176,7 +176,7 @@ def _refuse_when_workflow_governs(doctype):
 _MR_STATUS_CHANGES = {"Stop": "Stopped", "Resume": "Submitted"}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_material_request_status(name: str, action: str):
 	"""Stop a submitted request, or Resume a stopped one, through ERPNext's own
 	material_request.update_status (which checks write permission on the request)."""
@@ -222,7 +222,7 @@ def material_request_items_summary(names: str | list | None = None):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_material_request(
 	name: str | None = None,
 	project: str | None = None,
@@ -286,7 +286,7 @@ def _guard_workflow(doctype, label):
 		frappe.throw(_("{0} is governed by a workflow — use a workflow action.").format(label))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_material_request(name: str):
 	_guard_workflow(MATERIAL_REQUEST, _("Material Request"))
 	doc = frappe.get_doc(MATERIAL_REQUEST, name)
@@ -295,7 +295,7 @@ def submit_material_request(name: str):
 	return get_material_request(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_material_request(name: str):
 	_guard_workflow(MATERIAL_REQUEST, _("Material Request"))
 	doc = frappe.get_doc(MATERIAL_REQUEST, name)
@@ -304,7 +304,7 @@ def cancel_material_request(name: str):
 	return get_material_request(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_material_request(name: str):
 	src = frappe.get_doc(MATERIAL_REQUEST, name)
 	src.check_permission("amend")
@@ -315,7 +315,7 @@ def amend_material_request(name: str):
 	return get_material_request(amended.name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_material_request(name: str):
 	frappe.delete_doc(MATERIAL_REQUEST, name)
 	return {"ok": True}
@@ -512,7 +512,7 @@ def _erpnext_po_close_or_unclose(name, status):
 	close_or_unclose_purchase_orders(frappe.as_json([name]), status)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_purchase_order_status(name: str, action: str, reason: str | None = None):
 	"""Hold (reason required, kept as ERPNext's "Reason for hold" timeline comment), Resume, Close
 	or Re-open a submitted order, through ERPNext's own purchase_order endpoints."""
@@ -621,7 +621,7 @@ def get_mr_for_po(material_request: str):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_purchase_order(
 	name: str | None = None,
 	supplier: str | None = None,
@@ -821,7 +821,7 @@ def po_tax_defaults(project: str | None = None, template: str | None = None):
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_purchase_order(name: str):
 	_guard_workflow(PURCHASE_ORDER, _("Purchase Order"))
 	doc = frappe.get_doc(PURCHASE_ORDER, name)
@@ -830,7 +830,7 @@ def submit_purchase_order(name: str):
 	return get_purchase_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_purchase_order(name: str):
 	_guard_workflow(PURCHASE_ORDER, _("Purchase Order"))
 	doc = frappe.get_doc(PURCHASE_ORDER, name)
@@ -839,7 +839,7 @@ def cancel_purchase_order(name: str):
 	return get_purchase_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_purchase_order(name: str):
 	src = frappe.get_doc(PURCHASE_ORDER, name)
 	src.check_permission("amend")
@@ -899,7 +899,7 @@ def po_uncoded_committed(project: str):
 	return flt(sum(flt(r.amount) for r in rows))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_purchase_order(name: str):
 	frappe.delete_doc(PURCHASE_ORDER, name)
 	return {"ok": True}
@@ -1048,7 +1048,7 @@ def _apply_receipt_lines(doc, lines, warehouse=None):
 	doc.set("items", [it for it in doc.items if flt(it.received_qty) > 0])
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_purchase_receipt(
 	name: str | None = None,
 	purchase_order: str | None = None,
@@ -1121,7 +1121,30 @@ def get_purchase_receipt(name: str):
 	return out
 
 
+_PHOTO_EXTS = frozenset(("jpg", "jpeg", "png", "gif", "webp", "bmp", "avif", "heic"))
+
+
+def _is_image(file_url: str | None) -> bool:
+	return (file_url or "").split("?")[0].rsplit(".", 1)[-1].lower() in _PHOTO_EXTS
+
+
 @frappe.whitelist()
+def get_purchase_receipt_photos(name: str) -> list[dict]:
+	"""The photos taken on site when the delivery was confirmed (prototype S498): the receipt's image
+	Files, oldest first, for the web's purchase receipt page. Only for someone who may read the
+	receipt; the Files are then read with their own permissions (frappe.get_list)."""
+	frappe.get_doc(PURCHASE_RECEIPT, name).check_permission("read")
+	files = frappe.get_list(
+		"File",
+		filters={"attached_to_doctype": PURCHASE_RECEIPT, "attached_to_name": name, "is_folder": 0},
+		fields=["name", "file_name", "file_url", "file_size", "owner", "creation"],
+		order_by="creation asc",
+		limit=100,
+	)
+	return [f for f in files if _is_image(f.file_url)]
+
+
+@frappe.whitelist(methods=["POST"])
 def submit_purchase_receipt(name: str):
 	_guard_workflow(PURCHASE_RECEIPT, _("Purchase Receipt"))
 	doc = frappe.get_doc(PURCHASE_RECEIPT, name)
@@ -1130,7 +1153,7 @@ def submit_purchase_receipt(name: str):
 	return get_purchase_receipt(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_purchase_receipt(name: str):
 	_guard_workflow(PURCHASE_RECEIPT, _("Purchase Receipt"))
 	doc = frappe.get_doc(PURCHASE_RECEIPT, name)
@@ -1139,7 +1162,7 @@ def cancel_purchase_receipt(name: str):
 	return get_purchase_receipt(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_purchase_receipt(name: str):
 	src = frappe.get_doc(PURCHASE_RECEIPT, name)
 	src.check_permission("amend")
@@ -1150,7 +1173,7 @@ def amend_purchase_receipt(name: str):
 	return get_purchase_receipt(amended.name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_purchase_receipt(name: str):
 	frappe.delete_doc(PURCHASE_RECEIPT, name)
 	return {"ok": True}

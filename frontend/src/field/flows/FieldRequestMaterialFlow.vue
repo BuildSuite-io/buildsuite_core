@@ -1,8 +1,9 @@
 <script setup>
 // Request material (prototype SiteRequestMaterialFlow, S231/S493): the same request as the desktop
 // form (NewMaterialRequestView), on a phone. Four screens on one route:
-//   - the list (my requests on this project), searched, filtered by status and sorted on the
-//     server; a card opens the request;
+//   - the list (the requests on this project the person may read; "Mine" keeps their own),
+//     searched, filtered by status and sorted on the server; a card opens the request. The
+//     project home's tile opens it on "Not approved yet" (?status=open), the chip it counts;
 //   - the record view (/p/:projectId/request-material/:recordId): its lines (item, qty, unit,
 //     note, cost code), needed by, raised on, status, approval state and the sent-back reason,
 //     and the one action bar (FieldRecordActions: Edit a draft, Submit for Approval / Approve /
@@ -34,6 +35,7 @@ import {
 	listUoms,
 } from "@/data/fieldMaterialApi";
 import { usePermissions } from "@/composables/usePermissions";
+import { useSessionStore } from "@/stores/session";
 import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
@@ -45,6 +47,7 @@ const props = defineProps({
 const router = useRouter();
 const route = useRoute();
 const { canCreate } = usePermissions();
+const session = useSessionStore();
 
 const canRequest = computed(() => canCreate("materialRequest"));
 const canManageItems = computed(() => canCreate("item"));
@@ -78,6 +81,7 @@ const statusLabel = (st) => (st === "Pending" ? __("Approved") : __(st));
 // ---- my past requests on this project ---------------------------------------------
 const STATUS_FILTERS = [
 	{ value: "", label: __("All") },
+	{ value: "open", label: __("Not approved yet") },
 	{ value: "draft", label: __("Draft") },
 	{ value: "pending", label: __("Pending approval") },
 	{ value: "approved", label: __("Approved") },
@@ -88,8 +92,11 @@ const SORTS = [
 	{ value: "newest", label: __("Newest first") },
 	{ value: "oldest", label: __("Oldest first") },
 ];
-const statusFilter = ref("");
+const statusFilter = ref(
+	STATUS_FILTERS.some((f) => f.value === route.query.status) ? route.query.status : ""
+);
 const sort = ref("newest");
+const mineOnly = ref(false);
 // A page at a time (utils/field_paging); search, filter and sort apply on the server.
 const list = usePagedList((args) =>
 	listMyMaterialRequests({
@@ -97,12 +104,13 @@ const list = usePagedList((args) =>
 		...args,
 		status_filter: statusFilter.value,
 		sort: sort.value,
+		mine: mineOnly.value,
 	})
 );
 const { rows: past, total, hasMore, loading, loadingMore } = list;
 watch(list.error, (msg) => msg && showToast(msg, "error"));
 watch(
-	() => [props.projectId, mode.value, statusFilter.value, sort.value],
+	() => [props.projectId, mode.value, statusFilter.value, sort.value, mineOnly.value],
 	() => {
 		if (mode.value === "list") list.load();
 	},
@@ -123,6 +131,7 @@ const pastRows = computed(() =>
 				: m.name,
 			subs: [
 				__("{0} · raised {1}", [m.name, fmtDate(m.transaction_date)]),
+				m.owner && m.owner !== session.user ? __("By {0}", [m.owner_name || m.owner]) : "",
 				m.schedule_date ? __("Needed by {0}", [fmtDate(m.schedule_date)]) : "",
 				m.workflow_state === "Rejected" && m.rejection_reason
 					? __("Rejected: {0}", [m.rejection_reason])
@@ -164,7 +173,7 @@ function onDeleted() {
 }
 
 // ---- the form's lines --------------------------------------------------------------
-const lines = ref([]); // { item_code, item_name, uom, qty, description, cost_code, rate, noteOpen }
+const lines = ref([]); // { item_code, item_name, uom, whole_number, qty, description, cost_code, rate, noteOpen }
 const chosen = computed(() => new Set(lines.value.map((l) => l.item_code)));
 function inDays(n) {
 	return new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
@@ -194,6 +203,7 @@ watch(
 				item_code: it.item_code,
 				item_name: it.item_name || it.item_code,
 				uom: it.uom || "",
+				whole_number: !!it.whole_number,
 				qty: Number(it.qty) || 0,
 				description:
 					it.description && it.description !== it.item_name ? it.description : "",
@@ -214,6 +224,7 @@ function addItem(i) {
 		item_code: i.name,
 		item_name: i.item_name || i.name,
 		uom: i.stock_uom || "",
+		whole_number: !!i.whole_number,
 		qty: 1,
 		description: "",
 		cost_code: null,
@@ -361,7 +372,7 @@ const primaryLabel = computed(() => {
 <template>
 	<FieldRecordList
 		v-if="mode === 'list'"
-		:title="__('My material requests')"
+		:title="mineOnly ? __('My material requests') : __('Material requests')"
 		:rows="pastRows"
 		:loading="loading"
 		:total="total"
@@ -369,8 +380,8 @@ const primaryLabel = computed(() => {
 		:loading-more="loadingMore"
 		:new-label="__('+ New material request')"
 		:can-create="canRequest"
-		:empty-title="__('No requests from you on this project')"
-		:empty-text="__('Requests you raise here are listed with their status.')"
+		:empty-title="__('No material requests on this project')"
+		:empty-text="__('Requests raised here are listed with their status.')"
 		searchable
 		:search="list.search.value"
 		:search-placeholder="__('Request id or item')"
@@ -381,6 +392,8 @@ const primaryLabel = computed(() => {
 		@update:search="(v) => (list.search.value = v)"
 		@update:filter="(v) => (statusFilter = v)"
 		@update:sort="(v) => (sort = v)"
+		:mine="mineOnly"
+		@update:mine="(v) => (mineOnly = v)"
 		@more="list.loadMore"
 	/>
 
@@ -551,6 +564,7 @@ const primaryLabel = computed(() => {
 						v-model="l.qty"
 						:min="0"
 						:step="1"
+						:whole="l.whole_number"
 						:unit="l.uom ? ' ' + l.uom : ''"
 						compact
 					/>

@@ -33,7 +33,7 @@ def _quotation(name, ptype):
 	return doc
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_quotation(name: str):
 	"""Submit the draft: it is out to the client now."""
 	doc = _quotation(name, "submit")
@@ -43,7 +43,7 @@ def send_quotation(name: str):
 	return {"name": doc.name, "status": doc.status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def accept_quotation(name: str):
 	"""The client accepted. A quotation to a lead converts the lead; the quotation then names
 	the customer, so the project and invoices have one, if the user may create customers (else the lead waits)."""
@@ -64,7 +64,7 @@ def accept_quotation(name: str):
 	return {"name": doc.name, "customer": customer, "linked": linked}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def reject_quotation(
 	name: str,
 	lost_reasons: str | list | None = None,

@@ -10,6 +10,7 @@ defineProps({
 	label: { type: String, required: true },
 	count: { type: [Number, String], default: null },
 	countTone: { type: String, default: "neutral" }, // neutral | warn | ok
+	caption: { type: String, default: "" }, // what the count counts ("3 not approved yet")
 });
 </script>
 
@@ -38,6 +39,14 @@ defineProps({
 				>{{ count }}</span
 			>
 		</div>
-		<div class="text-base font-medium text-ink-900 leading-snug">{{ label }}</div>
+		<div class="text-base font-medium text-ink-900 leading-snug">
+			{{ label }}
+			<span
+				v-if="caption"
+				class="block text-xs font-normal text-ink-500"
+				data-field-tile-caption
+				>{{ caption }}</span
+			>
+		</div>
 	</RouterLink>
 </template>

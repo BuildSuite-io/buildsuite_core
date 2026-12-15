@@ -147,7 +147,7 @@ def get_wo_print_data(name: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_work_order(
 	name: str | None = None,
 	subcontractor: str | None = None,
@@ -191,7 +191,7 @@ def save_work_order(
 	return _serialize(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_work_order(name: str):
 	"""Submit a draft Work Order — it becomes committed cost (docstatus 1)."""
 	doc = frappe.get_doc(WORK_ORDER, name)
@@ -200,7 +200,7 @@ def submit_work_order(name: str):
 	return get_work_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_work_order(name: str):
 	"""Cancel a submitted Work Order (blocked by the controller if MBs/Bills reference it)."""
 	doc = frappe.get_doc(WORK_ORDER, name)
@@ -209,7 +209,7 @@ def cancel_work_order(name: str):
 	return get_work_order(name)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_work_order(name: str):
 	"""Amend a cancelled Work Order — a fresh editable Draft copy linked via amended_from; the
 	original stays Cancelled."""
@@ -266,13 +266,45 @@ def committed_by_cost_code(project: str):
 
 
 @frappe.whitelist()
-def committed_for_code(project: str, group_code: str):
+def committed_by_cost_item(project: str):
+	"""Total SUBMITTED commitment for a project per BOQ item code: the BOQ 'Committed' cell on an
+	item row. Same two sources as committed_by_cost_code (Subcontractor Work Order lines and
+	Purchase Order lines), counting only lines coded to an item; a line coded to the group alone
+	stays in the group figure. Keyed by item code, like the Actual column's by_item."""
+	if not project:
+		return {}
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
+
+	out = {}
+	sources = (
+		(WORK_ORDER, "Subcontractor Work Order Line", "cost_code_item"),
+		(PURCHASE_ORDER, "Purchase Order Item", "custom_cost_code_item"),
+	)
+	for parent_doctype, line_doctype, item_field in sources:
+		parents = frappe.get_all(parent_doctype, filters={"project": project, "docstatus": 1}, pluck="name")
+		if not parents:
+			continue
+		for r in frappe.get_all(
+			line_doctype,
+			filters={"parent": ["in", parents], item_field: ["is", "set"]},
+			fields=[item_field, "amount"],
+		):
+			code = r.get(item_field)
+			out[code] = out.get(code, 0) + flt(r.amount)
+	return out
+
+
+@frappe.whitelist()
+def committed_for_code(project: str, group_code: str | None = None, item_code: str | None = None):
 	"""The submitted documents behind one cost-code group's Committed figure — the BOQ
 	'Committed' drill-down, mirroring committed_by_cost_code's two sources line by line:
 	Subcontractor Work Order lines (committed to subcontractors) and Purchase Order lines
 	(committed to suppliers). Returns ``{entries, total}``; each entry carries the source doctype +
-	name, the party, a description, its cost-code label and the committed amount."""
-	if not project or not group_code:
+	name, the party, a description, its cost-code label and the committed amount. With item_code,
+	the lines coded to that BOQ item instead (the item row's drill-down, matching
+	committed_by_cost_item)."""
+	if not project or not (group_code or item_code):
 		return {"entries": [], "total": 0}
 	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
 
@@ -288,7 +320,10 @@ def committed_for_code(project: str, group_code: str):
 	if wo_by_name:
 		for line in frappe.get_all(
 			"Subcontractor Work Order Line",
-			filters={"parent": ["in", list(wo_by_name)], "cost_code_group": group_code},
+			filters={
+				"parent": ["in", list(wo_by_name)],
+				**({"cost_code_item": item_code} if item_code else {"cost_code_group": group_code}),
+			},
 			fields=["parent", "scope", "cost_code_item", "cost_code_label", "amount"],
 		):
 			wo = wo_by_name[line.parent]
@@ -313,7 +348,14 @@ def committed_for_code(project: str, group_code: str):
 	if po_by_name:
 		for line in frappe.get_all(
 			"Purchase Order Item",
-			filters={"parent": ["in", list(po_by_name)], "custom_cost_code_group": group_code},
+			filters={
+				"parent": ["in", list(po_by_name)],
+				**(
+					{"custom_cost_code_item": item_code}
+					if item_code
+					else {"custom_cost_code_group": group_code}
+				),
+			},
 			fields=[
 				"parent",
 				"item_name",
@@ -523,7 +565,7 @@ def get_measurement_book(name: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_measurement_book(
 	name: str | None = None,
 	work_order: str | None = None,
@@ -759,7 +801,7 @@ def get_subcontractor(name: str):
 	return _serialize_subcontractor(sup)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_subcontractor(
 	subcontractor_name: str,
 	trade: str | None = None,
@@ -783,7 +825,7 @@ def create_subcontractor(
 	return _serialize_subcontractor(doc)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_subcontractor(
 	name: str,
 	subcontractor_name: str | None = None,

@@ -39,7 +39,7 @@ class TestPoCommitted(BuildSuiteTestCase):
 			}
 		).insert(ignore_permissions=True)
 
-	def _save_po(self, project, supplier, item, qty=2, rate=100, group="A"):
+	def _save_po(self, project, supplier, item, qty=2, rate=100, group="A", boq_item=None):
 		return save_purchase_order(
 			supplier=supplier,
 			project=project,
@@ -51,10 +51,10 @@ class TestPoCommitted(BuildSuiteTestCase):
 						"qty": qty,
 						"rate": rate,
 						"cost_code": {
-							"type": "group",
+							"type": "item" if boq_item else "group",
 							"group_code": group,
-							"item_code": None,
-							"label": f"{group} · Civil",
+							"item_code": boq_item,
+							"label": f"{boq_item or group} · Civil",
 						},
 					}
 				]
@@ -109,3 +109,23 @@ class TestPoCommitted(BuildSuiteTestCase):
 			frappe.get_doc("Purchase Order", name).submit()
 		self.assertEqual(po_uncoded_committed(p.name), 150)
 		self.assertEqual(po_committed_by_cost_code(p.name), {"A": 200})
+
+	def test_item_coded_line_is_committed_on_the_item_row(self):
+		# A line coded to a BOQ item (A·5) counts in its group AND on that item's row; a line
+		# coded to the group alone stays on the group. The item drill-down lists only its lines.
+		p = self._make_project(company=self.company)
+		supplier, item = self._supplier().name, self._item().name
+		on_item = self._save_po(p.name, supplier, item, qty=3, rate=100, group="A", boq_item="A.5")
+		on_group = self._save_po(p.name, supplier, item, qty=1, rate=40, group="A")
+		self.assertEqual(subcontract.committed_by_cost_item(p.name), {})  # drafts count nowhere
+		for name in (on_item["name"], on_group["name"]):
+			frappe.get_doc("Purchase Order", name).submit()
+
+		self.assertEqual(subcontract.committed_by_cost_code(p.name).get("A"), 340)
+		self.assertEqual(subcontract.committed_by_cost_item(p.name), {"A.5": 300})
+
+		drill = subcontract.committed_for_code(p.name, item_code="A.5")
+		self.assertEqual([e["source_name"] for e in drill["entries"]], [on_item["name"]])
+		self.assertEqual(drill["total"], 300)
+		# The group drill-down still lists both lines.
+		self.assertEqual(subcontract.committed_for_code(p.name, "A")["total"], 340)

@@ -5,8 +5,11 @@
 // Not ported: the superseded banner and revision history (a File has no revisions in the live
 // app) and the "Available offline" badge (simulated in the prototype; there is no offline store).
 // A photo shows here with zoom; a PDF shows in the page; any other file has Open file. Every
-// document has Download (a link with the download attribute: the PWA runs in a normal browser).
+// document has Download (a link with the download attribute: the PWA runs in a normal browser), and
+// Remove for the person who added it or who may change its record.
 import { computed, ref, watch } from "vue";
+import { useRouter } from "vue-router";
+import FieldRemoveFileSheet from "../components/FieldRemoveFileSheet.vue";
 import {
 	fileHref,
 	fileIcon,
@@ -36,6 +39,14 @@ async function load() {
 watch(() => [props.projectId, props.docId], load, { immediate: true });
 
 const href = computed(() => fileHref(doc.value?.file_url));
+
+// Remove: the person who added it, or who may change its record (can_remove).
+const router = useRouter();
+const removing = ref(false);
+function onRemoved() {
+	removing.value = false;
+	router.replace(`/p/${encodeURIComponent(props.projectId)}/documents`);
+}
 const pdf = computed(() => !!doc.value && !doc.value.is_image && isPdf(doc.value));
 
 const zoom = ref(1);
@@ -127,6 +138,22 @@ function zoomOut() {
 				>
 			</div>
 		</div>
+		<div v-if="doc.can_remove" class="px-4 mt-3">
+			<button
+				type="button"
+				class="w-full h-12 rounded-xl border border-danger-200 text-base font-medium text-danger-700 active:bg-danger-50"
+				data-field-document-remove
+				@click="removing = true"
+			>
+				{{ __("Remove") }}
+			</button>
+		</div>
+		<FieldRemoveFileSheet
+			v-if="removing"
+			:file="doc"
+			@removed="onRemoved"
+			@close="removing = false"
+		/>
 	</div>
 	<div v-else class="px-4 py-10 text-center text-base text-ink-500">
 		{{ __("Document not found.") }}

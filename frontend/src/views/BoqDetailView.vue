@@ -17,7 +17,12 @@ import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
 import { parseFrappeError } from "@/utils/frappeError";
 import * as boqApi from "@/utils/boqApi";
-import { getCommittedByCostCode, getCommittedForCode } from "@/data/subcontractApi";
+import {
+	getCommittedByCostCode,
+	getCommittedByCostItem,
+	getCommittedForCode,
+	getCommittedForItem,
+} from "@/data/subcontractApi";
 import { getPoUncodedCommitted } from "@/data/procurementApi";
 import StatusBadge from "@/components/StatusBadge.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
@@ -372,9 +377,11 @@ function groupTotals(groupId) {
 }
 
 // === Committed (open subcontractor work orders) + Work Package labels ===
-// Committed is a group-level column: the sum of open WO line amounts mapped to the
-// group's cost code. WP + Cost Head are per-item (already on the item).
+// Committed on a group row: the submitted PO + WO line amounts coded to the group's cost code.
+// On an item row: the lines coded to that item (a line coded to the group alone shows only on
+// the group). WP + Cost Head are per-item (already on the item).
 const committedMap = ref({}); // { cost_code_group: amount }
+const itemCommittedMap = ref({}); // { boq item code: amount }
 // Material ordered on the project with no cost code: in no group's Committed. A cost code is
 // optional on a PO line, so the remainder is stated under the tree rather than quietly missing.
 const uncodedCommitted = ref(0);
@@ -382,12 +389,18 @@ watch(
 	() => boq.value?.projectId,
 	async (pid) => {
 		committedMap.value = {};
+		itemCommittedMap.value = {};
 		uncodedCommitted.value = 0;
 		if (!pid) return;
 		try {
 			committedMap.value = (await getCommittedByCostCode(pid)) || {};
 		} catch {
 			committedMap.value = {};
+		}
+		try {
+			itemCommittedMap.value = (await getCommittedByCostItem(pid)) || {};
+		} catch {
+			itemCommittedMap.value = {};
 		}
 		try {
 			uncodedCommitted.value = Number(await getPoUncodedCommitted(pid)) || 0;
@@ -400,6 +413,9 @@ watch(
 function groupCommitted(group) {
 	return committedMap.value[group.code] || 0;
 }
+function itemCommitted(item) {
+	return itemCommittedMap.value[item.code] || 0;
+}
 
 // Committed drill-down — the submitted PO + Subcontractor WO lines behind a group's Committed
 // figure (the counterpart to the Actual drill-down).
@@ -407,15 +423,27 @@ const committedDrill = ref(null);
 async function openGroupCommitted(group) {
 	const pid = boq.value?.projectId;
 	if (!pid || !groupCommitted(group)) return;
+	await openCommittedDrill(`${group.code} · ${group.name || group.groupName || ""}`.trim(), () =>
+		getCommittedForCode(pid, group.code)
+	);
+}
+async function openItemCommitted(item) {
+	const pid = boq.value?.projectId;
+	if (!pid || !itemCommitted(item)) return;
+	await openCommittedDrill(`${item.code} · ${(item.description || "").slice(0, 60)}`, () =>
+		getCommittedForItem(pid, item.code)
+	);
+}
+async function openCommittedDrill(title, load) {
 	committedDrill.value = {
-		title: `${group.code} · ${group.name || group.groupName || ""}`.trim(),
+		title,
 		subtitle: __("Committed — submitted orders against this cost code"),
 		entries: [],
 		total: 0,
 		loading: true,
 	};
 	try {
-		const res = await getCommittedForCode(pid, group.code);
+		const res = await load();
 		committedDrill.value = {
 			...committedDrill.value,
 			entries: res.entries || [],
@@ -2147,7 +2175,23 @@ const breadcrumbs = computed(() => {
 								>
 									{{ fmtCompactINR(item.plannedAmount) }}
 								</div>
-								<div></div>
+								<div
+									class="px-3 py-1.5 text-right tabular-nums text-sm text-info-700"
+								>
+									<button
+										v-if="itemCommitted(item)"
+										type="button"
+										class="tabular-nums text-info-700 hover:underline decoration-dotted"
+										:title="
+											__('Committed for {0} — click to see the orders', [
+												item.code,
+											])
+										"
+										@click.stop="openItemCommitted(item)"
+									>
+										{{ fmtCompactINR(itemCommitted(item)) }}
+									</button>
+								</div>
 								<div class="px-3 py-1.5">
 									<div class="flex flex-col items-end">
 										<button

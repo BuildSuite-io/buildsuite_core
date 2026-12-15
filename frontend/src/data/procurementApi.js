@@ -72,6 +72,8 @@ export const getOpenPurchaseOrders = () => docCall("get_open_purchase_orders");
 export const getReceiptDraft = (purchaseOrder) =>
 	docCall("get_receipt_draft", { purchase_order: purchaseOrder });
 export const getPurchaseReceipt = (name) => docCall("get_purchase_receipt", { name });
+// The receipt's photos from site (image Files attached to it), oldest first.
+export const getPurchaseReceiptPhotos = (name) => docCall("get_purchase_receipt_photos", { name });
 // {receipt: [purchase orders]} for the receipts a list is showing (the PO lives on the lines).
 export const getReceiptPurchaseOrders = (names) =>
 	docCall("receipt_purchase_orders", { names: JSON.stringify(names || []) });

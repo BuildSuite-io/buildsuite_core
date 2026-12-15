@@ -13,7 +13,9 @@
   "default_petty_cash_account",
   "default_material_consumption_account",
   "multi_company_section",
-  "multi_company_enabled"
+  "multi_company_enabled",
+  "email_by_doctype_tab",
+  "email_account_by_doctype"
  ],
  "fields": [
   {
@@ -77,6 +79,18 @@
    "fieldname": "multi_company_enabled",
    "fieldtype": "Check",
    "label": "Enable company awareness"
+  },
+  {
+   "fieldname": "email_by_doctype_tab",
+   "fieldtype": "Tab Break",
+   "label": "Email by Doctype"
+  },
+  {
+   "description": "Sent emails about a document type go out from the Email Account mapped here (its Email ID is the From address). Document types without a row keep the default outgoing account.",
+   "fieldname": "email_account_by_doctype",
+   "fieldtype": "Table",
+   "label": "Email Account by Doctype",
+   "options": "Email Account by Doctype"
   }
  ],
  "index_web_pages_for_search": 1,

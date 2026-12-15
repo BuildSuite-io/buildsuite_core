@@ -279,7 +279,7 @@ def get_invoice(name: str):
 # --------------------------------------------------------------------------- #
 # Writes
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_invoice(payload: str):
 	"""Create or edit a DRAFT Sales Invoice. payload: {name?, customer, project?, date,
 	due_date?, items:[{description, qty, rate}], taxes_and_charges?, taxes:[{charge_type,
@@ -401,7 +401,7 @@ def _guard_workflow():
 		frappe.throw(_("Sales Invoice is governed by a workflow — use a workflow action."))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_invoice(name: str):
 	_guard_workflow()
 	si = frappe.get_doc(SI, name)
@@ -411,7 +411,7 @@ def submit_invoice(name: str):
 	return {"name": si.name, "payment": _payment_summary(name)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_invoice(name: str):
 	_guard_workflow()
 	si = frappe.get_doc(SI, name)
@@ -421,7 +421,7 @@ def cancel_invoice(name: str):
 	return {"name": name, "cancelled": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_invoice(name: str):
 	si = frappe.get_doc(SI, name)
 	si.check_permission("delete")
@@ -435,7 +435,7 @@ def delete_invoice(name: str):
 # --------------------------------------------------------------------------- #
 # Receive payment (Payment Entry against the SI)
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_receipt(
 	name: str,
 	amount: str | float | None = None,
@@ -511,7 +511,7 @@ def list_receipts(name: str):
 # --------------------------------------------------------------------------- #
 # Customer advances (on-account receipts, no invoice yet)
 # --------------------------------------------------------------------------- #
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_advance(
 	customer: str,
 	amount: str | float,
@@ -661,7 +661,7 @@ def _reconcile_advance(si, pe, amount):
 	pr.reconcile()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a customer advance against this invoice, reducing its outstanding."""
 	si = frappe.get_doc(SI, name)
@@ -724,7 +724,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	return {"payment": _payment_summary(name)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def unlink_advance(name: str, payment_entry: str):
 	"""Reverse an advance adjustment — remove the draft `advances` row, or unreconcile the
 	Payment Entry from a submitted invoice (native Unreconcile Payment)."""

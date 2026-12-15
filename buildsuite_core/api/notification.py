@@ -106,7 +106,7 @@ def get_notification(name: str):
 	return row
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def mark_notification_read(name: str):
 	"""Mark one of my notifications read (its `read` flag)."""
 	frappe.db.set_value(
@@ -115,7 +115,7 @@ def mark_notification_read(name: str):
 	return {"name": name, "read": True}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def mark_all_notifications_read():
 	"""Mark all of the current user's unread notifications read (the dropdown's 'Mark all as read')."""
 	names = [d.name for d in frappe.get_all(DOCTYPE, filters={"for_user": frappe.session.user, "read": 0})]

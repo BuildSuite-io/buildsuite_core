@@ -6,9 +6,13 @@
 // permission, as on the desk), then posted when the person may submit
 // receipts, as the prototype posts a confirmed delivery. Challan photos attach to the receipt first.
 //
-// A line takes no more than ERPNext allows (the server's `receivable`: still to come plus the
-// over-receipt allowance), so the stepper stops there and says "up to N"; a line already fully
-// received is shown as received and cannot be changed. The server refuses anything over it too.
+// A line takes no more than ERPNext allows (the server's `receivable`: the ordered quantity plus
+// the over-receipt allowance, less what is received), so the stepper stops there and says "up to
+// N". ERPNext limits stock items only, and not someone with the over-receive role: the server
+// sends no limit then, and the stepper has no cap. A line already fully received is shown as
+// received and cannot be changed. The server refuses anything over the limit too.
+// Someone who may not record a receipt (e.g. the project manager, who reads deliveries) sees the
+// order's lines read-only: no steppers, photos or Confirm button.
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import FieldForm from "../components/FieldForm.vue";
@@ -54,6 +58,7 @@ async function load() {
 					item_code: it.item_code,
 					label: it.item_name || it.item_code,
 					uom: it.uom || "",
+					whole_number: !!it.whole_number,
 					ordered: Number(it.qty) || 0,
 					remaining,
 					max,
@@ -146,6 +151,7 @@ async function submit() {
 		:disabled="!canConfirm"
 		:busy="busy"
 		:block-note="blockNote"
+		:read-only="!mayRecord"
 		@submit="submit"
 	>
 		<div
@@ -183,8 +189,9 @@ async function submit() {
 					{{ __("Ordered {0} {1} · {2} pending", [l.ordered, l.uom, l.remaining]) }}
 				</div>
 				<fieldset
-					:disabled="l.locked"
-					:class="l.locked ? 'opacity-50' : ''"
+					v-if="mayRecord"
+					:disabled="l.locked || blocked"
+					:class="l.locked || blocked ? 'opacity-50' : ''"
 					data-field-line-stepper
 				>
 					<FieldStepper
@@ -192,12 +199,13 @@ async function submit() {
 						:min="0"
 						:max="l.max"
 						:step="1"
+						:whole="l.whole_number"
 						:unit="l.uom ? ' ' + l.uom : ''"
 						compact
 					/>
 				</fieldset>
 				<p
-					v-if="!l.locked && l.max !== Infinity"
+					v-if="mayRecord && !l.locked && l.max !== Infinity"
 					class="mt-1 text-xs text-ink-500 text-center tabular-nums"
 				>
 					{{ __("up to {0} {1}", [l.max, l.uom]) }}
@@ -205,7 +213,7 @@ async function submit() {
 			</div>
 		</div>
 
-		<div>
+		<div v-if="mayRecord">
 			<label class="block text-sm font-medium text-ink-700 mb-2">{{
 				__("Challan / delivery photos")
 			}}</label>

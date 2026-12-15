@@ -246,6 +246,25 @@ REPORT_MATRIX = {
 		"System Manager (Admin)",
 		"BuildSuite Administrator",
 	},
+	# Project Finance > Profit & Loss: not the PM or the QS (2026-12-15).
+	"BuildSuite Profit and Loss": {
+		"Director / Owner",
+		"Accountant",
+		"System Manager (Admin)",
+		"BuildSuite Administrator",
+	},
+	# Stock / Procurement > Material at Site: whoever reads the stock balance, the QS included.
+	"BuildSuite Material at Site": {
+		"Director / Owner",
+		"Project Manager",
+		"Quantity Surveyor",
+		"Site Engineer",
+		"Procurement Officer",
+		"Store Keeper",
+		"Accountant",
+		"System Manager (Admin)",
+		"BuildSuite Administrator",
+	},
 }
 
 
@@ -347,7 +366,9 @@ PERSONA_CRUD_MATRIX = {
 		"Payment Entry": "r",  # Supplier / Customer advances — read-only
 		"Sales Invoice": "r",  # read-only (billing context, not raising)
 		"Employee": "crwd",  # Field Employee — full master maintenance
-		"Field Attendance": "crwdsx",  # full
+		"Field Attendance": "r",  # reads the muster; the site team and HR keep it
+		"Purchase Receipt": "r",  # reads deliveries; the site team and stores record them
+		"Timesheet": "crwdsx",  # still enters timesheets
 		"Crew": "crwd",  # full
 		"Labour Attendance Register": "r",  # derived register — read-only
 		"Overtime Attendance Register": "r",  # derived register — read-only
@@ -356,6 +377,7 @@ PERSONA_CRUD_MATRIX = {
 		"Customer": "crw",  # maintain, no delete
 		"Lead": "r",  # Sales > Leads — read-only (a quotation's lead on their project)
 		"Purchase Order": "r",
+		"GL Entry": "",  # no General Ledger / profit and loss (2026-12-15)
 	},
 	"Store Keeper": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -403,6 +425,8 @@ PERSONA_CRUD_MATRIX = {
 		"Sales Invoice": "r",  # read-only (billing context, not raising)
 		"Project": "r",  # must read Project or the project-field selector is empty
 		"Lead": "crwd",  # Sales > Leads — manages them (converting needs Customer create: no)
+		"GL Entry": "",  # no General Ledger / profit and loss (2026-12-15)
+		"Stock Ledger Entry": "r",  # the Stock Ledger report on the Stock workspace (2026-12-15)
 	},
 	"Site Engineer": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -526,6 +550,48 @@ class TestPersonaCrudMatrix(_PersonaBase):
 							f"{persona} {'should' if should else 'should NOT'} have "
 							f"{ptype!r} on {doctype!r} (wanted {expected or 'no access'!r})",
 						)
+
+	def test_running_the_matrix_again_adds_no_duplicate_rule(self):
+		"""Frappe's add_permission looks only for a rule with if_owner off, so an "Only If Creator"
+		rule (petty cash, expenses, the site team's own material requests) used to gain a copy on
+		every run. One rule per role, doctype, level and if_owner, however often it runs."""
+		from buildsuite_core.permissions.setup import restore_role_permissions
+
+		def rules():
+			return frappe.db.sql(
+				"""select parent, role, permlevel, if_owner, count(*) from `tabCustom DocPerm`
+				where parent in ('Petty Cash Request', 'Expense Entry', 'Material Request')
+				group by parent, role, permlevel, if_owner""",
+			)
+
+		restore_role_permissions()
+		before = rules()
+		restore_role_permissions()
+		self.assertEqual(rules(), before)
+		self.assertEqual([r for r in before if r[4] > 1], [])
+
+	def test_site_team_and_raise_own_roles_change_only_their_own_records(self):
+		"""Doc-less checks say only create + read for an own-scoped right; per record, the owner may
+		edit / delete and someone else may not."""
+		cases = (
+			("Site Engineer", "Material Request", ("delete",)),
+			("Foreman / Supervisor", "Material Request", ("delete",)),
+			("Store Keeper", "Petty Cash Request", ("write", "delete")),
+			("Procurement Officer", "Expense Entry", ("write", "delete")),
+			("HR Manager", "Petty Cash Request", ("write", "delete")),
+			("Estimator", "Expense Entry", ("write", "delete")),
+		)
+		for persona, doctype, ptypes in cases:
+			with self.subTest(persona=persona, doctype=doctype):
+				user = self._make_user(persona)
+				mine = frappe.new_doc(doctype)
+				mine.owner = user
+				theirs = frappe.new_doc(doctype)
+				theirs.owner = "Administrator"
+				for ptype in ptypes:
+					self.assertFalse(frappe.has_permission(doctype, ptype, user=user))
+					self.assertTrue(frappe.has_permission(doctype, ptype, doc=mine, user=user), ptype)
+					self.assertFalse(frappe.has_permission(doctype, ptype, doc=theirs, user=user), ptype)
 
 	def test_director_matrix(self):
 		self._assert_persona_matrix("Director / Owner", PERSONA_CRUD_MATRIX["Director / Owner"])
@@ -699,6 +765,170 @@ class TestDirectorReadOnly(_PersonaBase):
 			self.assertFalse(
 				frappe.has_permission("Schedule Snapshot", ptype, doc=snap, user=director), ptype
 			)
+
+
+class TestPmQsFinanceReportsAndQsStock(_PersonaBase):
+	"""2026-12-15: the PM and the QS see neither the General Ledger nor the profit and loss, and the QS
+	gets the Stock workspace and its stock reports. The patch for existing sites removes exactly the
+	PM and QS rows and adds only the QS stock grants."""
+
+	_FINANCE_REPORTS = ("General Ledger", "Profit and Loss Statement", "BuildSuite Profit and Loss")
+	_STOCK_REPORTS = ("BuildSuite Material at Site", "BuildSuite Stock Ledger", "BuildSuite Stock Dashboard")
+
+	def setUp(self):
+		super().setUp()
+		self.addCleanup(frappe.clear_cache)
+
+	def _report_roles(self, report):
+		return set(
+			frappe.get_all("Has Role", filters={"parenttype": "Report", "parent": report}, pluck="role")
+		)
+
+	def _add_report_role(self, report, role):
+		if role not in self._report_roles(report):
+			frappe.get_doc(
+				{
+					"doctype": "Has Role",
+					"parenttype": "Report",
+					"parentfield": "roles",
+					"parent": report,
+					"role": role,
+				}
+			).insert(ignore_permissions=True)
+		frappe.clear_document_cache("Report", report)
+
+	def _gl_rule(self, role):
+		return frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": "GL Entry", "role": role, "permlevel": 0},
+			["read", "report", "export", "print"],
+			as_dict=True,
+		)
+
+	def _can_open(self, email, report):
+		frappe.set_user(email)
+		try:
+			return bool(frappe.get_cached_doc("Report", report).is_permitted())
+		finally:
+			frappe.set_user("Administrator")
+
+	def _skip_unless_reports(self, reports):
+		for report in reports:
+			if not frappe.db.exists("Report", report):
+				self.skipTest(f"Report {report!r} not installed on this site")
+
+	def test_the_patch_removes_exactly_the_pm_and_qs_finance_report_access(self):
+		from buildsuite_core.patches.pm_qs_finance_reports_qs_stock import execute
+		from buildsuite_core.permissions.setup import _READ, _upgrade_role_perms
+
+		self._skip_unless_reports(self._FINANCE_REPORTS)
+		pm_qs = ("BuildSuite PM", "BuildSuite QS")
+		kept = ("BuildSuite Director", "BuildSuite Accountant")
+		# A site from before: the PM and the QS on all three reports and reading GL Entry.
+		for report in self._FINANCE_REPORTS:
+			for role in (*pm_qs, *kept):
+				self._add_report_role(report, role)
+		_upgrade_role_perms("GL Entry", {role: _READ for role in (*pm_qs, *kept)})
+		director_rule = self._gl_rule("BuildSuite Director")
+
+		execute()
+		execute()  # idempotent
+
+		for report in self._FINANCE_REPORTS:
+			roles = self._report_roles(report)
+			with self.subTest(report=report):
+				self.assertFalse(roles & set(pm_qs), f"{report}: {roles & set(pm_qs)} still there")
+				self.assertTrue(set(kept) <= roles, f"{report}: lost {set(kept) - roles}")
+		for role in pm_qs:
+			rule = self._gl_rule(role)
+			with self.subTest(role=role):
+				self.assertFalse(rule and any(rule.values()), f"{role} still reads GL Entry: {rule}")
+		# Another role's GL Entry rule is untouched.
+		self.assertEqual(self._gl_rule("BuildSuite Director"), director_rule)
+
+	def test_pm_and_qs_cannot_open_the_general_ledger_or_the_profit_and_loss(self):
+		from buildsuite_core.permissions.setup import (
+			remove_pm_qs_finance_report_access,
+			setup_project_finance_report_access,
+		)
+
+		self._skip_unless_reports(self._FINANCE_REPORTS)
+		setup_project_finance_report_access()
+		remove_pm_qs_finance_report_access()
+		users = {
+			p: self._make_user(p)
+			for p in ("Project Manager", "Quantity Surveyor", "Director / Owner", "Accountant")
+		}
+		for persona, email in users.items():
+			allowed = persona in ("Director / Owner", "Accountant")
+			for report in self._FINANCE_REPORTS:
+				with self.subTest(persona=persona, report=report):
+					self.assertEqual(self._can_open(email, report), allowed)
+			with self.subTest(persona=persona, doctype="GL Entry"):
+				self.assertEqual(bool(frappe.has_permission("GL Entry", "read", user=email)), allowed)
+
+	def test_the_profit_and_loss_endpoint_refuses_the_pm_and_the_qs(self):
+		from buildsuite_core.api.finance_report import profit_and_loss
+		from buildsuite_core.permissions.setup import remove_pm_qs_finance_report_access
+
+		self._skip_unless_reports(("BuildSuite Profit and Loss",))
+		remove_pm_qs_finance_report_access()
+		for persona in ("Project Manager", "Quantity Surveyor"):
+			email = self._make_user(persona)
+			frappe.set_user(email)
+			try:
+				with self.subTest(persona=persona):
+					self.assertRaises(frappe.PermissionError, profit_and_loss)
+			finally:
+				frappe.set_user("Administrator")
+
+	def test_qs_sees_the_stock_workspace_and_opens_the_stock_reports(self):
+		from buildsuite_core.api.workspace_setting import get_visible_workspaces
+		from buildsuite_core.patches.pm_qs_finance_reports_qs_stock import execute
+
+		self._skip_unless_reports(self._STOCK_REPORTS)
+		if not frappe.db.exists("BuildSuite Workspace", "stock"):
+			self.skipTest("Stock workspace not seeded on this site")
+		pm_rule = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": "Stock Ledger Entry", "role": "BuildSuite PM", "permlevel": 0},
+			["read", "write"],
+			as_dict=True,
+		)
+		execute()
+		execute()  # idempotent: no duplicate rows
+		self.assertEqual(
+			frappe.db.count("BuildSuite Workspace Role", {"parent": "stock", "role": "BuildSuite QS"}), 1
+		)
+		for report in self._STOCK_REPORTS:
+			with self.subTest(report=report):
+				self.assertEqual(sorted(self._report_roles(report)).count("BuildSuite QS"), 1)
+
+		qs = self._make_user("Quantity Surveyor")
+		for report in self._STOCK_REPORTS:
+			with self.subTest(report=report):
+				self.assertTrue(self._can_open(qs, report))
+		# Only the stock reports: the consumption report stays as it was (not the QS).
+		if frappe.db.exists("Report", "BuildSuite Consumption by Cost Code"):
+			self.assertFalse(self._can_open(qs, "BuildSuite Consumption by Cost Code"))
+		self.assertTrue(frappe.has_permission("Stock Ledger Entry", "read", user=qs))
+		for ptype in ("write", "create", "delete"):
+			self.assertFalse(frappe.has_permission("Stock Ledger Entry", ptype, user=qs), ptype)
+		frappe.set_user(qs)
+		try:
+			self.assertIn("stock", [w["slug"] for w in get_visible_workspaces()])
+		finally:
+			frappe.set_user("Administrator")
+		# Another role's Stock Ledger Entry rule is untouched.
+		self.assertEqual(
+			frappe.db.get_value(
+				"Custom DocPerm",
+				{"parent": "Stock Ledger Entry", "role": "BuildSuite PM", "permlevel": 0},
+				["read", "write"],
+				as_dict=True,
+			),
+			pm_rule,
+		)
 
 
 class TestPickerSelectPermissions(_PersonaBase):

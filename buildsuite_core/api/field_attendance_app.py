@@ -386,8 +386,10 @@ def get_subcontractor_day(
 	from buildsuite_core.api.subcontractor_manpower import _wo_lines, manpower_trade_suggestions
 	from buildsuite_core.utils.subcon_manpower import ENTRY, SHIFTS, WORK_ORDER, billing_basis
 
-	_require(ENTRY, "create")
+	# Readers who may not record (the office) see the day read-only (can_record false).
+	_require(ENTRY, "read")
 	_require_project(project)
+	can_record = bool(frappe.has_permission(ENTRY, "create"))
 
 	today = nowdate()
 	wos = frappe.get_all(
@@ -490,6 +492,7 @@ def get_subcontractor_day(
 			"project_name": frappe.db.get_value("Project", project, "project_name") or project,
 			"count": len(subs),
 			"recorded": sum(1 for s in subs if s in done),
+			"can_record": can_record,
 			"trades": manpower_trade_suggestions(),
 		}
 	)

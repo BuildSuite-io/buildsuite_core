@@ -170,7 +170,7 @@ def get_task_dependencies(task: str):
 	return {"predecessors": predecessors, "successors": successors}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def add_task_predecessor(task: str, predecessor: str, dependency_type: str = "FS", lag_days: int = 0):
 	"""Add (or update) a predecessor edge on `task`. Saves the Task, so the
 	cycle guard runs and a circular edge is rejected. Returns the fresh graph."""
@@ -198,7 +198,7 @@ def add_task_predecessor(task: str, predecessor: str, dependency_type: str = "FS
 	return get_task_dependencies(task)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def remove_task_predecessor(task: str, predecessor: str):
 	"""Remove a predecessor edge from `task`. Returns the fresh graph."""
 	if not task or not predecessor:

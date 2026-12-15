@@ -7,10 +7,10 @@ same matrix here."""
 
 import frappe
 
-from buildsuite_core.permissions.setup import _SUBMIT_PTYPES, FIELD_ATTENDANCE_ROLE_PERMS, _apply_role_perms
+from buildsuite_core.permissions.setup import _SUBMIT_PTYPES, TIMESHEET_ROLE_PERMS, _apply_role_perms
 
 
 def execute():
 	if not frappe.db.exists("DocType", "Timesheet"):
 		return
-	_apply_role_perms("Timesheet", FIELD_ATTENDANCE_ROLE_PERMS, _SUBMIT_PTYPES)
+	_apply_role_perms("Timesheet", TIMESHEET_ROLE_PERMS, _SUBMIT_PTYPES)

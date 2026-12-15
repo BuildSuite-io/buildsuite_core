@@ -224,6 +224,11 @@ def post_disbursement_journal_entry(doc):
 	paid_on = doc.get("disbursement_date") or doc.request_date
 	je.posting_date = str(paid_on) if paid_on else None
 	je.user_remark = f"Petty cash {doc.name}: {doc.purpose or ''}"[:140]
+	# The cheque or transfer number the payer gave, if any (PettyCashRequest.disburse).
+	reference = doc.flags.get("disbursement_reference")
+	if reference:
+		je.cheque_no = reference
+		je.cheque_date = je.posting_date
 	if frappe.get_meta("Journal Entry").has_field("petty_cash_request"):
 		je.petty_cash_request = doc.name
 

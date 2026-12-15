@@ -7,9 +7,11 @@ import UserAvatar from "@/components/UserAvatar.vue";
 import { fmtDate, fmtCompactINR } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { usePermissions } from "@/composables/usePermissions";
+import { useReportAccess } from "@/composables/useReportAccess";
 import { __ } from "@/utils/translate";
 
 const { canEdit } = usePermissions();
+const { canOpenReport } = useReportAccess();
 
 const props = defineProps({
 	project: { type: Object, required: true },
@@ -44,11 +46,16 @@ function reportLink(rt) {
 	return { path: `/reports/${rt.slug}`, query: { project } };
 }
 
+// A tile for a gated bespoke report (`reportRoute`) shows only to whoever may open it.
+const openableReports = computed(() =>
+	props.projectReports.filter((r) => !r.reportRoute || canOpenReport(r.reportRoute))
+);
+
 // S271 — four tiles show by default (fills the two-column grid); the `more` tiles sit
 // behind Show more.
 const reportsShowMore = ref(false);
 const visibleReports = computed(() =>
-	reportsShowMore.value ? props.projectReports : props.projectReports.filter((r) => !r.more)
+	reportsShowMore.value ? openableReports.value : openableReports.value.filter((r) => !r.more)
 );
 
 const store = useDataStore();
@@ -270,7 +277,7 @@ function deviationColor(pct) {
 						/>
 						<h3 class="text-sm font-semibold text-ink-900">{{ __("Reports") }}</h3>
 						<span class="text-[11px] text-ink-500 tabular-nums">{{
-							projectReports.length
+							openableReports.length
 						}}</span>
 					</header>
 					<div class="p-4">

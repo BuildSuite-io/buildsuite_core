@@ -1,12 +1,14 @@
-import frappe
 import json
+
+import frappe
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder.functions import Sum
 from frappe.utils import cint, cstr, flt, get_link_to_form, getdate, new_line_sep, nowdate
 
-@frappe.whitelist()
+
+@frappe.whitelist(methods=["POST"])
 def create_purchase_order(source_name: str, target_doc: str | None = None):
-    doclist = get_mapped_doc(
+	doclist = get_mapped_doc(
 		"Material Request",
 		source_name,
 		{
@@ -26,15 +28,14 @@ def create_purchase_order(source_name: str, target_doc: str | None = None):
 					["wip_composite_asset", "wip_composite_asset"],
 				],
 				"postprocess": update_item,
-                "condition": lambda doc: doc.ordered_qty < doc.qty,
+				"condition": lambda doc: doc.ordered_qty < doc.qty,
 			},
-            
 		},
 		target_doc,
-        
 	)
-    doclist.set_onload("load_after_mapping", False)
-    return doclist
+	doclist.set_onload("load_after_mapping", False)
+	return doclist
+
 
 def update_item(obj, target, source_parent):
 	target.conversion_factor = obj.conversion_factor

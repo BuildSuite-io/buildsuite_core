@@ -33,10 +33,12 @@ _ANCHOR_MODULE = "BuildSuite Core"
 # Every report also grants these, so admins always see everything.
 _ADMIN_ROLES = ("BuildSuite Administrator", "System Manager")
 
-# The stock reports are quantities, so the people who read the stock balance (prototype S481).
+# The stock reports are quantities, so the people who read the stock balance (prototype S481). The
+# QS reads them too, to check the material at site against the BOQ.
 _STOCK_REPORT_ROLES = (
 	"BuildSuite Director",
 	"BuildSuite PM",
+	"BuildSuite QS",
 	"BuildSuite Site Engineer",
 	"BuildSuite Procurement Officer",
 	"BuildSuite Store Keeper",
@@ -48,11 +50,12 @@ _STOCK_REPORT_ROLES = (
 # seeder appends _ADMIN_ROLES so admins always see everything. Kept in step with the access matrix.
 _REPORT_ANCHORS = (
 	# --- Project Finance ---
+	# The profit and loss is for the Director and the Accountant only: not the PM or the QS.
 	(
 		"Profit and Loss",
 		"GL Entry",
 		"/project-finance/report/pnl",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+		("BuildSuite Director", "BuildSuite Accountant"),
 	),
 	(
 		"Receivables and Payables",

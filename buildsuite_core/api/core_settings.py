@@ -65,7 +65,7 @@ def get_core_settings():
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_multi_company_enabled(enabled: bool | int | str):
 	"""Turn company awareness on/off (administrator only). On = the topbar switcher scopes lists,
 	pickers and new-record company defaults to the selected company; off keeps the app
@@ -80,7 +80,7 @@ def set_multi_company_enabled(enabled: bool | int | str):
 	return {"multi_company_enabled": bool(doc.multi_company_enabled)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_petty_cash_account(account: str | None = None):
 	"""Set the configurable Petty Cash Account — the Cash/Bank float petty cash and expenses
 	post to/from. Must be a ledger Cash/Bank account of the default company."""
@@ -97,7 +97,7 @@ def set_petty_cash_account(account: str | None = None):
 	return {"petty_cash_account": doc.default_petty_cash_account}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_project_naming(project_naming: str):
 	"""Set the project naming MODE ('Project ID' | 'Name Series'). The specific series
 	is chosen per-project on the New Project form, not here."""

@@ -62,7 +62,7 @@ def get_project_settings():
 	return {"tabs": _rows(SETTINGS, "tab_defaults", SETTINGS)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_project_settings(tabs: str | dict | None = None):
 	"""Replace the tab template. Admin only. `tabs` = {tabId: shown}; a tab absent from the map is
 	treated as shown."""
@@ -105,7 +105,7 @@ def get_project_tab_overrides(project: str):
 	return _rows("Project", "custom_tab_overrides", project)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_project_tab_overrides(project: str, overrides: str | dict | None = None):
 	"""Replace a project's overrides. Requires Project write. `overrides` = {tabId: bool} carrying
 	only explicit Show/Hide entries (a tab left on Default is omitted)."""

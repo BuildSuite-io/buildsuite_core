@@ -128,7 +128,7 @@ def _build_rows(date, rows):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def save_timesheet(
 	employee: str,
 	date: str,

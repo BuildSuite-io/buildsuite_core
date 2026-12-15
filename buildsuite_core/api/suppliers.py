@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Project Finance › Suppliers master. Subcontractors ARE suppliers (ERPNext
+"""Project Finance > Suppliers master. Subcontractors ARE suppliers (ERPNext
 model) of type "Subcontractor" — this master lists both, so the Vue panel shows a
 single unified list where subcontractor rows route into the Subcontract module and
 regular suppliers are created / edited here. Contact person / phone / email live on
@@ -65,7 +65,7 @@ def list_suppliers():
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_supplier(
 	supplier_name: str,
 	supplier_type: str = "Company",
@@ -97,7 +97,7 @@ def create_supplier(
 	return {"name": doc.name, "supplier_name": doc.supplier_name}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def update_supplier(
 	name: str,
 	new_name: str | None = None,

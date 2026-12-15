@@ -23,10 +23,12 @@ SCO = "Scope Change Order"
 
 def _require_approver():
 	if not set(frappe.get_roles()) & set(BOQ_APPROVE_ROLES):
-		frappe.throw(_("You are not permitted to approve or reject a scope change order."), frappe.PermissionError)
+		frappe.throw(
+			_("You are not permitted to approve or reject a scope change order."), frappe.PermissionError
+		)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def approve_sco(name: str):
 	"""Pending Approval -> Approved (via workflow). Controller stamps the approver + date."""
 	doc = frappe.get_doc(SCO, name)
@@ -38,8 +40,8 @@ def approve_sco(name: str):
 	return frappe.db.get_value(SCO, name, "status")
 
 
-@frappe.whitelist()
-def reject_sco(name: str, reason: str = None):
+@frappe.whitelist(methods=["POST"])
+def reject_sco(name: str, reason: str | None = None):
 	"""Pending Approval -> Rejected (via workflow), recording the rejection reason."""
 	reason = (reason or "").strip()
 	if not reason:
@@ -86,7 +88,7 @@ def _project_source_boq(project):
 	return (live or boqs[0]).name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_boq_revision(name: str):
 	"""Raise a Draft BOQ revision from an Approved change order and link it back."""
 	doc = frappe.get_doc(SCO, name)

@@ -143,7 +143,7 @@ def get_workspace_settings():
 	}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_workspace_reports(workspace: str, reports: str | None = None):
 	"""Replace one workspace's report rows (order preserved), leaving other
 	workspaces' rows untouched. Admin only."""
@@ -250,7 +250,7 @@ def get_workspace_doctypes(workspace: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_workspace_doctypes(workspace: str, doctypes: str | None = None):
 	"""Replace one workspace's DocType rows (order preserved), leaving other workspaces'
 	rows untouched. Admin only."""
@@ -385,7 +385,7 @@ def new_record_defaults(doctype: str):
 	return out
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_record(doctype: str, name: str):
 	"""Submit a saved draft of an allow-listed DocType (doc.submit enforces the submit
 	permission + validation server-side)."""
@@ -395,7 +395,7 @@ def submit_record(doctype: str, name: str):
 	return {"name": doc.name, "docstatus": doc.docstatus}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def cancel_record(doctype: str, name: str):
 	"""Cancel a submitted document of an allow-listed DocType."""
 	_require_allowed(doctype)
@@ -404,7 +404,7 @@ def cancel_record(doctype: str, name: str):
 	return {"name": doc.name, "docstatus": doc.docstatus}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def amend_record(doctype: str, name: str):
 	"""Amend a cancelled document — a fresh draft copy linked via amended_from."""
 	_require_allowed(doctype)
@@ -603,7 +603,7 @@ def get_erpnext_nav_enabled():
 	return bool(frappe.db.get_single_value(SETTINGS, "show_erpnext_nav"))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_erpnext_nav_enabled(enabled: bool | int | str):
 	"""Show/hide the ERPNext navigation section in the app sidebar, site-wide. Admin only."""
 	_require_admin()

@@ -56,7 +56,8 @@ function openHolderReport(employee) {
 const canDisburse = ref(false);
 pettyCashCanDisburse()
 	.then((r) => (canDisburse.value = !!r.can_disburse))
-	.catch(() => {});
+	.catch(() => {})
+	.finally(openDefaultTab);
 
 // The request lists are the generic DocTypeListView (server paging, sort, Add filter); each tab is
 // a base filter over Petty Cash Request, and the tab badges are server counts.
@@ -72,9 +73,14 @@ function refreshList() {
 	reloadCounts();
 }
 
-// Default to "My Requests" — always available to every role; disbursers / see-all roles pick the
-// disburse queue / All / Balances from the tabs when they have them.
-const tab = ref("mine");
+// Opens on "To Disburse" for roles that can disburse, "My Requests" for everyone else. Empty until
+// the disburse permission has loaded, so the wrong list is never fetched first.
+const tab = ref("");
+function openDefaultTab() {
+	if (tab.value) return; // already picked by the user or the ?tab= deep-link
+	if (tabs.value.some((t) => t.id === requestedTab)) tab.value = requestedTab;
+	else tab.value = canDisburse.value ? "disburse" : "mine";
+}
 const statusFilter = ref(""); // All Requests tab status dropdown
 // "All Requests" is org-wide, so only for roles NOT limited by ownership; the disburse queue only
 // for disbursers; My Requests for everyone. Balances is for everyone too — a self-service (own-scoped)
@@ -475,7 +481,7 @@ const breadcrumbs = [
 
 		<!-- request lists -->
 		<DocTypeListView
-			v-else
+			v-else-if="tab"
 			:key="tab"
 			ref="listRef"
 			doctype="Petty Cash Request"

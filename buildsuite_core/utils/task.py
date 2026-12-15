@@ -151,7 +151,7 @@ def sync_stage_tasks_on_delete(doc, method=None):
 			parent_doc.save(ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def set_multiple_status(names: str, status: str):
 	names = json.loads(names)
 	for name in names:

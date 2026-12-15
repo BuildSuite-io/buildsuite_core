@@ -227,10 +227,12 @@ def get_projects(start: int = 0, page_length: int = 20, search: str | None = Non
 
 def _subcontractors_to_record(project, today):
 	"""Subcontractors with a submitted work order on the project, and how many have no submitted
-	headcount for today. None when the person may not record headcounts."""
+	headcount for today. None when the person may not read headcounts; someone who reads but may
+	not record them (the office: director, accountant, procurement) gets a read-only tile
+	(can_record false), the day and its entries without the record buttons."""
 	from buildsuite_core.utils.subcon_manpower import ENTRY, WORK_ORDER
 
-	if not frappe.has_permission(ENTRY, "create"):
+	if not _can_read(ENTRY):
 		return None
 	subs = set(
 		frappe.get_all(WORK_ORDER, filters={"project": project, "docstatus": 1}, pluck="subcontractor")
@@ -242,18 +244,20 @@ def _subcontractors_to_record(project, today):
 			ENTRY, filters={"project": project, "date": today, "docstatus": 1}, pluck="subcontractor"
 		)
 	)
-	return {"total": len(subs), "left": len(subs - done)}
+	return {
+		"total": len(subs),
+		"left": len(subs - done),
+		"can_record": bool(frappe.has_permission(ENTRY, "create")),
+	}
 
 
-def _stock_items(project):
-	try:
-		from buildsuite_core.utils.stock_entry import get_warehouse_from_project
-	except ImportError:
-		return 0
-	if not _can_read("Bin"):
-		return 0
-	warehouse = get_warehouse_from_project(project)
-	return _count("Bin", {"warehouse": warehouse, "actual_qty": [">", 0]}) if warehouse else 0
+def _consumption_drafts(project):
+	"""Material consumption (Material Issue) entries on the project still in draft that the person
+	may read: the Consumption list's Draft chip, so the tile's number is what the list shows. None
+	when the person may not read stock entries (no tile)."""
+	if not _can_read("Stock Entry"):
+		return None
+	return _count("Stock Entry", {"project": project, "purpose": "Material Issue", "docstatus": 0})
 
 
 def _documents(project):
@@ -270,7 +274,12 @@ def _documents(project):
 
 @frappe.whitelist()
 def get_project(project: str) -> dict:
-	"""One project's home in the Field app: its name and each tile's live count."""
+	"""One project's home in the Field app: its name and each tile's live count. A tile's key is
+	present only when the person may read what it opens (the app hides the others): tasks,
+	attendance_done, material_requests (not approved yet, the list's "open" chip), deliveries,
+	consumption (drafts, the list's Draft chip), documents, subcontractors (None: no tile)."""
+	from buildsuite_core.api.field_material import count_open_material_requests
+
 	doc = frappe.get_doc("Project", project)
 	doc.check_permission("read")
 	user = frappe.session.user
@@ -283,12 +292,15 @@ def get_project(project: str) -> dict:
 		tiles["attendance_done"] = bool(
 			_count("Field Attendance", {"project": project, "date": today, "docstatus": ["<", 2]})
 		)
-	if _can_read("Material Request"):
-		tiles["material_requests"] = _count("Material Request", {"project": project, "docstatus": 0})
+	requests = count_open_material_requests(project)
+	if requests is not None:
+		tiles["material_requests"] = requests
 	deliveries = _open_deliveries(project)
 	if deliveries is not None:
 		tiles["deliveries"] = deliveries
-	tiles["stock_items"] = _stock_items(project)
+	consumption = _consumption_drafts(project)
+	if consumption is not None:
+		tiles["consumption"] = consumption
 	tiles["documents"] = _documents(project)
 	tiles["subcontractors"] = _subcontractors_to_record(project, today)
 	return {

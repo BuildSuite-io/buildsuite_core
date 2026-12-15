@@ -1,17 +1,20 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""BuildSuite Field (/field): the material request screen's "My material requests" list and one
-request's detail.
+"""BuildSuite Field (/field): the material request screen's list and one request's detail.
 
 The phone files a request through the same endpoint as the desktop form
 (api.procurement_docs.save_material_request) and sends it on through the workflow bridge
 (api.workflow.apply_action), so nothing here creates or changes a request. What the desktop
 list cannot give the phone in one call is each request's lines (the card names its first item
 and how many more) and, for a request sent back, the reason it was sent back. This module reads
-those for one page of the person's own requests on one project (utils.field_paging), searched
-(request id, item code or name), filtered by status and sorted on the server; and one request with
-its lines, its approval state and the sent-back reason (get_my_material_request).
+those for one page of the requests on one project the person may read (frappe.get_list, so their
+persona's project and team visibility applies; "mine" keeps their own), searched (request id, item
+code or name), filtered by status and sorted on the server; and one request with its lines, its
+approval state and the sent-back reason (get_my_material_request).
+
+The project home's tile counts the same list with the "open" chip (count_open_material_requests),
+so the number on the tile is what the list shows when it is opened from there.
 """
 
 import frappe
@@ -19,6 +22,7 @@ from frappe import _
 
 from buildsuite_core.utils.field_paging import PAGE_LENGTH, get_page, search_term
 from buildsuite_core.utils.send_back import PREFIX as SENT_BACK
+from buildsuite_core.utils.uom import whole_number_uoms
 
 MATERIAL_REQUEST = "Material Request"
 
@@ -34,7 +38,10 @@ _SORTS = {
 
 def _status_filters(status_filter, has_state):
 	"""Extra filters for a status chip, or None when it can match nothing on this site (pending and
-	rejected need the approval workflow's state)."""
+	rejected need the approval workflow's state). "open": not approved yet (a draft, waiting for
+	approval or sent back), what the project home's tile counts."""
+	if status_filter == "open":
+		return [["docstatus", "=", 0]]
 	if status_filter == "draft":
 		if has_state:
 			return [["docstatus", "=", 0], ["workflow_state", "not in", ["Pending Approval", "Rejected"]]]
@@ -66,6 +73,30 @@ def _matching_requests(project, term):
 	)
 
 
+def _check_list_args(project):
+	if not frappe.has_permission(MATERIAL_REQUEST, "read"):
+		frappe.throw(_("You may not read material requests."), frappe.PermissionError)
+	# A non-string arrives from JSON as a Frappe operator filter and would select other projects.
+	if not project or not isinstance(project, str):
+		frappe.throw(_("Project is required."))
+
+
+def _base_filters(project, mine):
+	filters = [["project", "=", project]]
+	if mine:
+		filters.append(["owner", "=", frappe.session.user])
+	return filters
+
+
+def count_open_material_requests(project: str) -> int | None:
+	"""The project home tile: requests on `project` not approved yet that the person may read, the
+	list's "open" chip. None for someone who may not read material requests."""
+	if not frappe.has_permission(MATERIAL_REQUEST, "read"):
+		return None
+	filters = _base_filters(project, False) + _status_filters("open", False)
+	return frappe.get_list(MATERIAL_REQUEST, filters=filters, fields=[{"COUNT": "name", "as": "n"}])[0].n
+
+
 @frappe.whitelist()
 def list_my_material_requests(
 	project: str,
@@ -74,18 +105,17 @@ def list_my_material_requests(
 	search: str | None = None,
 	status_filter: str | None = None,
 	sort: str | None = None,
+	mine: bool = False,
 ) -> dict:
-	"""One page of the signed-in person's Material Requests on `project`, each with its first item,
-	its line count and (when sent back) the reason. `search` matches the request id or a line's item
-	code or name; `status_filter` is a chip (draft / pending / approved / rejected / ordered); `sort`
-	"newest" (default) or "oldest". All on the server: {rows, has_more, total}."""
-	if not frappe.has_permission(MATERIAL_REQUEST, "read"):
-		frappe.throw(_("You may not read material requests."), frappe.PermissionError)
-	# A non-string arrives from JSON as a Frappe operator filter and would select other projects.
-	if not project or not isinstance(project, str):
-		frappe.throw(_("Project is required."))
+	"""One page of the Material Requests on `project` the person may read (their persona's project
+	and team visibility, through frappe.get_list), each with its first item, its line count and (when
+	sent back) the reason. `mine` keeps the ones they raised; `search` matches the request id or a
+	line's item code or name; `status_filter` is a chip (open / draft / pending / approved / rejected
+	/ ordered); `sort` "newest" (default) or "oldest". All on the server: {rows, has_more, total}."""
+	_check_list_args(project)
+	mine = frappe.utils.sbool(mine)
 
-	fields = ["name", "transaction_date", "schedule_date", "status", "docstatus"]
+	fields = ["name", "transaction_date", "schedule_date", "status", "docstatus", "owner"]
 	has_state = frappe.get_meta(MATERIAL_REQUEST).has_field("workflow_state")
 	if has_state:
 		fields.append("workflow_state")
@@ -93,21 +123,17 @@ def list_my_material_requests(
 	extra = _status_filters(status_filter, has_state)
 	if extra is None:
 		return {"rows": [], "has_more": False, "total": 0}
-	filters = [["project", "=", project], ["owner", "=", frappe.session.user], *extra]
+	filters = [*_base_filters(project, mine), *extra]
 	term = search_term(search)
 	if term:
 		# The request id, or a line's item code or name. The matches are worked out first (bounded to
-		# this person's requests on the project) and then read with their permission below.
+		# the project's requests) and then read with their permission below.
 		pattern = f"%{term}%"
 		ids = set(_matching_requests(project, term))
 		ids.update(
 			frappe.get_list(
 				MATERIAL_REQUEST,
-				filters=[
-					["project", "=", project],
-					["owner", "=", frappe.session.user],
-					["name", "like", pattern],
-				],
+				filters=[*_base_filters(project, mine), ["name", "like", pattern]],
 				pluck="name",
 			)
 		)
@@ -139,6 +165,15 @@ def list_my_material_requests(
 		by_parent.setdefault(line.parent, []).append(line.item_name or line.item_code)
 
 	reasons = _sent_back_reasons([r.name for r in rows if r.get("workflow_state") == "Rejected"])
+	# Who raised each one, by name (the list holds everyone's requests the person may read).
+	owner_names = dict(
+		frappe.get_all(
+			"User",
+			filters={"name": ["in", list({r.owner for r in rows})]},
+			fields=["name", "full_name"],
+			as_list=True,
+		)
+	)
 
 	out = []
 	for r in rows:
@@ -150,6 +185,8 @@ def list_my_material_requests(
 				"schedule_date": str(r.schedule_date) if r.schedule_date else None,
 				"status": r.status,
 				"docstatus": r.docstatus,
+				"owner": r.owner,
+				"owner_name": owner_names.get(r.owner) or r.owner,
 				"workflow_state": r.get("workflow_state") if has_state else None,
 				"first_item": items[0] if items else None,
 				"item_count": len(items),
@@ -169,6 +206,9 @@ def get_my_material_request(name: str) -> dict:
 	if not name or not isinstance(name, str):
 		frappe.throw(_("Which request?"))
 	out = get_material_request(name)  # checks read
+	whole = whole_number_uoms(it.get("uom") for it in out.get("items") or [])
+	for it in out.get("items") or []:
+		it["whole_number"] = it.get("uom") in whole
 	state = None
 	if frappe.get_meta(MATERIAL_REQUEST).has_field("workflow_state"):
 		state = frappe.db.get_value(MATERIAL_REQUEST, name, "workflow_state")
@@ -196,3 +236,30 @@ def _sent_back_reasons(names: list) -> dict:
 		if c.reference_name not in reasons:
 			reasons[c.reference_name] = frappe.utils.strip_html(c.content or "")[len(SENT_BACK) :].strip()
 	return reasons
+
+
+@frappe.whitelist()
+def list_items(search: str | None = None, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
+	"""One page of the Item master for a request's line picker, A to Z, as the desktop line picker
+	reads it (enabled, not fixed assets), narrowed on the server by name or code, read with the
+	person's permission. Each item carries its stock unit and whether that unit takes whole numbers
+	only (whole_number), so the quantity stepper keeps to it: {rows, has_more}."""
+	from buildsuite_core.utils.field_paging import page_args
+
+	start, page_length = page_args(start, page_length)
+	term = search_term(search)
+	rows = frappe.get_list(
+		"Item",
+		fields=["name", "item_code", "item_name", "stock_uom", "standard_rate"],
+		filters=[["disabled", "=", 0], ["is_fixed_asset", "=", 0]],
+		or_filters=[["item_name", "like", f"%{term}%"], ["item_code", "like", f"%{term}%"]] if term else None,
+		order_by="item_name asc",
+		limit_start=start,
+		limit_page_length=page_length + 1,
+	)
+	has_more = len(rows) > page_length
+	rows = rows[:page_length]
+	whole = whole_number_uoms(r.stock_uom for r in rows)
+	for r in rows:
+		r["whole_number"] = r.stock_uom in whole
+	return {"rows": rows, "has_more": has_more}
