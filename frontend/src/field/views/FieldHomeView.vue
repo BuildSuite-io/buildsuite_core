@@ -71,7 +71,7 @@ const money = computed(() => home.value?.money || null);
 
 		<p v-if="error" class="mt-4 text-sm text-danger-700" data-field-error>
 			{{ error }}
-			<button type="button" class="underline ml-1" @click="load">
+			<button type="button" class="underline ms-1" @click="load">
 				{{ __("Try again") }}
 			</button>
 		</p>

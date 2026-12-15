@@ -294,7 +294,7 @@ function onRowClick(row) {
 							:style="`width:${Number(row.progress) || 0}%`"
 						></div>
 					</div>
-					<span class="text-xs tabular-nums w-8 text-right"
+					<span class="text-xs tabular-nums w-8 text-end"
 						>{{ Number(row.progress) || 0 }}%</span
 					>
 				</div>

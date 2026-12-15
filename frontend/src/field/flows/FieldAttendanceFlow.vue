@@ -763,7 +763,7 @@ async function save() {
 							</div>
 							<button
 								type="button"
-								class="w-11 h-11 -mr-1 -mt-1 flex items-center justify-center text-ink-400 active:text-danger-600"
+								class="w-11 h-11 -me-1 -mt-1 flex items-center justify-center text-ink-400 active:text-danger-600"
 								:aria-label="__('Remove {0}', [r.employee_name || r.employee])"
 								@click="removeRow(r)"
 							>
@@ -851,7 +851,7 @@ async function save() {
 				<li v-for="c in crews" :key="c.name" class="border-b border-ink-100">
 					<button
 						type="button"
-						class="w-full text-left px-4 py-3 min-h-[56px] active:bg-brand-50"
+						class="w-full text-start px-4 py-3 min-h-[56px] active:bg-brand-50"
 						data-att-crew-option
 						@click="loadCrew(c)"
 					>
@@ -891,7 +891,7 @@ async function save() {
 				>
 					<button
 						type="button"
-						class="w-full flex items-center gap-3 text-left px-4 py-3 min-h-[56px] active:bg-brand-50"
+						class="w-full flex items-center gap-3 text-start px-4 py-3 min-h-[56px] active:bg-brand-50"
 						@click="addOne(e)"
 					>
 						<span class="flex-1 min-w-0">

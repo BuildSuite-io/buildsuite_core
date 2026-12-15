@@ -49,6 +49,6 @@ const emit = defineEmits(["update:modelValue"]);
 .rich-text-editor :deep(td) {
 	border: 1px solid var(--ink-200, #e5e7eb);
 	padding: 0.35rem 0.5rem;
-	text-align: left;
+	text-align: start;
 }
 </style>

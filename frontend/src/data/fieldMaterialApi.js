@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // BuildSuite Field's material screens. The request itself is filed through the desktop's
 // procurementApi.saveMaterialRequest and the consumption through materialConsumptionApi, so the
@@ -9,7 +10,7 @@ async function call(url, params) {
 	try {
 		return await frappeRequest({ url, params: params || {} });
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

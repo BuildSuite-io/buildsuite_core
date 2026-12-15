@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Real-data backends for the two bespoke Project Finance views (buildsuite_core.api.finance_report.*).
 async function call(method, args) {
@@ -10,7 +11,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

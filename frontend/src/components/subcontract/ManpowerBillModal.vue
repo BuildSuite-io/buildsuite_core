@@ -207,7 +207,7 @@ async function create() {
 					</div>
 					<button
 						type="button"
-						class="w-9 h-9 -mr-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
+						class="w-9 h-9 -me-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
 						:aria-label="__('Close')"
 						@click="emit('close')"
 					>
@@ -313,7 +313,7 @@ async function create() {
 										/>
 										{{ __("Days not billed yet") }}
 									</label>
-									<span class="ml-auto text-[11px] text-ink-500">{{
+									<span class="ms-auto text-[11px] text-ink-500">{{
 										__("{0} of {1} ticked", [picked.size, days.length])
 									}}</span>
 								</div>
@@ -332,19 +332,19 @@ async function create() {
 										>{{ fmtDate(x.date)
 										}}<span
 											v-if="(x.shift || 'Day') !== 'Day'"
-											class="ml-1 text-[10px] text-ink-400"
+											class="ms-1 text-[10px] text-ink-400"
 											>{{ __(x.shift) }}</span
 										></span
 									>
-									<span class="text-ink-500 tabular-nums w-20 text-right">{{
+									<span class="text-ink-500 tabular-nums w-20 text-end">{{
 										x.people === 1
 											? __("1 person")
 											: __("{0} people", [x.people])
 									}}</span>
-									<span class="text-ink-700 tabular-nums w-24 text-right">{{
+									<span class="text-ink-700 tabular-nums w-24 text-end">{{
 										__("{0} man-days", [fmtQty(x.man_days)])
 									}}</span>
-									<span class="text-ink-900 tabular-nums w-24 text-right">{{
+									<span class="text-ink-900 tabular-nums w-24 text-end">{{
 										fmtCurrency(x.value)
 									}}</span>
 								</label>
@@ -381,7 +381,7 @@ async function create() {
 									<span class="text-ink-500 tabular-nums"
 										>{{ fmtQty(l.qty) }} × {{ fmtCurrency(l.rate) }}</span
 									>
-									<span class="text-ink-900 tabular-nums w-24 text-right">{{
+									<span class="text-ink-900 tabular-nums w-24 text-end">{{
 										fmtCurrency(l.amount)
 									}}</span>
 								</div>

@@ -64,12 +64,14 @@ const fields = computed(() =>
 				style="border-radius: 12px; max-height: calc(100vh - 3rem)"
 				@click.stop
 			>
-				<header class="px-5 py-3 border-b border-ink-200 flex items-center justify-between">
+				<header
+					class="px-5 py-3 border-b border-ink-200 flex items-center justify-between"
+				>
 					<h2 class="text-sm font-semibold text-ink-900">{{ title }}</h2>
 					<button
 						type="button"
 						class="text-ink-500 hover:text-ink-900 text-lg leading-none"
-						aria-label="Close"
+						:aria-label="__('Close')"
 						@click="emit('close')"
 					>
 						×
@@ -96,7 +98,9 @@ const fields = computed(() =>
 				</div>
 
 				<footer class="px-5 py-3 border-t border-ink-200 flex justify-end">
-					<button type="button" class="desk-save-btn" @click="emit('close')">Done</button>
+					<button type="button" class="desk-save-btn" @click="emit('close')">
+						{{ __("Done") }}
+					</button>
 				</footer>
 			</div>
 		</div>

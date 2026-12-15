@@ -3,7 +3,13 @@
 // row can never disagree. Ported from the prototype (S365); the enriched todo carries its own
 // assignee name + reference label, so no store lookups here.
 import { computed } from "vue";
-import { todoTitle, todoDue, todoReference, TODO_BOARD_STATUSES, TODO_DONE_STATUSES } from "@/data/todo";
+import {
+	todoTitle,
+	todoDue,
+	todoReference,
+	TODO_BOARD_STATUSES,
+	TODO_DONE_STATUSES,
+} from "@/data/todo";
 import { __ } from "@/utils/translate";
 import UserAvatar from "@/components/UserAvatar.vue";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
@@ -45,27 +51,47 @@ const nextStatus = computed(() => {
 	<article
 		class="group relative bg-white border border-ink-200 rounded-lg overflow-hidden hover:border-brand-400 transition-colors"
 		:class="[
-			variant === 'row' ? 'flex items-center gap-3 pl-3 pr-2 py-2.5' : 'p-3 pl-4',
+			variant === 'row' ? 'flex items-center gap-3 ps-3 pe-2 py-2.5' : 'p-3 ps-4',
 			isDone ? 'opacity-70' : '',
 		]"
 		draggable="true"
 		@dragstart="emit('dragstart', todo)"
 		@dragend="emit('dragend')"
 	>
-		<span class="absolute left-0 inset-y-0 w-1" :class="edge" :title="`${__(todo.priority)} ${__('priority')}`"></span>
+		<span
+			class="absolute start-0 inset-y-0 w-1"
+			:class="edge"
+			:title="`${__(todo.priority)} ${__('priority')}`"
+		></span>
 
 		<!-- ROW -->
 		<template v-if="variant === 'row'">
 			<button
 				type="button"
-				class="flex-1 min-w-0 text-left flex flex-col justify-center min-h-[40px]"
+				class="flex-1 min-w-0 text-start flex flex-col justify-center min-h-[40px]"
 				@click="emit('open', todo)"
 			>
-				<div class="text-sm text-ink-900 truncate" :class="[isDone ? 'line-through decoration-ink-400' : '', isUnread ? 'font-semibold' : 'font-medium']">
-					<span v-if="isUnread" class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle mr-1.5" :title="__('Unread')"></span>{{ title }}
+				<div
+					class="text-sm text-ink-900 truncate"
+					:class="[
+						isDone ? 'line-through decoration-ink-400' : '',
+						isUnread ? 'font-semibold' : 'font-medium',
+					]"
+				>
+					<span
+						v-if="isUnread"
+						class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle me-1.5"
+						:title="__('Unread')"
+					></span
+					>{{ title }}
 				</div>
 				<div class="flex items-center gap-2 mt-0.5 text-[11px] text-ink-500 min-w-0">
-					<span v-if="due" class="px-1.5 py-0.5 rounded-full shrink-0" :class="DUE_TONE[due.tone]">{{ due.text || todo.date }}</span>
+					<span
+						v-if="due"
+						class="px-1.5 py-0.5 rounded-full shrink-0"
+						:class="DUE_TONE[due.tone]"
+						>{{ due.text || todo.date }}</span
+					>
 					<span v-else-if="todo.date" class="shrink-0">{{ fmtDate(todo.date) }}</span>
 					<RouterLink
 						v-if="reference"
@@ -79,7 +105,13 @@ const nextStatus = computed(() => {
 				</div>
 			</button>
 			<StatusBadge :status="todo.status" size="xs" class="shrink-0 hidden sm:inline-flex" />
-			<UserAvatar v-if="todo.allocated_to" :user-id="todo.allocated_to" size="xs" class="shrink-0" :title="todo.allocated_to_name" />
+			<UserAvatar
+				v-if="todo.allocated_to"
+				:user-id="todo.allocated_to"
+				size="xs"
+				class="shrink-0"
+				:title="todo.allocated_to_name"
+			/>
 			<button
 				v-if="nextStatus"
 				type="button"
@@ -94,19 +126,44 @@ const nextStatus = computed(() => {
 
 		<!-- CARD -->
 		<template v-else>
-			<button type="button" class="w-full text-left" @click="emit('open', todo)">
-				<div class="text-sm text-ink-900 leading-snug" :class="[isDone ? 'line-through decoration-ink-400' : '', isUnread ? 'font-semibold' : '']">
-					<span v-if="isUnread" class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle mr-1.5" :title="__('Unread')"></span>{{ title }}
+			<button type="button" class="w-full text-start" @click="emit('open', todo)">
+				<div
+					class="text-sm text-ink-900 leading-snug"
+					:class="[
+						isDone ? 'line-through decoration-ink-400' : '',
+						isUnread ? 'font-semibold' : '',
+					]"
+				>
+					<span
+						v-if="isUnread"
+						class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle me-1.5"
+						:title="__('Unread')"
+					></span
+					>{{ title }}
 				</div>
-				<div v-if="reference" class="flex items-center gap-1 mt-2 text-[11px] text-ink-500 min-w-0">
+				<div
+					v-if="reference"
+					class="flex items-center gap-1 mt-2 text-[11px] text-ink-500 min-w-0"
+				>
 					<WorkspaceIcon :slug="reference.icon" :size="11" class="shrink-0" />
 					<span class="truncate">{{ reference.label }}</span>
 				</div>
 			</button>
 			<div class="flex items-center gap-2 mt-2.5">
-				<span v-if="due" class="text-[11px] px-1.5 py-0.5 rounded-full shrink-0" :class="DUE_TONE[due.tone]">{{ due.text || todo.date }}</span>
+				<span
+					v-if="due"
+					class="text-[11px] px-1.5 py-0.5 rounded-full shrink-0"
+					:class="DUE_TONE[due.tone]"
+					>{{ due.text || todo.date }}</span
+				>
 				<span class="flex-1"></span>
-				<UserAvatar v-if="todo.allocated_to" :user-id="todo.allocated_to" size="xs" class="shrink-0" :title="todo.allocated_to_name" />
+				<UserAvatar
+					v-if="todo.allocated_to"
+					:user-id="todo.allocated_to"
+					size="xs"
+					class="shrink-0"
+					:title="todo.allocated_to_name"
+				/>
 				<button
 					v-if="nextStatus"
 					type="button"
@@ -115,7 +172,19 @@ const nextStatus = computed(() => {
 					:aria-label="__('Move to {0}', [__(nextStatus)])"
 					@click.stop="emit('advance', todo)"
 				>
-					<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+					<svg
+						class="w-4 h-4 rtl:-scale-x-100"
+						fill="none"
+						stroke="currentColor"
+						viewBox="0 0 24 24"
+					>
+						<path
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							stroke-width="2"
+							d="M9 5l7 7-7 7"
+						/>
+					</svg>
 				</button>
 			</div>
 		</template>

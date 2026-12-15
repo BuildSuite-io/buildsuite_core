@@ -3,9 +3,11 @@ import { computed } from "vue";
 import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",

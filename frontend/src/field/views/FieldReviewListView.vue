@@ -68,7 +68,7 @@ function open(r) {
 	<div class="px-4 py-5">
 		<p v-if="error" class="text-sm text-danger-700 mb-3">
 			{{ error }}
-			<button type="button" class="underline ml-1" @click="list.load">
+			<button type="button" class="underline ms-1" @click="list.load">
 				{{ __("Try again") }}
 			</button>
 		</p>
@@ -77,7 +77,7 @@ function open(r) {
 			<select
 				id="field-review-order"
 				v-model="order"
-				class="h-11 pl-3 pr-8 text-base bg-white border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+				class="h-11 ps-3 pe-8 text-base bg-white border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 			>
 				<option value="urgent">{{ __("Urgent first") }}</option>
 				<option value="oldest">{{ __("Oldest first") }}</option>

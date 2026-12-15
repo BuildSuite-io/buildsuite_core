@@ -293,7 +293,7 @@ function onTileClick(tile) {
 									</div>
 									<span
 										v-if="tile.count !== undefined"
-										class="ml-auto text-[10px] text-ink-500 tabular-nums whitespace-nowrap"
+										class="ms-auto text-[10px] text-ink-500 tabular-nums whitespace-nowrap"
 										>{{ tile.count }} {{ tile.countLabel }}</span
 									>
 								</div>

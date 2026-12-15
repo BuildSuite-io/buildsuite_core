@@ -260,10 +260,10 @@ const breadcrumbs = computed(() => [
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
-			<ProcurementStatusPill :status="po.status" class="self-center mr-1" />
+			<ProcurementStatusPill :status="po.status" class="self-center me-1" />
 			<span
 				v-if="wfActive && wfState && wfState !== po.status"
-				class="self-center mr-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+				class="self-center me-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
 				>{{ __(wfState) }}</span
 			>
 			<button
@@ -542,12 +542,12 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 700px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Received") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Received") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -560,7 +560,7 @@ const breadcrumbs = computed(() => [
 							<span class="text-ink-900">{{ it.item_name || it.item_code }}</span>
 							<span
 								v-if="it.item_name && it.item_code !== it.item_name"
-								class="text-[10px] font-mono text-ink-400 ml-1.5"
+								class="text-[10px] font-mono text-ink-400 ms-1.5"
 								>{{ it.item_code }}</span
 							>
 							<span
@@ -575,18 +575,18 @@ const breadcrumbs = computed(() => [
 								>{{ it.cost_code.label }}</span
 							>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ it.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ it.uom || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ fmtINR(it.rate) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtINR(it.amount) }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums font-medium"
+							class="px-3 py-2 text-end tabular-nums font-medium"
 							:class="
 								(it.received_qty || 0) >= (it.qty || 0)
 									? 'text-success-700'
@@ -601,19 +601,19 @@ const breadcrumbs = computed(() => [
 					<!-- An order with taxes: show the net and the tax, so the total below adds up. -->
 					<template v-if="po.total_taxes_and_charges">
 						<tr class="border-t-2 border-ink-200 bg-ink-50">
-							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+							<td colspan="4" class="px-3 py-1.5 text-end text-xs text-ink-600">
 								{{ __("Net total") }}
 							</td>
-							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-1.5 text-end tabular-nums text-ink-700">
 								{{ fmtINR(po.total) }}
 							</td>
 							<td></td>
 						</tr>
 						<tr class="bg-ink-50">
-							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+							<td colspan="4" class="px-3 py-1.5 text-end text-xs text-ink-600">
 								{{ __("Taxes and charges") }}
 							</td>
-							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-1.5 text-end tabular-nums text-ink-700">
 								{{ fmtINR(po.total_taxes_and_charges) }}
 							</td>
 							<td></td>
@@ -622,12 +622,12 @@ const breadcrumbs = computed(() => [
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="4"
-							class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+							class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 						>
 							{{ __("Total") }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 						>
 							{{ fmtINR(po.grand_total) }}
 						</td>
@@ -658,11 +658,11 @@ const breadcrumbs = computed(() => [
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2 w-10">#</th>
-							<th class="text-left px-3 py-2">{{ __("Type") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Tax rate") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+							<th class="text-start px-3 py-2 w-10">#</th>
+							<th class="text-start px-3 py-2">{{ __("Type") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Account head") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Tax rate") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -670,10 +670,10 @@ const breadcrumbs = computed(() => [
 							<td class="px-3 py-2 text-ink-500">{{ i + 1 }}</td>
 							<td class="px-3 py-2 text-ink-700">{{ __(t.charge_type) }}</td>
 							<td class="px-3 py-2 text-ink-900">{{ t.account_head }}</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ t.charge_type === "Actual" ? "—" : `${t.rate}%` }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtINR(t.tax_amount) }}
 							</td>
 						</tr>

@@ -108,7 +108,7 @@ const pickable = (it) => props.scope === "mine" && it.clean && it.actions?.appro
 						></span>
 						<span class="min-w-0">{{ c.text }}</span>
 					</li>
-					<li v-if="it.checks.length > PREVIEW" class="text-[11px] text-ink-400 pl-3">
+					<li v-if="it.checks.length > PREVIEW" class="text-[11px] text-ink-400 ps-3">
 						{{ __("and {0} more", [it.checks.length - PREVIEW]) }}
 					</li>
 				</ul>

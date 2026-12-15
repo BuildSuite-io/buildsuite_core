@@ -16,7 +16,7 @@ import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
-import { fmtINR } from "@/utils/format";
+import { fmtINR, LATN_DATE } from "@/utils/format";
 import { __, currentLang } from "@/utils/translate";
 
 const { canRead } = usePermissions();
@@ -24,6 +24,7 @@ const session = useSessionStore();
 const activeCompany = useActiveCompany();
 
 const today = new Date().toLocaleDateString(currentLang(), {
+	...LATN_DATE,
 	weekday: "long",
 	month: "short",
 	day: "numeric",
@@ -151,7 +152,7 @@ const noAccess = computed(
 								{{ __("Cash & bank balances, quick actions and alerts.") }}
 							</div>
 						</div>
-						<div class="text-right mr-2">
+						<div class="text-end me-2">
 							<div
 								class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 							>
@@ -166,7 +167,7 @@ const noAccess = computed(
 						<div
 							class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 						>
-							→
+							<span class="bidi-arrow">→</span>
 						</div>
 					</div>
 				</RouterLink>

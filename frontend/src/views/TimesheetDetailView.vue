@@ -149,15 +149,15 @@ const cards = computed(() => {
 			<table class="w-full text-xs" style="min-width: 900px">
 				<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2 w-8">#</th>
-						<th class="text-left px-3 py-2">{{ __("Project") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Hours") }}</th>
+						<th class="text-start px-3 py-2 w-8">#</th>
+						<th class="text-start px-3 py-2">{{ __("Project") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Hours") }}</th>
 						<th class="text-center px-3 py-2">{{ __("OT") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Description") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Full day") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Rate / hr") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Description") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Full day") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Rate / hr") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -172,30 +172,30 @@ const cards = computed(() => {
 							<span v-if="r.cost_code">{{ r.cost_code.label }}</span>
 							<span v-else class="text-ink-400 italic">{{ __("Not coded") }}</span>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums">{{ r.hours }}</td>
+						<td class="px-3 py-2 text-end tabular-nums">{{ r.hours }}</td>
 						<td class="px-3 py-2 text-center">{{ r.is_overtime ? "OT" : "" }}</td>
 						<td class="px-3 py-2 text-ink-600">{{ r.description || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-600">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-600">
 							{{ r.full_day_hours }} h
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-600">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-600">
 							{{ fmtINR(r.costing_rate) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums font-medium text-ink-900">
+						<td class="px-3 py-2 text-end tabular-nums font-medium text-ink-900">
 							{{ fmtINR(r.costing_amount) }}
 						</td>
 					</tr>
 				</tbody>
 				<tfoot class="border-t border-ink-200 bg-ink-50">
 					<tr>
-						<td colspan="3" class="px-3 py-2 text-right text-ink-500">
+						<td colspan="3" class="px-3 py-2 text-end text-ink-500">
 							{{ __("Total") }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums font-semibold">
+						<td class="px-3 py-2 text-end tabular-nums font-semibold">
 							{{ doc.total_hours }}
 						</td>
 						<td colspan="4"></td>
-						<td class="px-3 py-2 text-right tabular-nums font-semibold">
+						<td class="px-3 py-2 text-end tabular-nums font-semibold">
 							{{ fmtINR(doc.total_costing_amount) }}
 						</td>
 					</tr>

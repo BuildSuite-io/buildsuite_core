@@ -4,7 +4,7 @@
 
 import { computed, ref, onMounted, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { fmtDate, fmtCompactINR } from "@/utils/format";
+import { fmtDate, fmtCompactINR, LATN_DATE } from "@/utils/format";
 import { getWorkforceDashboard } from "@/data/workforceApi";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { DOCSTATUS_LABELS } from "@/utils/workforceForms";
@@ -16,6 +16,7 @@ const router = useRouter();
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -135,8 +136,8 @@ const recentLabour = computed(() => kpis.value?.recent_labour || []);
 							</h2>
 							<RouterLink
 								to="/field-attendance"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("View all") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="recentAttendance.length" class="divide-y divide-ink-100">
@@ -187,8 +188,8 @@ const recentLabour = computed(() => kpis.value?.recent_labour || []);
 							</h2>
 							<RouterLink
 								to="/labour-attendance"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("View all") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="recentLabour.length" class="divide-y divide-ink-100">

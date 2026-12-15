@@ -5,14 +5,15 @@ import { ROLES } from "@/data/roles";
 import { useDataStore } from "@/stores";
 import LandingShell from "@/layouts/LandingShell.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { fmtCompactINR, fmtDate, currencySymbol } from "@/utils/format";
+import { fmtCompactINR, fmtDate, currencySymbol, LATN_DATE, dateLocale } from "@/utils/format";
 
 const ROLE_ID = "director";
 const role = ROLES.find((r) => r.id === ROLE_ID);
 const store = useDataStore();
 
 const today = new Date();
-const todayLabel = today.toLocaleDateString("en-IN", {
+const todayLabel = today.toLocaleDateString(dateLocale(), {
+	...LATN_DATE,
 	weekday: "long",
 	day: "2-digit",
 	month: "short",
@@ -127,17 +128,19 @@ const highValueApprovals = computed(() =>
 			<div class="flex items-center gap-3 mb-2">
 				<span :class="role.color" class="w-2.5 h-2.5 rounded-full"></span>
 				<p class="text-xs text-ink-500 uppercase tracking-wider font-medium">
-					{{ role.shortName }} · Portfolio overview
+					{{ __("{0} · Portfolio overview", [role.shortName]) }}
 				</p>
 			</div>
-			<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">Good morning</h1>
+			<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">
+				{{ __("Good morning") }}
+			</h1>
 			<p class="text-sm text-ink-500 mt-1">{{ todayLabel }}</p>
 
 			<!-- KPI strip -->
 			<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Active projects
+						{{ __("Active projects") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">
 						{{ store.activeProjectsCount }}
@@ -145,7 +148,7 @@ const highValueApprovals = computed(() =>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Total order book
+						{{ __("Total order book") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">
 						{{ fmtCompactINR(store.totalOrderBook) }}
@@ -153,7 +156,7 @@ const highValueApprovals = computed(() =>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Avg variance
+						{{ __("Avg variance") }}
 					</div>
 					<div
 						class="text-2xl font-semibold mt-1 tabular-nums"
@@ -162,18 +165,22 @@ const highValueApprovals = computed(() =>
 						{{ avgVariancePct > 0 ? "+" : "" }}{{ avgVariancePct.toFixed(1) }}%
 					</div>
 					<div class="text-[11px] text-ink-400 mt-0.5">
-						{{ avgVariancePct > 0 ? "behind" : "ahead of" }} plan, schedule basis
+						{{
+							avgVariancePct > 0
+								? __("behind plan, schedule basis")
+								: __("ahead of plan, schedule basis")
+						}}
 					</div>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Open SCOs · value
+						{{ __("Open SCOs · value") }}
 					</div>
 					<div class="text-2xl font-semibold text-warning-700 mt-1">
 						{{ fmtCompactINR(pendingScosValue) }}
 					</div>
 					<div class="text-[11px] text-ink-400 mt-0.5">
-						{{ store.pendingScosCount }} pending decisions
+						{{ __("{0} pending decisions", [store.pendingScosCount]) }}
 					</div>
 				</div>
 			</div>
@@ -187,12 +194,14 @@ const highValueApprovals = computed(() =>
 					<div
 						class="px-4 py-3 border-b border-ink-200 flex items-center justify-between"
 					>
-						<h2 class="font-semibold text-ink-900 text-sm">Project health</h2>
+						<h2 class="font-semibold text-ink-900 text-sm">
+							{{ __("Project health") }}
+						</h2>
 						<RouterLink
 							v-if="showProjectsMore"
 							to="/projects"
 							class="text-xs text-brand-600 hover:underline"
-							>View all →</RouterLink
+							>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 						>
 					</div>
 					<div class="divide-y divide-ink-100">
@@ -237,16 +246,20 @@ const highValueApprovals = computed(() =>
 											></div>
 										</div>
 										<span
-											class="text-xs text-ink-700 tabular-nums w-10 text-right"
+											class="text-xs text-ink-700 tabular-nums w-10 text-end"
 											>{{ p.progress }}%</span
 										>
 									</div>
 									<div
-										class="text-[11px] mt-1 text-right tabular-nums"
+										class="text-[11px] mt-1 text-end tabular-nums"
 										:class="variancePill(p.variancePct)"
 									>
-										{{ p.variancePct > 0 ? "+" : ""
-										}}{{ p.variancePct.toFixed(1) }}% variance
+										{{
+											__("{0}{1}% variance", [
+												p.variancePct > 0 ? "+" : "",
+												p.variancePct.toFixed(1),
+											])
+										}}
 									</div>
 								</div>
 							</div>
@@ -255,9 +268,10 @@ const highValueApprovals = computed(() =>
 							v-if="!projectHealthRows.length"
 							class="px-4 py-8 text-center text-sm text-ink-400"
 						>
-							No projects yet ·
+							{{ __("No projects yet ·") }}
 							<RouterLink to="/projects/new" class="text-brand-600 hover:underline"
-								>Create one →</RouterLink
+								>{{ __("Create one") }}
+								<span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 					</div>
@@ -266,8 +280,10 @@ const highValueApprovals = computed(() =>
 				<!-- Top risks -->
 				<div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
 					<div class="px-4 py-3 border-b border-ink-200">
-						<h2 class="font-semibold text-ink-900 text-sm">Top risks</h2>
-						<p class="text-[11px] text-ink-500 mt-0.5">Schedule · cost · decisions</p>
+						<h2 class="font-semibold text-ink-900 text-sm">{{ __("Top risks") }}</h2>
+						<p class="text-[11px] text-ink-500 mt-0.5">
+							{{ __("Schedule · cost · decisions") }}
+						</p>
 					</div>
 					<div class="divide-y divide-ink-100">
 						<RouterLink
@@ -298,9 +314,11 @@ const highValueApprovals = computed(() =>
 						</RouterLink>
 						<div v-if="!topRisks.length" class="px-4 py-8 text-center">
 							<div class="text-2xl mb-1">✓</div>
-							<div class="text-sm text-ink-700">No critical risks detected</div>
+							<div class="text-sm text-ink-700">
+								{{ __("No critical risks detected") }}
+							</div>
 							<p class="text-xs text-ink-500 mt-1">
-								Schedule, cost, and decisions all within tolerance.
+								{{ __("Schedule, cost, and decisions all within tolerance.") }}
 							</p>
 						</div>
 					</div>
@@ -310,8 +328,12 @@ const highValueApprovals = computed(() =>
 			<!-- High-value approvals -->
 			<div class="bg-white border border-ink-200 rounded-xl overflow-hidden mt-6">
 				<div class="px-4 py-3 border-b border-ink-200 flex items-center justify-between">
-					<h2 class="font-semibold text-ink-900 text-sm">High-value approvals</h2>
-					<span class="text-[11px] text-ink-500">SCO impact &gt; {{ currencySymbol() }}10 L</span>
+					<h2 class="font-semibold text-ink-900 text-sm">
+						{{ __("High-value approvals") }}
+					</h2>
+					<span class="text-[11px] text-ink-500">{{
+						__("SCO impact > {0}10 L", [currencySymbol()])
+					}}</span>
 				</div>
 				<div class="divide-y divide-ink-100">
 					<RouterLink
@@ -330,10 +352,10 @@ const highValueApprovals = computed(() =>
 								{{ s.title }}
 							</div>
 							<div class="text-xs text-ink-500 mt-0.5 font-mono">
-								{{ s.id }} · raised {{ fmtDate(s.raisedDate) }}
+								{{ __("{0} · raised {1}", [s.id, fmtDate(s.raisedDate)]) }}
 							</div>
 						</div>
-						<div class="text-right flex-shrink-0">
+						<div class="text-end flex-shrink-0">
 							<div class="text-sm font-semibold text-ink-900 tabular-nums">
 								{{ fmtCompactINR(s.impact) }}
 							</div>
@@ -341,13 +363,15 @@ const highValueApprovals = computed(() =>
 								{{ s.recoverable ? "recoverable" : "absorbed" }}
 							</div>
 						</div>
-						<span class="text-brand-600 text-sm flex-shrink-0">Review →</span>
+						<span class="text-brand-600 text-sm flex-shrink-0"
+							>{{ __("Review") }} <span class="bidi-arrow">→</span></span
+						>
 					</RouterLink>
 					<div
 						v-if="!highValueApprovals.length"
 						class="px-4 py-8 text-center text-sm text-ink-400"
 					>
-						No high-value approvals pending.
+						{{ __("No high-value approvals pending.") }}
 					</div>
 				</div>
 			</div>

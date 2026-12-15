@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // BuildSuite Field's record action bar (api.field_records): what the signed-in person may do with
 // one record, and doing it. Every action is the document's own, so the desktop's rules apply.
@@ -8,7 +9,7 @@ async function call(url, params) {
 	try {
 		return await frappeRequest({ url, params: params || {} });
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

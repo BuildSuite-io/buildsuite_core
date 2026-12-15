@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Thin wrappers over buildsuite_core.api.field_tasks.* — the person's tasks in BuildSuite Field.
 // Filing progress is Frappe's insert of a Task Progress Entry (insertRecord), as in the full app.
@@ -13,7 +14,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 
@@ -41,7 +42,7 @@ export async function getFieldReviewPage({ start = 0, page_length = 20, order = 
 			params: { scope: "mine", start, page_length, order },
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 	return { rows: res?.items || [], has_more: Boolean(res?.has_more), total: res?.total || 0 };
 }

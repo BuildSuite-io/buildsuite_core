@@ -91,7 +91,9 @@ const shownCount = computed(
 
 <template>
 	<DeskPage :title="__('Receivables & Payables')" :breadcrumbs="breadcrumbs" printable>
-		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">{{ __("Loading…") }}</div>
+		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">
+			{{ __("Loading…") }}
+		</div>
 		<div v-else-if="error" class="text-sm text-danger-600 py-10 text-center">{{ error }}</div>
 		<div v-else class="space-y-6">
 			<ReportFilters
@@ -101,24 +103,28 @@ const shownCount = computed(
 				@clear="clearFilters"
 			>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Find") }}</span
-					>
-					<DeskInput v-model="f.q" :placeholder="__('Party or document…')" class="!w-52" />
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Find")
+					}}</span>
+					<DeskInput
+						v-model="f.q"
+						:placeholder="__('Party or document…')"
+						class="!w-52"
+					/>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Bucket") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Bucket")
+					}}</span>
 					<DeskSelect v-model="f.bucket" class="!w-32">
 						<option value="">{{ __("All") }}</option>
 						<option v-for="b in BUCKETS" :key="b" :value="b">{{ b }}</option>
 					</DeskSelect>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Show") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Show")
+					}}</span>
 					<DeskSelect v-model="f.side" class="!w-40">
 						<option value="">{{ __("Both") }}</option>
 						<option value="receivables">{{ __("Receivables only") }}</option>
@@ -133,8 +139,8 @@ const shownCount = computed(
 					<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
 						{{ __("Receivables (aged)") }}
 					</h3>
-					<div class="text-sm pr-4">
-						<span class="text-ink-500 mr-1">{{ __("Total") }}</span>
+					<div class="text-sm pe-4">
+						<span class="text-ink-500 me-1">{{ __("Total") }}</span>
 						<span class="font-semibold text-ink-900 tabular-nums">
 							{{ fmtINR(recvTotal) }}</span
 						>
@@ -158,10 +164,10 @@ const shownCount = computed(
 							class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-100"
 						>
 							<tr>
-								<th class="text-left px-4 py-2">{{ __("Customer") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Due") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Bucket") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Outstanding") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Customer") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Due") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Bucket") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Outstanding") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -180,7 +186,7 @@ const shownCount = computed(
 									>
 								</td>
 								<td
-									class="px-4 py-2 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(r.outstanding) }}
 								</td>
@@ -199,8 +205,8 @@ const shownCount = computed(
 					<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
 						{{ __("Payables (aged)") }}
 					</h3>
-					<div class="text-sm pr-4">
-						<span class="text-ink-500 mr-1">{{ __("Total") }}</span>
+					<div class="text-sm pe-4">
+						<span class="text-ink-500 me-1">{{ __("Total") }}</span>
 						<span class="font-semibold text-ink-900 tabular-nums">
 							{{ fmtINR(payTotal) }}</span
 						>
@@ -224,11 +230,11 @@ const shownCount = computed(
 							class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-100"
 						>
 							<tr>
-								<th class="text-left px-4 py-2">{{ __("Supplier") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Due") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Bucket") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Retention") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Outstanding") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Supplier") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Due") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Bucket") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Retention") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Outstanding") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -255,11 +261,11 @@ const shownCount = computed(
 										>{{ r.bucket }}</span
 									>
 								</td>
-								<td class="px-4 py-2 text-right tabular-nums text-ink-500">
+								<td class="px-4 py-2 text-end tabular-nums text-ink-500">
 									{{ r.retention > 0 ? fmtINR(r.retention) : "—" }}
 								</td>
 								<td
-									class="px-4 py-2 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(r.outstanding) }}
 								</td>

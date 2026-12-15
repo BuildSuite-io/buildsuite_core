@@ -506,7 +506,7 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 							v-if="!isLatestOnTask && latestOnTask"
 							class="text-[11px] text-ink-500"
 						>
-							⚠ Older entry — task's current progress is
+							{{ __("⚠ Older entry — task's current progress is") }}
 							<DeskLink
 								:to="`/progress-entries/${latestOnTask.id}`"
 								class="font-medium"
@@ -558,7 +558,7 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 									></div>
 								</div>
 								<span
-									class="text-base font-semibold tabular-nums text-ink-900 w-12 text-right"
+									class="text-base font-semibold tabular-nums text-ink-900 w-12 text-end"
 									>{{ entry.progressPct }}%</span
 								>
 							</div>
@@ -651,7 +651,7 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 						<DeskField :label="__('Weather')">
 							<div class="text-sm text-ink-900 py-1">
 								<span v-if="entry.weather">
-									<span class="mr-1">{{
+									<span class="me-1">{{
 										WEATHER_ICON[entry.weather] || ""
 									}}</span
 									>{{ __(entry.weather) }}
@@ -732,7 +732,7 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 								>
 									<div></div>
 									<div class="px-3 py-1.5">{{ __("File") }}</div>
-									<div class="px-3 py-1.5 text-right">{{ __("Size") }}</div>
+									<div class="px-3 py-1.5 text-end">{{ __("Size") }}</div>
 									<div></div>
 								</div>
 								<div
@@ -763,7 +763,7 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 										>
 									</div>
 									<div
-										class="px-3 py-2 text-right text-xs text-ink-500 tabular-nums"
+										class="px-3 py-2 text-end text-xs text-ink-500 tabular-nums"
 									>
 										{{ formatFileSize(f.file_size) }}
 									</div>
@@ -882,16 +882,21 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 							{{ __("Total labour") }}
 						</div>
 						<div class="text-sm text-ink-700 tabular-nums">
-							{{ (entry.skilledLabour || 0) + (entry.unskilledLabour || 0) }} workers
-							<span class="text-[11px] text-ink-500"
-								>({{ entry.skilledLabour || 0 }} skilled,
-								{{ entry.unskilledLabour || 0 }} unskilled)</span
-							>
+							{{
+								__("{0} workers", [
+									(entry.skilledLabour || 0) + (entry.unskilledLabour || 0),
+								])
+							}}
+							<span class="text-[11px] text-ink-500">{{
+								__("({0} skilled, {1} unskilled)", [
+									entry.skilledLabour || 0,
+									entry.unskilledLabour || 0,
+								])
+							}}</span>
 						</div>
 					</div>
 				</aside>
 			</div>
-
 		</DeskForm>
 
 		<ConfirmDialog

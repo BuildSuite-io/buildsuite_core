@@ -10,6 +10,7 @@
 import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const props = defineProps({
 	title: { type: String, required: true },
@@ -37,6 +38,7 @@ function dayLabel(iso) {
 	if (!iso) return "";
 	const d = new Date(`${String(iso).slice(0, 10)}T00:00:00`);
 	return d.toLocaleDateString(currentLang() || undefined, {
+		...LATN_DATE,
 		weekday: "short",
 		day: "numeric",
 		month: "short",
@@ -57,7 +59,7 @@ function dayLabel(iso) {
 			<svg
 				v-if="collapsible"
 				class="w-3 h-3 text-ink-400 transition-transform"
-				:class="open ? '' : '-rotate-90'"
+				:class="open ? '' : '-rotate-90 rtl:rotate-90'"
 				viewBox="0 0 24 24"
 				fill="none"
 				stroke="currentColor"
@@ -156,7 +158,7 @@ function dayLabel(iso) {
 				<button
 					v-if="more > 0"
 					type="button"
-					class="w-full px-4 py-2.5 text-xs font-medium text-ink-600 hover:bg-ink-50 text-left"
+					class="w-full px-4 py-2.5 text-xs font-medium text-ink-600 hover:bg-ink-50 text-start"
 					@click="expanded = !expanded"
 				>
 					{{ expanded ? __("Show fewer") : __("Show {0} more", [more]) }}

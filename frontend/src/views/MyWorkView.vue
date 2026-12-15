@@ -19,6 +19,7 @@ import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import MyWorkList from "@/components/mywork/MyWorkList.vue";
 import TodoPanel from "@/components/mywork/TodoPanel.vue";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
+import { LATN_DATE } from "@/utils/format";
 
 const session = useSessionStore();
 const { userName } = useUserNames();
@@ -104,8 +105,8 @@ function fmtDay(iso, withWeekday = false) {
 	return new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString(
 		currentLang() || undefined,
 		withWeekday
-			? { weekday: "short", day: "numeric", month: "short" }
-			: { day: "numeric", month: "short" }
+			? { ...LATN_DATE, weekday: "short", day: "numeric", month: "short" }
+			: { ...LATN_DATE, day: "numeric", month: "short" }
 	);
 }
 const dateLine = fmtDay(today, true);

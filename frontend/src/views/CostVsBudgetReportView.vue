@@ -16,6 +16,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import ReportFilters from "@/components/reports/ReportFilters.vue";
 import { fmtINR, fmtCompactINR } from "@/utils/format";
+import { __ } from "@/utils/translate";
 
 const route = useRoute();
 const router = useRouter();
@@ -102,7 +103,7 @@ async function load(pid) {
 		rows.value = res.rows || [];
 		boq.value = res.boq || null;
 	} catch (err) {
-		showToast(err.message || "Failed to load Cost vs Budget", "error");
+		showToast(err.message || __("Failed to load Cost vs Budget"), "error");
 		rows.value = [];
 		boq.value = null;
 	} finally {
@@ -127,7 +128,7 @@ const breadcrumbs = [
 </script>
 
 <template>
-	<DeskPage title="Cost vs Budget by Cost Code" :breadcrumbs="breadcrumbs">
+	<DeskPage :title="__('Cost vs Budget by Cost Code')" :breadcrumbs="breadcrumbs">
 		<template #actions>
 			<button
 				type="button"
@@ -135,12 +136,14 @@ const breadcrumbs = [
 				style="border-radius: 6px"
 				@click="printReport"
 			>
-				Print
+				{{ __("Print") }}
 			</button>
 		</template>
 
 		<p class="text-xs text-ink-500 mb-3">
-			Planned, committed, actual and variance per cost code, grouped by cost type.
+			{{
+				__("Planned, committed, actual and variance per cost code, grouped by cost type.")
+			}}
 		</p>
 
 		<!-- Scope + filters -->
@@ -152,9 +155,9 @@ const breadcrumbs = [
 			@clear="clearFilters"
 		>
 			<label class="flex items-center gap-1.5">
-				<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-					>Project</span
-				>
+				<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+					__("Project")
+				}}</span>
 				<span class="w-56 inline-block">
 					<DeskLinkPicker
 						v-model="projectId"
@@ -162,40 +165,44 @@ const breadcrumbs = [
 						label-field="project_name"
 						value-field="name"
 						:search-fields="['project_name', 'name']"
-						placeholder="Pick a project…"
+						:placeholder="__('Pick a project…')"
 					/>
 				</span>
 			</label>
 
 			<template v-if="projectId">
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>Find</span
-					>
-					<DeskInput v-model="f.q" placeholder="Code or description…" class="!w-52" />
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Find")
+					}}</span>
+					<DeskInput
+						v-model="f.q"
+						:placeholder="__('Code or description…')"
+						class="!w-52"
+					/>
 				</label>
 
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>Cost type</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Cost type")
+					}}</span>
 					<span class="w-44 inline-block">
 						<DeskSearchableSelect
 							v-model="f.costType"
 							:options="costTypeOptions"
 							allow-clear
-							placeholder="All types"
+							:placeholder="__('All types')"
 							search-placeholder="Search…"
 						/>
 					</span>
 				</label>
 
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>Variance over</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Variance over")
+					}}</span>
 					<DeskSelect v-model="varianceThreshold" class="!w-24">
-						<option value="0">All</option>
+						<option value="0">{{ __("All") }}</option>
 						<option value="5">5%</option>
 						<option value="10">10%</option>
 						<option value="20">20%</option>
@@ -205,16 +212,19 @@ const breadcrumbs = [
 		</ReportFilters>
 
 		<div v-if="!projectId" class="text-sm text-ink-500 italic py-10 text-center">
-			Pick a project to run this report.
+			{{ __("Pick a project to run this report.") }}
 		</div>
 
 		<template v-else>
 			<div v-if="!costGroups.length" class="text-sm text-ink-500 italic py-10 text-center">
-				<template v-if="!boq"
-					>No approved BOQ on this project — there is nothing to measure cost against
-					yet.</template
-				>
-				<template v-else>No cost codes exceed the selected variance threshold.</template>
+				<template v-if="!boq">{{
+					__(
+						"No approved BOQ on this project — there is nothing to measure cost against yet."
+					)
+				}}</template>
+				<template v-else>{{
+					__("No cost codes exceed the selected variance threshold.")
+				}}</template>
 			</div>
 			<div v-else class="space-y-4">
 				<div
@@ -225,44 +235,52 @@ const breadcrumbs = [
 					<div
 						class="px-3 py-2 bg-ink-50 border-b border-ink-200 flex items-center justify-between"
 					>
-						<span class="text-[11px] font-semibold uppercase tracking-wider text-ink-700">{{
-							g.type
-						}}</span>
-						<span class="text-[11px] text-ink-500 tabular-nums"
-							>{{ fmtCompactINR(g.actual) }} of {{ fmtCompactINR(g.planned) }}</span
+						<span
+							class="text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+							>{{ g.type }}</span
 						>
+						<span class="text-[11px] text-ink-500 tabular-nums">{{
+							__("{0} of {1}", [fmtCompactINR(g.actual), fmtCompactINR(g.planned)])
+						}}</span>
 					</div>
 					<div class="overflow-x-auto">
 						<table class="w-full text-xs">
 							<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 								<tr>
-									<th class="text-left px-3 py-2">Cost code</th>
-									<th class="text-right px-3 py-2">Planned</th>
-									<th class="text-right px-3 py-2">Committed</th>
-									<th class="text-right px-3 py-2">Actual</th>
-									<th class="text-right px-3 py-2">Variance</th>
+									<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Planned") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Committed") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Actual") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Variance") }}</th>
 								</tr>
 							</thead>
 							<tbody>
-								<tr v-for="r in g.rows" :key="r.key" class="border-t border-ink-100">
+								<tr
+									v-for="r in g.rows"
+									:key="r.key"
+									class="border-t border-ink-100"
+								>
 									<td class="px-3 py-2 text-ink-900">
-										<span class="font-mono text-[11px] text-ink-500 mr-1.5">{{
+										<span class="font-mono text-[11px] text-ink-500 me-1.5">{{
 											r.code
 										}}</span
 										>{{ r.name }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ fmtINR(r.planned) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-info-700">
+									<td class="px-3 py-2 text-end tabular-nums text-info-700">
 										{{ r.committed ? fmtINR(r.committed) : "—" }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ fmtINR(r.actual) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums" :class="tone(r.variance)">
+									<td
+										class="px-3 py-2 text-end tabular-nums"
+										:class="tone(r.variance)"
+									>
 										{{ r.variance > 0 ? "+" : "" }}{{ fmtINR(r.variance) }}
-										<span class="text-[10px] ml-1"
+										<span class="text-[10px] ms-1"
 											>({{ r.variancePct > 0 ? "+" : ""
 											}}{{ r.variancePct.toFixed(0) }}%)</span
 										>
@@ -275,10 +293,15 @@ const breadcrumbs = [
 				<div
 					class="bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 flex items-center justify-between text-xs"
 				>
-					<span class="font-medium text-ink-900">Total</span>
+					<span class="font-medium text-ink-900">{{ __("Total") }}</span>
 					<span class="tabular-nums text-ink-700">
-						Planned {{ fmtINR(totals.planned) }} · Committed
-						{{ fmtINR(totals.committed) }} · Actual {{ fmtINR(totals.actual) }}
+						{{
+							__("Planned {0} · Committed {1} · Actual {2}", [
+								fmtINR(totals.planned),
+								fmtINR(totals.committed),
+								fmtINR(totals.actual),
+							])
+						}}
 					</span>
 				</div>
 			</div>

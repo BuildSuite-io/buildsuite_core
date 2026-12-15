@@ -17,7 +17,7 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
@@ -193,7 +193,7 @@ function onRowClick(row) {
 			</template>
 			<template #cell-measured_total="{ row }">
 				<span class="text-xs tabular-nums text-info-700 font-medium">{{
-					Number(row.measured_total || 0).toLocaleString("en-IN")
+					Number(row.measured_total || 0).toLocaleString(numberLocale("INR"), LATN)
 				}}</span>
 			</template>
 			<template #cell-status="{ row }">

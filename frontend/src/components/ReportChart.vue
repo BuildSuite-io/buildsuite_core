@@ -111,7 +111,13 @@ const xTicks = computed(() => {
 
 <template>
 	<div v-if="hasData" class="bg-white border border-ink-200 rounded-lg p-3 mb-3">
-		<svg :viewBox="`0 0 ${W} ${H}`" class="w-full" style="max-height: 240px" role="img">
+		<svg
+			:viewBox="`0 0 ${W} ${H}`"
+			class="w-full"
+			style="max-height: 240px"
+			role="img"
+			dir="ltr"
+		>
 			<!-- zero baseline -->
 			<line
 				:x1="plot.left"

@@ -14,6 +14,7 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	open: { type: Boolean, default: false },
@@ -104,7 +105,11 @@ watch(
 					is_stock_item: row.is_stock_item != null ? !!row.is_stock_item : true,
 					disabled: !!row.disabled,
 			  }
-			: { ...blank(), item_code: props.initialCode || "", item_name: props.initialCode || "" };
+			: {
+					...blank(),
+					item_code: props.initialCode || "",
+					item_name: props.initialCode || "",
+			  };
 	},
 	{ immediate: true }
 );
@@ -145,11 +150,11 @@ async function save() {
 			// A duplicate code fails server-side; no point pre-checking and racing.
 			await adapter.create("Item", { item_code: form.value.item_code.trim(), ...payload() });
 		}
-		showToast(editing.value ? "Item updated" : "Item created");
+		showToast(editing.value ? __("Item updated") : __("Item created"));
 		emit("saved", editing.value ? props.item.name : form.value.item_code.trim());
 		emit("close");
 	} catch (err) {
-		showToast(applyServerErrors(err) ?? "Failed to save the item", "error");
+		showToast(applyServerErrors(err) ?? __("Failed to save the item"), "error");
 	} finally {
 		saving.value = false;
 	}
@@ -157,23 +162,24 @@ async function save() {
 
 async function onDelete() {
 	const ok = await confirmDialog({
-		title: "Delete item?",
+		title: __("Delete item?"),
 		// Not the demo's wording: there an item is a plain string on each line, here
 		// item_code is a Link, so Frappe raises LinkExistsError instead of deleting.
-		message: `Delete "${
-			props.item.item_name || props.item.name
-		}" from the item master? An item already used on an MR, PO or receipt cannot be deleted — disable it instead.`,
-		confirmLabel: "Delete",
+		message: __(
+			'Delete "{0}" from the item master? An item already used on an MR, PO or receipt cannot be deleted — disable it instead.',
+			[props.item.item_name || props.item.name]
+		),
+		confirmLabel: __("Delete"),
 		destructive: true,
 	});
 	if (!ok) return;
 	try {
 		await adapter.remove("Item", props.item.name);
-		showToast("Item deleted");
+		showToast(__("Item deleted"));
 		emit("saved");
 		emit("close");
 	} catch (err) {
-		showToast(applyServerErrors(err) ?? "Failed to delete the item", "error");
+		showToast(applyServerErrors(err) ?? __("Failed to delete the item"), "error");
 	}
 }
 </script>
@@ -199,7 +205,7 @@ async function onDelete() {
 					<button
 						type="button"
 						class="text-ink-500 hover:text-ink-900 text-lg leading-none"
-						aria-label="Close"
+						:aria-label="__('Close')"
 						@click="emit('close')"
 					>
 						×
@@ -209,7 +215,7 @@ async function onDelete() {
 				<div class="p-5 space-y-3 overflow-y-auto min-h-0">
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 						<DeskField
-							label="Item code"
+							:label="__('Item code')"
 							required
 							:error="errors.item_code"
 							:hint="
@@ -220,26 +226,26 @@ async function onDelete() {
 								v-model="form.item_code"
 								class="font-mono"
 								:disabled="editing"
-								placeholder="e.g. CEM-OPC53"
+								:placeholder="__('e.g. CEM-OPC53')"
 								@input="clearError('item_code')"
 							/>
 						</DeskField>
-						<DeskField label="Item name">
+						<DeskField :label="__('Item name')">
 							<DeskInput
 								v-model="form.item_name"
-								placeholder="Cement — OPC 53 Grade"
+								:placeholder="__('Cement — OPC 53 Grade')"
 							/>
 						</DeskField>
 					</div>
 
 					<div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-						<DeskField label="Item group" required :error="errors.item_group">
+						<DeskField :label="__('Item group')" required :error="errors.item_group">
 							<DeskLinkPicker
 								v-model="form.item_group"
 								doctype="Item Group"
 								label-field="name"
 								value-field="name"
-								placeholder="— Select group —"
+								:placeholder="__('— Select group —')"
 								@change="clearError('item_group')"
 							/>
 						</DeskField>
@@ -249,7 +255,7 @@ async function onDelete() {
 								doctype="UOM"
 								label-field="name"
 								value-field="name"
-								placeholder="— Select UOM —"
+								:placeholder="__('— Select UOM —')"
 								@change="clearError('stock_uom')"
 							/>
 						</DeskField>
@@ -269,13 +275,13 @@ async function onDelete() {
 					</DeskField>
 
 					<DeskField
-						label="Rate Master"
+						:label="__('Rate Master')"
 						hint="Links this item to the QS price book, so purchase lines can check their rate against it."
 					>
 						<DeskSearchableSelect
 							v-model="form.custom_rate_master"
 							:options="rateMasterOptions"
-							placeholder="Not linked"
+							:placeholder="__('Not linked')"
 							search-placeholder="Search rate codes, descriptions…"
 							allow-clear
 						/>
@@ -286,30 +292,36 @@ async function onDelete() {
 						class="text-[11px] text-warning-700 bg-warning-50 border border-warning-200 px-2.5 py-2 -mt-1"
 						style="border-radius: 6px"
 					>
-						Unit mismatch — this item is <strong>{{ form.stock_uom }}</strong> but the
-						rate is per <strong>{{ linkedRate.uom }}</strong
-						>. The rate check compares the two figures directly, so the link does
-						nothing until the units match.
+						{{ __("Unit mismatch — this item is") }}
+						<strong>{{ form.stock_uom }}</strong> {{ __("but the rate is per") }}
+						<strong>{{ linkedRate.uom }}</strong
+						>{{
+							__(
+								". The rate check compares the two figures directly, so the link does nothing until the units match."
+							)
+						}}
 					</p>
 
 					<div class="pt-1">
 						<label class="flex items-center gap-2 text-sm text-ink-700">
 							<input v-model="form.is_stock_item" type="checkbox" />
-							Maintain stock (physical inventory)
+							{{ __("Maintain stock (physical inventory)") }}
 						</label>
-						<p class="text-[11px] text-ink-500 mt-1 ml-6">
-							On: a Purchase Receipt of this item adds to the project store, so it
-							appears in Material Consumption. Off: a service item (labour,
-							subcontractor work, charges) — no stock is tracked.
-							<span v-if="editing" class="text-warning-700"
-								>Can't be changed once the item has stock transactions.</span
-							>
+						<p class="text-[11px] text-ink-500 mt-1 ms-6">
+							{{
+								__(
+									"On: a Purchase Receipt of this item adds to the project store, so it appears in Material Consumption. Off: a service item (labour, subcontractor work, charges) — no stock is tracked."
+								)
+							}}
+							<span v-if="editing" class="text-warning-700">{{
+								__("Can't be changed once the item has stock transactions.")
+							}}</span>
 						</p>
 					</div>
 
 					<label class="flex items-center gap-2 text-sm text-ink-700">
 						<input v-model="form.disabled" type="checkbox" />
-						Disabled (hidden from pickers)
+						{{ __("Disabled (hidden from pickers)") }}
 					</label>
 				</div>
 
@@ -323,7 +335,7 @@ async function onDelete() {
 						style="border-radius: 6px"
 						@click="onDelete"
 					>
-						Delete
+						{{ __("Delete") }}
 					</button>
 					<span v-else></span>
 
@@ -334,7 +346,7 @@ async function onDelete() {
 							style="border-radius: 6px"
 							@click="emit('close')"
 						>
-							Cancel
+							{{ __("Cancel") }}
 						</button>
 						<button
 							type="button"

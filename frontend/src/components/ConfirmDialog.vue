@@ -17,9 +17,9 @@ import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	open: { type: Boolean, required: true },
-	title: { type: String, default: "Are you sure?" },
+	title: { type: String, default: () => __("Are you sure?") },
 	message: { type: String, default: "" },
-	confirmLabel: { type: String, default: "Confirm" },
+	confirmLabel: { type: String, default: () => __("Confirm") },
 	destructive: { type: Boolean, default: false },
 	loading: { type: Boolean, default: false },
 	requireText: { type: String, default: "" },
@@ -63,8 +63,8 @@ function confirm() {
 					<h2 class="text-sm font-semibold text-ink-900">{{ title }}</h2>
 					<button
 						type="button"
-						class="text-ink-500 hover:text-ink-900 text-lg leading-none ml-3"
-						aria-label="Close"
+						class="text-ink-500 hover:text-ink-900 text-lg leading-none ms-3"
+						:aria-label="__('Close')"
 						:disabled="loading"
 						@click="close"
 					>
@@ -103,7 +103,7 @@ function confirm() {
 						:disabled="loading"
 						@click="close"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 					<button
 						type="button"

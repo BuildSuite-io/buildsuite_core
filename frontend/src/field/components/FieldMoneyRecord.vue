@@ -140,7 +140,7 @@ const files = computed(() =>
 						<button
 							v-if="f.canRemove"
 							type="button"
-							class="absolute top-1.5 right-1.5 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
+							class="absolute top-1.5 end-1.5 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
 							:aria-label="__('Remove {0}', [f.name])"
 							data-field-money-file-remove
 							@click="removing = { name: f.file, file_name: f.name }"

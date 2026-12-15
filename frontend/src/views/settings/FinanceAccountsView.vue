@@ -180,11 +180,11 @@ async function del(acc) {
 						class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 					>
 						<tr>
-							<th class="text-left px-4 py-2">{{ __("Account") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Type") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Account no.") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Opening balance") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Current balance") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Account") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Type") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Account no.") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Opening balance") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Current balance") }}</th>
 							<th class="px-4 py-2"></th>
 						</tr>
 					</thead>
@@ -239,7 +239,7 @@ async function del(acc) {
 							<td class="px-4 py-2.5 font-mono text-ink-500">
 								{{ acc.account_no || "—" }}
 							</td>
-							<td class="px-4 py-2.5 text-right tabular-nums text-ink-700">
+							<td class="px-4 py-2.5 text-end tabular-nums text-ink-700">
 								{{ fmtINR(acc.opening_balance) }}
 								<span
 									v-if="acc.opening_balance && acc.opening_date"
@@ -258,11 +258,11 @@ async function del(acc) {
 								>
 							</td>
 							<td
-								class="px-4 py-2.5 text-right tabular-nums font-semibold text-ink-900"
+								class="px-4 py-2.5 text-end tabular-nums font-semibold text-ink-900"
 							>
 								{{ fmtINR(acc.current_balance) }}
 							</td>
-							<td class="px-4 py-2.5 text-right whitespace-nowrap">
+							<td class="px-4 py-2.5 text-end whitespace-nowrap">
 								<button
 									type="button"
 									class="text-[11px] px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"
@@ -272,7 +272,7 @@ async function del(acc) {
 								</button>
 								<button
 									type="button"
-									class="text-[11px] px-2 py-1 ml-1 text-danger-600 hover:underline"
+									class="text-[11px] px-2 py-1 ms-1 text-danger-600 hover:underline"
 									@click="del(acc)"
 								>
 									{{ __("Delete") }}
@@ -370,7 +370,7 @@ async function del(acc) {
 								<input
 									v-model.number="form.opening_balance"
 									type="number"
-									class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-right focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+									class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-end focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 									placeholder="0"
 								/>
 							</div>

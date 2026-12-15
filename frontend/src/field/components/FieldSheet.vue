@@ -35,7 +35,7 @@ defineEmits(["close"]);
 					</div>
 					<button
 						type="button"
-						class="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center rounded-xl text-ink-500 active:bg-ink-50"
+						class="w-11 h-11 -me-2 -mt-2 flex items-center justify-center rounded-xl text-ink-500 active:bg-ink-50"
 						:aria-label="__('Close')"
 						@click="$emit('close')"
 					>

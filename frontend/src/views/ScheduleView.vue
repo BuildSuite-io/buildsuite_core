@@ -23,6 +23,7 @@ import { computeAllConflicts, hasCycle, computeCascade } from "@/composables/use
 import { showToast } from "@/utils/appToast";
 import { useConfirm } from "@/composables/useConfirm";
 import { __ } from "@/utils/translate";
+import { LATN_DATE, dateLocale } from "@/utils/format";
 
 const store = useDataStore();
 const adapter = createDataAdapter(store);
@@ -132,10 +133,9 @@ async function onRestoreRevision(snap) {
 async function onDeleteRevision(snap) {
 	const ok = await confirmDialog({
 		title: __("Delete revision?"),
-		message: __(
-			'Delete the saved revision "{0}"? This does not change the schedule.',
-			[snap.label]
-		),
+		message: __('Delete the saved revision "{0}"? This does not change the schedule.', [
+			snap.label,
+		]),
 		confirmLabel: __("Delete"),
 		destructive: true,
 	});
@@ -212,7 +212,11 @@ function diffDays(a, b) {
 }
 function fmtShort(iso) {
 	if (!iso) return "";
-	return parseISO(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+	return parseISO(iso).toLocaleDateString(dateLocale(), {
+		...LATN_DATE,
+		day: "2-digit",
+		month: "short",
+	});
 }
 
 // === Data load ========================================================
@@ -709,7 +713,11 @@ const monthTicks = computed(() => {
 	cursor.setDate(1);
 	while (cursor.getTime() < dateRange.value.maxMs) {
 		out.push({
-			label: cursor.toLocaleDateString("en-IN", { month: "short", year: "2-digit" }),
+			label: cursor.toLocaleDateString(dateLocale(), {
+				...LATN_DATE,
+				month: "short",
+				year: "2-digit",
+			}),
 			x: dateToX(msToISO(cursor.getTime())),
 		});
 		cursor.setMonth(cursor.getMonth() + 1);
@@ -738,7 +746,7 @@ const subTicks = computed(() => {
 		if (viewMode.value === "day") label = String(cursor.getDate());
 		else if (viewMode.value === "week") label = `W${weekOf(cursor)}`;
 		else if (viewMode.value === "month")
-			label = cursor.toLocaleDateString("en-IN", { month: "short" });
+			label = cursor.toLocaleDateString(dateLocale(), { ...LATN_DATE, month: "short" });
 		else label = `Q${Math.floor(cursor.getMonth() / 3) + 1}`;
 		out.push({ label, x: dateToX(msToISO(cursor.getTime())) });
 		cursor.setDate(cursor.getDate() + stride);
@@ -1143,7 +1151,11 @@ onBeforeUnmount(() => {
 			<div>
 				<h1 class="text-lg font-semibold text-ink-900">{{ __("Schedule") }}</h1>
 				<p class="text-xs text-ink-500 mt-0.5">
-					{{ __("Gantt timeline — view the schedule and adjust task dates from the list") }}
+					{{
+						__(
+							"Gantt timeline — view the schedule and adjust task dates from the list"
+						)
+					}}
 				</p>
 			</div>
 			<div
@@ -1159,7 +1171,9 @@ onBeforeUnmount(() => {
 			v-if="canEditAny && allTasks.length"
 			class="mb-2 text-[11px] text-ink-500 flex items-center gap-2 flex-wrap"
 		>
-			<span>Edit a task's start / due dates inline in the list on the left.</span>
+			<span>{{
+				__("Edit a task's start / due dates inline in the list on the left.")
+			}}</span>
 		</div>
 
 		<!-- Toolbar -->
@@ -1183,7 +1197,7 @@ onBeforeUnmount(() => {
 				<button
 					v-for="m in ['day', 'week', 'month', 'quarter']"
 					:key="m"
-					class="px-3 py-1 text-xs capitalize border-l border-ink-200 first:border-l-0"
+					class="px-3 py-1 text-xs capitalize border-s border-ink-200 first:border-s-0"
 					:class="
 						viewMode === m ? 'bg-brand-50 text-brand-700' : 'bg-white text-ink-600'
 					"
@@ -1204,7 +1218,7 @@ onBeforeUnmount(() => {
 					{{ __("None") }}
 				</button>
 				<button
-					class="px-3 py-1 text-xs border-l border-ink-200"
+					class="px-3 py-1 text-xs border-s border-ink-200"
 					:class="
 						groupBy === 'stage'
 							? 'bg-brand-50 text-brand-700'
@@ -1215,7 +1229,7 @@ onBeforeUnmount(() => {
 					{{ __("By Stage") }}
 				</button>
 				<button
-					class="px-3 py-1 text-xs border-l border-ink-200"
+					class="px-3 py-1 text-xs border-s border-ink-200"
 					:class="
 						groupBy === 'wp' ? 'bg-brand-50 text-brand-700' : 'bg-white text-ink-600'
 					"
@@ -1276,7 +1290,7 @@ onBeforeUnmount(() => {
 				></div>
 				<div
 					v-if="revisionsOpen"
-					class="absolute right-0 top-full mt-1 z-[56] w-80 bg-white border border-ink-200 rounded-md shadow-fp-lg"
+					class="absolute end-0 top-full mt-1 z-[56] w-80 bg-white border border-ink-200 rounded-md shadow-fp-lg"
 				>
 					<div class="p-2 border-b border-ink-100 flex items-center gap-1.5">
 						<input
@@ -1301,7 +1315,11 @@ onBeforeUnmount(() => {
 							v-if="!revisions.length"
 							class="px-3 py-4 text-center text-[11px] text-ink-400 italic"
 						>
-							{{ __("No saved revisions yet. Save one to snapshot the current schedule.") }}
+							{{
+								__(
+									"No saved revisions yet. Save one to snapshot the current schedule."
+								)
+							}}
 						</div>
 						<div
 							v-for="rev in revisions"
@@ -1342,10 +1360,12 @@ onBeforeUnmount(() => {
 				{{ __("+ New Task") }}
 			</button>
 
-			<div class="ml-auto text-xs text-ink-500 flex items-center gap-3">
+			<div class="ms-auto text-xs text-ink-500 flex items-center gap-3">
 				<span>{{ __("{0} tasks", [allTasks.length]) }}</span>
 				<span v-if="allDeps.length">· {{ __("{0} dependencies", [allDeps.length]) }}</span>
-				<span class="text-ink-400 italic hidden md:inline">{{ __("Ctrl + scroll to zoom") }}</span>
+				<span class="text-ink-400 italic hidden md:inline">{{
+					__("Ctrl + scroll to zoom")
+				}}</span>
 			</div>
 		</div>
 
@@ -1371,7 +1391,7 @@ onBeforeUnmount(() => {
 			>
 				<!-- Left pane -->
 				<div
-					class="flex-shrink-0 border-r border-ink-200 overflow-hidden"
+					class="flex-shrink-0 border-e border-ink-200 overflow-hidden"
 					:style="{ width: LEFT_PANE_WIDTH + 'px' }"
 				>
 					<div
@@ -1381,7 +1401,7 @@ onBeforeUnmount(() => {
 						<!-- S162 — task search is the left-pane column header (icon + clear). -->
 						<div class="relative flex-1 min-w-0">
 							<svg
-								class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-400 pointer-events-none"
+								class="absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-400 pointer-events-none"
 								fill="none"
 								stroke="currentColor"
 								viewBox="0 0 24 24"
@@ -1397,12 +1417,12 @@ onBeforeUnmount(() => {
 								v-model="search"
 								type="text"
 								:placeholder="__('Search tasks…')"
-								class="w-full text-xs pl-7 pr-7 py-1 border border-ink-200 rounded bg-white text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+								class="w-full text-xs ps-7 pe-7 py-1 border border-ink-200 rounded bg-white text-ink-800 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 							/>
 							<button
 								v-if="search"
 								type="button"
-								class="absolute right-1.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400 hover:text-ink-700"
+								class="absolute end-1.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400 hover:text-ink-700"
 								:title="__('Clear search')"
 								:aria-label="__('Clear search')"
 								@click="search = ''"
@@ -1467,7 +1487,9 @@ onBeforeUnmount(() => {
 										<span class="text-[10px] text-ink-500 tabular-nums">
 											{{
 												r.computedFinish
-													? __("finish {0}", [fmtShort(r.computedFinish)])
+													? __("finish {0}", [
+															fmtShort(r.computedFinish),
+													  ])
 													: __("no dates")
 											}}
 										</span>
@@ -1513,9 +1535,9 @@ onBeforeUnmount(() => {
 													onScheduleInput(r.task, 'endDate', $event)
 												"
 											/>
-											<span class="text-[9px] text-ink-400 ml-1"
-												>{{ __("milestone") }}</span
-											>
+											<span class="text-[9px] text-ink-400 ms-1">{{
+												__("milestone")
+											}}</span>
 										</template>
 										<template v-else>
 											<input
@@ -1530,7 +1552,9 @@ onBeforeUnmount(() => {
 													onScheduleInput(r.task, 'startDate', $event)
 												"
 											/>
-											<span class="text-[10px] text-ink-400">→</span>
+											<span class="bidi-arrow text-[10px] text-ink-400"
+												>→</span
+											>
 											<input
 												type="date"
 												class="schedule-date-input"
@@ -1548,7 +1572,7 @@ onBeforeUnmount(() => {
 								</div>
 								<div
 									v-if="r.task.schedule_conflict"
-									class="ml-1 text-[10px] px-1.5 py-0.5 bg-danger-50 text-danger-700 rounded-full whitespace-nowrap"
+									class="ms-1 text-[10px] px-1.5 py-0.5 bg-danger-50 text-danger-700 rounded-full whitespace-nowrap"
 									:title="r.task.conflict_reason"
 								>
 									!
@@ -1558,9 +1582,10 @@ onBeforeUnmount(() => {
 					</div>
 				</div>
 
-				<!-- Right pane — timeline -->
+				<!-- Right pane — timeline. Time always runs left to right, also in RTL languages. -->
 				<div
 					ref="timelineRef"
+					dir="ltr"
 					class="flex-1 overflow-x-auto overflow-y-hidden relative"
 					@wheel="onTimelineWheel"
 				>
@@ -1573,14 +1598,14 @@ onBeforeUnmount(() => {
 					>
 						<!-- Header strip -->
 						<div
-							class="absolute top-0 left-0 right-0 bg-ink-50 border-b border-ink-200"
+							class="absolute top-0 start-0 end-0 bg-ink-50 border-b border-ink-200"
 							:style="{ height: HEADER_HEIGHT + 'px' }"
 						>
 							<div class="relative border-b border-ink-200" style="height: 24px">
 								<div
 									v-for="(m, i) in monthTicks"
 									:key="'m-' + i"
-									class="absolute top-0 px-2 py-1 text-[11px] text-ink-700 font-medium whitespace-nowrap border-l border-ink-200"
+									class="absolute top-0 px-2 py-1 text-[11px] text-ink-700 font-medium whitespace-nowrap border-s border-ink-200"
 									:style="{ left: m.x + 'px', height: '24px' }"
 								>
 									{{ m.label }}
@@ -1590,7 +1615,7 @@ onBeforeUnmount(() => {
 								<div
 									v-for="(s, i) in subTicks"
 									:key="'s-' + i"
-									class="absolute top-0 px-1 py-1 text-[10px] text-ink-500 whitespace-nowrap border-l border-ink-100"
+									class="absolute top-0 px-1 py-1 text-[10px] text-ink-500 whitespace-nowrap border-s border-ink-100"
 									:style="{ left: s.x + 'px', height: '32px' }"
 								>
 									{{ s.label }}
@@ -1621,7 +1646,8 @@ onBeforeUnmount(() => {
 									"
 								>
 									<span class="truncate text-[9px] leading-none"
-										>{{ fmtShort(projectBand.startISO) }} →
+										>{{ fmtShort(projectBand.startISO) }}
+										<span class="bidi-arrow">→</span>
 										{{ fmtShort(projectBand.endISO) }}</span
 									>
 								</div>
@@ -1676,7 +1702,7 @@ onBeforeUnmount(() => {
 									></div>
 									<div
 										v-if="sb.fillPx > 0"
-										class="absolute left-0 top-0 bottom-0 bg-brand-500/70 rounded-l-sm pointer-events-none"
+										class="absolute start-0 top-0 bottom-0 bg-brand-500/70 rounded-s-sm pointer-events-none"
 										:style="{ width: sb.fillPx + 'px' }"
 									></div>
 								</template>
@@ -1705,7 +1731,11 @@ onBeforeUnmount(() => {
 										height: SUMMARY_BAR_HEIGHT + 'px',
 									}"
 									class="bg-ink-900 cursor-help"
-									:title="__('Stage planned end') + ' · ' + fmtShort(sb.group.plannedEnd)"
+									:title="
+										__('Stage planned end') +
+										' · ' +
+										fmtShort(sb.group.plannedEnd)
+									"
 								></div>
 							</template>
 
@@ -1713,7 +1743,7 @@ onBeforeUnmount(() => {
 							<svg
 								:width="timelineWidth"
 								:height="timelineHeight"
-								class="absolute top-0 left-0 pointer-events-none"
+								class="absolute top-0 start-0 pointer-events-none"
 							>
 								<defs>
 									<marker
@@ -1781,7 +1811,7 @@ onBeforeUnmount(() => {
 							>
 								<span
 									v-if="!undatedHover || undatedHover.taskId !== b.task.id"
-									class="absolute left-2 top-1/2 -translate-y-1/2 text-[10px] text-ink-400 italic select-none pointer-events-none"
+									class="absolute start-2 top-1/2 -translate-y-1/2 text-[10px] text-ink-400 italic select-none pointer-events-none"
 									>{{
 										canEditTask(b.task)
 											? __(
@@ -1848,21 +1878,21 @@ onBeforeUnmount(() => {
 								<div
 									v-if="b.task.progress > 0"
 									:class="[
-										'absolute top-0 bottom-0 left-0 rounded-l pointer-events-none',
+										'absolute top-0 bottom-0 start-0 rounded-s pointer-events-none',
 										barFillClass(b.task),
 									]"
 									:style="{ width: Math.min(100, b.task.progress) + '%' }"
 								></div>
 								<div
 									v-if="canEditTask(b.task)"
-									class="absolute left-0 top-0 bottom-0 w-2 cursor-w-resize hover:bg-white/30 z-10"
+									class="absolute start-0 top-0 bottom-0 w-2 cursor-w-resize hover:bg-white/30 z-10"
 									@mousedown.stop="
 										onBarMouseDown(b.task, $event, 'resize-start')
 									"
 								></div>
 								<div
 									v-if="canEditTask(b.task)"
-									class="absolute right-0 top-0 bottom-0 w-2 cursor-e-resize hover:bg-white/30 z-10"
+									class="absolute end-0 top-0 bottom-0 w-2 cursor-e-resize hover:bg-white/30 z-10"
 									@mousedown.stop="onBarMouseDown(b.task, $event, 'resize-end')"
 								></div>
 								<span
@@ -1883,15 +1913,19 @@ onBeforeUnmount(() => {
 										b.task.status !== 'In Delay' &&
 										b.width > 18
 									"
-									class="relative ml-auto text-[11px] leading-none text-white z-[5]"
+									class="relative ms-auto text-[11px] leading-none text-white z-[5]"
 									:title="__('Overdue')"
 									>⏱</span
 								>
 								<div
 									v-if="canEditTask(b.task)"
 									data-link-arrow="true"
-									class="absolute -right-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-2 border-brand-700 cursor-crosshair opacity-50 group-hover:opacity-100 z-20 shadow transition-opacity"
-									:title="__('Drag to another task to create a Finish-to-Start dependency')"
+									class="absolute -end-4 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-2 border-brand-700 cursor-crosshair opacity-50 group-hover:opacity-100 z-20 shadow transition-opacity"
+									:title="
+										__(
+											'Drag to another task to create a Finish-to-Start dependency'
+										)
+									"
 									@mousedown.stop="onArrowHandleMouseDown(b.task, $event)"
 								></div>
 							</div>
@@ -1913,7 +1947,9 @@ onBeforeUnmount(() => {
 									b.task.schedule_conflict
 										? b.task.name + ' — ' + b.task.conflict_reason
 										: b.task.name +
-										  ' · ' + __('Milestone') + ' · ' +
+										  ' · ' +
+										  __('Milestone') +
+										  ' · ' +
 										  fmtShort(b.task.endDate) +
 										  (b.isOverdue ? ' · ' + __('OVERDUE') : '')
 								"
@@ -1951,7 +1987,7 @@ onBeforeUnmount(() => {
 									/>
 								</svg>
 								<span
-									class="ml-1 truncate text-[10px] font-medium max-w-[140px]"
+									class="ms-1 truncate text-[10px] font-medium max-w-[140px]"
 									:class="
 										b.isOverdue && !b.task.schedule_conflict
 											? 'text-warning-700'
@@ -1961,7 +1997,7 @@ onBeforeUnmount(() => {
 									>{{ b.task.name
 									}}<span
 										v-if="b.isOverdue && !b.task.schedule_conflict"
-										class="ml-1"
+										class="ms-1"
 										>⏱</span
 									></span
 								>
@@ -1974,7 +2010,11 @@ onBeforeUnmount(() => {
 										top: (ROW_HEIGHT - 16) / 2 + 'px',
 										pointerEvents: 'auto',
 									}"
-									:title="__('Drag to another task to create a Finish-to-Start dependency')"
+									:title="
+										__(
+											'Drag to another task to create a Finish-to-Start dependency'
+										)
+									"
 									@mousedown.stop="onArrowHandleMouseDown(b.task, $event)"
 								></div>
 							</div>
@@ -1982,7 +2022,7 @@ onBeforeUnmount(() => {
 							<!-- Ghost dependency arrow (drag-to-create preview) -->
 							<svg
 								v-if="depGhost"
-								class="absolute top-0 left-0 pointer-events-none z-30"
+								class="absolute top-0 start-0 pointer-events-none z-30"
 								:width="timelineWidth"
 								:height="timelineHeight"
 							>
@@ -2063,7 +2103,8 @@ onBeforeUnmount(() => {
 					{{ __("Dependency") }}
 				</div>
 				<div class="text-xs text-ink-700 mb-2 font-mono">
-					{{ popoverDep.dep.predecessor }} → {{ popoverDep.dep.successor }}
+					{{ popoverDep.dep.predecessor }} <span class="bidi-arrow">→</span>
+					{{ popoverDep.dep.successor }}
 				</div>
 				<div class="flex items-center gap-2 mb-2">
 					<label class="text-[11px] text-ink-500 w-12">{{ __("Type") }}</label>
@@ -2098,7 +2139,7 @@ onBeforeUnmount(() => {
 					>
 						{{ __("Delete") }}
 					</button>
-					<div class="ml-auto flex items-center gap-2">
+					<div class="ms-auto flex items-center gap-2">
 						<button
 							class="text-xs px-2 py-1 border border-ink-200 rounded hover:bg-ink-50"
 							@click="popoverDep = null"
@@ -2136,8 +2177,12 @@ onBeforeUnmount(() => {
 							<div class="text-[11px] text-ink-500 mt-0.5">
 								{{
 									previewState.moves.length === 1
-										? __("{0} downstream task would shift forward", [previewState.moves.length])
-										: __("{0} downstream tasks would shift forward", [previewState.moves.length])
+										? __("{0} downstream task would shift forward", [
+												previewState.moves.length,
+										  ])
+										: __("{0} downstream tasks would shift forward", [
+												previewState.moves.length,
+										  ])
 								}}
 							</div>
 						</div>
@@ -2159,17 +2204,21 @@ onBeforeUnmount(() => {
 							<div class="text-[10px] uppercase tracking-wider text-ink-500">
 								{{ __("From") }}
 							</div>
-							<div class="text-[10px] uppercase tracking-wider text-ink-500">{{ __("To") }}</div>
+							<div class="text-[10px] uppercase tracking-wider text-ink-500">
+								{{ __("To") }}
+							</div>
 							<template v-for="m in previewState.moves" :key="m.task">
 								<div class="text-ink-900 truncate" :title="taskName(m.task)">
 									{{ taskName(m.task) }}
 								</div>
 								<div class="text-ink-700">
-									{{ fmtShort(m.old_start || m.old_end) }} →
+									{{ fmtShort(m.old_start || m.old_end) }}
+									<span class="bidi-arrow">→</span>
 									{{ fmtShort(m.old_end) }}
 								</div>
 								<div class="text-brand-700 font-medium">
-									{{ fmtShort(m.new_start || m.new_end) }} →
+									{{ fmtShort(m.new_start || m.new_end) }}
+									<span class="bidi-arrow">→</span>
 									{{ fmtShort(m.new_end) }}
 								</div>
 							</template>
@@ -2207,9 +2256,9 @@ onBeforeUnmount(() => {
 			class="mt-3 px-3 py-2 bg-white border border-ink-200 rounded-lg space-y-1.5 text-xs text-ink-600"
 		>
 			<div class="flex items-center gap-4 flex-wrap">
-				<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
-					>{{ __("Type") }}</span
-				>
+				<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">{{
+					__("Type")
+				}}</span>
 				<div class="flex items-center gap-1.5">
 					<span class="inline-block w-5 h-2.5 rounded bg-brand-500"></span
 					><span>{{ __("Activity") }}</span>
@@ -2233,21 +2282,21 @@ onBeforeUnmount(() => {
 				</div>
 			</div>
 			<div class="flex items-center gap-4 flex-wrap">
-				<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
-					>{{ __("Status") }}</span
-				>
+				<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">{{
+					__("Status")
+				}}</span>
 				<div class="flex items-center gap-1.5">
 					<span
 						class="inline-block w-5 h-2.5 rounded bg-success-100 border border-success-700 relative overflow-hidden"
 						><span
-							class="absolute inset-y-0 left-0 w-full bg-success-600"
+							class="absolute inset-y-0 start-0 w-full bg-success-600"
 						></span></span
 					>{{ __("Completed") }}
 				</div>
 				<div class="flex items-center gap-1.5">
 					<span
 						class="inline-block w-5 h-2.5 rounded bg-brand-100 border border-brand-700 relative overflow-hidden"
-						><span class="absolute inset-y-0 left-0 w-3/5 bg-brand-600"></span></span
+						><span class="absolute inset-y-0 start-0 w-3/5 bg-brand-600"></span></span
 					>{{ __("In Progress") }}
 				</div>
 				<div class="flex items-center gap-1.5">
@@ -2259,7 +2308,9 @@ onBeforeUnmount(() => {
 				<div class="flex items-center gap-1.5">
 					<span
 						class="inline-block w-5 h-2.5 rounded gantt-in-delay-track border border-warning-700 relative overflow-hidden"
-						><span class="absolute inset-y-0 left-0 w-2/5 bg-warning-600"></span></span
+						><span
+							class="absolute inset-y-0 start-0 w-2/5 bg-warning-600"
+						></span></span
 					>{{ __("In Delay") }}
 				</div>
 				<div class="flex items-center gap-1.5">
@@ -2271,19 +2322,20 @@ onBeforeUnmount(() => {
 				<div class="flex items-center gap-1.5">
 					<span
 						class="inline-block w-5 h-2.5 rounded bg-danger-100 border border-danger-700 relative overflow-hidden"
-						><span class="absolute inset-y-0 left-0 w-3/5 bg-danger-600"></span></span
+						><span class="absolute inset-y-0 start-0 w-3/5 bg-danger-600"></span></span
 					>{{ __("Schedule conflict") }}
 				</div>
 				<div class="flex items-center gap-1.5">
 					<span
 						class="inline-block w-5 h-2.5 rounded bg-brand-100 border border-brand-700 ring-2 ring-warning-500 ring-offset-1 relative overflow-hidden"
-						><span class="absolute inset-y-0 left-0 w-3/5 bg-brand-600"></span></span
+						><span class="absolute inset-y-0 start-0 w-3/5 bg-brand-600"></span></span
 					>{{ __("Overdue") }} <span class="text-ink-500">⏱</span>
 				</div>
-				<div v-if="groupBy === 'stage'" class="ml-auto flex items-center gap-1.5">
-					<span class="inline-block w-0.5 h-3 bg-ink-900"></span>{{ __("Stage planned end") }}
+				<div v-if="groupBy === 'stage'" class="ms-auto flex items-center gap-1.5">
+					<span class="inline-block w-0.5 h-3 bg-ink-900"></span
+					>{{ __("Stage planned end") }}
 				</div>
-				<div class="flex items-center gap-1.5" :class="{ 'ml-auto': groupBy !== 'stage' }">
+				<div class="flex items-center gap-1.5" :class="{ 'ms-auto': groupBy !== 'stage' }">
 					<span class="w-px h-3 bg-danger-500/60"></span>{{ __("Today") }}
 				</div>
 			</div>
@@ -2293,7 +2345,7 @@ onBeforeUnmount(() => {
 		<Teleport to="body">
 			<div
 				v-if="errorMsg"
-				class="fixed bottom-6 right-6 bg-danger-50 border border-danger-200 text-danger-700 text-sm px-3 py-2 rounded-lg shadow-fp-lg z-[70] max-w-md"
+				class="fixed bottom-6 end-6 bg-danger-50 border border-danger-200 text-danger-700 text-sm px-3 py-2 rounded-lg shadow-fp-lg z-[70] max-w-md"
 			>
 				{{ errorMsg }}
 			</div>

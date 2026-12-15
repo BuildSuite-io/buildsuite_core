@@ -163,7 +163,7 @@ onMounted(() => {
 								router.push(`/settings/project-categories/${props.id}/template`)
 							"
 						>
-							{{ __("Edit default template") }} →
+							{{ __("Edit default template") }} <span class="bidi-arrow">→</span>
 						</button>
 					</div>
 				</DeskSection>

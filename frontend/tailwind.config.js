@@ -13,7 +13,14 @@ export default {
 	theme: {
 		extend: {
 			fontFamily: {
-				sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				// Inter covers Latin; the browser falls back per glyph to IBM Plex Sans Arabic for Arabic.
+				sans: [
+					"Inter",
+					"IBM Plex Sans Arabic",
+					"ui-sans-serif",
+					"system-ui",
+					"sans-serif",
+				],
 				mono: ["JetBrains Mono", "ui-monospace", "monospace"],
 			},
 			colors: {

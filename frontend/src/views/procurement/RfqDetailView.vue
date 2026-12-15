@@ -284,12 +284,12 @@ const breadcrumbs = computed(() => [
 		<template #actions>
 			<ProcurementStatusPill
 				:status="rfq.status"
-				class="self-center mr-1"
+				class="self-center me-1"
 				data-test="rfq-status"
 			/>
 			<span
 				v-if="wfActive && wfState && wfState !== rfq.status"
-				class="self-center mr-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+				class="self-center me-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
 				>{{ __(wfState) }}</span
 			>
 			<button
@@ -466,11 +466,11 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 820px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Supplier") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Contact person") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Email") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Emailed") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Quotation") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Supplier") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Contact person") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Email") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Emailed") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Quotation") }}</th>
 						<th class="px-3 py-2"></th>
 					</tr>
 				</thead>
@@ -545,20 +545,20 @@ const breadcrumbs = computed(() => [
 							<template v-if="s.quotation">
 								<DeskLink
 									:to="`/procurement/supplier-quotations/${s.quotation.name}`"
-									class="ml-2"
+									class="ms-2"
 									>{{ s.quotation.name }}</DeskLink
 								>
-								<span class="text-ink-500 ml-1 tabular-nums">{{
+								<span class="text-ink-500 ms-1 tabular-nums">{{
 									fmtINR(s.quotation.total)
 								}}</span>
 							</template>
 						</td>
-						<td class="px-3 py-2.5 text-right whitespace-nowrap">
+						<td class="px-3 py-2.5 text-end whitespace-nowrap">
 							<template v-if="canManage && !isCancelled">
 								<template v-if="editing === s.supplier">
 									<button
 										type="button"
-										class="text-brand-700 hover:underline mr-3"
+										class="text-brand-700 hover:underline me-3"
 										@click="saveEdit(s)"
 									>
 										{{ __("Save") }}
@@ -574,7 +574,7 @@ const breadcrumbs = computed(() => [
 								<template v-else>
 									<button
 										type="button"
-										class="text-ink-600 hover:underline mr-3"
+										class="text-ink-600 hover:underline me-3"
 										data-test="rfq-edit-contact"
 										@click="startEdit(s)"
 									>
@@ -582,7 +582,7 @@ const breadcrumbs = computed(() => [
 									</button>
 									<button
 										type="button"
-										class="text-ink-600 hover:underline mr-3"
+										class="text-ink-600 hover:underline me-3"
 										@click="onPrint(s.supplier)"
 									>
 										{{ __("Print") }}
@@ -590,7 +590,7 @@ const breadcrumbs = computed(() => [
 									<button
 										v-if="isSubmitted"
 										type="button"
-										class="text-ink-600 hover:underline mr-3"
+										class="text-ink-600 hover:underline me-3"
 										@click="openMail(s.supplier)"
 									>
 										{{ __("Email") }}
@@ -626,9 +626,9 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 560px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -641,7 +641,7 @@ const breadcrumbs = computed(() => [
 							<span class="text-ink-900">{{ it.item_name || it.item_code }}</span>
 							<span
 								v-if="it.item_name && it.item_code !== it.item_name"
-								class="text-[10px] font-mono text-ink-400 ml-1.5"
+								class="text-[10px] font-mono text-ink-400 ms-1.5"
 								>{{ it.item_code }}</span
 							>
 							<span
@@ -660,7 +660,7 @@ const breadcrumbs = computed(() => [
 								>{{ it.cost_code.label }}</span
 							>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ it.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ it.uom || "—" }}</td>
@@ -697,10 +697,10 @@ const breadcrumbs = computed(() => [
 						<td class="px-3 py-2.5 text-ink-500 whitespace-nowrap">
 							{{ fmtDate(q.transaction_date) }}
 						</td>
-						<td class="px-3 py-2.5 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2.5 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtINR(q.total) }}
 						</td>
-						<td class="px-3 py-2.5 text-right">
+						<td class="px-3 py-2.5 text-end">
 							<ProcurementStatusPill :status="q.status" kind="quotation" />
 						</td>
 					</tr>

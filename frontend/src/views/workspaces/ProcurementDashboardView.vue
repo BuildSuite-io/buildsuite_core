@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { fmtCompactINR, fmtDate } from "@/utils/format";
+import { fmtCompactINR, fmtDate, LATN_DATE } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { getProcurementDashboard } from "@/data/procurementApi";
 import { useProjectNames } from "@/composables/useProjectNames";
@@ -11,6 +11,7 @@ import { __, currentLang } from "@/utils/translate";
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -327,7 +328,7 @@ function grnTone(status) {
 							<h2 class="text-sm font-semibold text-ink-900">
 								{{ __("Needs action") }}
 							</h2>
-							<span class="ml-auto text-[11px] text-ink-500">{{ __("Today") }}</span>
+							<span class="ms-auto text-[11px] text-ink-500">{{ __("Today") }}</span>
 						</div>
 						<ul class="divide-y divide-ink-100">
 							<li v-for="row in actionRows" :key="row.key">
@@ -395,8 +396,8 @@ function grnTone(status) {
 							</h2>
 							<RouterLink
 								to="/procurement/receipts"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("View all") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="kpis.recent_receipts.length" class="divide-y divide-ink-100">

@@ -470,7 +470,7 @@ const pastRows = computed(() =>
 			<button
 				v-if="!pickerOpen"
 				type="button"
-				class="w-full h-12 px-4 text-left text-base bg-white border border-ink-200 rounded-xl flex items-center gap-2 active:bg-ink-50"
+				class="w-full h-12 px-4 text-start text-base bg-white border border-ink-200 rounded-xl flex items-center gap-2 active:bg-ink-50"
 				data-field-exp-project
 				@click="openPicker"
 			>
@@ -517,7 +517,7 @@ const pastRows = computed(() =>
 						v-for="p in projectSearch.rows.value"
 						:key="p.name"
 						type="button"
-						class="w-full text-left px-3 py-2 min-h-[48px] rounded-lg active:bg-brand-50"
+						class="w-full text-start px-3 py-2 min-h-[48px] rounded-lg active:bg-brand-50"
 						:class="p.name === effectiveProject ? 'bg-brand-50' : ''"
 						@click="pick(p)"
 					>

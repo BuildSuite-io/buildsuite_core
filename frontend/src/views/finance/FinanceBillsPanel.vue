@@ -29,7 +29,10 @@ import { useActiveCompany } from "@/composables/useActiveCompany";
 import { fmtDate, fmtINR, fmtCurrency } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
-const breadcrumbs = [{ label: __("Project Finance"), to: "/project-finance" }, { label: __("Bills") }];
+const breadcrumbs = [
+	{ label: __("Project Finance"), to: "/project-finance" },
+	{ label: __("Bills") },
+];
 const router = useRouter();
 const { canCreate } = usePermissions();
 // "+ New bill" opens a chooser for a Supplier bill (Purchase Invoice) or a Subcontractor
@@ -192,7 +195,12 @@ async function savePay() {
 	const amt = Number(pay.amount) || 0;
 	if (amt <= 0) return showToast(__("Enter an amount greater than zero."), "error");
 	if (amt > Number(pay.row.outstanding) + 0.01)
-		return showToast(__("Can't exceed the outstanding {0}.", [fmtCurrency(pay.row.outstanding, pay.row.currency)]), "error");
+		return showToast(
+			__("Can't exceed the outstanding {0}.", [
+				fmtCurrency(pay.row.outstanding, pay.row.currency),
+			]),
+			"error"
+		);
 	if (!pay.pay_from) return showToast(__("Pick the account to pay from."), "error");
 	pay.saving = true;
 	try {
@@ -232,7 +240,8 @@ const advancePartyOptions = computed(() => {
 	const subs = [];
 	for (const s of parties.value) {
 		const opt = { value: s.name, label: s.supplier_name || s.name };
-		if (s.supplier_type === "Subcontractor") subs.push({ ...opt, group: __("Subcontractors") });
+		if (s.supplier_type === "Subcontractor")
+			subs.push({ ...opt, group: __("Subcontractors") });
 		else suppliers.push({ ...opt, group: __("Suppliers") });
 	}
 	return [...suppliers, ...subs];
@@ -266,7 +275,8 @@ async function openAdvance() {
 }
 async function saveAdvance() {
 	if (!adv.supplier) return showToast(__("Pick a party."), "error");
-	if (!(Number(adv.amount) > 0)) return showToast(__("Enter an amount greater than zero."), "error");
+	if (!(Number(adv.amount) > 0))
+		return showToast(__("Enter an amount greater than zero."), "error");
 	if (!adv.pay_from) return showToast(__("Pick the account to pay from."), "error");
 	adv.saving = true;
 	try {
@@ -301,7 +311,12 @@ async function saveAdvance() {
 				>
 					{{ __("Record advance") }}
 				</button>
-				<button v-if="canNewBill" type="button" class="desk-save-btn" @click="newOpen = true">
+				<button
+					v-if="canNewBill"
+					type="button"
+					class="desk-save-btn"
+					@click="newOpen = true"
+				>
 					{{ __("+ New bill") }}
 				</button>
 			</div>
@@ -382,8 +397,10 @@ async function saveAdvance() {
 				>
 					{{ __("Clear filters") }}
 				</button>
-				<span class="text-[11px] text-ink-400 ml-auto">{{
-					rows.length === 1 ? __("{0} bill", [rows.length]) : __("{0} bills", [rows.length])
+				<span class="text-[11px] text-ink-400 ms-auto">{{
+					rows.length === 1
+						? __("{0} bill", [rows.length])
+						: __("{0} bills", [rows.length])
 				}}</span>
 			</div>
 
@@ -393,16 +410,16 @@ async function saveAdvance() {
 						class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200"
 					>
 						<tr>
-							<th class="text-left px-3 py-2">{{ __("Bill") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Party") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Project") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Due") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Aging") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Total") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Outstanding") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Retention") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Bill") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Party") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Project") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Due") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Aging") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Total") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Outstanding") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Retention") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 							<th class="px-3 py-2"></th>
 						</tr>
 					</thead>
@@ -443,23 +460,23 @@ async function saveAdvance() {
 									>{{ aging(r).label }}</span
 								><span v-else class="text-ink-300">—</span>
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtCurrency(r.total, r.currency) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums font-medium"
+								class="px-3 py-2 text-end tabular-nums font-medium"
 								:class="r.outstanding > 0.01 ? 'text-ink-900' : 'text-ink-400'"
 							>
 								{{ fmtCurrency(r.outstanding, r.currency) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 								:class="r.retention > 0.01 ? 'text-warning-700' : 'text-ink-300'"
 							>
 								{{ r.retention > 0.01 ? fmtINR(r.retention) : "—" }}
 							</td>
 							<td class="px-3 py-2"><StatusBadge :status="r.status" size="xs" /></td>
-							<td class="px-3 py-2 text-right whitespace-nowrap">
+							<td class="px-3 py-2 text-end whitespace-nowrap">
 								<button
 									v-if="
 										r.kind === 'supplier' &&
@@ -541,26 +558,34 @@ async function saveAdvance() {
 					<button
 						v-if="canCreate('supplierBill')"
 						type="button"
-						class="w-full text-left border border-ink-200 hover:border-brand-400 hover:bg-brand-50/40 rounded-lg px-4 py-3 transition-colors"
+						class="w-full text-start border border-ink-200 hover:border-brand-400 hover:bg-brand-50/40 rounded-lg px-4 py-3 transition-colors"
 						@click="newSupplierBill"
 					>
-						<div class="text-sm font-medium text-ink-900">{{ __("Supplier bill") }}</div>
+						<div class="text-sm font-medium text-ink-900">
+							{{ __("Supplier bill") }}
+						</div>
 						<div class="text-[11px] text-ink-500 mt-0.5">
 							{{
-								__("A direct purchase from a supplier (materials, services) — an ERPNext Purchase Invoice.")
+								__(
+									"A direct purchase from a supplier (materials, services) — an ERPNext Purchase Invoice."
+								)
 							}}
 						</div>
 					</button>
 					<button
 						v-if="canCreate('subcontractorBill')"
 						type="button"
-						class="w-full text-left border border-ink-200 hover:border-brand-400 hover:bg-brand-50/40 rounded-lg px-4 py-3 transition-colors"
+						class="w-full text-start border border-ink-200 hover:border-brand-400 hover:bg-brand-50/40 rounded-lg px-4 py-3 transition-colors"
 						@click="newSubcontractorBill"
 					>
-						<div class="text-sm font-medium text-ink-900">{{ __("Subcontractor bill") }}</div>
+						<div class="text-sm font-medium text-ink-900">
+							{{ __("Subcontractor bill") }}
+						</div>
 						<div class="text-[11px] text-ink-500 mt-0.5">
 							{{
-								__("An RA / work-done bill against a Subcontractor Work Order (with retention).")
+								__(
+									"An RA / work-done bill against a Subcontractor Work Order (with retention)."
+								)
 							}}
 						</div>
 					</button>
@@ -592,9 +617,10 @@ async function saveAdvance() {
 				</header>
 				<div class="px-4 py-4 space-y-3">
 					<div class="text-sm text-ink-700">
-						Pay <span class="font-medium">{{ pay.row?.party }}</span> against
+						{{ __("Pay") }} <span class="font-medium">{{ pay.row?.party }}</span>
+						{{ __("against") }}
 						<span class="font-mono text-xs">{{ pay.row?.name }}</span
-						>. Outstanding
+						>{{ __(". Outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtCurrency(pay.row?.outstanding, pay.row?.currency)
 						}}</span
@@ -626,7 +652,9 @@ async function saveAdvance() {
 							></DeskField
 						>
 						<DeskField :label="__('Reference no.')"
-							><DeskInput v-model="pay.reference_no" :placeholder="__('UTR / cheque no.')"
+							><DeskInput
+								v-model="pay.reference_no"
+								:placeholder="__('UTR / cheque no.')"
 						/></DeskField>
 					</div>
 				</div>
@@ -638,7 +666,7 @@ async function saveAdvance() {
 						class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"
 						@click="pay.open = false"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 					<button
 						type="button"
@@ -677,7 +705,9 @@ async function saveAdvance() {
 				<div class="px-4 py-4 space-y-3">
 					<p class="text-[11px] text-ink-500">
 						{{
-							__("Money paid to a supplier or subcontractor before (or without) a bill — it stays on the party's account until a later bill draws it down.")
+							__(
+								"Money paid to a supplier or subcontractor before (or without) a bill — it stays on the party's account until a later bill draws it down."
+							)
 						}}
 					</p>
 					<DeskField :label="__('Party')" required>
@@ -718,7 +748,9 @@ async function saveAdvance() {
 							></DeskField
 						>
 						<DeskField :label="__('Reference no.')"
-							><DeskInput v-model="adv.reference_no" :placeholder="__('UTR / cheque no.')"
+							><DeskInput
+								v-model="adv.reference_no"
+								:placeholder="__('UTR / cheque no.')"
 						/></DeskField>
 					</div>
 				</div>
@@ -730,7 +762,7 @@ async function saveAdvance() {
 						class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"
 						@click="adv.open = false"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 					<button
 						type="button"

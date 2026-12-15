@@ -542,7 +542,7 @@ const primaryLabel = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="w-11 h-11 -mr-1 -mt-1 flex items-center justify-center text-ink-400 active:text-danger-600"
+							class="w-11 h-11 -me-1 -mt-1 flex items-center justify-center text-ink-400 active:text-danger-600"
 							:aria-label="__('Remove {0}', [l.item_name])"
 							@click="removeLine(l)"
 						>
@@ -639,7 +639,7 @@ const primaryLabel = computed(() => {
 					v-for="i in pickRows"
 					:key="i.name"
 					type="button"
-					class="w-full flex items-center gap-2 px-4 py-3 min-h-[52px] text-left bg-white border-b border-ink-100 active:bg-brand-50"
+					class="w-full flex items-center gap-2 px-4 py-3 min-h-[52px] text-start bg-white border-b border-ink-100 active:bg-brand-50"
 					:aria-pressed="chosen.has(i.name)"
 					@click="addItem(i)"
 				>

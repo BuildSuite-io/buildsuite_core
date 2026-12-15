@@ -3369,7 +3369,7 @@ Approved 1 clean item.,1 élément sans réserve approuvé.
 Approved {0} clean items.,{0} éléments sans réserve approuvés.
 Approved {0} of {1}. The rest changed or are not yours to approve; open them one by one.,{0} sur {1} approuvés. Les autres ont changé ou ne relèvent pas de vous ; ouvrez-les un par un.
 Nothing is waiting on you.,Rien ne vous attend.
-"Showing {0} of {1}. Pick a kind or search to find the rest.","Affichage de {0} sur {1}. Choisissez un type ou lancez une recherche pour trouver les autres."
+Showing {0} of {1}. Pick a kind or search to find the rest.,Affichage de {0} sur {1}. Choisissez un type ou lancez une recherche pour trouver les autres.
 Nothing you sent is waiting on anyone.,Rien de ce que vous avez envoyé n'attend quelqu'un.
 Nothing decided yet today.,Rien de décidé aujourd'hui.
 {0} waiting on you · {1},{0} vous attendent · {1}
@@ -3910,24 +3910,24 @@ Edit material consumption,Modifier la consommation de matériel
 Edit headcount,Modifier l'effectif
 Edit petty cash request,Modifier la demande de petite caisse
 Nothing here with this filter.,Rien ici avec ce filtre.
-"Delete this {0}?","Supprimer ce/cette {0} ?"
-"{0}: say why","{0} : dites pourquoi"
-"{0} is removed for good.","{0} est supprimé définitivement."
-"{0} stays on record as cancelled.","{0} reste enregistré comme annulé."
-"The reason is kept on {0} for whoever raised it.","La raison est conservée sur {0} pour la personne qui l'a créé."
-"{0} deleted","{0} supprimé"
-"{0} is now {1}","{0} est maintenant {1}"
-"{0} submitted","{0} soumis"
-"{0} cancelled","{0} annulé"
-"{0} updated","{0} mis à jour"
-"{0} cannot be opened here.","{0} ne peut pas être ouvert ici."
+Delete this {0}?,Supprimer ce/cette {0} ?
+{0}: say why,{0} : dites pourquoi
+{0} is removed for good.,{0} est supprimé définitivement.
+{0} stays on record as cancelled.,{0} reste enregistré comme annulé.
+The reason is kept on {0} for whoever raised it.,La raison est conservée sur {0} pour la personne qui l'a créé.
+{0} deleted,{0} supprimé
+{0} is now {1},{0} est maintenant {1}
+{0} submitted,{0} soumis
+{0} cancelled,{0} annulé
+{0} updated,{0} mis à jour
+{0} cannot be opened here.,{0} ne peut pas être ouvert ici.
 Which record?,Quel enregistrement ?
 Only a draft can be deleted.,Seul un brouillon peut être supprimé.
-"{0} follows an approval workflow: use its actions.","{0} suit un flux d'approbation : utilisez ses actions."
+{0} follows an approval workflow: use its actions.,{0} suit un flux d'approbation : utilisez ses actions.
 Only a draft can be submitted.,Seul un brouillon peut être soumis.
 Only a submitted record can be cancelled.,Seul un enregistrement soumis peut être annulé.
 Verify,Vérifier
-"{0} verified","{0} vérifié"
+{0} verified,{0} vérifié
 {0} half day,{0} demi-journée
 {0} OT only,{0} HS seules
 No workers,Aucun ouvrier
@@ -4038,7 +4038,7 @@ Team-scoped workflow notification email not sent,E-mail de notification du flux 
 Team-scoped Notifications (bell + email),Notifications limitées à l'équipe (cloche + e-mail)
 "BuildSuite notifies the people who can act next, in the app (bell) and by email, on the states ticked Send Email On State: people whose persona follows the project team only for their own team's projects, everyone else as usual. Replaces this workflow's Send Email Alert, which is switched off. Notification rules (Settings > Notification) are separate.","BuildSuite avertit les personnes qui peuvent agir ensuite, dans l'application (cloche) et par e-mail, sur les états cochés « Envoyer un e-mail sur l'état » : les personnes dont le persona suit l'équipe du projet uniquement pour les projets de leur équipe, les autres comme d'habitude. Remplace l'alerte e-mail de ce flux de travail, qui est désactivée. Les règles de notification (Paramètres > Notification) sont distinctes."
 "Emails will be sent with next possible workflow actions, to everyone with the role, on the states ticked Send Email On State. Off and locked while Team-scoped Notifications is ticked: BuildSuite then emails the project team instead.","Des e-mails seront envoyés avec les prochaines actions possibles du flux de travail, à tous les titulaires du rôle, sur les états cochés « Envoyer un e-mail sur l'état ». Désactivé et verrouillé tant que les notifications limitées à l'équipe sont cochées : BuildSuite envoie alors l'e-mail à l'équipe du projet."
-"These roles can take a step in this workflow but cannot open a {0}: {1}. Frappe lets only someone who can open a document act on it, so they could never approve it and would never be told. Give them Read on {0} (Role Permissions Manager) or remove their transitions.","Ces rôles peuvent franchir une étape de ce flux de travail mais ne peuvent pas ouvrir un(e) {0} : {1}. Frappe ne laisse agir sur un document que ceux qui peuvent l'ouvrir : ils ne pourraient jamais l'approuver et n'en seraient jamais avertis. Donnez-leur la lecture sur {0} (Gestionnaire des autorisations de rôle) ou retirez leurs transitions."
+"These roles can take a step in this workflow but cannot open a {0}: {1}. Frappe lets only someone who can open a document act on it, so they could never approve it and would never be told. Give them Read on {0} (Role Permissions Manager) or remove their transitions.",Ces rôles peuvent franchir une étape de ce flux de travail mais ne peuvent pas ouvrir un(e) {0} : {1}. Frappe ne laisse agir sur un document que ceux qui peuvent l'ouvrir : ils ne pourraient jamais l'approuver et n'en seraient jamais avertis. Donnez-leur la lecture sur {0} (Gestionnaire des autorisations de rôle) ou retirez leurs transitions.
 Approvers cannot open the document,Les approbateurs ne peuvent pas ouvrir le document
 "Nobody can act on {0} {1} ({2}): no user holding {3} can open it. Check the project team, User Permissions and these roles' permissions.","Personne ne peut agir sur {0} {1} ({2}) : aucun utilisateur ayant {3} ne peut l'ouvrir. Vérifiez l'équipe du projet, les autorisations utilisateur et les autorisations de ces rôles."
 Loading page,Chargement de la page
@@ -4085,10 +4085,10 @@ e.g. Supplier failed the last quality test,ex. Le fournisseur a échoué au dern
 Shown on the order's page while it is on hold.,Affiché sur la page de la commande tant qu'elle est en attente.
 Put on hold,Mettre en attente
 Workflow,Workflow
-{0} is fully received and billed: there is nothing to hold or close.,"{0} est entièrement reçue et facturée : il n'y a rien à mettre en attente ni à clôturer."
-Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.,"Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
-{0} is fully received: there is nothing to stop.,"{0} est entièrement reçue : il n'y a rien à arrêter."
-{0} is governed by a workflow: use its actions.,"{0} est régi par un workflow : utilisez ses actions."
+{0} is fully received and billed: there is nothing to hold or close.,{0} est entièrement reçue et facturée : il n'y a rien à mettre en attente ni à clôturer.
+"Say why the order is on hold: put it on hold from BuildSuite, or with Status > Hold.","Indiquez pourquoi la commande est en attente : mettez-la en attente depuis BuildSuite, ou avec Statut > Mettre en attente."
+{0} is fully received: there is nothing to stop.,{0} est entièrement reçue : il n'y a rien à arrêter.
+{0} is governed by a workflow: use its actions.,{0} est régi par un workflow : utilisez ses actions.
 Why we lose,Pourquoi nous perdons
 Lost reason,Motif de perte
 Search reasons…,Rechercher des motifs…
@@ -4139,3 +4139,524 @@ Next,Suivant
 Switch to,Passer à
 "BuildSuite Field, the on-site app: attendance, progress, material, deliveries, approvals.","BuildSuite Field, l'application de chantier : présence, avancement, matériel, livraisons, approbations."
 You are not permitted to open the Profit and Loss report.,Vous n'êtes pas autorisé à ouvrir le compte de résultat.
+No access,Aucun accès
+Allocated projects,Projets affectés
++ Add project,+ Ajouter un projet
+Field Attendance can import every worker allocated to a project in one click.,La présence chantier peut importer en un clic tous les ouvriers affectés à un projet.
+Remove project,Retirer le projet
+Switch company,Changer de société
+current company,société actuelle
+Pick cost code,Choisir un code de coût
+"Pick a group, or expand and drill to an item.","Choisissez un groupe, ou dépliez-le pour descendre jusqu’à un article."
+Loading cost codes…,Chargement des codes de coût…
+No BOQ found for this project yet. Cost coding is best done after the BOQ lands.,Aucun devis quantitatif trouvé pour ce projet. L’imputation des coûts se fait idéalement après l’arrivée du devis quantitatif.
+No matching cost codes.,Aucun code de coût correspondant.
+No items match,Aucun article ne correspond
+Group covers most cases. Items are optional precision.,Le groupe couvre la plupart des cas. Les articles apportent une précision facultative.
+Clear selection,Effacer la sélection
+"Search code or description (e.g. slab, flooring, D.02)…","Rechercher un code ou une description (ex. dalle, revêtement de sol, D.02)…"
+New customer,Nouveau client
+Individual,Particulier
+Partnership,Société de personnes
+Customer name,Nom du client
+e.g. Prestige Group,ex. Prestige Group
+Select gender,Sélectionner le genre
+— Engaged directly —,— Engagé directement —
+Filters:,Filtres :
+Apply,Appliquer
+{0} row,{0} ligne
+{0} rows,{0} lignes
+Running report…,Exécution du rapport…
+Prev,Préc.
+Search this report…,Rechercher dans ce rapport…
+Unit mismatch — this item is,Unités incompatibles — cet article est en
+but the rate is per,mais le tarif est par
+". The rate check compares the two figures directly, so the link does nothing until the units match.",". La vérification du tarif compare directement les deux valeurs, le lien n’a donc aucun effet tant que les unités ne correspondent pas."
+Maintain stock (physical inventory),Gérer le stock (inventaire physique)
+"On: a Purchase Receipt of this item adds to the project store, so it appears in Material Consumption. Off: a service item (labour, subcontractor work, charges) — no stock is tracked.","Activé : un reçu d’achat de cet article alimente le magasin du projet, il apparaît donc dans la consommation de matériaux. Désactivé : article de service (main-d’œuvre, travaux sous-traités, frais) — aucun stock n’est suivi."
+Can't be changed once the item has stock transactions.,Ne peut plus être modifié une fois que l’article a des mouvements de stock.
+Disabled (hidden from pickers),Désactivé (masqué dans les sélecteurs)
+— Select group —,— Sélectionner un groupe —
+Not linked,Non lié
+No roles yet — add at least one below.,Aucun rôle pour l’instant — ajoutez-en au moins un ci-dessous.
++ Add role…,+ Ajouter un rôle…
+All assignable roles added.,Tous les rôles attribuables ont été ajoutés.
+Remove role,Retirer le rôle
+Add a line,Ajouter une ligne
+"Pick it out of the library — the quantity is always yours to enter. To type one from scratch, use","Choisissez-la dans la bibliothèque — la quantité reste à votre saisie. Pour en saisir une de zéro, utilisez"
+on the grid.,sur la grille.
+Line amount,Montant de la ligne
+Add line,Ajouter la ligne
+Pick an assembly…,Choisir un assemblage…
+optional,facultatif
+Switch role,Changer de rôle
+current role,rôle actuel
+No printable document for,Aucun document imprimable pour
+This stage appears to be delayed. Record the reason before opening Stage Review.,Cette étape semble en retard. Indiquez la raison avant d’ouvrir la revue d’étape.
+— Select reason —,— Sélectionner une raison —
+Custom…,Personnalisée…
+Why is this stage delayed?,Pourquoi cette étape est-elle en retard ?
+Describe the delay,Décrivez le retard
+Responsible party,Partie responsable
+No. of days delayed,Nombre de jours de retard
+Additional notes,Notes complémentaires
+Optional context,Contexte facultatif
+Add tasks to stage,Ajouter des tâches à l’étape
+New stage,Nouvelle étape
+Suggest tasks by date overlap,Suggérer des tâches selon le chevauchement des dates
+{0} task selected,{0} tâche sélectionnée
+{0} tasks selected,{0} tâches sélectionnées
+— Any assignee —,— Tout assigné —
+— Any status —,— Tout statut —
+No tasks created on this project yet. Create tasks in the Tasks tab before adding them to a stage.,Aucune tâche créée sur ce projet. Créez des tâches dans l’onglet Tâches avant de les ajouter à une étape.
+No tasks match your filters.,Aucune tâche ne correspond à vos filtres.
+· {0} task,· {0} tâche
+· {0} tasks,· {0} tâches
+No dates set,Aucune date définie
+Save selection,Enregistrer la sélection
+Search tasks,Rechercher des tâches
+New task,Nouvelle tâche
+e.g. Level 5 column casting,ex. Coulage des poteaux du niveau 5
+Optional context for this task,Contexte facultatif pour cette tâche
++ Add Row,+ Ajouter une ligne
+BOQ lines appear once this tender is priced off an estimate.,Les lignes du devis quantitatif apparaissent une fois cette soumission chiffrée à partir d’une estimation.
+Cost before margin — the tender's margin is added to the rate on save.,Coût avant marge — la marge de la soumission est ajoutée au tarif à l’enregistrement.
+· {0} section,· {0} section
+· {0} sections,· {0} sections
+Heading,Titre
+Add section,Ajouter une section
+Blank section,Section vide
+Takes the template's name if left blank,Prend le nom du modèle si laissé vide
+Remove section,Retirer la section
+Pull in a different clause…,Insérer une autre clause…
+Create new trade,Créer un corps de métier
+Trade name,Nom du corps de métier
+Pick a trade…,Choisir un corps de métier…
+Create a new trade,Créer un nouveau corps de métier
+No rows yet.,Aucune ligne pour l’instant.
+Open row detail,Ouvrir le détail de la ligne
+Not submitted yet.,Pas encore soumis.
+Back,Retour
+Failed to load {0} metadata.,Échec du chargement des métadonnées de {0}.
+Couldn't load this list. Please adjust your filters or try again.,Impossible de charger cette liste. Ajustez vos filtres ou réessayez.
+Click to edit,Cliquer pour modifier
+Remove filter,Retirer le filtre
+Set,Défini
+Not Set,Non défini
+Add…,Ajouter…
+Field,Champ
+Select…,Sélectionner…
+Type a value and press Enter,Saisissez une valeur et appuyez sur Entrée
++ Add filter,+ Ajouter un filtre
+Columns ▾,Colonnes ▾
+No records found,Aucun enregistrement trouvé
+Rows per page,Lignes par page
+Showing,Affichage
+of,sur
+Page,Page
+Select all rows,Sélectionner toutes les lignes
+Print,Imprimer
+Breadcrumb,Fil d’Ariane
+"Print, or save as PDF from the print dialog","Imprimer, ou enregistrer en PDF depuis la boîte de dialogue d’impression"
+No matches.,Aucun résultat.
+Sort unavailable,Tri indisponible
+Sort by,Trier par
+BuildSuite Access,Accès BuildSuite
+You do not have permission to open this workspace,Vous n’avez pas l’autorisation d’ouvrir cet espace de travail
+"Your account is authenticated, but backend access checks blocked this route. Contact your administrator to request BuildSuite Core roles.","Votre compte est authentifié, mais les contrôles d’accès du serveur ont bloqué cette route. Contactez votre administrateur pour demander les rôles BuildSuite Core."
+Access check reason,Raison du contrôle d’accès
+Target route,Route cible
+Required access,Accès requis
+System Manager role,Rôle System Manager
+Your roles,Vos rôles
+Go to Home,Aller à l’accueil
+Open Frappe Desk,Ouvrir Frappe Desk
+not found.,introuvable.
+to make changes,pour apporter des modifications
+", and make a revision to change it.",", et créez une révision pour le modifier."
+{0} Rate Master,Référentiel de prix {0}
+This record is,Cet enregistrement est
+cancelled,annulé
+— the quantities went back to site stock. Click,— les quantités sont retournées au stock du chantier. Cliquez sur
+to create a corrected Draft.,pour créer un brouillon corrigé.
+Posted — the quantities have left site stock. Cancel to reverse it.,Comptabilisé — les quantités ont quitté le stock du chantier. Annulez pour l’inverser.
+Not cost-coded,Sans code de coût
+No items on this entry.,Aucun article sur cette saisie.
+"Planned, committed, actual and variance per cost code, grouped by cost type.","Planifié, engagé, réel et écart par code de coût, regroupés par type de coût."
+Cost type,Type de coût
+Variance over,Écart supérieur à
+Pick a project to run this report.,Choisissez un projet pour exécuter ce rapport.
+No approved BOQ on this project — there is nothing to measure cost against yet.,Aucun devis quantitatif approuvé sur ce projet — rien à quoi comparer les coûts pour l’instant.
+No cost codes exceed the selected variance threshold.,Aucun code de coût ne dépasse le seuil d’écart sélectionné.
+Planned {0} · Committed {1} · Actual {2},Planifié {0} · Engagé {1} · Réel {2}
+Cost vs Budget by Cost Code,Coût vs budget par code de coût
+Code or description…,Code ou description…
+"Stages slipping, what sits downstream, silent tasks and the weekly completion trend.","Étapes qui glissent, ce qui se trouve en aval, tâches silencieuses et tendance hebdomadaire d’achèvement."
+Slipping only,En glissement uniquement
+Complete,Terminé
+Slip,Glissement
+Downstream,En aval
+{0} entries · {1} completed,{0} saisies · {1} terminées
+"Progress entries filed per week, most recent last.","Saisies d’avancement déposées par semaine, la plus récente en dernier."
+Insights is available to leadership roles.,Analyses est disponible pour les rôles de direction.
+Ask your data,Interrogez vos données
+Describe the report you want. Reshape it afterwards in plain language.,Décrivez le rapport souhaité. Remaniez-le ensuite en langage courant.
+Build report,Créer le rapport
+Loading data…,Chargement des données…
+{0} record,{0} enregistrement
+· {0} {1} group,· {0} groupe {1}
+· {0} {1} groups,· {0} groupes {1}
+· {0} more not shown,· {0} de plus non affichés
+Field…,Champ…
+Value…,Valeur…
+No records match this scope.,Aucun enregistrement ne correspond à ce périmètre.
+total,total
+Share,Partager
+Preset reports,Rapports prédéfinis
+"Prompts are matched against BuildSuite's own data — every figure here comes from your records, and a question it can't map says so rather than guessing.","Les demandes sont confrontées aux données propres de BuildSuite — chaque chiffre ici provient de vos enregistrements, et une question qu’il ne peut pas interpréter le dit au lieu de deviner."
+"e.g. supplier bill value by supplier, top 5","ex. montant des factures fournisseurs par fournisseur, top 5"
+Search records…,Rechercher des enregistrements…
+"Change it — e.g. show as a pie, top 5, group by month, all projects","Modifiez-le — ex. afficher en camembert, top 5, regrouper par mois, tous les projets"
+"This project has no store, so nothing can be issued from it.","Ce projet n’a pas de magasin, rien ne peut donc en être sorti."
+Issue now,Sortir maintenant
+Nothing added yet. Use the picker above to choose what left the store.,Rien d’ajouté pour l’instant. Utilisez le sélecteur ci-dessus pour choisir ce qui a quitté le magasin.
+Booking,Imputation
+— Not cost-coded —,— Sans code de coût —
+Items consumed,Articles consommés
++ Add item — search name or code…,+ Ajouter un article — rechercher par nom ou code…
+{0} · {1} · This will be,{0} · {1} · Ce sera
+Selected task,Tâche sélectionnée
+is currently at,est actuellement à
+. The Cumulative progress % you enter below will become the task's new state on save.,. Le % d’avancement cumulé saisi ci-dessous deviendra le nouvel état de la tâche à l’enregistrement.
+404 · Not Found,404 · Introuvable
+We couldn't find that page,Nous n’avons pas trouvé cette page
+"The page or record doesn't exist, may have been deleted, or you don't have access to it.","La page ou l’enregistrement n’existe pas, a peut-être été supprimé, ou vous n’y avez pas accès."
+Back to Home,Retour à l’accueil
+All notifications,Toutes les notifications
+That notification is not here.,Cette notification n’est pas ici.
+"It may have been cleared, or it belongs to someone else.","Elle a peut-être été effacée, ou elle appartient à quelqu’un d’autre."
+Related record,Enregistrement associé
+Read,Lue
+Module shortcuts,Raccourcis du module
+No shortcuts available,Aucun raccourci disponible
+There are no shortcuts configured for this workspace yet.,Aucun raccourci n’est encore configuré pour cet espace de travail.
+{0} of {1} activity complete,{0} activité sur {1} terminée
+{0} of {1} activities complete,{0} activités sur {1} terminées
+Showing {0} of {1} photographs — a spread across {2} activity recorded in this period.,Affichage de {0} photos sur {1} — réparties sur {2} activité enregistrée sur cette période.
+Showing {0} of {1} photographs — a spread across {2} activities recorded in this period.,Affichage de {0} photos sur {1} — réparties sur {2} activités enregistrées sur cette période.
+{0} photograph recorded in this period.,{0} photo enregistrée sur cette période.
+{0} photographs recorded in this period.,{0} photos enregistrées sur cette période.
+Edit a task's start / due dates inline in the list on the left.,Modifiez directement les dates de début / d’échéance d’une tâche dans la liste de gauche.
+done ·,terminé ·
+{0} task linked · manage via the,{0} tâche liée · gérez-la via le
+{0} tasks linked · manage via the,{0} tâches liées · gérez-les via le
+button on the page.,bouton de la page.
+{0} done · {1} in progress,{0} terminées · {1} en cours
+/ {0}% planned,/ {0} % planifié
+{0}{1} pts vs plan,{0}{1} pts vs plan
+· expected {0}% by calendar,· {0} % attendu selon le calendrier
+{0} skilled · {1} unskilled,{0} qualifiés · {1} non qualifiés
+{0}d over,{0} j de dépassement
+{0}{1} pts,{0}{1} pts
+day total,jour au total
+days total,jours au total
+No delay reasons logged. Use,Aucune raison de retard enregistrée. Utilisez
+to record one.,pour en enregistrer une.
+progress entry filed against this stage's tasks. Counts are deployment-days (cumulative across filed entries) — not concurrent headcount.,saisie d’avancement déposée sur les tâches de cette étape. Les comptes sont des jours de déploiement (cumulés sur les saisies déposées) — pas un effectif simultané.
+progress entries filed against this stage's tasks. Counts are deployment-days (cumulative across filed entries) — not concurrent headcount.,saisies d’avancement déposées sur les tâches de cette étape. Les comptes sont des jours de déploiement (cumulés sur les saisies déposées) — pas un effectif simultané.
+Apply on,Appliquer sur
+(before tax) or,(avant taxes) ou
+(after tax).,(après taxes).
+. Outstanding,. Encours
+Unlinked advances paid to,Avances non liées versées à
+. Current outstanding,. Encours actuel
+— the suggested allocation settles as much of it as each advance allows.,— la répartition suggérée en règle autant que chaque avance le permet.
+Latest:,Dernière :
+{0}% on {1},{0} % le {1}
+· {0} entry total,· {0} saisie au total
+· {0} entries total,· {0} saisies au total
+⚠ Older entry — task's current progress is,⚠ Saisie plus ancienne — l’avancement actuel de la tâche est
+{0} workers,{0} ouvriers
+"({0} skilled, {1} unskilled)","({0} qualifiés, {1} non qualifiés)"
+Logo and subtext for,Logo et sous-titre pour
+", shown in the",", affichés dans l’"
+"that fronts every print of this company's documents (Work Order, Purchase Order, Invoice…). No logo? The letter head shows the company's initials.","qui figure en tête de chaque impression des documents de cette société (ordre de travaux, bon de commande, facture…). Pas de logo ? L’en-tête affiche les initiales de la société."
+All domain data lives in your browser's,Toutes les données métier résident dans le
+"— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and stage plannings persist across reloads in","de votre navigateur — sans serveur, sans API. Les projets, tâches, OM, devis quantitatifs, pièces jointes et plannings d’étapes créés persistent entre les rechargements dans"
+this browser only,ce navigateur uniquement
+— full domain payload (rehydrated by store.hydrate()).,— données métier complètes (réhydratées par store.hydrate()).
+— active role (separate so resetAll() preserves UI preference).,— rôle actif (séparé pour que resetAll() conserve la préférence d’interface).
+— active company (same independent-persistence pattern).,— société active (même principe de persistance indépendante).
+Attachment file bytes live as,Les octets des pièces jointes résident sous forme d’URL
+"URLs in the renderer process — session-only, lost on tab close (per §13.3 items 13 + 26).","dans le processus de rendu — uniquement pour la session, perdus à la fermeture de l’onglet (selon §13.3 points 13 + 26)."
+Wipe,Effacer
+and re-hydrate from seed. Role / active-company preferences survive (separate keys). Useful when seed data has been updated and you want to pick up the new shape.,et réhydrater depuis les données initiales. Les préférences de rôle / société active sont conservées (clés séparées). Utile lorsque les données initiales ont été mises à jour et que vous voulez récupérer la nouvelle structure.
+You're viewing this form as,Vous consultez ce formulaire en tant que
+. Saving requires the System Manager role.,. L’enregistrement nécessite le rôle System Manager.
+India,Inde
+created.,créé.
+Tiles render in the {0} workspace in the order below. Set a,Les tuiles s’affichent dans l’espace de travail {0} dans l’ordre ci-dessous. Définissez un
+(its Desk route is used),(sa route Desk est utilisée)
+or,ou
+(an in-app path like,(un chemin interne comme
+", or a Desk URL like",", ou une URL Desk comme"
+). Route overrides Report.,). La route a priorité sur le rapport.
+DocType tiles render in the {0} workspace's,"Les tuiles DocType s’affichent dans l’espace de travail {0}, groupe"
+Records,Enregistrements
+group. Each opens the generic list + add/edit form for that DocType (columns and filters come from the DocType's own fields).,. Chacune ouvre la liste générique + le formulaire d’ajout/modification de ce DocType (colonnes et filtres issus des champs du DocType).
+This request is,Cette demande est
+— it's out of the procurement queue. Click,— elle est sortie de la file d’approvisionnement. Cliquez sur
+to raise a corrected draft.,pour créer un brouillon corrigé.
+brings it into this report.,l’intègre à ce rapport.
+{0} has {1} in unadjusted advance payment,{0} a {1} en paiement d’avance non ajusté
+{0} has {1} in unadjusted advance payments,{0} a {1} en paiements d’avance non ajustés
+— adjust it against this invoice to reduce the outstanding.,— ajustez-le sur cette facture pour réduire l’encours.
+— adjust them against this invoice to reduce the outstanding.,— ajustez-les sur cette facture pour réduire l’encours.
+Link advance,Lier une avance
+Unadjusted advances received from,Avances non ajustées reçues de
+Company currency,Devise de la société
+{0} · Books & ledgers,{0} · Livres et grands livres
+Financial position,Situation financière
+{0} vendor payments pending,{0} paiements fournisseurs en attente
+Pending vendor payments,Paiements fournisseurs en attente
+due in {0}d,échéance dans {0} j
+Your workspaces,Vos espaces de travail
+{0} · System overview,{0} · Vue d’ensemble du système
+All systems,Tous les systèmes
+{0} users,{0} utilisateurs
+{0} projects,{0} projets
+12 workspaces installed,12 espaces de travail installés
+Recent activity,Activité récente
+Last 5 events from the store,5 derniers événements du store
+System health,Santé du système
+{0} · Portfolio overview,{0} · Vue d’ensemble du portefeuille
+Avg variance,Écart moyen
+"behind plan, schedule basis","en retard sur le plan, base planning"
+"ahead of plan, schedule basis","en avance sur le plan, base planning"
+Open SCOs · value,OM ouverts · valeur
+{0} pending decisions,{0} décisions en attente
+{0}{1}% variance,{0}{1} % d’écart
+No projects yet ·,Aucun projet pour l’instant ·
+Create one,En créer un
+Top risks,Principaux risques
+Schedule · cost · decisions,Planning · coût · décisions
+No critical risks detected,Aucun risque critique détecté
+"Schedule, cost, and decisions all within tolerance.","Planning, coût et décisions dans les tolérances."
+High-value approvals,Approbations de forte valeur
+SCO impact > {0}10 L,Impact OM > {0}10 L
+No high-value approvals pending.,Aucune approbation de forte valeur en attente.
+{0} · Estimating desk,{0} · Bureau d’estimation
+BOQs to estimate this week,Devis quantitatifs à estimer cette semaine
+{0} draft BOQ,{0} devis quantitatif en brouillon
+{0} draft BOQs,{0} devis quantitatifs en brouillon
+Active estimates,Estimations actives
+Draft BOQs awaiting submission,Devis quantitatifs en brouillon en attente de soumission
+Tenders due,Soumissions à rendre
+Avg win rate,Taux de succès moyen
+Last 12 months,12 derniers mois
+Approved BOQs,Devis quantitatifs approuvés
+In execution as templates,En exécution comme modèles
+Recent estimates,Estimations récentes
+No draft BOQs ·,Aucun devis quantitatif en brouillon ·
+Open Estimation,Ouvrir Estimation
+Combined planned value across shown drafts:,Valeur planifiée cumulée des brouillons affichés :
+Logged in as,Connecté en tant que
+Detailed landing page coming in Phase 2.x.,Page d’accueil détaillée prévue en phase 2.x.
+"This is a stub. The next set of prompts will populate role-specific shortcuts, KPIs, and recent activity tuned to a {0}'s day.","Ceci est une ébauche. La prochaine série d’invites ajoutera des raccourcis, KPI et activités récentes propres au rôle, adaptés à la journée d’un {0}."
+{0} · People operations,{0} · Opérations RH
+HR overview today,Aperçu RH du jour
+5 pending approvals,5 approbations en attente
+Labour vs office staff,Main-d’œuvre vs personnel de bureau
+Two different populations. Office staff are managed in HR; site labour is managed in Workforce.,Deux populations différentes. Le personnel de bureau est géré dans RH ; la main-d’œuvre de chantier dans Main-d'œuvre.
+{0} · My projects,{0} · Mes projets
+{0} active project,{0} projet actif
+{0} active projects,{0} projets actifs
+{0} pending approval,{0} approbation en attente
+{0} pending approvals,{0} approbations en attente
+{0} open task,{0} tâche ouverte
+{0} open tasks,{0} tâches ouvertes
+{0} pending SCO,{0} OM en attente
+{0} pending SCOs,{0} OM en attente
+No projects assigned to you.,Aucun projet ne vous est attribué.
+Pending approvals,Approbations en attente
+{0} · raised {1}d ago,{0} · créé il y a {1} j
+No SCO approvals waiting on you.,Aucune approbation d’OM ne vous attend.
+0 pending · Procurement (M4) — coming soon,0 en attente · Approvisionnement (M4) — bientôt disponible
+Petty cash requests,Demandes de petite caisse
+0 pending · Project Finance (M8) — coming soon,0 en attente · Finance de projet (M8) — bientôt disponible
+Today's critical tasks,Tâches critiques du jour
+Due {0} · {1} priority,Échéance {0} · priorité {1}
+No critical tasks · you're caught up.,Aucune tâche critique · vous êtes à jour.
+"Good morning, {0}","Bonjour, {0}"
+Today's project,Projet du jour
+Today's quick actions,Actions rapides du jour
+No open tasks assigned to you. Nice.,Aucune tâche ouverte ne vous est attribuée. Bien joué.
+Alerts,Alertes
+All clear ✓,Tout est en ordre ✓
+· No overdue tasks or behind-schedule work packages.,· Aucune tâche en retard ni lot de travaux en retard sur le planning.
+{0} · Site stores,{0} · Magasins de chantier
+Stock status today,État du stock aujourd’hui
+{0} GRN expected today,{0} réception attendue aujourd’hui
+{0} GRNs expected today,{0} réceptions attendues aujourd’hui
+Today's GRN list,Réceptions du jour
+{0} · expected {1},{0} · attendu {1}
+Core edition,Édition Core
+Go to,Aller à
+"Try a project, a person, a supplier, or a document number.","Essayez un projet, une personne, un fournisseur ou un numéro de document."
+Type to search,Saisissez pour rechercher
+"Jump to a list or report, or find a record by name or number.","Accédez à une liste ou un rapport, ou trouvez un enregistrement par nom ou numéro."
+↑↓ to move,↑↓ pour se déplacer
+Enter to open,Entrée pour ouvrir
+Esc to close,Échap pour fermer
+Open menu,Ouvrir le menu
+"Search anything — a project, a task, an order number...","Recherchez n’importe quoi — un projet, une tâche, un numéro de commande..."
+PROTOTYPE,PROTOTYPE
+Browse all workspaces,Parcourir tous les espaces de travail
+Sell rate · +{0}% margin,Tarif de vente · +{0} % de marge
+{0} — read-only · use,{0} — lecture seule · utilisez
+Linking the item to a Rate Master entry under,Lier l’article à une entrée du référentiel de prix sous
+· {0} TBD,· {0} à définir
+{0} PO placed,{0} BC passé
+{0} POs placed,{0} BC passés
+Could not load the project roster.,Impossible de charger l’effectif du projet.
+Are you sure?,Êtes-vous sûr ?
+Could not create the trade.,Impossible de créer le corps de métier.
+Failed to load print,Échec du chargement de l’impression
+Failed to run report.,Échec de l’exécution du rapport.
+Failed to create customer,Échec de la création du client
+Item updated,Article mis à jour
+Item created,Article créé
+Failed to save the item,Échec de l’enregistrement de l’article
+Item deleted,Article supprimé
+Failed to delete the item,Échec de la suppression de l’article
+No tasks overlap with the stage window.,Aucune tâche ne chevauche la période de l’étape.
+Could not save the delay reason.,Impossible d’enregistrer la raison du retard.
+Failed to load record.,Échec du chargement de l’enregistrement.
+Saved.,Enregistré.
+Created.,Créé.
+Submit failed.,Échec de la soumission.
+Cancel failed.,Échec de l’annulation.
+Amended — a draft was created.,Amendé — un brouillon a été créé.
+Amend failed.,Échec de l’amendement.
+Delete failed.,Échec de la suppression.
+Failed to load Delay Analysis,Échec du chargement de l’analyse des retards
+Failed to load Cost vs Budget,Échec du chargement de Coût vs budget
+Failed to delete subcontractor,Échec de la suppression du sous-traitant
+Could not load site stock,Impossible de charger le stock du chantier
+Could not load this entry,Impossible de charger cette saisie
+Request failed.,Échec de la requête.
+Search failed.,Échec de la recherche.
+Failed to load Delay Analysis.,Échec du chargement de l’analyse des retards.
+Failed to render print format.,Échec du rendu du format d’impression.
+Failed to load Cost vs Budget.,Échec du chargement de Coût vs budget.
+This cancels the submitted document.,Ceci annule le document soumis.
+Cancel document,Annuler le document
+Amend {0}?,Amender {0} ?
+Creates a fresh editable draft copy; the original stays cancelled.,Crée une nouvelle copie brouillon modifiable ; l’original reste annulé.
+This permanently removes the record.,Ceci supprime définitivement l’enregistrement.
+Delete item?,Supprimer l’article ?
+"Delete ""{0}"" from the item master? An item already used on an MR, PO or receipt cannot be deleted — disable it instead.","Supprimer « {0} » du référentiel d’articles ? Un article déjà utilisé sur une DM, un BC ou une réception ne peut pas être supprimé — désactivez-le plutôt."
+"Trade ""{0}"" created.",Corps de métier « {0} » créé.
+Replace this section's text,Remplacer le texte de cette section
+"Pulling in ""{0}"" overwrites what is in this section now.",Insérer « {0} » écrase le contenu actuel de cette section.
+Replace,Remplacer
+Confirm,Confirmer
+Couldn't tell which records you mean. Try naming one: {0}.,Impossible de savoir de quels enregistrements il s’agit. Essayez d’en nommer un : {0}.
+Read as: {0},Compris comme : {0}
+"Nothing in that changed the report. Try ""as a pie"", ""top 5"", ""by month"", ""over 10000"", ""show all"", or ""clear filters"".","Rien dans cette demande n’a modifié le rapport. Essayez « en camembert », « top 5 », « par mois », « plus de 10000 », « tout afficher » ou « effacer les filtres »."
+Applied: {0},Appliqué : {0}
+Reverted the last change.,Dernière modification annulée.
+Preset: {0},Prédéfini : {0}
+None reported,Aucun signalé
+Spend by supplier,Dépenses par fournisseur
+Revenue by month,Chiffre d’affaires par mois
+Tasks by status,Tâches par statut
+Expenses by cost type,Dépenses par type de coût
+Man-days by project,Jours-homme par projet
+Subcontractor billing,Facturation des sous-traitants
+Material received,Matériaux reçus
+Deliveries — detail,Livraisons — détail
+Material consumed,Matériaux consommés
+POs by status,BC par statut
+Site reporting by month,Rapports de chantier par mois
+Daily / weekly / monthly document. Client issue by default; internal detail is an option inside.,Document quotidien / hebdomadaire / mensuel. Diffusion client par défaut ; le détail interne est une option.
+Project P&L,P&L du projet
+"Income vs direct costs and overheads, from posted invoices, bills and verified expenses.","Produits vs coûts directs et frais généraux, à partir des factures, factures fournisseurs et dépenses vérifiées comptabilisées."
+Cost vs budget by cost code,Coût vs budget par code de coût
+Delay analysis,Analyse des retards
+"Stages slipping, by how much, and what sits downstream — plan vs actual, pending progress and the weekly completion trend.","Étapes qui glissent, de combien, et ce qui se trouve en aval — plan vs réel, avancement en attente et tendance hebdomadaire d’achèvement."
+Billing and collection,Facturation et encaissement
+"Invoiced, received, overdue and retention held by the client.","Facturé, reçu, en retard et retenue de garantie détenue, par client."
+Subcontractor position,Situation des sous-traitants
+"Per subcontractor: WO value, measured to date, measured not billed, billed, paid, retention, outstanding.","Par sous-traitant : montant de l’OT, mesuré à date, mesuré non facturé, facturé, payé, retenue de garantie, encours."
+Material status,État des matériaux
+"Ordered → received → consumed → at site by item, with overdue deliveries flagged.","Commandé → reçu → consommé → sur chantier par article, avec les livraisons en retard signalées."
+Accepted · Date,Accepté · Date
+Accepted for {0},Accepté pour {0}
+Acknowledged · Date,Accusé de réception · Date
+Against project,Projet concerné
+Attn:,À l’attention de :
+Authorised signatory · Date,Signataire autorisé · Date
+Balance due,Solde dû
+Bid total,Total de l’offre
+Bill to,Facturer à
+CIN:,CIN :
+Dated,Daté du
+"Dear {0},","Madame, Monsieur {0},"
+Deliver to project,Livrer au projet
+Deliver to the project site named above on or before {0}. Part deliveries are accepted against this order.,Livrer sur le chantier du projet indiqué ci-dessus au plus tard le {0}. Les livraisons partielles sont acceptées au titre de cette commande.
+Deliver to the project site named above. Part deliveries are accepted against this order.,Livrer sur le chantier du projet indiqué ci-dessus. Les livraisons partielles sont acceptées au titre de cette commande.
+Discount (on net total),Remise (sur le total net)
+Draft — not posted,Brouillon — non comptabilisé
+Each delivery must carry a challan quoting this PO number; quantities are confirmed at site on receipt.,Chaque livraison doit être accompagnée d’un bon de livraison mentionnant ce numéro de BC ; les quantités sont confirmées sur chantier à la réception.
+Earnest money deposit:,Garantie de soumission :
+Email:,E-mail :
+For {0},Pour {0}
+For {0} — Authorised signatory,Pour {0} — Signataire autorisé
+Generated {0},Généré le {0}
+Generated {0} using {1},Généré le {0} avec {1}
+Generated using {0},Généré avec {0}
+GSTIN:,GSTIN :
+GSTIN / Tax ID:,GSTIN / N° fiscal :
+Invoice no.,N° de facture
+Invoices must reference this PO and the site-acknowledged receipt quantities.,Les factures doivent faire référence à ce BC et aux quantités reçues validées sur chantier.
+Items to quote,Articles à chiffrer
+Material not conforming to the ordered specification may be rejected at site at the supplier's cost.,Tout matériau non conforme à la spécification commandée peut être refusé sur chantier aux frais du fournisseur.
+Material required by,Matériaux requis pour le
+Net of retention,Net de retenue de garantie
+Order date,Date de commande
+Ordered by,Commandé par
+Order items,Articles commandés
+Payment due by {0}. Interest may be charged on overdue amounts as per contract. This is a computer-generated invoice.,Paiement dû au plus tard le {0}. Des intérêts peuvent être appliqués aux montants en retard conformément au contrat. Cette facture est générée par ordinateur.
+"Performance guarantee: {0}% of the contract value ({1}), to be furnished on award.","Garantie de bonne exécution : {0} % de la valeur du contrat ({1}), à fournir à l’attribution."
+Phone:,Téléphone :
+Price,Prix
+Progress billing is measurement-based: certified Measurement Books drive each subcontractor bill.,La facturation de l’avancement repose sur les mesures : les carnets de mesures certifiés servent de base à chaque facture de sous-traitant.
+PURCHASE ORDER,BON DE COMMANDE
+QUOTATION,DEVIS
+Quotation reference · Date,Référence du devis · Date
+Quote by,Chiffrer avant le
+Received for {0},Reçu pour {0}
+REQUEST FOR QUOTATION,DEMANDE DE PRIX
+Retention ({0}%),Retenue de garantie ({0} %)
+"Retention of {0}% is withheld on each bill, released after completion and defect-liability sign-off.","Une retenue de garantie de {0} % est appliquée sur chaque facture, libérée après l’achèvement et la levée de la période de garantie des défauts."
+Schedule of prices,Bordereau des prix
+Scope of work,Étendue des travaux
+Site contact:,Contact sur chantier :
+Submitted to,Soumis à
+Tax @ {0}%,Taxe à {0} %
+Tax ID:,N° fiscal :
+TAX INVOICE,FACTURE FISCALE
+TENDER,SOUMISSION
+To — Subcontractor,À — Sous-traitant
+To — Supplier,À — Fournisseur
+Total order value,Valeur totale de la commande
+valid to {0},valable jusqu’au {0}
+Valid until,Valable jusqu’au
+WORK ORDER,ORDRE DE TRAVAUX
+Your rate,Votre tarif
+End date ({0}) can't be earlier than the start date ({1}).,La date de fin ({0}) ne peut pas être antérieure à la date de début ({1}).
+Start date ({0}) can't be before the {1} start date ({2}).,La date de début ({0}) ne peut pas être antérieure à la date de début du {1} ({2}).
+End date ({0}) can't be after the {1} end date ({2}).,La date de fin ({0}) ne peut pas être postérieure à la date de fin du {1} ({2}).
+project,projet
+parent project,projet parent

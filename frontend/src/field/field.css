@@ -8,8 +8,7 @@
 .field-col {
 	width: 100%;
 	max-width: 430px;
-	margin-left: auto;
-	margin-right: auto;
+	margin-inline: auto;
 }
 .field-sheet-col {
 	width: 100%;

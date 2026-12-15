@@ -129,7 +129,7 @@ async function submit() {
 const inputCls =
 	"w-full h-12 px-4 text-base border border-ink-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400";
 const hitCls =
-	"w-full text-left px-4 min-h-[44px] text-base text-ink-800 active:bg-ink-50 border-t border-ink-100 first:border-t-0";
+	"w-full text-start px-4 min-h-[44px] text-base text-ink-800 active:bg-ink-50 border-t border-ink-100 first:border-t-0";
 </script>
 
 <template>

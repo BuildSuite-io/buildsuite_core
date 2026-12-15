@@ -17,7 +17,7 @@ defineEmits(["click"]);
 <template>
 	<button
 		type="button"
-		class="w-full min-w-0 text-left bg-white border border-ink-200 rounded-2xl px-4 py-3.5 min-h-[64px] flex items-center gap-3 active:bg-ink-50"
+		class="w-full min-w-0 text-start bg-white border border-ink-200 rounded-2xl px-4 py-3.5 min-h-[64px] flex items-center gap-3 active:bg-ink-50"
 		@click="$emit('click')"
 	>
 		<span
@@ -54,7 +54,7 @@ defineEmits(["click"]);
 			stroke-width="2"
 			stroke-linecap="round"
 			stroke-linejoin="round"
-			class="text-ink-300 flex-shrink-0"
+			class="text-ink-300 flex-shrink-0 rtl:-scale-x-100"
 			aria-hidden="true"
 		>
 			<path d="M9 18l6-6-6-6" />

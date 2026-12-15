@@ -135,7 +135,9 @@ function toggle(k) {
 
 <template>
 	<DeskPage :title="__('Expense Summary')" :breadcrumbs="breadcrumbs" printable>
-		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">{{ __("Loading…") }}</div>
+		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">
+			{{ __("Loading…") }}
+		</div>
 		<div v-else-if="error" class="text-sm text-danger-600 py-10 text-center">{{ error }}</div>
 		<div v-else class="space-y-4">
 			<ReportFilters
@@ -146,15 +148,19 @@ function toggle(k) {
 				@clear="clearFilters"
 			>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Find") }}</span
-					>
-					<DeskInput v-model="f.q" :placeholder="__('Description or id…')" class="!w-48" />
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Find")
+					}}</span>
+					<DeskInput
+						v-model="f.q"
+						:placeholder="__('Description or id…')"
+						class="!w-48"
+					/>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Project") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Project")
+					}}</span>
 					<span class="w-48 inline-block">
 						<DeskSearchableSelect
 							v-model="f.project"
@@ -166,9 +172,9 @@ function toggle(k) {
 					</span>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Account") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Account")
+					}}</span>
 					<span class="w-52 inline-block">
 						<DeskSearchableSelect
 							v-model="f.account"
@@ -180,9 +186,9 @@ function toggle(k) {
 					</span>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Paid from") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Paid from")
+					}}</span>
 					<span class="w-44 inline-block">
 						<DeskSearchableSelect
 							v-model="f.source"
@@ -194,9 +200,9 @@ function toggle(k) {
 					</span>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Person") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Person")
+					}}</span>
 					<span class="w-44 inline-block">
 						<DeskSearchableSelect
 							v-model="f.holder"
@@ -212,9 +218,9 @@ function toggle(k) {
 			<!-- Controls -->
 			<div class="flex items-center gap-3 flex-wrap">
 				<div class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Group by") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Group by")
+					}}</span>
 					<select
 						v-model="groupBy"
 						class="text-xs px-2 py-1 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200"
@@ -225,17 +231,17 @@ function toggle(k) {
 					</select>
 				</div>
 				<div class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("From") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("From")
+					}}</span>
 					<DeskInput v-model="from" type="date" class="!w-36" />
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("To") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("To")
+					}}</span>
 					<DeskInput v-model="to" type="date" class="!w-36" />
 				</div>
-				<div class="ml-auto text-sm pr-4">
-					<span class="text-ink-500 mr-1">{{ __("Total") }}</span>
+				<div class="ms-auto text-sm pe-4">
+					<span class="text-ink-500 me-1">{{ __("Total") }}</span>
 					<span class="font-semibold text-ink-900 tabular-nums">
 						{{ fmtINR(grandTotal) }}</span
 					>
@@ -248,9 +254,9 @@ function toggle(k) {
 						class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 					>
 						<tr>
-							<th class="text-left px-4 py-2">{{ groupLabel }}</th>
-							<th class="text-right px-4 py-2">{{ __("Entries") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Total") }}</th>
+							<th class="text-start px-4 py-2">{{ groupLabel }}</th>
+							<th class="text-end px-4 py-2">{{ __("Entries") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Total") }}</th>
 							<th class="px-4 py-2"></th>
 						</tr>
 					</thead>
@@ -261,15 +267,15 @@ function toggle(k) {
 								@click="toggle(g.key)"
 							>
 								<td class="px-4 py-2.5 text-ink-900">{{ g.key }}</td>
-								<td class="px-4 py-2.5 text-right tabular-nums text-ink-500">
+								<td class="px-4 py-2.5 text-end tabular-nums text-ink-500">
 									{{ g.count }}
 								</td>
 								<td
-									class="px-4 py-2.5 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2.5 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(g.total) }}
 								</td>
-								<td class="px-4 py-2.5 text-right text-ink-400">
+								<td class="px-4 py-2.5 text-end text-ink-400">
 									{{ expanded === g.key ? "▾" : "▸" }}
 								</td>
 							</tr>

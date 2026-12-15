@@ -202,7 +202,7 @@ function onDrop(status) {
 			</div>
 			<!-- Right edge: the view toggle, then the create action LAST — the primary action belongs
 			     where the eye looks for it (matches the prototype). -->
-			<div class="ml-auto flex items-center gap-2 shrink-0">
+			<div class="ms-auto flex items-center gap-2 shrink-0">
 				<div class="flex items-center gap-1 bg-ink-100 rounded-lg p-0.5">
 					<button
 						v-for="v in [
@@ -385,7 +385,7 @@ function onDrop(status) {
 							class="text-xs font-semibold uppercase tracking-wider text-ink-600"
 							>{{ __(col.status) }}</span
 						>
-						<span class="text-xs text-ink-600 tabular-nums ml-auto">{{
+						<span class="text-xs text-ink-600 tabular-nums ms-auto">{{
 							col.items.length
 						}}</span>
 					</header>

@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Real-data backends for the six bespoke Procurement report views
 // (buildsuite_core.api.procurement_report.*). Each takes an optional `project` that narrows the
@@ -12,7 +13,7 @@ async function call(method, project) {
 			params: project ? { project } : {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

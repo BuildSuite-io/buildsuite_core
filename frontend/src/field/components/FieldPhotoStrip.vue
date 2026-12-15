@@ -89,7 +89,7 @@ function remove(id) {
 				<button
 					v-if="f.can_remove"
 					type="button"
-					class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-ink-900 text-white text-xs flex items-center justify-center"
+					class="absolute -top-1.5 -end-1.5 w-6 h-6 rounded-full bg-ink-900 text-white text-xs flex items-center justify-center"
 					:aria-label="__('Remove photo')"
 					@click="removing = f"
 				>
@@ -106,7 +106,7 @@ function remove(id) {
 				/>
 				<button
 					type="button"
-					class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-ink-900 text-white text-xs flex items-center justify-center"
+					class="absolute -top-1.5 -end-1.5 w-6 h-6 rounded-full bg-ink-900 text-white text-xs flex items-center justify-center"
 					:aria-label="__('Remove photo')"
 					@click="remove(p.id)"
 				>

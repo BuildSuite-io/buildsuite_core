@@ -342,9 +342,9 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 							class="hidden md:grid grid-cols-[1fr_110px_140px_140px_36px] gap-2 text-[10px] uppercase tracking-wider text-ink-500 font-medium px-1 mb-1"
 						>
 							<span>{{ __("Description") }}</span
-							><span class="text-right">{{ __("Qty") }}</span
-							><span class="text-right">{{ __("Rate") }}</span
-							><span class="text-right">{{ __("Amount") }}</span
+							><span class="text-end">{{ __("Qty") }}</span
+							><span class="text-end">{{ __("Rate") }}</span
+							><span class="text-end">{{ __("Amount") }}</span
 							><span></span>
 						</div>
 						<div
@@ -362,16 +362,16 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 								type="number"
 								min="0"
 								:placeholder="__('Qty')"
-								class="text-right"
+								class="text-end"
 							/>
 							<DeskInput
 								v-model.number="l.rate"
 								type="number"
 								min="0"
 								:placeholder="__('Rate')"
-								class="text-right"
+								class="text-end"
 							/>
-							<div class="text-xs tabular-nums text-ink-700 text-right">
+							<div class="text-xs tabular-nums text-ink-700 text-end">
 								{{ fmtINR(lineAmount(l)) }}
 							</div>
 							<button
@@ -444,7 +444,7 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 										type="number"
 										min="0"
 										step="0.5"
-										class="w-16 text-xs px-2 py-1.5 border border-ink-200 rounded-md text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
+										class="w-16 text-xs px-2 py-1.5 border border-ink-200 rounded-md text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
 									/>
 									<span class="text-[10px] text-ink-400">%</span>
 									<button
@@ -469,7 +469,7 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 									v-model.number="form.discount_value"
 									type="number"
 									min="0"
-									class="w-24 text-xs px-2 py-1.5 border border-ink-200 rounded-md text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
+									class="w-24 text-xs px-2 py-1.5 border border-ink-200 rounded-md text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
 								/>
 								<div
 									class="flex rounded-md border border-ink-200 overflow-hidden text-[11px]"
@@ -506,7 +506,7 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 						<div>
 							<button
 								type="button"
-								class="w-full flex items-center gap-2 text-left"
+								class="w-full flex items-center gap-2 text-start"
 								@click="termsOpen = !termsOpen"
 							>
 								<h3 class="desk-section-title">{{ __("Terms & conditions") }}</h3>
@@ -524,8 +524,8 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 									stroke-width="2"
 									stroke-linecap="round"
 									stroke-linejoin="round"
-									class="text-ink-400 transition-transform"
-									:class="termsOpen ? 'rotate-90' : ''"
+									class="text-ink-400 transition-transform rtl:-scale-x-100"
+									:class="termsOpen ? 'rotate-90 rtl:-rotate-90' : ''"
 								>
 									<path d="M9 18l6-6-6-6" />
 								</svg>

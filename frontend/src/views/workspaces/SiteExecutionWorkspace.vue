@@ -34,6 +34,7 @@ import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { getWorkspaceShortcuts } from "@/data/workspaceSettingApi";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
+import { LATN_DATE } from "@/utils/format";
 
 const store = useDataStore();
 
@@ -45,6 +46,7 @@ const shortcutsLoaded = ref(false);
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -96,9 +98,9 @@ onMounted(async () => {
 				}}</span>
 				<RouterLink
 					to="/settings/workspaces"
-					class="font-medium hover:underline whitespace-nowrap ml-3"
+					class="font-medium hover:underline whitespace-nowrap ms-3"
 				>
-					{{ __("Configure") }} →
+					{{ __("Configure") }} <span class="bidi-arrow">→</span>
 				</RouterLink>
 			</div>
 
@@ -147,7 +149,7 @@ onMounted(async () => {
 						</div>
 					</div>
 					<svg
-						class="w-5 h-5 text-brand-400 group-hover:text-brand-600 transition-colors"
+						class="w-5 h-5 text-brand-400 group-hover:text-brand-600 transition-colors rtl:-scale-x-100"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -196,7 +198,7 @@ onMounted(async () => {
 					to="/settings/workspaces"
 					class="text-xs text-brand-700 hover:underline"
 				>
-					{{ __("Configure shortcuts") }} →
+					{{ __("Configure shortcuts") }} <span class="bidi-arrow">→</span>
 				</RouterLink>
 			</div>
 

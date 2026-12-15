@@ -317,9 +317,11 @@ const navGroups = computed(() =>
 
 		<!-- Sidebar — sticky on lg+; slide-in drawer below that breakpoint. -->
 		<aside
-			class="w-60 bg-white border-r border-ink-200 flex flex-col flex-shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 fixed inset-y-0 left-0 z-50 transform transition-all duration-200"
+			class="w-60 bg-white border-e border-ink-200 flex flex-col flex-shrink-0 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 fixed inset-y-0 start-0 z-50 transform transition-all duration-200"
 			:class="[
-				sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
+				sidebarOpen
+					? 'translate-x-0'
+					: '-translate-x-full rtl:translate-x-full lg:translate-x-0 rtl:lg:translate-x-0',
 				collapsed ? 'lg:w-16' : 'lg:w-60',
 			]"
 		>
@@ -328,7 +330,7 @@ const navGroups = computed(() =>
 			<div class="h-14 border-b border-ink-200 relative">
 				<button
 					type="button"
-					class="w-full h-full flex items-center justify-between text-left hover:bg-ink-50 pl-3 pr-2"
+					class="w-full h-full flex items-center justify-between text-start hover:bg-ink-50 ps-3 pe-2"
 					:class="[
 						appMenuOpen ? 'bg-ink-50' : '',
 						collapsed ? 'lg:justify-center lg:px-0' : '',
@@ -363,11 +365,13 @@ const navGroups = computed(() =>
 				<div v-if="appMenuOpen" class="fixed inset-0 z-[55]" @click="closeAppMenu"></div>
 				<div
 					v-if="appMenuOpen"
-					class="absolute left-2 top-full mt-1 w-[248px] z-[56] bg-white border border-ink-200 rounded-md shadow-fp-lg py-1"
+					class="absolute start-2 top-full mt-1 w-[248px] z-[56] bg-white border border-ink-200 rounded-md shadow-fp-lg py-1"
 				>
 					<div class="px-3 py-2 border-b border-ink-100">
 						<div class="text-xs font-semibold text-ink-900">BuildSuite</div>
-						<div class="text-[10px] text-brand-700 mt-0.5">Core edition</div>
+						<div class="text-[10px] text-brand-700 mt-0.5">
+							{{ __("Core edition") }}
+						</div>
 					</div>
 					<!-- App switcher (prototype S327/S328): the other BuildSuite apps as a grid of
 					     icon + name, description on hover. Each is its own page (e.g. /field), so a
@@ -410,7 +414,7 @@ const navGroups = computed(() =>
 					<div class="border-t border-ink-100 mt-2 pt-1"></div>
 					<button
 						type="button"
-						class="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
+						class="w-full text-start flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
 						@click="goToDesktop"
 					>
 						<svg
@@ -430,11 +434,11 @@ const navGroups = computed(() =>
 					</button>
 					<button
 						type="button"
-						class="w-full text-left flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
+						class="w-full text-start flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
 						@click="onLogout"
 					>
 						<svg
-							class="w-3.5 h-3.5 text-ink-500"
+							class="w-3.5 h-3.5 text-ink-500 rtl:-scale-x-100"
 							fill="none"
 							stroke="currentColor"
 							viewBox="0 0 24 24"
@@ -475,7 +479,7 @@ const navGroups = computed(() =>
 						__("Search or jump to...")
 					}}</span>
 					<span
-						class="ml-auto text-[10px] text-ink-400 font-mono bg-white px-1.5 py-0.5 rounded border border-ink-200"
+						class="ms-auto text-[10px] text-ink-400 font-mono bg-white px-1.5 py-0.5 rounded border border-ink-200"
 						:class="collapsed ? 'lg:hidden' : ''"
 						>⌘K</span
 					>
@@ -495,7 +499,7 @@ const navGroups = computed(() =>
 					<component
 						:is="group.collapsible ? 'button' : 'div'"
 						:type="group.collapsible ? 'button' : null"
-						class="px-2 py-1.5 w-full text-left"
+						class="px-2 py-1.5 w-full text-start"
 						:class="[
 							group.collapsible
 								? 'flex items-center gap-1.5 rounded hover:bg-ink-50'
@@ -523,8 +527,8 @@ const navGroups = computed(() =>
 						>
 						<svg
 							v-if="group.collapsible"
-							class="w-3 h-3 text-ink-300 ml-auto flex-shrink-0 transition-transform"
-							:class="groupCollapsed(group) ? '-rotate-90' : ''"
+							class="w-3 h-3 text-ink-300 ms-auto flex-shrink-0 transition-transform"
+							:class="groupCollapsed(group) ? '-rotate-90 rtl:rotate-90' : ''"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
@@ -603,7 +607,7 @@ const navGroups = computed(() =>
 				@click="toggleCollapse"
 			>
 				<svg
-					class="w-4 h-4 flex-shrink-0 transition-transform"
+					class="w-4 h-4 flex-shrink-0 transition-transform rtl:-scale-x-100"
 					:class="collapsed ? 'rotate-180' : ''"
 					viewBox="0 0 24 24"
 					fill="none"
@@ -614,7 +618,7 @@ const navGroups = computed(() =>
 				>
 					<path d="M15 18l-6-6 6-6" />
 				</svg>
-				<span :class="collapsed ? 'lg:hidden' : ''">Collapse</span>
+				<span :class="collapsed ? 'lg:hidden' : ''">{{ __("Collapse") }}</span>
 			</button>
 
 			<!-- Profile entry (prototype S149) — replaces the footer Settings link.
@@ -628,7 +632,7 @@ const navGroups = computed(() =>
 					@click="closeSidebar"
 				>
 					<UserAvatar :user-id="profileUser" size="sm" />
-					<div class="flex-1 min-w-0 text-left" :class="collapsed ? 'lg:hidden' : ''">
+					<div class="flex-1 min-w-0 text-start" :class="collapsed ? 'lg:hidden' : ''">
 						<div class="truncate font-medium text-ink-900">{{ profileName }}</div>
 						<div class="truncate text-[10px] text-ink-500">{{ profileRole }}</div>
 					</div>
@@ -645,7 +649,7 @@ const navGroups = computed(() =>
 				<button
 					type="button"
 					class="lg:hidden p-1.5 text-ink-600 hover:text-ink-900 hover:bg-ink-50 rounded"
-					aria-label="Open menu"
+					:aria-label="__('Open menu')"
 					@click="sidebarOpen = true"
 				>
 					<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -691,7 +695,7 @@ const navGroups = computed(() =>
 					>
 				</a>
 
-				<div class="ml-auto flex items-center gap-1 sm:gap-2">
+				<div class="ms-auto flex items-center gap-1 sm:gap-2">
 					<!-- Theme toggle — sun in dark mode, moon in light mode -->
 					<button
 						type="button"
@@ -825,7 +829,9 @@ const navGroups = computed(() =>
 					<input
 						ref="searchInput"
 						v-model="searchQuery"
-						placeholder="Search anything — a project, a task, an order number..."
+						:placeholder="
+							__('Search anything — a project, a task, an order number...')
+						"
 						class="w-full text-sm bg-transparent focus:outline-none text-ink-900 placeholder:text-ink-400"
 						@keydown.down.prevent="moveSearch(1)"
 						@keydown.up.prevent="moveSearch(-1)"
@@ -839,13 +845,13 @@ const navGroups = computed(() =>
 						<div
 							class="px-3 pb-1 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 						>
-							Go to
+							{{ __("Go to") }}
 						</div>
 						<button
 							v-for="(p, pi) in places"
 							:key="p.key"
 							type="button"
-							class="w-full text-left px-3 py-2 flex items-center gap-2.5"
+							class="w-full text-start px-3 py-2 flex items-center gap-2.5"
 							:class="searchCursor === pi ? 'bg-brand-50' : 'hover:bg-ink-50'"
 							@mouseenter="searchCursor = pi"
 							@click="goSearch(p)"
@@ -879,13 +885,13 @@ const navGroups = computed(() =>
 						<div
 							class="px-3 pb-1 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 						>
-							Records
+							{{ __("Records") }}
 						</div>
 						<button
 							v-for="(r, ri) in recordRows"
 							:key="r.key"
 							type="button"
-							class="w-full text-left px-3 py-2 flex items-center gap-2.5"
+							class="w-full text-start px-3 py-2 flex items-center gap-2.5"
 							:class="
 								searchCursor === places.length + ri
 									? 'bg-brand-50'
@@ -923,17 +929,19 @@ const navGroups = computed(() =>
 						v-if="searchQuery.trim().length >= 2 && !searchFlat.length"
 						class="px-3 py-6 text-center"
 					>
-						<div class="text-sm text-ink-700">No matches</div>
+						<div class="text-sm text-ink-700">{{ __("No matches") }}</div>
 						<div class="text-[11px] text-ink-500 mt-1">
-							Try a project, a person, a supplier, or a document number.
+							{{ __("Try a project, a person, a supplier, or a document number.") }}
 						</div>
 					</div>
 
 					<!-- Before they have typed enough to search on. -->
 					<div v-if="searchQuery.trim().length < 2" class="px-3 py-6 text-center">
-						<div class="text-sm text-ink-700">Type to search</div>
+						<div class="text-sm text-ink-700">{{ __("Type to search") }}</div>
 						<div class="text-[11px] text-ink-500 mt-1">
-							Jump to a list or report, or find a record by name or number.
+							{{
+								__("Jump to a list or report, or find a record by name or number.")
+							}}
 						</div>
 					</div>
 				</div>
@@ -941,7 +949,9 @@ const navGroups = computed(() =>
 				<div
 					class="px-3 py-2 border-t border-ink-200 bg-ink-50 flex items-center gap-3 text-[10px] text-ink-500"
 				>
-					<span>↑↓ to move</span><span>Enter to open</span><span>Esc to close</span>
+					<span>{{ __("↑↓ to move") }}</span
+					><span>{{ __("Enter to open") }}</span
+					><span>{{ __("Esc to close") }}</span>
 				</div>
 			</div>
 		</div>

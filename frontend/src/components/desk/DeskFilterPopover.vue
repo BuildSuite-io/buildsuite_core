@@ -10,7 +10,7 @@ defineProps({ filters: { type: Object, required: true } });
 <template>
 	<template v-if="filters.editorOpen.value">
 		<div class="fixed inset-0 z-30" @click="filters.closeEditor()"></div>
-		<div class="absolute left-0 top-12 z-40">
+		<div class="absolute start-0 top-12 z-40">
 			<DeskFilterEditor
 				:fields="filters.fields.value"
 				:initial="

@@ -466,19 +466,29 @@ async function unlinkAdvance(row) {
 				class="px-4 py-2.5 bg-info-50 border border-info-200 rounded-md text-xs text-ink-700 flex items-center justify-between gap-3 flex-wrap"
 			>
 				<span>
-					<span class="font-medium text-ink-900"
-						>{{ inv.customer_name }} has {{ fmtINR(unlinkedTotal) }} in unadjusted
-						advance payment{{ availableAdvances.length === 1 ? "" : "s" }}</span
-					>
-					— adjust {{ availableAdvances.length === 1 ? "it" : "them" }} against this
-					invoice to reduce the outstanding.
+					<span class="font-medium text-ink-900">{{
+						availableAdvances.length === 1
+							? __("{0} has {1} in unadjusted advance payment", [
+									inv.customer_name,
+									fmtINR(unlinkedTotal),
+							  ])
+							: __("{0} has {1} in unadjusted advance payments", [
+									inv.customer_name,
+									fmtINR(unlinkedTotal),
+							  ])
+					}}</span>
+					{{
+						availableAdvances.length === 1
+							? __("— adjust it against this invoice to reduce the outstanding.")
+							: __("— adjust them against this invoice to reduce the outstanding.")
+					}}
 				</span>
 				<button
 					type="button"
 					class="text-xs px-2.5 py-1 border border-info-200 bg-white hover:bg-info-50 text-info-700 font-medium flex-shrink-0 rounded-md"
 					@click="openLinkAdvance"
 				>
-					Link advance →
+					{{ __("Link advance") }} <span class="bidi-arrow">→</span>
 				</button>
 			</div>
 
@@ -545,10 +555,10 @@ async function unlinkAdvance(row) {
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-4 py-2">{{ __("Description") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Qty") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Rate") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Description") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Qty") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Rate") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -558,13 +568,13 @@ async function unlinkAdvance(row) {
 							class="border-t border-ink-100"
 						>
 							<td class="px-4 py-2 text-ink-900">{{ l.description }}</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-600">
 								{{ l.qty }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-600">
 								{{ fmtINR(l.rate) }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums font-medium text-ink-900">
+							<td class="px-4 py-2 text-end tabular-nums font-medium text-ink-900">
 								{{ fmtINR(l.amount) }}
 							</td>
 						</tr>
@@ -785,9 +795,9 @@ async function unlinkAdvance(row) {
 				</header>
 				<div class="px-4 py-4 space-y-3">
 					<div class="text-sm text-ink-700">
-						From <span class="font-medium">{{ inv.customer_name }}</span> against
-						<span class="font-mono text-xs">{{ inv.name }}</span
-						>. Outstanding
+						{{ __("From") }} <span class="font-medium">{{ inv.customer_name }}</span>
+						{{ __("against") }} <span class="font-mono text-xs">{{ inv.name }}</span
+						>{{ __(". Outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtINR(payment.outstanding)
 						}}</span
@@ -873,13 +883,17 @@ async function unlinkAdvance(row) {
 				</header>
 				<div class="px-4 py-4 overflow-y-auto flex-1 space-y-3">
 					<div class="text-xs text-ink-600">
-						Unadjusted advances received from
+						{{ __("Unadjusted advances received from") }}
 						<span class="font-medium text-ink-900">{{ inv.customer_name }}</span
-						>. Current outstanding
+						>{{ __(". Current outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtINR(remainingOutstanding)
 						}}</span>
-						— the suggested allocation settles as much of it as each advance allows.
+						{{
+							__(
+								"— the suggested allocation settles as much of it as each advance allows."
+							)
+						}}
 					</div>
 					<div v-if="availableAdvances.length" class="space-y-2">
 						<div
@@ -899,7 +913,7 @@ async function unlinkAdvance(row) {
 										>
 									</div>
 								</div>
-								<div class="text-right flex-shrink-0">
+								<div class="text-end flex-shrink-0">
 									<div class="text-xs text-ink-500">{{ __("Unallocated") }}</div>
 									<div class="text-sm font-semibold text-ink-900 tabular-nums">
 										{{ fmtINR(a.unallocated) }}
@@ -916,7 +930,7 @@ async function unlinkAdvance(row) {
 									type="number"
 									min="0"
 									:max="a.unallocated"
-									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 								/>
 								<button
 									v-if="canCreate('advance')"

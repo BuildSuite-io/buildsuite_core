@@ -28,6 +28,7 @@ import {
 	runSpec,
 	describeSpec,
 } from "@/data/insightEngine";
+import { __ } from "@/utils/translate";
 
 const router = useRouter();
 const route = useRoute();
@@ -92,14 +93,21 @@ function withProgress(fn) {
 // Only ever offers what the signed-in role may read; the "didn't understand"
 // message lists exactly that, not everything that exists.
 const PRESETS = computed(() => availablePresets(ctx.value));
-const datasetNames = computed(() => availableDatasets(ctx.value).map(([, d]) => d.label.toLowerCase()));
+const datasetNames = computed(() =>
+	availableDatasets(ctx.value).map(([, d]) => d.label.toLowerCase())
+);
 
 function ask() {
 	const text = prompt.value.trim();
 	if (!text) return;
 	const s = parsePrompt(text, ctx.value);
 	if (!s) {
-		setNotice(`Couldn't tell which records you mean. Try naming one: ${datasetNames.value.join(", ")}.`, "warn");
+		setNotice(
+			__("Couldn't tell which records you mean. Try naming one: {0}.", [
+				datasetNames.value.join(", "),
+			]),
+			"warn"
+		);
 		return;
 	}
 	withProgress(() => {
@@ -107,7 +115,7 @@ function ask() {
 		spec.value = s;
 		page.value = 0;
 		presetsOpen.value = false;
-		setNotice(`Read as: ${(s.understood || []).join(" · ")}`);
+		setNotice(__("Read as: {0}", [(s.understood || []).join(" · ")]));
 		refinePrompt.value = "";
 	});
 }
@@ -117,14 +125,19 @@ function refine() {
 	if (!text || !spec.value) return;
 	const next = refineWithStore(spec.value, text, ctx.value);
 	if (!next) {
-		setNotice('Nothing in that changed the report. Try "as a pie", "top 5", "by month", "over 10000", "show all", or "clear filters".', "warn");
+		setNotice(
+			__(
+				'Nothing in that changed the report. Try "as a pie", "top 5", "by month", "over 10000", "show all", or "clear filters".'
+			),
+			"warn"
+		);
 		return;
 	}
 	withProgress(() => {
 		history.value.push(JSON.parse(JSON.stringify(spec.value)));
 		spec.value = next;
 		page.value = 0;
-		setNotice(`Applied: ${(next.understood || []).join(" · ")}`);
+		setNotice(__("Applied: {0}", [(next.understood || []).join(" · ")]));
 		refinePrompt.value = "";
 	});
 }
@@ -134,7 +147,7 @@ function undo() {
 	if (prev) {
 		spec.value = prev;
 		page.value = 0;
-		setNotice("Reverted the last change.");
+		setNotice(__("Reverted the last change."));
 	}
 }
 
@@ -145,7 +158,7 @@ function runPreset(p) {
 		prompt.value = p.prompt;
 		page.value = 0;
 		presetsOpen.value = false;
-		setNotice(`Preset: ${p.title}`);
+		setNotice(__("Preset: {0}", [__(p.title)]));
 	});
 }
 
@@ -162,7 +175,9 @@ function clearReport() {
 }
 
 // --- scope + viz controls (the same edits, as controls) -------------------
-const projectOptions = computed(() => ctx.value.rootProjects.map((p) => ({ value: p.id, label: p.name, hint: p.code })));
+const projectOptions = computed(() =>
+	ctx.value.rootProjects.map((p) => ({ value: p.id, label: p.name, hint: p.code }))
+);
 const scopeProject = computed({
 	get: () => spec.value?.filters?.project || "",
 	set: (v) => {
@@ -181,7 +196,10 @@ function setDimension(d) {
 }
 const dimensionChoices = computed(() => {
 	if (!spec.value) return [];
-	return Object.entries(DATASETS[spec.value.source].dims).map(([k, v]) => ({ key: k, label: v.label }));
+	return Object.entries(DATASETS[spec.value.source].dims).map(([k, v]) => ({
+		key: k,
+		label: v.label,
+	}));
 });
 
 // --- filters (controls; the prompt sets the same fields) ------------------
@@ -192,12 +210,16 @@ function patchFilters(patch) {
 	spec.value = { ...spec.value, filters: f };
 	page.value = 0;
 }
-const dimValues = computed(() => (spec.value ? dimensionValues(spec.value.source, ctx.value) : {}));
+const dimValues = computed(() =>
+	spec.value ? dimensionValues(spec.value.source, ctx.value) : {}
+);
 const filterDim = ref("");
 const filterVal = ref("");
 function addValueFilter() {
 	if (!filterDim.value || !filterVal.value) return;
-	patchFilters({ values: { ...(spec.value.filters.values || {}), [filterDim.value]: filterVal.value } });
+	patchFilters({
+		values: { ...(spec.value.filters.values || {}), [filterDim.value]: filterVal.value },
+	});
 	filterDim.value = "";
 	filterVal.value = "";
 }
@@ -212,7 +234,11 @@ const activeChips = computed(() => {
 	if (!spec.value) return [];
 	const f = spec.value.filters || {};
 	const out = [];
-	if (f.project) out.push({ key: "project", label: `Project: ${ctx.value.projectById(f.project)?.name || f.project}` });
+	if (f.project)
+		out.push({
+			key: "project",
+			label: `Project: ${ctx.value.projectById(f.project)?.name || f.project}`,
+		});
 	if (f.from) out.push({ key: "from", label: `From ${f.from}` });
 	if (f.to) out.push({ key: "to", label: `To ${f.to}` });
 	if (f.min != null) out.push({ key: "min", label: `Over ${fmtINR(f.min)}` });
@@ -242,7 +268,10 @@ const PAGE_SIZES = [25, 50, 100, 200];
 const result = computed(() => {
 	if (!spec.value || loading.value) return null;
 	try {
-		return runSpec(spec.value, ctx.value, { offset: page.value * pageSize.value, pageSize: pageSize.value });
+		return runSpec(spec.value, ctx.value, {
+			offset: page.value * pageSize.value,
+			pageSize: pageSize.value,
+		});
 	} catch {
 		return null;
 	}
@@ -251,8 +280,12 @@ const pageCount = computed(() => {
 	if (!result.value || result.value.mode !== "list") return 1;
 	return Math.max(1, Math.ceil(result.value.recordCount / pageSize.value));
 });
-const rangeStart = computed(() => (result.value?.recordCount ? page.value * pageSize.value + 1 : 0));
-const rangeEnd = computed(() => Math.min((page.value + 1) * pageSize.value, result.value?.recordCount || 0));
+const rangeStart = computed(() =>
+	result.value?.recordCount ? page.value * pageSize.value + 1 : 0
+);
+const rangeEnd = computed(() =>
+	Math.min((page.value + 1) * pageSize.value, result.value?.recordCount || 0)
+);
 const title = computed(() => (spec.value ? describeSpec(spec.value) : ""));
 const isMoney = computed(() => result.value?.measure === "amount");
 function fmtValue(v) {
@@ -306,14 +339,27 @@ const lineChart = computed(() => {
 
 // Donut — the only categorical form. Folds past 6 into "Other" rather than
 // generating hues, and every slice is direct-labelled in the legend.
-const CAT_SLOTS = ["var(--viz-c1)", "var(--viz-c2)", "var(--viz-c3)", "var(--viz-c4)", "var(--viz-c5)", "var(--viz-c6)"];
+const CAT_SLOTS = [
+	"var(--viz-c1)",
+	"var(--viz-c2)",
+	"var(--viz-c3)",
+	"var(--viz-c4)",
+	"var(--viz-c5)",
+	"var(--viz-c6)",
+];
 const donutData = computed(() => {
 	const rows = (result.value?.rows || []).filter((r) => r.value > 0);
 	let slices = rows;
 	if (rows.length > 6) {
 		const head = rows.slice(0, 5);
 		const tail = rows.slice(5);
-		slices = [...head, { label: `Other (${tail.length})`, value: +tail.reduce((a, r) => a + r.value, 0).toFixed(2) }];
+		slices = [
+			...head,
+			{
+				label: `Other (${tail.length})`,
+				value: +tail.reduce((a, r) => a + r.value, 0).toFixed(2),
+			},
+		];
 	}
 	const total = slices.reduce((a, r) => a + r.value, 0) || 1;
 	let angle = -Math.PI / 2;
@@ -328,36 +374,65 @@ const donutData = computed(() => {
 		const a1 = angle + frac * Math.PI * 2 - gap / 2;
 		angle += frac * Math.PI * 2;
 		const large = a1 - a0 > Math.PI ? 1 : 0;
-		const p = (a, r) => `${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
+		const p = (a, r) =>
+			`${(cx + r * Math.cos(a)).toFixed(2)},${(cy + r * Math.sin(a)).toFixed(2)}`;
 		return {
 			...s,
 			pct: frac * 100,
 			color: CAT_SLOTS[i % CAT_SLOTS.length],
-			d: a1 <= a0 ? "" : `M${p(a0, R)} A${R},${R} 0 ${large} 1 ${p(a1, R)} L${p(a1, r0)} A${r0},${r0} 0 ${large} 0 ${p(a0, r0)} Z`,
+			d:
+				a1 <= a0
+					? ""
+					: `M${p(a0, R)} A${R},${R} 0 ${large} 1 ${p(a1, R)} L${p(
+							a1,
+							r0
+					  )} A${r0},${r0} 0 ${large} 0 ${p(a0, r0)} Z`,
 		};
 	});
 });
 
-const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", table: "Table", kpi: "Figure" };
+const VIZ_LABEL = {
+	bar: "Bar",
+	column: "Column",
+	line: "Line",
+	donut: "Donut",
+	table: "Table",
+	kpi: "Figure",
+};
 </script>
 
 <template>
 	<div class="bg-white min-h-full viz-root">
-		<div v-if="!canUseInsights" class="max-w-6xl mx-auto px-6 py-16 text-center text-sm text-ink-500">
-			Insights is available to leadership roles.
+		<div
+			v-if="!canUseInsights"
+			class="max-w-6xl mx-auto px-6 py-16 text-center text-sm text-ink-500"
+		>
+			{{ __("Insights is available to leadership roles.") }}
 		</div>
 		<div v-else class="max-w-6xl mx-auto px-6 py-8">
 			<!-- Title -->
 			<div class="mb-6">
-				<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1">Insights</div>
-				<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">Ask your data</h1>
-				<p class="text-sm text-ink-500 mt-1">Describe the report you want. Reshape it afterwards in plain language.</p>
+				<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1">
+					{{ __("Insights") }}
+				</div>
+				<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">
+					{{ __("Ask your data") }}
+				</h1>
+				<p class="text-sm text-ink-500 mt-1">
+					{{
+						__(
+							"Describe the report you want. Reshape it afterwards in plain language."
+						)
+					}}
+				</p>
 			</div>
 
 			<!-- Prompt -->
 			<div class="bg-brand-50 border border-brand-200 rounded-xl p-4 mb-4">
 				<div class="flex items-start gap-3">
-					<span class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center flex-shrink-0">
+					<span
+						class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center flex-shrink-0"
+					>
 						<svg
 							class="w-4 h-4"
 							viewBox="0 0 24 24"
@@ -376,10 +451,16 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 								v-model="prompt"
 								type="text"
 								class="flex-1 text-sm px-3 py-2 border border-ink-200 rounded-lg bg-white text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
-								placeholder="e.g. supplier bill value by supplier, top 5"
+								:placeholder="__('e.g. supplier bill value by supplier, top 5')"
 								@keyup.enter="ask"
 							/>
-							<button type="button" class="desk-save-btn !text-sm whitespace-nowrap" @click="ask">Build report</button>
+							<button
+								type="button"
+								class="desk-save-btn !text-sm whitespace-nowrap"
+								@click="ask"
+							>
+								{{ __("Build report") }}
+							</button>
 						</div>
 						<!-- Examples are for finding your footing; once a report is on screen the
 						     refine box below it is the relevant control. -->
@@ -402,7 +483,11 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 			<div
 				v-if="notice"
 				class="text-[11px] rounded-lg px-3 py-2 mb-4 border"
-				:class="noticeTone === 'warn' ? 'bg-warning-50 border-warning-200 text-warning-700' : 'bg-info-50 border-info-200 text-info-700'"
+				:class="
+					noticeTone === 'warn'
+						? 'bg-warning-50 border-warning-200 text-warning-700'
+						: 'bg-info-50 border-info-200 text-info-700'
+				"
 			>
 				{{ notice }}
 			</div>
@@ -410,83 +495,158 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 			<!-- Generating -->
 			<div v-if="busy" class="bg-white border border-ink-200 rounded-xl p-6 mb-6">
 				<div class="flex items-center gap-3 mb-4">
-					<span class="w-4 h-4 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin flex-shrink-0"></span>
+					<span
+						class="w-4 h-4 rounded-full border-2 border-brand-200 border-t-brand-600 animate-spin flex-shrink-0"
+					></span>
 					<span class="text-sm text-ink-700">{{ busyStep }}</span>
 				</div>
 				<div class="space-y-2.5">
 					<div v-for="i in 5" :key="i" class="flex items-center gap-3">
-						<span class="h-3 rounded bg-ink-100 animate-pulse" :style="`width:${[30, 22, 26, 18, 24][i - 1]}%`"></span>
-						<span class="h-3 flex-1 rounded bg-ink-100 animate-pulse" :style="`opacity:${1 - i * 0.12}`"></span>
+						<span
+							class="h-3 rounded bg-ink-100 animate-pulse"
+							:style="`width:${[30, 22, 26, 18, 24][i - 1]}%`"
+						></span>
+						<span
+							class="h-3 flex-1 rounded bg-ink-100 animate-pulse"
+							:style="`opacity:${1 - i * 0.12}`"
+						></span>
 					</div>
 				</div>
 			</div>
 
 			<!-- Data still loading on first arrival -->
-			<div v-else-if="spec && loading" class="bg-white border border-ink-200 rounded-xl p-6 mb-6 text-sm text-ink-500 italic">
-				Loading data…
+			<div
+				v-else-if="spec && loading"
+				class="bg-white border border-ink-200 rounded-xl p-6 mb-6 text-sm text-ink-500 italic"
+			>
+				{{ __("Loading data…") }}
 			</div>
 
 			<!-- ===== Report ===== -->
-			<div v-else-if="spec && result" class="bg-white border border-ink-200 rounded-xl overflow-hidden mb-6">
-				<header class="px-4 py-3 border-b border-ink-200 flex flex-wrap items-center gap-3">
+			<div
+				v-else-if="spec && result"
+				class="bg-white border border-ink-200 rounded-xl overflow-hidden mb-6"
+			>
+				<header
+					class="px-4 py-3 border-b border-ink-200 flex flex-wrap items-center gap-3"
+				>
 					<div class="min-w-0">
 						<h2 class="text-sm font-semibold text-ink-900 capitalize">{{ title }}</h2>
 						<p class="text-[11px] text-ink-500 mt-0.5">
-							{{ result.recordCount }} record{{ result.recordCount === 1 ? "" : "s" }}
+							{{
+								result.recordCount === 1
+									? __("{0} record", [result.recordCount])
+									: __("{0} records", [result.recordCount])
+							}}
 							<template v-if="result.mode === 'aggregate'">
-								· {{ result.rows.length }} {{ result.dimensionLabel.toLowerCase() }} group{{ result.rows.length === 1 ? "" : "s" }}
+								{{
+									result.rows.length === 1
+										? __("· {0} {1} group", [
+												result.rows.length,
+												result.dimensionLabel.toLowerCase(),
+										  ])
+										: __("· {0} {1} groups", [
+												result.rows.length,
+												result.dimensionLabel.toLowerCase(),
+										  ])
+								}}
 							</template>
-							<template v-if="result.truncated"> · {{ result.truncated }} more not shown</template>
+							<template v-if="result.truncated">
+								{{ __("· {0} more not shown", [result.truncated]) }}</template
+							>
 						</p>
 					</div>
-					<div class="ml-auto flex items-center gap-2">
-						<button v-if="history.length" type="button" class="text-xs text-ink-600 hover:text-ink-900" @click="undo">Undo</button>
-						<button type="button" class="text-xs text-ink-500 hover:text-ink-900" @click="clearReport">Clear</button>
+					<div class="ms-auto flex items-center gap-2">
+						<button
+							v-if="history.length"
+							type="button"
+							class="text-xs text-ink-600 hover:text-ink-900"
+							@click="undo"
+						>
+							{{ __("Undo") }}
+						</button>
+						<button
+							type="button"
+							class="text-xs text-ink-500 hover:text-ink-900"
+							@click="clearReport"
+						>
+							{{ __("Clear") }}
+						</button>
 					</div>
 				</header>
 
 				<!-- Controls — the same edits the prompt makes, as controls -->
-				<div class="px-4 py-2.5 border-b border-ink-100 flex flex-wrap items-center gap-3 bg-ink-50/60">
+				<div
+					class="px-4 py-2.5 border-b border-ink-100 flex flex-wrap items-center gap-3 bg-ink-50/60"
+				>
 					<!-- Records vs rollup. Some questions want the lines, not a summary of them. -->
 					<div class="flex border border-ink-200 rounded-md overflow-hidden bg-white">
 						<button
-							v-for="m in [['aggregate', 'Summary'], ['list', 'Records']]"
+							v-for="m in [
+								['aggregate', 'Summary'],
+								['list', 'Records'],
+							]"
 							:key="m[0]"
 							type="button"
-							class="px-2.5 py-1 text-[11px] border-l border-ink-200 first:border-l-0"
-							:class="spec.mode === m[0] ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600 hover:bg-ink-50'"
+							class="px-2.5 py-1 text-[11px] border-s border-ink-200 first:border-s-0"
+							:class="
+								spec.mode === m[0]
+									? 'bg-brand-50 text-brand-700 font-medium'
+									: 'text-ink-600 hover:bg-ink-50'
+							"
 							@click="spec = { ...spec, mode: m[0] }"
 						>
 							{{ m[1] }}
 						</button>
 					</div>
-					<div v-if="spec.mode === 'aggregate'" class="flex border border-ink-200 rounded-md overflow-hidden bg-white">
+					<div
+						v-if="spec.mode === 'aggregate'"
+						class="flex border border-ink-200 rounded-md overflow-hidden bg-white"
+					>
 						<button
 							v-for="v in VIZ"
 							:key="v"
 							type="button"
-							class="px-2.5 py-1 text-[11px] border-l border-ink-200 first:border-l-0"
-							:class="spec.viz === v ? 'bg-brand-50 text-brand-700 font-medium' : 'text-ink-600 hover:bg-ink-50'"
+							class="px-2.5 py-1 text-[11px] border-s border-ink-200 first:border-s-0"
+							:class="
+								spec.viz === v
+									? 'bg-brand-50 text-brand-700 font-medium'
+									: 'text-ink-600 hover:bg-ink-50'
+							"
 							@click="setViz(v)"
 						>
 							{{ VIZ_LABEL[v] }}
 						</button>
 					</div>
 					<div v-if="spec.mode === 'aggregate'" class="flex items-center gap-1.5">
-						<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">Group by</span>
+						<span
+							class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
+							>{{ __("Group by") }}</span
+						>
 						<select
 							:value="spec.dimension"
 							class="text-xs px-2 py-1 border border-ink-200 rounded-md bg-white text-ink-900"
 							@change="setDimension($event.target.value)"
 						>
-							<option v-for="d in dimensionChoices" :key="d.key" :value="d.key">{{ d.label }}</option>
+							<option v-for="d in dimensionChoices" :key="d.key" :value="d.key">
+								{{ d.label }}
+							</option>
 						</select>
 					</div>
 					<div class="w-56">
-						<DeskSearchableSelect v-model="scopeProject" :options="projectOptions" allow-clear placeholder="All projects" search-placeholder="Search projects…" />
+						<DeskSearchableSelect
+							v-model="scopeProject"
+							:options="projectOptions"
+							allow-clear
+							:placeholder="__('All projects')"
+							search-placeholder="Search projects…"
+						/>
 					</div>
-					<span class="ml-auto text-xs text-ink-600 tabular-nums">
-						Total <span class="font-semibold text-ink-900">{{ fmtValue(result.total) }}</span>
+					<span class="ms-auto text-xs text-ink-600 tabular-nums">
+						{{ __("Total") }}
+						<span class="font-semibold text-ink-900">{{
+							fmtValue(result.total)
+						}}</span>
 					</span>
 				</div>
 
@@ -496,21 +656,21 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 					<input
 						:value="spec.filters.q || ''"
 						type="text"
-						placeholder="Search records…"
+						:placeholder="__('Search records…')"
 						class="text-xs px-2.5 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900 w-44 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 						@change="patchFilters({ q: $event.target.value })"
 					/>
 					<input
 						:value="spec.filters.from || ''"
 						type="date"
-						title="From"
+						:title="__('From')"
 						class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900"
 						@change="patchFilters({ from: $event.target.value })"
 					/>
 					<input
 						:value="spec.filters.to || ''"
 						type="date"
-						title="To"
+						:title="__('To')"
 						class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900"
 						@change="patchFilters({ to: $event.target.value })"
 					/>
@@ -520,83 +680,205 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 						min="0"
 						:placeholder="`Min ${result.measureLabel.toLowerCase()}`"
 						class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900 w-28"
-						@change="patchFilters({ min: $event.target.value === '' ? null : Number($event.target.value) })"
+						@change="
+							patchFilters({
+								min:
+									$event.target.value === ''
+										? null
+										: Number($event.target.value),
+							})
+						"
 					/>
 					<!-- Filter on any dimension's actual values -->
 					<span class="flex items-center gap-1">
-						<select v-model="filterDim" class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900">
-							<option value="">Field…</option>
-							<option v-for="(d, k) in dimValues" :key="k" :value="k">{{ d.label }}</option>
+						<select
+							v-model="filterDim"
+							class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900"
+						>
+							<option value="">{{ __("Field…") }}</option>
+							<option v-for="(d, k) in dimValues" :key="k" :value="k">
+								{{ d.label }}
+							</option>
 						</select>
-						<select v-if="filterDim" v-model="filterVal" class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900 max-w-44">
-							<option value="">Value…</option>
-							<option v-for="v in dimValues[filterDim]?.values || []" :key="v" :value="v">{{ v }}</option>
+						<select
+							v-if="filterDim"
+							v-model="filterVal"
+							class="text-xs px-2 py-1.5 border border-ink-200 rounded-md bg-white text-ink-900 max-w-44"
+						>
+							<option value="">{{ __("Value…") }}</option>
+							<option
+								v-for="v in dimValues[filterDim]?.values || []"
+								:key="v"
+								:value="v"
+							>
+								{{ v }}
+							</option>
 						</select>
-						<button v-if="filterDim && filterVal" type="button" class="text-xs px-2 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-md" @click="addValueFilter">Add</button>
+						<button
+							v-if="filterDim && filterVal"
+							type="button"
+							class="text-xs px-2 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 rounded-md"
+							@click="addValueFilter"
+						>
+							{{ __("Add") }}
+						</button>
 					</span>
 				</div>
 
 				<!-- Active filters, always visible -->
-				<div v-if="activeChips.length" class="px-4 py-2 border-b border-ink-100 flex flex-wrap items-center gap-1.5">
+				<div
+					v-if="activeChips.length"
+					class="px-4 py-2 border-b border-ink-100 flex flex-wrap items-center gap-1.5"
+				>
 					<span
 						v-for="c in activeChips"
 						:key="c.key"
 						class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700"
 					>
 						{{ c.label }}
-						<button type="button" class="hover:text-brand-900" @click="removeChip(c.key)">✕</button>
+						<button
+							type="button"
+							class="hover:text-brand-900"
+							@click="removeChip(c.key)"
+						>
+							✕
+						</button>
 					</span>
-					<button type="button" class="text-[11px] text-ink-500 hover:text-ink-900 ml-1" @click="clearFilters">Clear all</button>
+					<button
+						type="button"
+						class="text-[11px] text-ink-500 hover:text-ink-900 ms-1"
+						@click="clearFilters"
+					>
+						{{ __("Clear all") }}
+					</button>
 				</div>
 
 				<div class="p-4">
 					<!-- Record list — the dataset supplies its own columns. -->
 					<div v-if="result.mode === 'list'">
-						<div v-if="!result.records.length" class="py-12 text-center text-sm text-ink-400 italic">No records match this scope.</div>
+						<div
+							v-if="!result.records.length"
+							class="py-12 text-center text-sm text-ink-400 italic"
+						>
+							{{ __("No records match this scope.") }}
+						</div>
 						<div v-else class="border border-ink-200 rounded-lg overflow-x-auto">
 							<table class="w-full text-xs">
-								<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
+								<thead
+									class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
+								>
 									<tr>
-										<th v-for="c in result.columns" :key="c.key" class="px-3 py-2 whitespace-nowrap" :class="c.align === 'right' ? 'text-right' : 'text-left'">{{ c.label }}</th>
+										<th
+											v-for="c in result.columns"
+											:key="c.key"
+											class="px-3 py-2 whitespace-nowrap"
+											:class="
+												c.align === 'right' ? 'text-end' : 'text-start'
+											"
+										>
+											{{ c.label }}
+										</th>
 									</tr>
 								</thead>
 								<tbody>
-									<tr v-for="rec in result.records" :key="rec._k" class="border-t border-ink-100">
+									<tr
+										v-for="rec in result.records"
+										:key="rec._k"
+										class="border-t border-ink-100"
+									>
 										<td
 											v-for="c in result.columns"
 											:key="c.key"
 											class="px-3 py-2"
-											:class="[c.align === 'right' ? 'text-right tabular-nums text-ink-800' : 'text-ink-800', c.key === result.columns[0].key ? 'text-ink-900' : '']"
+											:class="[
+												c.align === 'right'
+													? 'text-end tabular-nums text-ink-800'
+													: 'text-ink-800',
+												c.key === result.columns[0].key
+													? 'text-ink-900'
+													: '',
+											]"
 										>
-											{{ c.money ? fmtINR(rec[c.key]) : rec[c.key] === "" || rec[c.key] == null ? "—" : rec[c.key] }}
+											{{
+												c.money
+													? fmtINR(rec[c.key])
+													: rec[c.key] === "" || rec[c.key] == null
+													? "—"
+													: rec[c.key]
+											}}
 										</td>
 									</tr>
 								</tbody>
 							</table>
 						</div>
 						<!-- Paging — only the visible page is mapped and rendered. -->
-						<div v-if="result.recordCount" class="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-ink-600">
+						<div
+							v-if="result.recordCount"
+							class="flex flex-wrap items-center gap-3 mt-3 text-[11px] text-ink-600"
+						>
 							<span class="flex items-center gap-1.5">
-								<span class="text-ink-500">Rows</span>
-								<select v-model.number="pageSize" class="text-[11px] px-1.5 py-1 border border-ink-200 rounded-md bg-white text-ink-900" @change="page = 0">
-									<option v-for="s in PAGE_SIZES" :key="s" :value="s">{{ s }}</option>
+								<span class="text-ink-500">{{ __("Rows") }}</span>
+								<select
+									v-model.number="pageSize"
+									class="text-[11px] px-1.5 py-1 border border-ink-200 rounded-md bg-white text-ink-900"
+									@change="page = 0"
+								>
+									<option v-for="s in PAGE_SIZES" :key="s" :value="s">
+										{{ s }}
+									</option>
 								</select>
 							</span>
-							<span class="tabular-nums">Showing {{ rangeStart }}–{{ rangeEnd }} of {{ result.recordCount }}</span>
-							<span class="ml-auto flex items-center gap-1.5">
-								<button type="button" class="px-2 py-1 border border-ink-200 rounded-md bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="page === 0" @click="page--">‹ Prev</button>
-								<span class="tabular-nums text-ink-500">Page {{ page + 1 }} of {{ pageCount }}</span>
-								<button type="button" class="px-2 py-1 border border-ink-200 rounded-md bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed" :disabled="page + 1 >= pageCount" @click="page++">Next ›</button>
+							<span class="tabular-nums">{{
+								__("Showing {0}–{1} of {2}", [
+									rangeStart,
+									rangeEnd,
+									result.recordCount,
+								])
+							}}</span>
+							<span class="ms-auto flex items-center gap-1.5">
+								<button
+									type="button"
+									class="px-2 py-1 border border-ink-200 rounded-md bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed"
+									:disabled="page === 0"
+									@click="page--"
+								>
+									‹ {{ __("Prev") }}
+								</button>
+								<span class="tabular-nums text-ink-500">{{
+									__("Page {0} of {1}", [page + 1, pageCount])
+								}}</span>
+								<button
+									type="button"
+									class="px-2 py-1 border border-ink-200 rounded-md bg-white hover:bg-ink-50 disabled:opacity-40 disabled:cursor-not-allowed"
+									:disabled="page + 1 >= pageCount"
+									@click="page++"
+								>
+									{{ __("Next") }} ›
+								</button>
 							</span>
 						</div>
 					</div>
 
-					<div v-else-if="!result.rows.length" class="py-12 text-center text-sm text-ink-400 italic">No records match this scope.</div>
+					<div
+						v-else-if="!result.rows.length"
+						class="py-12 text-center text-sm text-ink-400 italic"
+					>
+						{{ __("No records match this scope.") }}
+					</div>
 
 					<!-- Figure — a single headline number is not a one-bar chart -->
 					<div v-else-if="spec.viz === 'kpi'" class="py-6 text-center">
-						<div class="text-4xl font-semibold text-ink-900 tabular-nums">{{ fmtValue(result.total) }}</div>
-						<div class="text-xs text-ink-500 mt-1.5">{{ result.measureLabel }} of {{ result.datasetLabel.toLowerCase() }}</div>
+						<div class="text-4xl font-semibold text-ink-900 tabular-nums">
+							{{ fmtValue(result.total) }}
+						</div>
+						<div class="text-xs text-ink-500 mt-1.5">
+							{{
+								__("{0} of {1}", [
+									result.measureLabel,
+									result.datasetLabel.toLowerCase(),
+								])
+							}}
+						</div>
 					</div>
 
 					<!-- Bar — horizontal, best for long category names -->
@@ -609,28 +891,46 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 							@mouseenter="hovered = i"
 							@mouseleave="hovered = null"
 						>
-							<span class="w-40 sm:w-52 flex-shrink-0 text-[11px] text-ink-600 truncate text-right" :title="r.label">{{ r.label }}</span>
+							<span
+								class="w-40 sm:w-52 flex-shrink-0 text-[11px] text-ink-600 truncate text-end"
+								:title="r.label"
+								>{{ r.label }}</span
+							>
 							<span class="flex-1 min-w-0 relative h-4">
 								<span
-									class="absolute inset-y-0 left-0 viz-bar"
+									class="absolute inset-y-0 start-0 viz-bar"
 									:style="`width:${Math.max(1.5, (r.value / maxValue) * 100)}%`"
 									:class="hovered === i ? 'viz-bar-hi' : ''"
 								></span>
 							</span>
-							<span class="w-24 flex-shrink-0 text-[11px] tabular-nums text-ink-800 text-right">{{ fmtValueShort(r.value) }}</span>
+							<span
+								class="w-24 flex-shrink-0 text-[11px] tabular-nums text-ink-800 text-end"
+								>{{ fmtValueShort(r.value) }}</span
+							>
 						</div>
 					</div>
 
 					<!-- Column -->
-					<div v-else-if="spec.viz === 'column'" class="overflow-x-auto">
+					<div v-else-if="spec.viz === 'column'" class="overflow-x-auto" dir="ltr">
 						<svg :width="colChart.width" :height="colChart.height + 30" class="block">
-							<line :x1="0" :y1="colChart.height" :x2="colChart.width" :y2="colChart.height" class="viz-axis-line" />
+							<line
+								:x1="0"
+								:y1="colChart.height"
+								:x2="colChart.width"
+								:y2="colChart.height"
+								class="viz-axis-line"
+							/>
 							<g v-for="(r, i) in colChart.rows" :key="r.label">
 								<rect
 									:x="20 + i * COL_W"
-									:y="colChart.height - Math.max(2, (r.value / maxValue) * (colChart.height - 20))"
+									:y="
+										colChart.height -
+										Math.max(2, (r.value / maxValue) * (colChart.height - 20))
+									"
 									:width="COL_W - 14"
-									:height="Math.max(2, (r.value / maxValue) * (colChart.height - 20))"
+									:height="
+										Math.max(2, (r.value / maxValue) * (colChart.height - 20))
+									"
 									rx="4"
 									class="viz-fill"
 									:class="hovered === i ? 'viz-fill-hi' : ''"
@@ -639,30 +939,82 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 								>
 									<title>{{ r.label }}: {{ fmtValue(r.value) }}</title>
 								</rect>
-								<text :x="20 + i * COL_W + (COL_W - 14) / 2" :y="colChart.height + 14" text-anchor="middle" class="viz-tick">{{ r.label.length > 8 ? r.label.slice(0, 7) + "…" : r.label }}</text>
-								<text :x="20 + i * COL_W + (COL_W - 14) / 2" :y="colChart.height + 26" text-anchor="middle" class="viz-tick-strong">{{ fmtValueShort(r.value) }}</text>
+								<text
+									:x="20 + i * COL_W + (COL_W - 14) / 2"
+									:y="colChart.height + 14"
+									text-anchor="middle"
+									class="viz-tick"
+								>
+									{{ r.label.length > 8 ? r.label.slice(0, 7) + "…" : r.label }}
+								</text>
+								<text
+									:x="20 + i * COL_W + (COL_W - 14) / 2"
+									:y="colChart.height + 26"
+									text-anchor="middle"
+									class="viz-tick-strong"
+								>
+									{{ fmtValueShort(r.value) }}
+								</text>
 							</g>
 						</svg>
 					</div>
 
 					<!-- Line — 2px stroke, markers -->
-					<div v-else-if="spec.viz === 'line'" class="overflow-x-auto">
+					<div v-else-if="spec.viz === 'line'" class="overflow-x-auto" dir="ltr">
 						<svg :width="lineChart.w" :height="lineChart.h + 16" class="block">
-							<line :x1="0" :y1="lineChart.padT + lineChart.innerH" :x2="lineChart.w" :y2="lineChart.padT + lineChart.innerH" class="viz-axis-line" />
+							<line
+								:x1="0"
+								:y1="lineChart.padT + lineChart.innerH"
+								:x2="lineChart.w"
+								:y2="lineChart.padT + lineChart.innerH"
+								class="viz-axis-line"
+							/>
 							<path :d="lineChart.path" fill="none" class="viz-line" />
 							<g v-for="(p, i) in lineChart.rows" :key="p.label">
-								<circle :cx="p.x" :cy="p.y" r="4.5" class="viz-dot" :class="hovered === i ? 'viz-dot-hi' : ''" @mouseenter="hovered = i" @mouseleave="hovered = null">
+								<circle
+									:cx="p.x"
+									:cy="p.y"
+									r="4.5"
+									class="viz-dot"
+									:class="hovered === i ? 'viz-dot-hi' : ''"
+									@mouseenter="hovered = i"
+									@mouseleave="hovered = null"
+								>
 									<title>{{ p.label }}: {{ fmtValue(p.value) }}</title>
 								</circle>
-								<text :x="p.x" :y="lineChart.h + 6" text-anchor="middle" class="viz-tick">{{ p.label }}</text>
-								<text v-if="hovered === i" :x="p.x" :y="p.y - 10" text-anchor="middle" class="viz-tick-strong">{{ fmtValueShort(p.value) }}</text>
+								<text
+									:x="p.x"
+									:y="lineChart.h + 6"
+									text-anchor="middle"
+									class="viz-tick"
+								>
+									{{ p.label }}
+								</text>
+								<text
+									v-if="hovered === i"
+									:x="p.x"
+									:y="p.y - 10"
+									text-anchor="middle"
+									class="viz-tick-strong"
+								>
+									{{ fmtValueShort(p.value) }}
+								</text>
 							</g>
 						</svg>
 					</div>
 
 					<!-- Donut — categorical, direct-labelled legend beside it -->
-					<div v-else-if="spec.viz === 'donut'" class="flex flex-col sm:flex-row items-center gap-6">
-						<svg width="180" height="180" viewBox="0 0 180 180" class="flex-shrink-0">
+					<div
+						v-else-if="spec.viz === 'donut'"
+						class="flex flex-col sm:flex-row items-center gap-6"
+					>
+						<svg
+							width="180"
+							height="180"
+							viewBox="0 0 180 180"
+							class="flex-shrink-0"
+							dir="ltr"
+						>
 							<path
 								v-for="(s, i) in donutData"
 								:key="s.label"
@@ -674,15 +1026,34 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 							>
 								<title>{{ s.label }}: {{ fmtValue(s.value) }}</title>
 							</path>
-							<text x="90" y="86" text-anchor="middle" class="viz-donut-value">{{ fmtValueShort(result.total) }}</text>
-							<text x="90" y="102" text-anchor="middle" class="viz-tick">total</text>
+							<text x="90" y="86" text-anchor="middle" class="viz-donut-value">
+								{{ fmtValueShort(result.total) }}
+							</text>
+							<text x="90" y="102" text-anchor="middle" class="viz-tick">
+								{{ __("total") }}
+							</text>
 						</svg>
 						<div class="flex-1 min-w-0 w-full space-y-1.5">
-							<div v-for="(s, i) in donutData" :key="s.label" class="flex items-center gap-2 text-xs" @mouseenter="hovered = i" @mouseleave="hovered = null">
-								<span class="w-2.5 h-2.5 rounded-sm flex-shrink-0" :style="`background:${s.color}`"></span>
-								<span class="text-ink-700 truncate flex-1 min-w-0">{{ s.label }}</span>
-								<span class="tabular-nums text-ink-900">{{ fmtValueShort(s.value) }}</span>
-								<span class="tabular-nums text-ink-400 w-10 text-right">{{ s.pct.toFixed(0) }}%</span>
+							<div
+								v-for="(s, i) in donutData"
+								:key="s.label"
+								class="flex items-center gap-2 text-xs"
+								@mouseenter="hovered = i"
+								@mouseleave="hovered = null"
+							>
+								<span
+									class="w-2.5 h-2.5 rounded-sm flex-shrink-0"
+									:style="`background:${s.color}`"
+								></span>
+								<span class="text-ink-700 truncate flex-1 min-w-0">{{
+									s.label
+								}}</span>
+								<span class="tabular-nums text-ink-900">{{
+									fmtValueShort(s.value)
+								}}</span>
+								<span class="tabular-nums text-ink-400 w-10 text-end"
+									>{{ s.pct.toFixed(0) }}%</span
+								>
 							</div>
 						</div>
 					</div>
@@ -690,22 +1061,40 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 					<!-- Table — always reachable, with a Share column and a Total row -->
 					<div v-else class="border border-ink-200 rounded-lg overflow-hidden">
 						<table class="w-full text-xs">
-							<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
+							<thead
+								class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
+							>
 								<tr>
-									<th class="text-left px-3 py-2">{{ result.dimensionLabel }}</th>
-									<th class="text-right px-3 py-2">{{ result.measureLabel }}</th>
-									<th class="text-right px-3 py-2 w-20">Share</th>
+									<th class="text-start px-3 py-2">
+										{{ result.dimensionLabel }}
+									</th>
+									<th class="text-end px-3 py-2">{{ result.measureLabel }}</th>
+									<th class="text-end px-3 py-2 w-20">{{ __("Share") }}</th>
 								</tr>
 							</thead>
 							<tbody>
-								<tr v-for="r in result.rows" :key="r.label" class="border-t border-ink-100">
+								<tr
+									v-for="r in result.rows"
+									:key="r.label"
+									class="border-t border-ink-100"
+								>
 									<td class="px-3 py-2 text-ink-900">{{ r.label }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-800">{{ fmtValue(r.value) }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-500">{{ result.total ? ((r.value / result.total) * 100).toFixed(1) : "0.0" }}%</td>
+									<td class="px-3 py-2 text-end tabular-nums text-ink-800">
+										{{ fmtValue(r.value) }}
+									</td>
+									<td class="px-3 py-2 text-end tabular-nums text-ink-500">
+										{{
+											result.total
+												? ((r.value / result.total) * 100).toFixed(1)
+												: "0.0"
+										}}%
+									</td>
 								</tr>
 								<tr class="border-t border-ink-200 bg-ink-50 font-medium">
-									<td class="px-3 py-2 text-ink-900">Total</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">{{ fmtValue(result.total) }}</td>
+									<td class="px-3 py-2 text-ink-900">{{ __("Total") }}</td>
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
+										{{ fmtValue(result.total) }}
+									</td>
 									<td></td>
 								</tr>
 							</tbody>
@@ -720,22 +1109,38 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 							v-model="refinePrompt"
 							type="text"
 							class="flex-1 text-sm px-3 py-1.5 border border-ink-200 rounded-lg bg-white text-ink-900 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
-							placeholder="Change it — e.g. show as a pie, top 5, group by month, all projects"
+							:placeholder="
+								__(
+									'Change it — e.g. show as a pie, top 5, group by month, all projects'
+								)
+							"
 							@keyup.enter="refine"
 						/>
-						<button type="button" class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md whitespace-nowrap" @click="refine">Apply</button>
+						<button
+							type="button"
+							class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md whitespace-nowrap"
+							@click="refine"
+						>
+							{{ __("Apply") }}
+						</button>
 					</div>
 				</footer>
 			</div>
 
 			<!-- ===== Presets — collapsed while a report is on screen ===== -->
 			<section data-tour="insights-presets">
-				<button type="button" class="w-full flex items-center gap-2 text-left mb-2 group" @click="presetsOpen = !presetsOpen">
-					<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700">Preset reports</h2>
+				<button
+					type="button"
+					class="w-full flex items-center gap-2 text-start mb-2 group"
+					@click="presetsOpen = !presetsOpen"
+				>
+					<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700">
+						{{ __("Preset reports") }}
+					</h2>
 					<span class="text-[11px] text-ink-400 tabular-nums">{{ PRESETS.length }}</span>
 					<svg
 						class="w-3.5 h-3.5 text-ink-400 transition-transform"
-						:class="presetsOpen ? '' : '-rotate-90'"
+						:class="presetsOpen ? '' : '-rotate-90 rtl:rotate-90'"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -747,22 +1152,33 @@ const VIZ_LABEL = { bar: "Bar", column: "Column", line: "Line", donut: "Donut", 
 					</svg>
 				</button>
 				<div class="border-t border-ink-200 mb-3"></div>
-				<div v-if="presetsOpen" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+				<div
+					v-if="presetsOpen"
+					class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"
+				>
 					<button
 						v-for="p in PRESETS"
 						:key="p.id"
 						type="button"
-						class="text-left bg-white border border-ink-200 hover:border-brand-400 hover:bg-brand-50 rounded-lg p-3 transition-colors group"
+						class="text-start bg-white border border-ink-200 hover:border-brand-400 hover:bg-brand-50 rounded-lg p-3 transition-colors group"
 						@click="runPreset(p)"
 					>
-						<div class="text-sm font-medium text-ink-900 group-hover:text-brand-700 transition-colors">{{ p.title }}</div>
+						<div
+							class="text-sm font-medium text-ink-900 group-hover:text-brand-700 transition-colors"
+						>
+							{{ __(p.title) }}
+						</div>
 						<div class="text-[10px] text-ink-500 mt-0.5 truncate">{{ p.prompt }}</div>
 					</button>
 				</div>
 			</section>
 
 			<p v-if="!spec" class="text-[11px] text-ink-400 mt-6">
-				Prompts are matched against BuildSuite's own data — every figure here comes from your records, and a question it can't map says so rather than guessing.
+				{{
+					__(
+						"Prompts are matched against BuildSuite's own data — every figure here comes from your records, and a question it can't map says so rather than guessing."
+					)
+				}}
 			</p>
 		</div>
 	</div>

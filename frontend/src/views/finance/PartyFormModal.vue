@@ -100,7 +100,9 @@ function onSave() {
 							class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 						>
 							<option value="">—</option>
-							<option v-for="t in typeOptions" :key="t" :value="t">{{ __(t) }}</option>
+							<option v-for="t in typeOptions" :key="t" :value="t">
+								{{ __(t) }}
+							</option>
 						</select>
 					</div>
 					<div class="grid grid-cols-2 gap-3">
@@ -164,7 +166,7 @@ function onSave() {
 					>
 						{{ __("Delete") }}
 					</button>
-					<div class="ml-auto flex items-center gap-2">
+					<div class="ms-auto flex items-center gap-2">
 						<button
 							type="button"
 							class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"

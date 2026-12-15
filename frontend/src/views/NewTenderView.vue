@@ -420,7 +420,7 @@ async function onSave() {
 					>
 						{{ __("+ Add from library") }}
 					</button>
-					<span class="text-[11px] text-ink-400 ml-2">{{
+					<span class="text-[11px] text-ink-400 ms-2">{{
 						__("an assembly from the catalogue")
 					}}</span>
 				</div>

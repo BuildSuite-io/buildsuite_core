@@ -128,7 +128,7 @@ const label = computed(() => {
 	<div>
 		<button
 			type="button"
-			class="w-full flex items-center gap-2 border border-ink-200 rounded-xl px-3 text-left bg-white active:bg-ink-50"
+			class="w-full flex items-center gap-2 border border-ink-200 rounded-xl px-3 text-start bg-white active:bg-ink-50"
 			:class="compact ? 'min-h-[44px] text-sm' : 'min-h-[48px] text-base'"
 			data-field-cost-code
 			@click="open = true"
@@ -187,7 +187,7 @@ const label = computed(() => {
 					<div class="flex items-stretch">
 						<button
 							type="button"
-							class="flex-1 min-w-0 text-left px-4 py-3 min-h-[52px] active:bg-brand-50"
+							class="flex-1 min-w-0 text-start px-4 py-3 min-h-[52px] active:bg-brand-50"
 							@click="pickGroup(r.g)"
 						>
 							<span class="block text-sm font-mono text-info-700">{{
@@ -200,7 +200,7 @@ const label = computed(() => {
 						<button
 							v-if="r.items.length && !term"
 							type="button"
-							class="w-14 flex items-center justify-center text-ink-500 active:bg-ink-50 border-l border-ink-100"
+							class="w-14 flex items-center justify-center text-ink-500 active:bg-ink-50 border-s border-ink-100"
 							:aria-label="
 								isOpen(r.g)
 									? __('Close {0}', [r.g.name])
@@ -215,8 +215,8 @@ const label = computed(() => {
 								fill="none"
 								stroke="currentColor"
 								stroke-width="2.5"
-								:class="isOpen(r.g) ? 'rotate-90' : ''"
-								class="transition-transform"
+								:class="isOpen(r.g) ? 'rotate-90 rtl:-rotate-90' : ''"
+								class="transition-transform rtl:-scale-x-100"
 								aria-hidden="true"
 							>
 								<path d="m9 18 6-6-6-6" />
@@ -227,7 +227,7 @@ const label = computed(() => {
 						<li v-for="it in r.items" :key="it.code" class="border-t border-ink-100">
 							<button
 								type="button"
-								class="w-full text-left pl-8 pr-4 py-2.5 min-h-[48px] active:bg-brand-50"
+								class="w-full text-start ps-8 pe-4 py-2.5 min-h-[48px] active:bg-brand-50"
 								@click="pickItem(r.g, it)"
 							>
 								<span class="block text-sm font-mono text-brand-700">{{

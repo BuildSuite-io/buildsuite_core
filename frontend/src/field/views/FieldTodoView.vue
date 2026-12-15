@@ -103,7 +103,7 @@ async function done(t) {
 				<component
 					:is="it.t.field_route ? 'button' : 'div'"
 					:type="it.t.field_route ? 'button' : undefined"
-					class="flex-1 min-w-0 text-left px-4 py-3 rounded-l-2xl"
+					class="flex-1 min-w-0 text-start px-4 py-3 rounded-s-2xl"
 					:class="it.t.field_route ? 'active:bg-ink-50' : ''"
 					@click="open(it.t)"
 				>
@@ -128,7 +128,7 @@ async function done(t) {
 				</component>
 				<button
 					type="button"
-					class="flex-shrink-0 w-20 border-l border-ink-200 rounded-r-2xl text-sm font-medium text-brand-700 active:bg-brand-50 disabled:opacity-40"
+					class="flex-shrink-0 w-20 border-s border-ink-200 rounded-e-2xl text-sm font-medium text-brand-700 active:bg-brand-50 disabled:opacity-40"
 					:disabled="!!closing"
 					:aria-label="__('Mark {0} done', [it.t.description || it.t.name])"
 					data-field-todo-done

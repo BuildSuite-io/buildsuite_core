@@ -140,7 +140,7 @@ function sendBack() {
 			<template v-if="item.checks?.length">
 				<div class="flex items-baseline mt-5 mb-2">
 					<p class="text-sm font-medium text-ink-700">{{ __("Review checked") }}</p>
-					<span class="ml-auto text-xs text-ink-500">{{
+					<span class="ms-auto text-xs text-ink-500">{{
 						toDecide ? __("{0} to decide", [toDecide]) : __("Nothing to decide")
 					}}</span>
 				</div>

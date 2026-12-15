@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // BuildSuite Field's money screens (buildsuite_core.api.field_money.*). Saving goes through the
 // full app's clients: savePettyCash (pettyCashApi.js) and saveExpense (expenseEntryApi.js).
@@ -13,7 +14,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

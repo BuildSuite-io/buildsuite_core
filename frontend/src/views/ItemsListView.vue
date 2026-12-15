@@ -131,7 +131,7 @@ function openEdit(row) {
 				<span class="text-ink-700">{{ row.item_group || "—" }}</span>
 				<span
 					v-if="row.is_fixed_asset"
-					class="ml-1 text-[10px] px-1.5 py-0.5 bg-info-50 text-info-700 rounded"
+					class="ms-1 text-[10px] px-1.5 py-0.5 bg-info-50 text-info-700 rounded"
 					>{{ __("Fixed asset") }}</span
 				>
 			</template>

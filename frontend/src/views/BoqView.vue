@@ -253,7 +253,7 @@ const subtitle = computed(() =>
 				to="/rate-master"
 				class="text-xs px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50"
 				style="border-radius: 2px"
-				>{{ currencySymbol() }} Rate Master</DeskLink
+				>{{ __("{0} Rate Master", [currencySymbol()]) }}</DeskLink
 			>
 			<button v-if="canCreate('boq')" type="button" class="desk-save-btn" @click="openNew">
 				{{ __("+ New BOQ") }}
@@ -434,7 +434,7 @@ const subtitle = computed(() =>
 					<button
 						type="button"
 						@click="showNew = false"
-						class="ml-auto text-ink-400 hover:text-ink-900"
+						class="ms-auto text-ink-400 hover:text-ink-900"
 						:aria-label="__('Close')"
 					>
 						✕
@@ -447,7 +447,7 @@ const subtitle = computed(() =>
 						<div class="space-y-2">
 							<button
 								type="button"
-								class="w-full text-left border px-3 py-2.5"
+								class="w-full text-start border px-3 py-2.5"
 								style="border-radius: 6px"
 								:class="
 									newForm.for === 'estimate'
@@ -469,7 +469,7 @@ const subtitle = computed(() =>
 							</button>
 							<button
 								type="button"
-								class="w-full text-left border px-3 py-2.5"
+								class="w-full text-start border px-3 py-2.5"
 								style="border-radius: 6px"
 								:class="
 									newForm.for === 'project'

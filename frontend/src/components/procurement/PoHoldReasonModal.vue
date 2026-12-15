@@ -67,7 +67,7 @@ function confirm() {
 					</div>
 					<button
 						type="button"
-						class="w-9 h-9 -mr-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
+						class="w-9 h-9 -me-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
 						:aria-label="__('Close')"
 						@click="emit('close')"
 					>

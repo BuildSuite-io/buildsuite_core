@@ -12,11 +12,13 @@ import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSec
 import { useReportAccess } from "@/composables/useReportAccess";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const { canOpenReport } = useReportAccess();
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -90,7 +92,7 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>

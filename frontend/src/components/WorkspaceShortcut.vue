@@ -100,7 +100,7 @@ function onClick(e) {
 				<slot />
 			</div>
 			<svg
-				class="w-4 h-4 text-ink-300 group-hover:text-brand-500 transition-colors"
+				class="w-4 h-4 text-ink-300 group-hover:text-brand-500 transition-colors rtl:-scale-x-100"
 				viewBox="0 0 24 24"
 				fill="none"
 				stroke="currentColor"

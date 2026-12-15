@@ -12,6 +12,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { getPrintHtml } from "@/data/printApi";
 import { showToast } from "@/utils/appToast";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	doctype: { type: String, required: true },
@@ -59,7 +60,7 @@ async function load() {
 		html.value = res?.html || "";
 		style.value = res?.style || "";
 	} catch (err) {
-		if (mine === latest) showToast(err.message || "Failed to load print", "error");
+		if (mine === latest) showToast(err.message || __("Failed to load print"), "error");
 	} finally {
 		if (mine === latest) loading.value = false;
 	}
@@ -77,15 +78,15 @@ watch(() => [props.doctype, props.name, props.loader], load, { immediate: true }
 					@click="goBack"
 					class="text-xs text-ink-600 hover:text-ink-900 flex items-center gap-1"
 				>
-					<span>←</span><span>{{ backLabel }}</span>
+					<span class="bidi-arrow">←</span><span>{{ backLabel }}</span>
 				</button>
 				<!-- Extra controls for this document (e.g. which supplier the copy is for). -->
 				<slot name="controls" />
 				<button
 					v-if="html"
 					@click="printDoc"
-					class="ml-auto text-xs px-3 py-1.5 rounded bg-ink-900 text-white hover:bg-ink-800 flex items-center gap-1.5"
-					title="Opens the browser print dialog. Pick 'Save as PDF' to export."
+					class="ms-auto text-xs px-3 py-1.5 rounded bg-ink-900 text-white hover:bg-ink-800 flex items-center gap-1.5"
+					:title="__('Opens the browser print dialog. Pick \'Save as PDF\' to export.')"
 				>
 					<svg
 						class="w-3.5 h-3.5"
@@ -103,7 +104,7 @@ watch(() => [props.doctype, props.name, props.loader], load, { immediate: true }
 						/>
 						<rect x="6" y="14" width="12" height="8" />
 					</svg>
-					<span>Export PDF</span>
+					<span>{{ __("Export PDF") }}</span>
 				</button>
 				<slot name="actions" />
 			</div>
@@ -126,15 +127,15 @@ watch(() => [props.doctype, props.name, props.loader], load, { immediate: true }
 			v-else-if="loading"
 			class="max-w-4xl mx-auto px-6 py-16 text-center text-sm text-ink-500"
 		>
-			Loading…
+			{{ __("Loading…") }}
 		</main>
 		<main v-else class="max-w-4xl mx-auto px-6 py-16 text-center">
 			<div class="text-sm text-ink-700 mb-2">
-				No printable document for <span class="font-mono">{{ name }}</span
+				{{ __("No printable document for") }} <span class="font-mono">{{ name }}</span
 				>.
 			</div>
 			<button v-if="backTo" @click="goBack" class="text-xs text-brand-700 hover:underline">
-				← {{ backLabel }}
+				<span class="bidi-arrow">←</span> {{ backLabel }}
 			</button>
 		</main>
 	</div>
