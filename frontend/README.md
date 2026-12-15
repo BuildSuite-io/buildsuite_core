@@ -43,7 +43,7 @@ Provision the persona test users once before the suite:
 bench --site <site> execute buildsuite_core.api.cypress_setup.ensure_cypress_users
 ```
 
-`baseUrl` defaults to `http://localhost:8001`; override with `CYPRESS_BASE_URL`.
+`baseUrl` defaults to `http://localhost:8000`; override with `CYPRESS_BASE_URL`.
 
 ## Layout
 

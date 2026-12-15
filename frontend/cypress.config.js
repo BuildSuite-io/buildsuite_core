@@ -10,7 +10,7 @@ import { defineConfig } from "cypress";
 // Prereq: the frontend must be BUILT so Frappe serves it — run `bench build`
 // (or `cd frontend && npm run build`) before the suite, then `bench start`.
 //
-//  - Default:  http://localhost:8001  (the running Frappe web server / site)
+//  - Default:  http://localhost:8000  (the running Frappe web server / site)
 //  - Override: CYPRESS_BASE_URL=http://<host>:<port> for CI / another site.
 //
 // NOTE: the Vite dev server (:5173, `npm run dev`) is for live-reload dev only.
@@ -35,7 +35,7 @@ export default defineConfig({
 	viewportHeight: 800,
 
 	e2e: {
-		baseUrl: process.env.CYPRESS_BASE_URL || "http://localhost:8001",
+		baseUrl: process.env.CYPRESS_BASE_URL || "http://localhost:8000",
 		specPattern: "cypress/e2e/**/*.cy.js",
 		supportFile: "cypress/support/e2e.js",
 	},
