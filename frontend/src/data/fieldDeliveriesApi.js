@@ -35,8 +35,9 @@ export const getFieldDeliveries = (project, args = {}) =>
 
 // One order to confirm: { name, supplier, supplier_name, project, project_name, schedule_date,
 //   status, per_received, blocked, items: [{ name, item_code, item_name, uom, qty, received_qty,
-//   remaining, receivable }] }. receivable: how much more the line takes (still to come plus
-//   ERPNext's over-receipt allowance), null for no limit, 0 once fully received.
+//   remaining, receivable }] }. receivable: how much more the line takes by ERPNext's rule (the
+//   ordered quantity plus the over-receipt allowance, less what is received), null for no limit
+//   (a non-stock item, or someone with the over-receive role), 0 once fully received.
 export const getFieldDelivery = (purchaseOrder) =>
 	call("get_delivery", { purchase_order: purchaseOrder });
 

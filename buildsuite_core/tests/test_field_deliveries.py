@@ -9,7 +9,10 @@
   contact: the receipt is built like the desk's and is theirs, and once posted the order leaves the
   list; someone off the project's team, or who may not read orders, is refused;
 - the list searches, filters and sorts on the server: latest expected first, undated after;
-- a receipt takes no more than ERPNext's over-receipt allowance, and a fully received line no more;
+- a receipt takes no more than ERPNext's over-receipt rule allows (a stock item: the ordered
+  quantity plus the Item's or Stock Settings' allowance; a non-stock item and someone with the
+  over-receive role: no limit), the same as ERPNext when the receipt is posted, and a fully
+  received line no more;
 - something that arrived without a purchase order becomes a draft Purchase Receipt on the project,
   for the office; a persona who may only read receipts is refused;
 - the pickers for that form search suppliers and items with the person's own access."""
@@ -59,7 +62,7 @@ class _DeliveryData(_PersonaBase):
 		self._n = frappe.generate_hash(length=6)
 		return super()._make_project(status=status, parent=parent, company=company)
 
-	def _po(self, project=None, days=7, submit=True, qty=10):
+	def _po(self, project=None, days=7, submit=True, qty=10, item=None):
 		due = add_days(nowdate(), days)
 		po = frappe.get_doc(
 			{
@@ -70,7 +73,7 @@ class _DeliveryData(_PersonaBase):
 				"schedule_date": due,
 				"items": [
 					{
-						"item_code": self.item.name,
+						"item_code": item or self.item.name,
 						"qty": qty,
 						"rate": 100,
 						"schedule_date": due,
@@ -409,9 +412,31 @@ class TestDeliveryReceiptRules(_DeliveryData):
 		return confirm_delivery(
 			po.name,
 			frappe.as_json(
-				[{"item_code": self.item.name, "received_qty": qty, "purchase_order_item": line["name"]}]
+				[{"item_code": line["item_code"], "received_qty": qty, "purchase_order_item": line["name"]}]
 			),
 		)
+
+	def _desk_draft(self, po, qty):
+		"""A draft receipt saved on the desk, which leaves the over-receipt rule to ERPNext."""
+		line = po.items[0]
+		return save_purchase_receipt(
+			purchase_order=po.name,
+			items=frappe.as_json(
+				[{"item_code": line.item_code, "received_qty": qty, "purchase_order_item": line.name}]
+			),
+		)["name"]
+
+	def _non_stock_item(self):
+		return frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": f"UAT-FIELD-NS-{self._n}",
+				"item_name": f"UAT Field Labour {self._n}",
+				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+			}
+		).insert(ignore_permissions=True)
 
 	def _allowance(self, pct, item=None):
 		if item is None:
@@ -490,6 +515,46 @@ class TestDeliveryReceiptRules(_DeliveryData):
 		po = self._po(qty=10)
 		frappe.set_user(self._on_team("Site Engineer"))
 		self.assertEqual(get_delivery(po.name)["items"][0]["receivable"], 12)
+		with self.assertRaises(frappe.ValidationError):
+			self._confirm(po, 13)
+		self._confirm(po, 12)
+
+	def test_erpnext_refuses_the_same_over_receipt_when_it_is_posted(self):
+		"""The phone's check is ERPNext's own: a desk draft of 11 against 10 saves (ERPNext checks on
+		posting), and posting it is refused for the same reason the phone refuses it on saving."""
+		po = self._po(qty=10)
+		frappe.set_user(self._on_team("Site Engineer"))
+		draft = self._desk_draft(po, 11)
+		with self.assertRaises(frappe.ValidationError) as caught:
+			submit_purchase_receipt(draft)
+		self.assertIn("Over Receipt/Delivery Allowance", str(caught.exception))
+
+	def test_a_non_stock_line_is_not_limited_as_in_erpnext(self):
+		"""ERPNext checks over-receipt on stock items only, so a non-stock line takes more than was
+		ordered on the phone too, and ERPNext posts it."""
+		labour = self._non_stock_item()
+		po = self._po(qty=10, item=labour.name)
+		frappe.set_user(self._on_team("Site Engineer"))
+		self.assertIsNone(get_delivery(po.name)["items"][0]["receivable"])
+		pr = self._confirm(po, 11)
+		self.assertEqual(frappe.get_doc("Purchase Receipt", pr["name"]).items[0].received_qty, 11)
+		# ERPNext agrees: posting it is not refused.
+		submit_purchase_receipt(pr["name"])
+		self.assertEqual(frappe.db.get_value("Purchase Receipt", pr["name"], "docstatus"), 1)
+
+	def test_the_over_receive_role_is_not_limited(self):
+		"""Someone with the role Stock Settings lets over-receive has no limit, as in ERPNext."""
+		role = frappe.get_doc({"doctype": "Role", "role_name": f"UAT Over Receive {self._n}"}).insert(
+			ignore_permissions=True
+		)
+		frappe.db.set_single_value("Stock Settings", "role_allowed_to_over_deliver_receive", role.name)
+		po = self._po(qty=10)
+		engineer = self._on_team("Site Engineer")
+		frappe.get_doc("User", engineer).add_roles(role.name)
+		frappe.set_user(engineer)
+		self.assertIsNone(get_delivery(po.name)["items"][0]["receivable"])
+		pr = self._confirm(po, 15)
+		self.assertEqual(frappe.get_doc("Purchase Receipt", pr["name"]).items[0].received_qty, 15)
 
 	def test_a_fully_received_line_stays_blocked(self):
 		self._allowance(10)

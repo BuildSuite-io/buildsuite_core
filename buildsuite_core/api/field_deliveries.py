@@ -17,10 +17,13 @@ Who sees deliveries: whoever reads purchase orders, on a project they can read, 
 desk. Orders are read with frappe.get_list and the receipt is mapped and saved as the person, so
 the phone and the web follow one rule (permissions/setup.py PURCHASE_ORDER_ROLE_PERMS).
 
-A receipt takes no more than ERPNext allows: what is still to come on a line plus the over-receipt
-allowance (the Item's own Over Receipt/Delivery Allowance, else Stock Settings'), unless the person
-has the role Stock Settings lets over-receive. A line already fully received is not received again
-(ERPNext's order-to-receipt mapping leaves it out).
+A receipt takes no more than ERPNext allows, by ERPNext's own rule (StatusUpdater.validate_qty,
+which refuses an over-receipt when the receipt is posted): only a stock item is limited, to what
+was ordered plus the over-receipt allowance (the Item's own Over Receipt/Delivery Allowance, else
+Stock Settings'), and not at all for someone with the role Stock Settings lets over-receive. A
+non-stock line, or a line ordered with no quantity, has no limit. A line already fully received is
+not received again (ERPNext's order-to-receipt mapping leaves it out). An unmatched delivery has no
+order, so no limit.
 """
 
 import frappe
@@ -224,10 +227,14 @@ def _order_for_delivery(purchase_order):
 
 def _over_receipt_allowance(item_code):
 	"""ERPNext's over-receipt allowance for the item, in percent: the Item's own Over
-	Receipt/Delivery Allowance when set, else Stock Settings' (erpnext.controllers.status_updater
-	get_allowance_for)."""
-	own = flt(frappe.get_cached_value("Item", item_code, "over_delivery_receipt_allowance"))
-	return own or flt(frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance"))
+	Receipt/Delivery Allowance when set, else Stock Settings' (a receipt against an order reads no
+	Buying Settings field). ERPNext's own get_allowance_for, with a fallback for an older ERPNext."""
+	try:
+		from erpnext.controllers.status_updater import get_allowance_for
+	except ImportError:
+		own = flt(frappe.get_cached_value("Item", item_code, "over_delivery_receipt_allowance"))
+		return own or flt(frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance"))
+	return flt(get_allowance_for(item_code, qty_or_amount="qty")[0])
 
 
 def _may_over_receive():
@@ -236,16 +243,29 @@ def _may_over_receive():
 	return bool(role) and role in frappe.get_roles()
 
 
+def _line_allowance(it, unlimited):
+	"""The over-receipt allowance (percent) ERPNext holds the order line to, or None when it holds
+	it to none: ERPNext checks only a stock item ordered with a quantity, and only for someone
+	without the over-receive role (erpnext.controllers.status_updater: validate_qty,
+	fetch_items_with_pending_qty, check_overflow_with_allowance)."""
+	if unlimited or not flt(it.qty):
+		return None
+	if not cint(frappe.get_cached_value("Item", it.item_code, "is_stock_item")):
+		return None
+	return _over_receipt_allowance(it.item_code)
+
+
 def _receivable(it, unlimited):
 	"""How much more of the order line may be received now, or None for no limit. A line already
-	fully received is not mapped into a receipt again, so nothing more; otherwise what is still to
-	come plus the allowance on the ordered quantity."""
+	fully received is not mapped into a receipt again, so nothing more; otherwise ERPNext's most
+	(the ordered quantity plus the allowance) less what is already received."""
 	qty, received = flt(it.qty), flt(it.received_qty)
 	if qty and received >= qty:
 		return 0.0
-	if unlimited or not qty:
+	allowance = _line_allowance(it, unlimited)
+	if allowance is None:
 		return None
-	most = qty * (100 + _over_receipt_allowance(it.item_code)) / 100
+	most = qty * (100 + allowance) / 100
 	return max(0.0, flt(most - received, it.precision("qty")))
 
 
@@ -253,8 +273,10 @@ def _receivable(it, unlimited):
 def get_delivery(purchase_order: str) -> dict:
 	"""One order to confirm on site: who delivers, when it is expected, its status (nothing is
 	received against an order on hold or closed) and each line's ordered, received, still-to-come
-	and still-receivable quantity (`receivable`: still to come plus ERPNext's over-receipt
-	allowance; None for no limit; 0 once fully received). Delivery facts only (no rates)."""
+	and still-receivable quantity (`receivable`: ERPNext's most for the line, the ordered quantity
+	plus its over-receipt allowance, less what is received; None for no limit, as for a non-stock
+	item or someone with the over-receive role; 0 once fully received). Delivery facts only (no
+	rates)."""
 	from buildsuite_core.utils.uom import whole_number_uoms
 
 	po = _order_for_delivery(purchase_order)
@@ -288,26 +310,37 @@ def get_delivery(purchase_order: str) -> dict:
 
 
 def _check_over_receipt(po, doc):
-	"""Refuse a received quantity over what the order line still allows (ERPNext's rule, checked
-	when the receipt is saved, not only when it is posted)."""
+	"""Refuse what ERPNext would refuse when the receipt is posted, already when it is saved:
+	an order line whose received quantity (what is already received plus this receipt's lines
+	against it) is over the ordered quantity by more than its allowance, with ERPNext's 0.01%
+	margin (StatusUpdater.check_overflow_with_allowance)."""
 	unlimited = _may_over_receive()
 	by_name = {it.name: it for it in po.items}
+	incoming = {}
 	for row in doc.items:
-		line = by_name.get(row.purchase_order_item)
-		if not line:
+		if row.purchase_order_item in by_name:
+			incoming[row.purchase_order_item] = incoming.get(row.purchase_order_item, 0.0) + flt(
+				row.received_qty
+			)
+	for name, qty in incoming.items():
+		line = by_name[name]
+		allowance = _line_allowance(line, unlimited)
+		if allowance is None:
 			continue
-		most = _receivable(line, unlimited)
-		if most is None or flt(row.qty) <= most + 1e-9:
+		ordered = flt(line.qty)
+		overflow_percent = (flt(line.received_qty) + qty - ordered) / ordered * 100
+		if overflow_percent - allowance <= 0.01:
 			continue
+		most = _receivable(line, unlimited) or 0.0
 		frappe.throw(
 			_(
 				"{0}: {1} {2} is over the limit by {3}. At most {4} more can be received against {5}. "
 				'To allow over receipt, update "Over Receipt/Delivery Allowance" in Stock Settings or the Item.'
 			).format(
 				frappe.bold(line.item_name or line.item_code),
-				flt(row.qty),
+				qty,
 				line.uom or "",
-				flt(flt(row.qty) - most, line.precision("qty")),
+				flt(qty - most, line.precision("qty")),
 				most,
 				po.name,
 			),
