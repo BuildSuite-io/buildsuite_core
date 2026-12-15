@@ -103,6 +103,7 @@ WORKSPACES = [
 		"visibility": {
 			"director": "full",
 			"pm": "read",
+			"qs": "read",  # the material at site and the stock balance, against the BOQ
 			"site-engineer": "read",
 			"procurement": "read",
 			"store-keeper": "full",

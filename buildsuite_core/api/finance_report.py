@@ -7,12 +7,15 @@ views render the prototype layout against live data. Finance is single-company f
 default to the site's default company."""
 
 import frappe
+from frappe import _
 from frappe.query_builder.functions import Sum
 from frappe.utils import flt
 
+from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils.project import default_company
 
 BUCKETS = ["Current", "0-30", "31-60", "61-90", "90+"]
+PNL_ROUTE = "/project-finance/report/pnl"
 
 
 def _bucket(days):
@@ -219,6 +222,9 @@ def profit_and_loss(
 	statement. Income and expense ledger accounts, scoped to an optional project + period, with
 	the ERPNext Direct/Indirect (cost-of-sales vs overhead) split and per-account vouchers for
 	drill-down. Single-company (finance seam)."""
+	# Whoever may open the report (its anchor's roles): not the PM or the QS.
+	if not is_route_permitted(PNL_ROUTE):
+		frappe.throw(_("You are not permitted to open the Profit and Loss report."), frappe.PermissionError)
 	company = company or default_company()
 
 	conds = "gle.is_cancelled = 0 AND gle.company = %s AND acc.root_type IN ('Income', 'Expense')"

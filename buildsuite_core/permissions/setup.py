@@ -295,13 +295,15 @@ BIN_ROLE_PERMS = {
 		"BuildSuite Accountant",
 	)
 }
-# The Stock Ledger and the stock reports: quantities, so whoever reads the stock balance.
+# The Stock Ledger and the stock reports: quantities, so whoever reads the stock balance (the QS
+# included: report_access._STOCK_REPORT_ROLES).
 STOCK_LEDGER_ROLE_PERMS = {
 	role: _READ
 	for role in (
 		"BuildSuite Administrator",
 		"BuildSuite Director",
 		"BuildSuite PM",
+		"BuildSuite QS",
 		"BuildSuite Site Engineer",
 		"BuildSuite Procurement Officer",
 		"BuildSuite Store Keeper",
@@ -718,6 +720,37 @@ def grant_missing_stock_permissions():
 	for doctype, role_perms, ptypes in STOCK_WORKSPACE_PERMS:
 		_raise_missing_role_perms(doctype, role_perms, ptypes)
 		frappe.clear_cache(doctype=doctype)
+
+
+# The QS on the Stock workspace (2026-12-15): it sees the workspace and opens the stock reports
+# (report_access._STOCK_REPORT_ROLES), and the Stock Ledger reads Stock Ledger Entry. Read only.
+QS_STOCK_GRANTS = {"BuildSuite QS": STOCK_LEDGER_ROLE_PERMS["BuildSuite QS"]}
+
+
+def grant_qs_stock_access():
+	"""Existing sites: the QS sees the Stock workspace (added to its Visible To where missing), may
+	open the stock reports (added to their roles where missing) and reads Stock Ledger Entry (turned
+	on where missing). Nothing is lowered or removed and no other role is touched."""
+	from buildsuite_core.report_access import _REPORT_ANCHORS, _REPORT_PREFIX, _STOCK_REPORT_ROLES
+
+	qs = "BuildSuite QS"
+	if not frappe.db.exists("Role", qs):
+		return
+	_raise_missing_role_perms("Stock Ledger Entry", QS_STOCK_GRANTS)
+	frappe.clear_cache(doctype="Stock Ledger Entry")
+
+	workspace = "BuildSuite Workspace"
+	if frappe.db.exists(workspace, "stock"):
+		ws = frappe.get_doc(workspace, "stock")
+		if not any(r.role == qs for r in ws.roles):
+			ws.append("roles", {"role": qs, "access": "read"})
+			ws.save(ignore_permissions=True)
+
+	# Material at Site, Stock Ledger and Stock Dashboard: the anchors given the stock report roles.
+	stock_reports = [
+		_REPORT_PREFIX + name for name, _ref, _route, roles in _REPORT_ANCHORS if roles is _STOCK_REPORT_ROLES
+	]
+	_add_report_roles(stock_reports, (qs,))
 
 
 def grant_missing_manpower_permissions():
@@ -1501,18 +1534,21 @@ def setup_project_finance_permissions():
 	setup_project_finance_report_access()
 
 
-# The Project Finance workspace opens ERPNext's General Ledger + Profit and Loss Statement
-# through the in-app renderer. run_report gates on BOTH the report's own roles (Accounts User/
-# Manager/Auditor) and report permission on the ref doctype (GL Entry) — neither of which the
-# BuildSuite finance personas have, so the reports 403 for them. Grant both.
+# ERPNext's General Ledger + Profit and Loss Statement, opened through the in-app renderer.
+# run_report gates on BOTH the report's own roles (Accounts User/Manager/Auditor) and report
+# permission on the ref doctype (GL Entry) — neither of which the BuildSuite finance personas have,
+# so the reports 403 for them. Grant both, to the Director and the Accountant only: the PM and the
+# QS see neither the ledger nor the profit and loss (PM_QS_FINANCE_REPORT_REMOVALS).
 _PF_ERPNEXT_REPORTS = ("General Ledger", "Profit and Loss Statement")
 _PF_REPORT_ROLES = (
 	"BuildSuite Administrator",
 	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite QS",
 	"BuildSuite Accountant",
 )
+# Accounting Dimension read was given with the reports (their filter scripts list the dimensions).
+# The PM and the QS keep it: it is the list of dimensions, not money, and removing it was not part of
+# the approved change.
+_ACCOUNTING_DIMENSION_READ_ROLES = (*_PF_REPORT_ROLES, "BuildSuite PM", "BuildSuite QS")
 
 
 def setup_project_finance_report_access():
@@ -1542,7 +1578,56 @@ def setup_project_finance_report_access():
 	# ERPNext's report filter scripts read the dimension list with a permission-checked
 	# frappe.db.get_list("Accounting Dimension"); without read the Desk shows "Insufficient
 	# Permission for Accounting Dimension" to these personas (only System/Accounts Manager have it).
-	_upgrade_role_perms("Accounting Dimension", {role: {"read": 1} for role in _PF_REPORT_ROLES})
+	_upgrade_role_perms(
+		"Accounting Dimension", {role: {"read": 1} for role in _ACCOUNTING_DIMENSION_READ_ROLES}
+	)
+
+
+# Approved removal (2026-12-15): the PM and the QS no longer see the General Ledger or the profit and
+# loss. Existing sites lose exactly these: the roles on the reports (ERPNext's two and our own
+# Profit and Loss anchor) and the read on GL Entry those reports needed. Nothing else they do reads
+# GL Entry through a permission check (the project actuals, BOQ actuals and the other finance
+# endpoints query the ledger directly), so the read goes too.
+PM_QS_FINANCE_ROLES = ("BuildSuite PM", "BuildSuite QS")
+PM_QS_FINANCE_REPORT_REMOVALS = (*_PF_ERPNEXT_REPORTS, "BuildSuite Profit and Loss")
+_GL_ENTRY_READ_FLAGS = tuple(_READ)
+
+
+def remove_pm_qs_finance_report_access():
+	"""Existing sites (an approved removal): take the PM and the QS off the General Ledger and the
+	profit and loss reports (PM_QS_FINANCE_REPORT_REMOVALS) and turn off the read on GL Entry that
+	came with them (_GL_ENTRY_READ_FLAGS; a rule left with nothing on is deleted). No other role,
+	report, doctype or flag is touched. Idempotent."""
+	for report in PM_QS_FINANCE_REPORT_REMOVALS:
+		if not frappe.db.exists("Report", report):
+			continue
+		frappe.db.delete(
+			"Has Role",
+			{"parenttype": "Report", "parent": report, "role": ("in", PM_QS_FINANCE_ROLES)},
+		)
+		frappe.clear_document_cache("Report", report)
+
+	doctype = "GL Entry"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	rules = frappe.get_all(
+		"Custom DocPerm",
+		filters={"parent": doctype, "role": ("in", PM_QS_FINANCE_ROLES)},
+		fields=["name", *_PTYPES, "select", "submit", "cancel", "amend", "email", "import", "share"],
+	)
+	for rule in rules:
+		left = [
+			ptype
+			for ptype, on in rule.items()
+			if ptype != "name" and on and ptype not in _GL_ENTRY_READ_FLAGS
+		]
+		if not left:
+			frappe.delete_doc("Custom DocPerm", rule.name, ignore_permissions=True, force=True)
+			continue
+		off = {flag: 0 for flag in _GL_ENTRY_READ_FLAGS if rule.get(flag)}
+		if off:
+			frappe.db.set_value("Custom DocPerm", rule.name, off)
+	frappe.clear_cache(doctype=doctype)
 
 
 def _ensure_workflow_state(name):

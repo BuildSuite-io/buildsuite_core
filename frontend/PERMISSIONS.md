@@ -145,6 +145,22 @@ that action leads to. A plain edit or submit of a draft stays refused.
 - **Purchase Receipt / Field Attendance:** the PM **reads** them (and prints and reports); it no
   longer records receipts or attendance.
 
+### PM and QS: no General Ledger or profit and loss; QS on Stock
+
+- **General Ledger / profit and loss:** only the Director, the Accountant and the admins open
+  ERPNext's General Ledger and Profit and Loss Statement and our Profit & Loss
+  (`/project-finance/report/pnl`, anchor `BuildSuite Profit and Loss`). The PM and the QS hold no
+  role on those reports and no read on GL Entry (`permissions.setup._PF_REPORT_ROLES`,
+  `remove_pm_qs_finance_report_access`). `api.finance_report.profit_and_loss` refuses anyone the
+  anchor refuses, and the project's **Project P&L** tile hides for them (`reportRoute` on the tile,
+  checked with `useReportAccess().canOpenReport`). The project's actual expense, the BOQ actuals
+  and the other Project Finance reports don't read GL Entry through a permission check, so they
+  are unaffected. The PM and the QS keep read on Accounting Dimension.
+- **Stock workspace for the QS:** the QS sees the Stock workspace (read) and opens Material at
+  Site, the Stock Ledger and the Stock Dashboard (`report_access._STOCK_REPORT_ROLES`), with read
+  on Stock Ledger Entry for the ledger. It still only reads Material Issues, and has no write on
+  any stock doctype.
+
 ---
 
 ## 2. Screens — route guards
