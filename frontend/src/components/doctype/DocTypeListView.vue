@@ -57,6 +57,8 @@ const metaLoading = ref(false);
 // Set when a list fetch fails (denied read, invalid field, backend error) so the view can
 // show a message instead of letting the rejection go uncaught.
 const listError = ref(null);
+// Each list read gets a number; only the newest may change listError (see fetchCurrentPage).
+let listRequestSeq = 0;
 const currentPage = ref(1);
 const currentPageSize = ref(props.pageSize);
 const totalCount = ref(null);
@@ -147,10 +149,16 @@ const resolvedFields = computed(() => {
 		  })
 		: props.fieldOrder;
 
+	// Before the doctype's meta has loaded, column keys can't be checked, and a view may have a
+	// column that isn't a field (e.g. Material Requests' "Items", built in the browser). Asking for
+	// it fails the read ("Unknown column"), so until the meta arrives only the view's own
+	// field-order (real fields) is requested.
 	const valid = meta.value
 		? candidates.filter(
 				(fieldname) => fieldMetaMap.value.has(fieldname) || STANDARD_FIELDS.has(fieldname)
 		  )
+		: configuredColumns.value
+		? props.fieldOrder
 		: candidates;
 	const withName = valid.includes("name") ? valid : ["name", ...valid];
 	return Array.from(new Set(withName));
@@ -473,11 +481,10 @@ const resource = useDocTypeList(props.doctype, {
 	start: props.paginated ? 0 : 0,
 	cache: props.cacheKey || `doctype-list:${props.doctype}`,
 	auto: false,
-	// Capture a failed list read here (denied doctype, invalid field, backend error) so it
-	// shows as a message instead of hitting frappe-ui's global fallbackErrorHandler.
-	onError: (err) => {
-		listError.value = err;
-	},
+	// A failed list read (denied doctype, invalid field, backend error) is shown by the request
+	// that made it (fetchCurrentPage). This handler only keeps frappe-ui's global
+	// fallbackErrorHandler from firing as well.
+	onError: () => {},
 });
 
 const parsedDefaultOrder = computed(() => {
@@ -552,12 +559,24 @@ async function fetchCurrentPage(resetPage = false) {
 	// remaining record. The underlying request (resource.list.fetch) reads the start and page
 	// length set above and returns an awaitable promise, so this try/catch catches its error.
 	// The error is captured into `listError` and shown as a message (mirrors fetchCount).
-	try {
-		listError.value = null;
-		return await resource.list.fetch();
-	} catch (err) {
+	//
+	// Several watchers can each start a read while an earlier one is still in flight (filters,
+	// sort, page, the meta arriving), and frappe-ui doesn't cancel the earlier one. Only the
+	// newest read may set or clear the error, so a superseded read that fails late can't put
+	// "Couldn't load this list" over rows a newer read loaded.
+	const seq = ++listRequestSeq;
+	const showError = (err) => {
+		if (seq !== listRequestSeq) return;
 		listError.value = err;
 		console.warn("[buildsuite] Failed to fetch list", err);
+	};
+	try {
+		listError.value = null;
+		const data = await resource.list.fetch(null, { onError: showError });
+		if (seq === listRequestSeq && !resource.list.error) listError.value = null;
+		return data;
+	} catch (err) {
+		showError(err);
 		return undefined;
 	}
 }
