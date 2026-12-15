@@ -142,15 +142,19 @@ def trade_suggestions():
 
 @frappe.whitelist()
 def form_context():
-	"""What the entry form picks from: every submitted work order (with its lines and basis) on a
-	project, grouped by project, the full day per project and the trade suggestions. Read for the
-	site team, who file manpower but may not read work orders themselves."""
+	"""What the entry form picks from: the submitted work orders (with their lines and basis) the
+	person may read, grouped by project, the full day per project and the trade suggestions. Read
+	as the person (frappe.get_list): the site team read work orders on their own projects only
+	(permissions/project_scope)."""
 	_require(ENTRY, "create")
-	wos = frappe.get_all(
+	if not frappe.has_permission(WORK_ORDER, "read"):
+		return {"projects": [], "work_orders": [], "trades": manpower_trade_suggestions(), "today": nowdate()}
+	wos = frappe.get_list(
 		WORK_ORDER,
 		filters={"docstatus": 1},
 		fields=["name", "project", "subcontractor", "subcontractor_name", "billing_basis", "company"],
 		order_by="date desc",
+		limit_page_length=0,
 	)
 	projects = {}
 	for w in wos:

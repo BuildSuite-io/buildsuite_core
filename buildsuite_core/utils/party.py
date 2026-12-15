@@ -63,7 +63,9 @@ def primary_contact(doctype, name):
 def upsert_primary_contact(doctype, name, party_display, contact_person, phone, email):
 	"""Create or update the party's primary Contact. No-op when nothing was supplied.
 
-	Callers check write on the party first: the Contact is part of the party's master record."""
+	Callers check write on the party first: the Contact is part of the party's master record. The
+	Contact is saved as the person: whoever may edit a supplier or customer creates and writes
+	contacts, narrowed to the parties they may see (permissions/project_scope)."""
 	contact_person = (contact_person or "").strip()
 	phone = (phone or "").strip()
 	email = (email or "").strip()
@@ -85,7 +87,6 @@ def upsert_primary_contact(doctype, name, party_display, contact_person, phone, 
 		doc.set("email_ids", [])
 		doc.add_email(email, is_primary=1)
 
-	doc.flags.ignore_permissions = True
 	doc.save()
 	_point_party_at(doctype, name, doc)
 

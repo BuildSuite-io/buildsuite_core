@@ -380,23 +380,30 @@ def get_subcontractor_day(
 	that is not cancelled is not offered again, so "Record another" never starts a draft that could
 	not be submitted; the person opens that entry instead.
 
-	Work orders are read like the full app's form_context: the site team file headcounts but may
-	not read work orders themselves. The set is bounded by the project's work orders, so it is
-	worked out whole and paged in Python; lines are read only for the page's rows."""
+	Work orders are read as the person (frappe.get_list), like the full app's form_context: the site
+	team read the work orders on their own projects. The set is bounded by the project's work
+	orders, so it is worked out whole and paged in Python; lines are read only for the page's rows."""
 	from buildsuite_core.api.subcontractor_manpower import _wo_lines, manpower_trade_suggestions
 	from buildsuite_core.utils.subcon_manpower import ENTRY, SHIFTS, WORK_ORDER, billing_basis
 
 	# Readers who may not record (the office) see the day read-only (can_record false).
 	_require(ENTRY, "read")
 	_require_project(project)
+	# UI flag only; access is enforced by _require above and on save.
+	# nosemgrep: unchecked-frappe-permission-call
 	can_record = bool(frappe.has_permission(ENTRY, "create"))
 
 	today = nowdate()
-	wos = frappe.get_all(
-		WORK_ORDER,
-		filters={"project": project, "docstatus": 1},
-		fields=["name", "project", "subcontractor", "subcontractor_name", "billing_basis"],
-		order_by="date desc",
+	wos = (
+		frappe.get_list(
+			WORK_ORDER,
+			filters={"project": project, "docstatus": 1},
+			fields=["name", "project", "subcontractor", "subcontractor_name", "billing_basis"],
+			order_by="date desc",
+			limit_page_length=0,
+		)
+		if frappe.has_permission(WORK_ORDER, "read")
+		else []
 	)
 	subs = list(dict.fromkeys(w.subcontractor for w in wos if w.subcontractor))
 	names = {w.subcontractor: w.subcontractor_name or w.subcontractor for w in wos}

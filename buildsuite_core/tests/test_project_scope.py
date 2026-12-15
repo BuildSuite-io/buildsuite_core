@@ -1,0 +1,480 @@
+# Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
+# For license information, please see license.txt
+
+"""The project scope registry (permissions/project_scope): dependency access narrowed to the user's
+projects, for lists and records alike.
+
+- every registered path compiles and runs; the grammar refuses what it does not know;
+- each path kind (field, child, reverse, dynamic link) shows what reaches the user's projects and
+  hides the rest; a user who sees all projects is never narrowed;
+- a party that reaches no project is hidden, a company's own address is not, and what came from a
+  lead is visible to whoever may read the lead;
+- the list and the record checks agree;
+- the features the registry replaced elevation for, as the persona: a Site Engineer reads their
+  project's supplier address and not another's, a QS converts a lead, an Accountant saves a bill
+  and an invoice, and the subcontractor headcount form lists only the user's projects' work orders.
+
+The grants these use come from permissions.setup (install) and the grant_scoped_dependency_access
+patch (existing sites); setUp applies the patch inside the test's transaction."""
+
+import importlib.util
+import json
+
+import frappe
+from frappe.utils import add_days, nowdate
+from pypika.terms import LiteralValue
+
+from buildsuite_core.permissions import project_scope
+from buildsuite_core.tests.test_permission_matrix import _PersonaBase
+
+
+def _uncache_permissions():
+	frappe.clear_cache()
+
+
+class _ScopeBase(_PersonaBase):
+	def setUp(self):
+		# Registered first so it runs last, after the base class's rollback: the grant below changes
+		# the doctypes' cached meta, which must not outlive the test.
+		self.addCleanup(_uncache_permissions)
+		super().setUp()
+		from buildsuite_core.permissions.setup import grant_missing_scoped_dependency_permissions
+
+		grant_missing_scoped_dependency_permissions()
+		self.company = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
+		self.mine = self._project()
+		self.theirs = self._project()
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		super().tearDown()
+
+	# --- builders ------------------------------------------------------------------------------
+	def _project(self):
+		self._n = frappe.generate_hash(length=6)
+		return self._make_project(company=self.company).name
+
+	def _team(self, project, user):
+		doc = frappe.get_doc("Project", project)
+		doc.append("custom_team_members", {"user": user})
+		doc.save(ignore_permissions=True)
+
+	def _user(self, persona, project=None):
+		user = self._make_user(persona)
+		if project:
+			self._team(project, user)
+		return user
+
+	def _supplier(self, label="Supplier"):
+		return frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"UAT Scope {label} {frappe.generate_hash(length=6)}",
+				"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}, "name"),
+				"supplier_type": "Company",
+			}
+		).insert(ignore_permissions=True)
+
+	def _customer(self):
+		return self._make_customer()
+
+	def _item(self):
+		code = f"UAT-SCOPE-{frappe.generate_hash(length=6)}"
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": code,
+				"item_name": code,
+				"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+				"stock_uom": "Nos",
+				"is_stock_item": 1,
+			}
+		).insert(ignore_permissions=True)
+		return code
+
+	def _po(self, supplier, project, item_project=None):
+		due = add_days(nowdate(), 7)
+		warehouse = frappe.db.get_value("Warehouse", {"is_group": 0, "company": self.company}, "name")
+		return frappe.get_doc(
+			{
+				"doctype": "Purchase Order",
+				"supplier": supplier,
+				"company": self.company,
+				"project": project,
+				"schedule_date": due,
+				"items": [
+					{
+						"item_code": self._item(),
+						"qty": 1,
+						"rate": 100,
+						"schedule_date": due,
+						"warehouse": warehouse,
+						"project": item_project or project,
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
+
+	def _address(self, links=(), **values):
+		country = frappe.db.get_value("Company", self.company, "country") or "India"
+		return frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": f"UAT Scope {frappe.generate_hash(length=6)}",
+				"address_type": "Billing",
+				"address_line1": "1 Scope Road",
+				"city": "Kochi",
+				"country": country,
+				"links": [{"link_doctype": dt, "link_name": name} for dt, name in links],
+				**values,
+			}
+		).insert(ignore_permissions=True)
+
+	def _contact(self, links=()):
+		return frappe.get_doc(
+			{
+				"doctype": "Contact",
+				"first_name": f"UAT Scope {frappe.generate_hash(length=6)}",
+				"links": [{"link_doctype": dt, "link_name": name} for dt, name in links],
+			}
+		).insert(ignore_permissions=True)
+
+	def _lead(self):
+		return frappe.get_doc(
+			{"doctype": "Lead", "first_name": f"UAT Scope {frappe.generate_hash(length=6)}"}
+		).insert(ignore_permissions=True)
+
+	# --- checks --------------------------------------------------------------------------------
+	def _listed(self, user, doctype, names):
+		frappe.set_user(user)
+		try:
+			return set(
+				frappe.get_list(
+					doctype, filters={"name": ["in", list(names)]}, pluck="name", limit_page_length=0
+				)
+			)
+		finally:
+			frappe.set_user("Administrator")
+
+	def _can(self, user, doctype, name, ptype="read"):
+		return bool(frappe.has_permission(doctype, ptype, doc=frappe.get_doc(doctype, name), user=user))
+
+	def _assert_sees(self, user, doctype, visible, hidden):
+		"""The list shows exactly `visible` of the records, and each record check says the same."""
+		names = [*visible, *hidden]
+		self.assertEqual(self._listed(user, doctype, names), set(visible), doctype)
+		for name in names:
+			with self.subTest(doctype=doctype, name=name):
+				self.assertEqual(self._can(user, doctype, name), name in visible)
+
+
+class TestRegistry(_ScopeBase):
+	def test_every_path_compiles_and_runs(self):
+		for (doctype, _exempt, _lead), sql in project_scope.compile_all().items():
+			if sql in ("TRUE", "FALSE"):
+				continue
+			condition = sql.replace(project_scope._USER_TOKEN, frappe.db.escape("nobody@example.com"))
+			table = frappe.qb.DocType(doctype)
+			frappe.qb.from_(table).select(table.name).where(LiteralValue(condition)).limit(1).run()
+
+	def test_the_grammar_refuses_what_it_does_not_know(self):
+		for bad in ("items.", "<Purchase Order", "links.link_name ->", "two words"):
+			with self.subTest(path=bad), self.assertRaises(ValueError):
+				project_scope.parse_path(bad)
+		with self.assertRaises(ValueError):
+			project_scope._validate_registry(
+				{"Supplier": {"paths": ("<Nowhere.supplier",), "unlinked": "hidden"}}
+			)
+		with self.assertRaises(ValueError):
+			project_scope._validate_registry(
+				{"Address": {"paths": ("links.link_name -> Item",), "unlinked": "hidden"}}
+			)
+
+	def test_hooks_are_wired_for_every_registered_doctype(self):
+		query = frappe.get_hooks("permission_query_conditions")
+		has_permission = frappe.get_hooks("has_permission")
+		for doctype in project_scope.SCOPED_DOCTYPES:
+			with self.subTest(doctype=doctype):
+				self.assertIn(project_scope.QUERY_HOOK, query.get(doctype, []))
+				self.assertIn(project_scope.HAS_PERMISSION_HOOK, has_permission.get(doctype, []))
+		# A doctype's own hook stays alongside it.
+		self.assertIn(
+			"buildsuite_core.permissions.procurement_status.has_status_step_permission",
+			has_permission["Purchase Order"],
+		)
+
+
+class TestPathKinds(_ScopeBase):
+	def test_field_path_purchase_orders_on_the_users_projects(self):
+		supplier = self._supplier().name
+		mine, theirs = self._po(supplier, self.mine), self._po(supplier, self.theirs)
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Purchase Order", [mine.name], [theirs.name])
+
+	def test_child_path_a_line_on_the_users_project_is_enough(self):
+		supplier = self._supplier().name
+		via_line = self._po(supplier, self.theirs, item_project=self.mine)
+		neither = self._po(supplier, self.theirs)
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Purchase Order", [via_line.name], [neither.name])
+
+	def test_reverse_path_a_supplier_through_an_order_on_the_users_project(self):
+		ours, other, unused = self._supplier("ours"), self._supplier("other"), self._supplier("unused")
+		self._po(ours.name, self.mine)
+		self._po(other.name, self.theirs)
+		# The Estimator reads suppliers but neither maintains the master nor picks it for a receipt.
+		estimator = self._user("Estimator", self.mine)
+		self._assert_sees(estimator, "Supplier", [ours.name], [other.name, unused.name])
+
+	def test_dynamic_link_path_addresses_and_contacts_follow_their_party(self):
+		ours, other = self._supplier("ours"), self._supplier("other")
+		self._po(ours.name, self.mine)
+		self._po(other.name, self.theirs)
+		our_address = self._address([("Supplier", ours.name)])
+		their_address = self._address([("Supplier", other.name)])
+		our_contact = self._contact([("Supplier", ours.name)])
+		their_contact = self._contact([("Supplier", other.name)])
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Address", [our_address.name], [their_address.name])
+		self._assert_sees(engineer, "Contact", [our_contact.name], [their_contact.name])
+
+	def test_a_user_who_sees_all_projects_is_not_narrowed(self):
+		supplier = self._supplier("theirs")
+		po = self._po(supplier.name, self.theirs)
+		address = self._address([("Supplier", supplier.name)])
+		director = self._user("Director / Owner")
+		self._assert_sees(director, "Purchase Order", [po.name], [])
+		self._assert_sees(director, "Address", [address.name], [])
+		self.assertFalse(project_scope.is_narrowed("Address", director))
+		self.assertEqual(project_scope.scope_query_conditions(director, doctype="Address"), "")
+
+	def test_portal_users_are_left_to_frappe(self):
+		portal = self._user("Site Engineer", self.mine)
+		frappe.db.set_value("User", portal, "user_type", "Website User")
+		frappe.clear_document_cache("User", portal)
+		self.assertFalse(project_scope.is_narrowed("Address", portal))
+		self.assertEqual(project_scope.scope_query_conditions(portal, doctype="Address"), "")
+
+	def test_until_teamed_is_narrowed_only_once_on_a_team(self):
+		supplier = self._supplier("theirs")
+		po = self._po(supplier.name, self.theirs)
+		keeper = self._user("Store Keeper")
+		self._assert_sees(keeper, "Purchase Order", [po.name], [])
+		self._team(self.mine, keeper)
+		self._assert_sees(keeper, "Purchase Order", [], [po.name])
+
+	def test_a_new_record_is_left_to_the_docperms(self):
+		engineer = self._user("Site Engineer", self.mine)
+		new = frappe.new_doc("Material Request")
+		new.project = self.theirs
+		self.assertTrue(project_scope.scope_has_permission(new, "create", engineer))
+
+	def test_pickers_list_every_supplier_but_reach_addresses_by_project(self):
+		ours, other = self._supplier("ours"), self._supplier("other")
+		self._po(ours.name, self.mine)
+		their_address = self._address([("Supplier", other.name)])
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Supplier", [ours.name, other.name], [])
+		self._assert_sees(engineer, "Address", [], [their_address.name])
+
+
+class TestUnlinkedAndLeads(_ScopeBase):
+	def test_a_party_on_no_project_is_hidden_and_company_addresses_are_not(self):
+		engineer = self._user("Site Engineer", self.mine)
+		loose = self._supplier("loose")
+		loose_address = self._address([("Supplier", loose.name)])
+		orphan_contact = self._contact()
+		company_linked = self._address([("Company", self.company)])
+		company_flag = self._address(is_your_company_address=1, links=[("Company", self.company)])
+		self._assert_sees(self._user("Estimator", self.mine), "Supplier", [], [loose.name])
+		self._assert_sees(
+			engineer,
+			"Address",
+			[company_linked.name, company_flag.name],
+			[loose_address.name],
+		)
+		self._assert_sees(engineer, "Contact", [], [orphan_contact.name])
+
+	def test_what_the_user_created_stays_visible(self):
+		engineer = self._user("Site Engineer", self.mine)
+		contact = self._contact()
+		frappe.db.set_value("Contact", contact.name, "owner", engineer)
+		self._assert_sees(engineer, "Contact", [contact.name], [])
+
+	def test_a_lead_s_customer_contact_and_address_follow_the_lead(self):
+		lead = self._lead()
+		customer = self._customer()
+		frappe.db.set_value("Customer", customer.name, "lead_name", lead.name)
+		contact = self._contact([("Lead", lead.name)])
+		address = self._address([("Lead", lead.name)])
+		qs = self._user("Quantity Surveyor", self.mine)  # reads leads; team-scoped once on a team
+		engineer = self._user("Site Engineer", self.mine)  # no Lead read
+		self.assertTrue(project_scope.is_narrowed("Customer", qs))
+		self._assert_sees(qs, "Customer", [customer.name], [])
+		self._assert_sees(qs, "Contact", [contact.name], [])
+		self._assert_sees(qs, "Address", [address.name], [])
+		self._assert_sees(engineer, "Contact", [], [contact.name])
+		self._assert_sees(engineer, "Address", [], [address.name])
+
+	def test_customers_follow_their_projects(self):
+		ours, other = self._customer(), self._customer()
+		frappe.db.set_value("Project", self.mine, "customer", ours.name)
+		frappe.db.set_value("Project", self.theirs, "customer", other.name)
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Customer", [ours.name], [other.name])
+
+	def test_lists_and_records_agree(self):
+		"""Across a mix of reachable and unreachable records, the list and the record checks give
+		the same answer for every doctype the user may read."""
+		ours, other = self._supplier("ours"), self._supplier("other")
+		self._po(ours.name, self.mine)
+		self._po(other.name, self.theirs)
+		self._address([("Supplier", ours.name)])
+		self._address([("Supplier", other.name)])
+		self._address([("Company", self.company)])
+		self._contact([("Supplier", ours.name)])
+		self._contact()
+		engineer = self._user("Site Engineer", self.mine)
+		for doctype in ("Purchase Order", "Address", "Contact"):
+			names = frappe.get_all(doctype, pluck="name", order_by="creation desc", limit_page_length=40)
+			listed = self._listed(engineer, doctype, names)
+			for name in names:
+				with self.subTest(doctype=doctype, name=name):
+					self.assertEqual(self._can(engineer, doctype, name), name in listed)
+
+
+class TestRemovedElevations(_ScopeBase):
+	def test_the_elevation_helper_is_gone(self):
+		self.assertIsNone(importlib.util.find_spec("buildsuite_core.utils.session"))
+
+	def test_a_site_engineer_reads_their_project_s_supplier_address_only(self):
+		ours, other = self._supplier("ours"), self._supplier("other")
+		self._po(ours.name, self.mine)
+		self._po(other.name, self.theirs)
+		our_address = self._address([("Supplier", ours.name)])
+		their_address = self._address([("Supplier", other.name)])
+		engineer = self._user("Site Engineer", self.mine)
+		frappe.set_user(engineer)
+		self.assertTrue(frappe.get_doc("Address", our_address.name).has_permission("read"))
+		with self.assertRaises(frappe.PermissionError):
+			frappe.get_doc("Address", their_address.name).check_permission("read")
+
+	def test_a_qs_converts_a_lead_as_themselves(self):
+		from buildsuite_core.api import leads as api
+
+		lead = self._lead()
+		contact = self._contact([("Lead", lead.name)])
+		address = self._address([("Lead", lead.name)])
+		qs = self._user("Quantity Surveyor", self.mine)
+		frappe.set_user(qs)
+		out = api.convert_lead(lead.name)
+		frappe.set_user("Administrator")
+		customer = frappe.get_doc("Customer", out["customer"])
+		self.assertEqual(customer.lead_name, lead.name)
+		self.assertEqual(frappe.db.get_value("Lead", lead.name, "status"), "Converted")
+		for doc in (frappe.get_doc("Contact", contact.name), frappe.get_doc("Address", address.name)):
+			self.assertTrue(doc.has_link("Customer", customer.name), doc.doctype)
+		# The new customer is the QS's to see.
+		self._assert_sees(qs, "Customer", [customer.name], [])
+
+	def _billing_party(self, doctype, name):
+		"""A party with a billing address and a primary contact, as ERPNext fills on the document."""
+		address = self._address([(doctype, name)], is_primary_address=1)
+		contact = self._contact([(doctype, name)])
+		frappe.db.set_value("Contact", contact.name, "is_primary_contact", 1)
+		return address, contact
+
+	def test_an_accountant_saves_a_bill_as_themselves(self):
+		from buildsuite_core.api.supplier_bill import save_bill
+
+		supplier = self._supplier("billed").name
+		address, _contact = self._billing_party("Supplier", supplier)
+		accountant = self._user("Accountant", self.mine)
+		frappe.set_user(accountant)
+		name = save_bill(
+			json.dumps(
+				{
+					"supplier": supplier,
+					"project": self.mine,
+					"date": nowdate(),
+					"items": [{"description": "Cement", "qty": 10, "rate": 400}],
+				}
+			)
+		)["name"]
+		frappe.set_user("Administrator")
+		bill = frappe.get_doc("Purchase Invoice", name)
+		self.assertEqual(bill.owner, accountant)
+		self.assertEqual(bill.supplier_address, address.name)
+
+	def test_an_accountant_saves_an_invoice_as_themselves(self):
+		from buildsuite_core.api.invoice import save_invoice
+
+		customer = self._customer().name
+		address, _contact = self._billing_party("Customer", customer)
+		accountant = self._user("Accountant", self.mine)
+		frappe.set_user(accountant)
+		name = save_invoice(
+			json.dumps(
+				{
+					"customer": customer,
+					"project": self.mine,
+					"date": nowdate(),
+					"due_date": add_days(nowdate(), 30),
+					"items": [{"description": "Milestone 1", "qty": 1, "rate": 1000}],
+				}
+			)
+		)["name"]
+		frappe.set_user("Administrator")
+		invoice = frappe.get_doc("Sales Invoice", name)
+		self.assertEqual(invoice.owner, accountant)
+		self.assertEqual(invoice.customer_address, address.name)
+
+	def test_a_party_editor_saves_the_primary_contact_as_themselves(self):
+		from buildsuite_core.utils.party import primary_contact, upsert_primary_contact
+
+		supplier = self._supplier("edited")
+		officer = self._user("Procurement Officer", self.mine)
+		frappe.set_user(officer)
+		upsert_primary_contact("Supplier", supplier.name, supplier.supplier_name, "Asha", "9847120101", None)
+		upsert_primary_contact("Supplier", supplier.name, supplier.supplier_name, "Asha K", None, None)
+		frappe.set_user("Administrator")
+		self.assertEqual(primary_contact("Supplier", supplier.name)["contact_person"], "Asha K")
+
+
+class TestWorkOrderReads(_ScopeBase):
+	def _work_order(self, project, subcontractor):
+		wo = frappe.get_doc(
+			{
+				"doctype": "Subcontractor Work Order",
+				"subcontractor": subcontractor,
+				"project": project,
+				"company": self.company,
+				"date": add_days(nowdate(), -10),
+				"billing_basis": "Man-day",
+				"lines": [{"scope": "Masons", "trade": "Mason", "uom": "Nos", "qty": 10, "rate": 1000}],
+			}
+		).insert(ignore_permissions=True)
+		wo.submit()
+		return wo
+
+	def test_the_headcount_form_lists_only_the_user_s_projects_work_orders(self):
+		from buildsuite_core.api.field_attendance_app import get_subcontractor_day
+		from buildsuite_core.api.subcontractor_manpower import form_context
+
+		sub = self._supplier("sub").name
+		ours = self._work_order(self.mine, sub)
+		theirs = self._work_order(self.theirs, sub)
+		for persona in ("Site Engineer", "Foreman / Supervisor"):
+			with self.subTest(persona=persona):
+				user = self._user(persona, self.mine)
+				frappe.set_user(user)
+				context = form_context()
+				names = {w["name"] for w in context["work_orders"]}
+				self.assertIn(ours.name, names)
+				self.assertNotIn(theirs.name, names)
+				self.assertNotIn(self.theirs, {p["value"] for p in context["projects"]})
+				day = get_subcontractor_day(self.mine)
+				listed = {w["name"] for row in day["rows"] for w in row["work_orders"]}
+				self.assertEqual(listed, {ours.name})
+				frappe.set_user("Administrator")
+				self._assert_sees(user, "Subcontractor Work Order", [ours.name], [theirs.name])

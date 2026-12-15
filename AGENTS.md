@@ -33,7 +33,8 @@ BuildSuite Core is a Frappe/ERPNext v16 app with a Vue SPA served at `/core`
 - [ ] **Reports:** a bespoke report gets a Report anchor in `buildsuite_core/report_access.py` (roles) and its route in `GATED_REPORT_ROUTES`. Links to it check `useReportAccess().canOpenReport(route)`.
 - [ ] **Every whitelisted endpoint checks permission first** (`doc.check_permission(...)`), before any business rule or message.
 - [ ] **Read lists with `frappe.get_list`** (record-level permissions apply), not `frappe.get_all`, when the data goes back to a user.
-- [ ] **Elevate only via** `utils/session.as_administrator()`; never `frappe.set_user` in a request.
+- [ ] **No elevation in a request:** never `frappe.set_user` (or a helper around it). When a feature needs a role to reach a dependency (an Address, a Contact, a party, a work order), grant that DocPerm and narrow it to the user's projects in `buildsuite_core/permissions/project_scope.py`.
+- [ ] **New dependency access = registry path + exceptions row:** a path in `project_scope.REGISTRY` (with a test) and a row in `docs/permission-exceptions.md`.
 - [ ] **Update the persona matrix tests** (`tests/test_permission_matrix.py`) and `frontend/PERMISSIONS.md`.
 
 ## 4. Company and project scoping

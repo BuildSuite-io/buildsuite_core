@@ -157,8 +157,10 @@ class TestLeads(BuildSuiteTestCase):
 		self.assertEqual(self._status(lead), "Converted")
 
 	def test_a_role_that_cannot_create_customers_cannot_convert(self):
+		# The lead managers (QS included) create customers since the project scope registry; a role
+		# outside them (here the Store Keeper, who neither manages leads nor creates customers) cannot.
 		lead = self._lead()
-		user = self._make_user_with_role("BuildSuite QS")
+		user = self._make_user_with_role("BuildSuite Store Keeper")
 		frappe.set_user(user)
 		try:
 			with self.assertRaises(frappe.PermissionError):

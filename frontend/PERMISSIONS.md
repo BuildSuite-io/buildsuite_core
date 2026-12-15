@@ -183,6 +183,41 @@ reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate mas
   on Stock Ledger Entry for the ledger. It still only reads Material Issues, and has no write on
   any stock doctype.
 
+### Project scope registry (records narrowed to the user's projects)
+
+`buildsuite_core/permissions/project_scope.py` narrows these doctypes, for a team-scoped user
+(persona "Team projects only", or "All projects until added to a team" once on a team), to the
+records that reach one of their projects: Purchase Order, Purchase Receipt, Material Request,
+Subcontractor Work Order, Purchase Invoice, Sales Invoice (one with no project stays visible),
+Supplier, Customer, Address and Contact. A record the user raised stays visible to them. The same
+rule filters lists (`permission_query_conditions`)
+and records (`has_permission`), so a list never shows a row its detail page then refuses.
+
+What this means for a screen:
+
+- **Nothing changes in the caps.** `canRead('purchaseOrder')` etc. still answer the doctype-level
+  question; the registry only decides which records come back. Don't hide a list because the
+  user "may only see some": `DocTypeListView` and `frappe.get_list` already return the right rows.
+- **A party with no project is hidden** from a team-scoped user (Supplier, Customer, and their
+  Address / Contact), unless they created it or it came from a lead they may read. A company's own
+  addresses stay visible. The roles that maintain a master (Supplier: Administrator, Director,
+  Procurement Officer, PM, QS, Accountant; Customer: Administrator, Director, Accountant, PM) see
+  all of it, so pickers for a new order, bill or project still list every party. The Site
+  Engineer, Foreman and Store Keeper see the whole **Supplier list** (the unmatched-delivery picker)
+  but not the addresses and contacts of suppliers off their projects.
+- **Pickers follow it too** (`DeskLinkPicker` searches through `frappe.get_list`): an Estimator's
+  supplier picker lists the suppliers on their projects' orders, receipts, bills and work orders; a
+  Site Engineer's customer picker the customers of their projects.
+- **New rights it relies on:** the lead managers (Administrator, Director, Estimator, QS) create
+  Customers (converting a lead), so `canCreate('customer')` is now true for the Estimator and the
+  QS; bill / invoice writers read Address and Contact; party editors write Contact; the Foreman
+  reads Subcontractor Work Orders (`canRead('subcontractorWorkOrder')`). Screen gates
+  (`roles.js` `_MODULE_ACCESS`) were not widened: the Customers and Subcontract screens stay where
+  they were.
+- **Adding dependency access** for a feature = a registry path in `project_scope.REGISTRY` plus a
+  row in `docs/permission-exceptions.md`, never an `as_administrator` block (removed) or a
+  site-wide grant.
+
 ---
 
 ## 2. Screens — route guards

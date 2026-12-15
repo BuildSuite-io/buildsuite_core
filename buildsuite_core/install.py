@@ -4,7 +4,10 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 from buildsuite_core.custom_property_list.custom_field import CUSTOM_FIELD
-from buildsuite_core.custom_property_list.property_field import get_property_setters
+from buildsuite_core.custom_property_list.property_field import (
+	PROJECT_SCOPE_INDEXED_DOCTYPES,
+	get_property_setters,
+)
 
 # Default DocPerms are applied by permissions.setup.setup_record_permissions — invoked on
 # demand via the Restore Default Permissions admin action (api.role_permissions), NOT on migrate.
@@ -16,6 +19,7 @@ def after_install():
 	print(_("Creating Custom Fields..."))
 	create_custom_fields(CUSTOM_FIELD, ignore_validate=True)
 	make_property_setters()
+	ensure_project_scope_indexes()
 	ensure_full_day_permissions()
 	seed_master_data()
 	# A fresh install has no DocPerms/personas/workspaces to clobber, so seed the full registry
@@ -34,6 +38,7 @@ def after_migrate():
 	print(_("Creating Custom Fields..."))
 	create_custom_fields(CUSTOM_FIELD, ignore_validate=True)
 	make_property_setters()
+	ensure_project_scope_indexes()
 	ensure_full_day_permissions()
 	# Backfill task_status + the native `type` on Tasks that predate the fields (idempotent).
 	backfill_task_status()
@@ -411,3 +416,15 @@ def make_property_setters():
 
 	for property_setter in get_property_setters():
 		ensure_property_setter(property_setter, validate_fields_for_doctype=False)
+
+
+def ensure_project_scope_indexes():
+	"""An index on `project` for each ERPNext doctype the project scope registry filters by project
+	(PROJECT_SCOPE_INDEXED_DOCTYPES). The search_index property setters keep it through a later
+	schema sync; this adds it where the column has none yet. Adds only, never drops."""
+	for doctype in PROJECT_SCOPE_INDEXED_DOCTYPES:
+		if not frappe.db.has_column(doctype, "project"):
+			continue
+		if frappe.db.get_column_index(f"tab{doctype}", "project", unique=False):
+			continue
+		frappe.db.add_index(doctype, ["project"])

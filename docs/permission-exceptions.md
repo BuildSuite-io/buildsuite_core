@@ -1,0 +1,157 @@
+# Permission exceptions
+
+Every place BuildSuite grants access beyond a user's own DocPerms: code that elevates, reads that
+bypass permissions, writes with `ignore_permissions`, and DocPerms that exist only because another
+feature needs them. Line numbers drift; search for the function named.
+
+Note: `has_permission` hooks can only deny (Frappe acts only on False), so "widening" hooks are
+scoping switched off, not grants.
+
+## The rule for new dependency access
+
+A feature that needs a role to reach a record it does not own (a supplier's address, a work order,
+a customer) gets the DocPerm, **narrowed by the project scope registry**
+(`buildsuite_core/permissions/project_scope.py`), and a row here. No `frappe.set_user`, no
+elevation helper, no site-wide grant. A registry path says how a record reaches a project:
+
+| Doctype | Paths (any one) | No project reached |
+|---|---|---|
+| Purchase Order, Purchase Receipt, Material Request | created by the user; `project`, `items.project` | hidden |
+| Subcontractor Work Order | created by the user; `project` | hidden |
+| Purchase Invoice, Sales Invoice | created by the user; `project`, `items.project` | **visible** (overheads) |
+| Supplier | created by the user; `<Purchase Order.supplier`, `<Purchase Receipt.supplier`, `<Purchase Invoice.supplier`, `<Subcontractor Work Order.subcontractor` | hidden (maintainers and receipt recorders see the list) |
+| Customer | created by the user; `lead_name` (a lead they may read); `<Project.customer`, `<Sales Invoice.customer` | hidden (maintainers see all) |
+| Address | created by the user; `is_your_company_address`; Dynamic Link to a visible Customer / Supplier / Lead, or to a Company | hidden |
+| Contact | created by the user; Dynamic Link to a visible Customer / Supplier / Lead | hidden |
+
+Users who see every project (Administrator, System Manager, an "All projects" persona, an "until
+added to a team" persona not on a team) and portal (website) users are never narrowed. A record not
+saved yet is left to the DocPerms.
+
+Two carve-outs (`project_scope.MAINTAINER_ROLES`, `PICKER_ROLES`):
+
+- **Maintainers** of a party master see all of it, and everything reached through it (its
+  addresses and contacts): Supplier: Administrator, Director, Procurement Officer, PM, QS,
+  Accountant; Customer: Administrator, Director, Accountant, PM. They create the party a new order,
+  bill or project goes to before it reaches any project.
+- **Pickers** see the whole Supplier list but nothing further: Site Engineer, Foreman, Store Keeper
+  record a delivery with no purchase order (BuildSuite Field) and pick its supplier from the full
+  list. Those suppliers' addresses and contacts still follow their projects, so an unmatched
+  delivery from a supplier whose address or contact reaches none of the user's projects is refused
+  when ERPNext fills that address on the receipt (open item).
+
+### Grants narrowed by the registry (patch `grant_scoped_dependency_access`, 2026-12-15)
+
+| Roles | Doctype | Rights | Why |
+|---|---|---|---|
+| Administrator, Director, Estimator, QS (lead managers) | Customer | create (+ read) | converting a lead (ERPNext's conversion) |
+| lead managers | Address, Contact | select, read, write, create | the conversion links and marks the lead's address and contact |
+| Administrator, Director, PM, Accountant (bill / invoice writers) | Address, Contact | select, read | ERPNext renders the party's address and contact on the bill / invoice as the person |
+| Administrator, Director, PM, QS, Procurement Officer, Accountant (party editors) | Contact | select, read, write, create | the party's primary contact (`utils.party.upsert_primary_contact`) |
+| Foreman | Subcontractor Work Order | read (+ line read, link select) | the daily headcount picks the work orders (Site Engineer already read them) |
+
+Each is added only where missing, never lowered. Indexes on `project` for the scoped ERPNext
+doctypes (install / migrate: `install.ensure_project_scope_indexes`) and on Project Team `user` and
+the work order's `project` / `subcontractor` keep the narrowed lists fast.
+
+## A. Code elevation (set_user / as_administrator)
+
+None left. The four rows below were removed by the project scope registry; kept here as the record.
+
+| Where | What | Who | Why it was there | Status |
+|---|---|---|---|---|
+| utils/session.py `as_administrator()` | the helper (and its two `# nosemgrep: frappe-setuser` lines) | n/a | ERPNext's nested Address and party reads honour no ignore flag | **REMOVED** (file deleted) |
+| api/invoice.py `save_invoice` | Sales Invoice build + save | invoice writers | "no access to this document: Address" | **REMOVED**: invoice writers read Address / Contact, project-scoped (patch grant_scoped_dependency_access); the owner restore stays |
+| api/supplier_bill.py `save_bill` | Purchase Invoice build + save | bill writers | same | **REMOVED**: bill writers read Address / Contact, project-scoped (same patch); the owner restore stays |
+| utils/lead.py `convert_lead_to_customer` | Customer insert, lead's Contact / Address, quotation re-pointing | Estimator, QS, Director, Administrator | ERPNext marks the lead's contact / address primary as the person | **REMOVED**: ERPNext's default conversion as the person; the lead managers create Customers and create / write Address and Contact, project-scoped (same patch). The Customer insert keeps `ignore_permissions` (the caller checks Customer create) |
+
+## B. Reads that bypass permissions in API code
+
+| Where | Doctype | Who | Note |
+|---|---|---|---|
+| api/subcontractor_manpower.py `form_context` | Subcontractor Work Orders | Site Engineer, Foreman | **REMOVED**: read with `frappe.get_list`, so only work orders on the user's projects (registry). The Foreman reads work orders now (patch grant_scoped_dependency_access); lines (with rates) are still read for the listed orders only |
+| api/field_attendance_app.py `get_subcontractor_day` | Subcontractor Work Order + lines (rate) | site team | **REMOVED**: `frappe.get_list` (registry-scoped) |
+| api/subcontractor_manpower.py:218 `_serialize` | work order + lines | entry readers | |
+| api/insights.py:96-128 `line_dataset` | Expense Entry lines, Purchase Receipt, Stock Entry, Field Attendance | parent-doctype readers | gate checks the doctype only, so if_owner, User Permissions and the purpose gate are skipped: **an expense self-service holder sees all expenses** |
+| api/home.py:48-69, 381-829 `get_home_dashboard` | SI/PI outstanding, PO totals, many counts | every persona, by tile | "elevated count/sum… Keep it that way" (company-wide) |
+| api/home.py:132 `_cash_and_bank` | Account / GL balances | Accountant | |
+| api/stock_masters.py:49-60 `_items_in_stock` | Bin | stock roles | count only |
+| api/company.py:219 `full_day_hours` | permission-level-protected Company field | Project readers | |
+| api/project_settings.py:45 | tab child rows | readers | low risk |
+
+## C. Writes with ignore_permissions outside the caller's matrix
+
+| Where | Doctype | Who | Note |
+|---|---|---|---|
+| api/rate_master.py:113 `update_rates_from_po` | Construction Rate Master | Procurement Officer (read-only on it) | deliberate |
+| api/customers.py:78, 92 `create_customer` | Customer (+ Contact) | **anyone with Project create** | no reason given |
+| api/field_employee.py:81-132 | Employee | HR, PM, Site Engineer | self-service User Permission workaround |
+| utils/petty_cash.py:239, 258 | Journal Entry insert/submit/cancel | disburse roles (JE read only) | |
+| doctype/expense_entry/expense_entry.py:186, 199 | Journal Entry | expense submitters | |
+| utils/subcontract_billing.py:101-323 `generate_purchase_invoice` | Purchase Invoice, Account, UOM, Item | QS, Accountant | "internal accounting artifact" |
+| api/finance_account.py:151-268 | Account, opening JE | Admin, Director, Accountant | role-gated |
+| api/users.py, api/persona.py, doctype/persona | User, Persona | admins | role-gated |
+| doctype/stage_planning/stage_planning.py:239 `add_stage_delay_reason` | Stage Planning (also after submit) | **any reader** | delay log is "not a stage edit" |
+| api/boq.py:182, 1068; invoice.py:41-53; supplier_bill.py:86-122; timesheet.py:35; field_employee.py:28 | UOM, Item Group, Item, Account, Activity Type, Employment Type | endpoint callers | create the master on first use |
+| utils/project.py:253-277 `cascade_delete_project` | child Projects, Stage, Task, WP, File | project deleters | guarded cascade |
+| doctype/task_progress_entry/task_progress_entry.py:61, 225 | Task rollup | Foreman, Site Engineer | derived progress |
+
+## D. Grants in the matrix that exist only because another feature needs them
+
+| Where | Roles | Doctype | Why |
+|---|---|---|---|
+| setup.py `SITE_TEAM_PO_READ`; patches/grant_site_team_delivery_permissions | Site Engineer, Foreman | Purchase Order read (+ child read, link select) | Field deliveries (#549). **Now project-scoped** by the registry (was every order on the desk) |
+| setup.py `setup_receipt_party_permissions` | all Purchase Receipt creators | Address, Contact read | ERPNext renders the receipt's address with a read check (#549). **Now project-scoped** by the registry (was site-wide on the desk) |
+| setup.py `_STATUS_STEPS` (Director); patches/grant_director_procurement_status_steps (B3, 2026-12-11) | BuildSuite Director | Purchase Order, Material Request: **write + submit** (no create/cancel/amend/delete) | Frappe needs write + submit for a submitted → submitted workflow step (Hold/Resume/Close/Re-open, Stop/Resume). Narrowed by permissions/procurement_status.has_status_step_permission: refused on anything not stored as submitted when the Director is the user's only write role. Replaces a planned bypass. |
+| setup.py:251-264 `BIN_ROLE_PERMS` | 8 roles incl. Foreman, Accountant | Bin read | Material Issue form stock list |
+| setup.py:392-408, 753 `setup_linked_master_permissions` | every Project reader | Company, Customer, Project Type, Project Category, **Employee**, Task Type, Persona | "if you can read a Project, you can read what it links to" |
+| setup.py:1418-1540 read mirror (+ patches) | every reader | child tables read, link targets select | deny-list at :1397 |
+| setup.py:861; patches/grant_child_table_read_access | Work Order readers (Estimator via patch) | Subcontractor Bill read | "% billed" column |
+| setup.py:1007-1021; patches/grant_account_select_read | Site Engineer, Foreman, Procurement Officer; disburse roles | Account; Journal Entry read | pickers |
+| setup.py:1059-1068 | bill roles | Account read, tax templates, Tax Category, Tax Withholding Category | billing pickers |
+| setup.py:1328-1368 | Admin, Director, **PM**, **QS**, Accountant | **GL Entry read**, Accounting Dimension, GL/P&L reports | run_report gate |
+| setup.py:1605-1633 `setup_mobile_permissions` | all personas: Account read, File CRW; Site Engineer/Foreman: JE read, Item, full MR/SE/PR; PM: PR | various | companion mobile app |
+| setup.py:105-133, 209-249, 595, 1027-1050; patches/grant_item_group_select, grant_foreman_item_select_read | various | UOM, Item Group, Warehouse, Item, Terms and Conditions (select), Store Keeper Supplier read | pickers |
+| setup.py `MATERIAL_REQUEST_OWN_RULES` + `_apply_own_rules`; patches/field_persona_access_permissions (fix/field-persona-access, 2026-12-14) | Site Engineer, Foreman | Material Request: second rule, **if_owner** read + **delete** | delete their own draft request in Field (tester SE1, F1). Own records only; Frappe never deletes a submitted one. |
+| data/workflows.json + patches/field_persona_mr_workflow_steps (2026-12-14) | Site Engineer, Foreman | Material Request Approval: **Submit for Approval** (Draft → Pending Approval), project team only | send their own request for approval (SE1, F1, PM1). Workflow row, not a DocPerm; team condition written by utils.team_workflow_approvals. |
+| data/workflows.json + patches/field_persona_mr_workflow_steps; permissions/procurement_status `workflow_step` / `_director_workflow_step` (2026-12-14) | BuildSuite Director | Material Request Approval: **Approve / Reject** (Pending Approval), all projects; and the save / submit of that draft while the bridge takes the step | approve and reject requests (D2). No new DocPerm: the B3 Director write + submit is let through on a draft ONLY inside api.workflow.apply_action, for that document, from its stored state, by an action and to a state a Director transition lists. Plain edits / submits of drafts and Frappe's apply_workflow called directly stay refused (tested). |
+| setup.py `_RAISE_OWN`; patches/field_persona_access_permissions (2026-12-14) | Store Keeper, Procurement Officer, Estimator, HR Manager (+ QS on Expense Entry) | Petty Cash Request, Expense Entry: **if_owner write + delete** | edit / withdraw / delete their own request or draft expense (P3, HR2). Patch turns them on only where the role's rule is if_owner (never on an all-records rule). |
+| setup.py `FIELD_ATTENDANCE_ROLE_PERMS` (PM `_READ`, `TIMESHEET_ROLE_PERMS` split out), `_MOBILE_FIELD_ATT_ROLES`, `setup_mobile_permissions` PR row, `_receipt_creator_roles`; patches/field_persona_access_permissions (2026-12-14) | BuildSuite PM | Purchase Receipt, Field Attendance: **REMOVED** write, create, submit, cancel, delete (+ amend, import, which Frappe refuses without write/create). Kept: read, report, export, print | user-approved removal (PM3, PM5): the PM reads deliveries and attendance. Timesheet unchanged (PM keeps full). New sites: the PM no longer gets Address/Contact read from `setup_receipt_party_permissions` (derived from receipt creators); live sites keep it (patch does not touch it). |
+| patches/dedupe_owner_custom_docperms; setup.py `_role_rule` / `_ensure_role_rule` (2026-12-14) | BuildSuite roles | Custom DocPerm housekeeping (no grant change): duplicate rules per role / doctype / level / if_owner merged into the oldest, with the union of their flags | ~85 copies per role on Petty Cash Request / Expense Entry, from add_permission looking only for if_owner=0 rules. Union = every flag any copy had, so nothing is lost. |
+| api/field_documents.remove_file (2026-12-14) | anyone who added the file, or may write its record | File delete | **no new grant**: File delete comes from Frappe's standard "All" rule + File.has_permission (owner, or write on the attached record); the endpoint adds the project-document / not-submitted checks and deletes as the user. |
+| api/petty_cash.save_request (2026-12-14) | all | Petty Cash Request | **removed** `ignore_permissions`: now checks create (new) / write (edit) and saves as the user. |
+| setup.py `RFQ_ROLE_PERMS`, `SCHEDULE_SNAPSHOT_ROLE_PERMS`, `remove_director_write_rights`; patches/director_read_only_quotations_and_snapshots (fix/role-matrix, ISS-473, 2026-12-14) | BuildSuite Director | Request for Quotation, Supplier Quotation: **REMOVED** write, create, delete, submit, cancel, amend, email, import. Schedule Snapshot: **REMOVED** write, create, import (delete kept). Kept: read, select, report, export, print | user-approved removal: the Director reads quotations (Procurement raises/sends them). Snapshot delete stays because the Schedule's Delete revision uses it; capture / undo / restore never used the removed rights. Not changed (would break other features): Purchase Invoice, BOQ Group/Item/Sub Item. |
+| setup.py `STOCK_ENTRY_ROLE_PERMS`, permissions/stock_entry.py Material Issue read; patches/grant_material_issue_pm_cancel_qs_read (fix/role-matrix, ISS-474, 2026-12-14) | BuildSuite PM; BuildSuite QS | Stock Entry: PM **+ cancel** (no delete/amend); QS **read** (+ Stock Entry child read, link select), narrowed to Material Issue by the purpose gate | PM cancels a wrong issue; QS reconciles issues against BOQ cost codes. Raised where missing, never lowered. |
+
+## E. Scoping switched off
+
+The project scope registry follows `_is_scoped` below, so the "until added to a team" gap applies to
+it as well. Inside it, the master maintainers (Supplier: Administrator, Director, Procurement
+Officer, PM, QS, Accountant; Customer: Administrator, Director, Accountant, PM) see the whole party
+master (`project_scope.MAINTAINER_ROLES`), so a new order, bill or project can pick a party that is
+on no project yet.
+
+
+| Where | Effect |
+|---|---|
+| permissions/project.py:94-110 `_is_scoped` | "All projects until added to a team": an unteamed PM, HR, Estimator, QS, Procurement, Store Keeper or Accountant sees every project, task and stage |
+| permissions/stock_entry.py:86 | purposes outside Issue/Transfer/Receipt fall back to DocPerm |
+| permissions/task_progress_entry.py:66-82 | an entry whose task has no project has no team check |
+| utils/employee_permissions.py:31 (+ patch) | deletes ERPNext's own-record Employee User Permission for roster managers |
+| permissions/sco.py:35 | own-scope dropped when the user also holds a broader role (by design) |
+
+## nosemgrep without a reason
+
+utils/project.py; utils/task.py (three). Patches: backfill_stage_aggregates:20, convert_site_execution_reports_to_script:26, point_delay_analysis_tile_to_route:25, rebaseline_report_role_matrix:21, recompute_stage_completed_counts:20, rename_petty_cash_entry_type:16, seed_project_settings:14, sync_report_filters:17, tile_rate_check_in_estimation:29. All are bare `frappe.db.commit()  # nosemgrep`; add the reason.
+
+## Worst five
+
+1. ~~subcontractor_manpower.form_context: every work order on every project, with rates, to the site team.~~ Removed (registry).
+2. insights.line_dataset: expense lines company-wide to any expense reader.
+3. home.get_home_dashboard: company-wide money totals by tile.
+4. GL Entry, GL and P&L reports for PM and QS. (Address and Contact desk read for the site team: now project-scoped.)
+5. "Until added to a team" visibility; create_customer for anyone with Project create.
+
+| setup.py grant_accountant_expense_entry_rights; patches/grant_accountant_expense_entry_rights (2026-12-14) | BuildSuite Accountant | Expense Entry: + select, email, import, share (on top of CRWD + submit/cancel/amend; not if_owner; no mask) | Business-set rule (Role Permissions Manager screenshot): the Accountant runs expenses end to end. Add-only. |
+
+| utils/party.py upsert_primary_contact | Supplier / Customer editors | Contact | **REMOVED** `ignore_permissions`: party editors (Administrator, Director, PM, QS, Procurement Officer, Accountant) create / write Contact, project-scoped (patch grant_scoped_dependency_access); the save runs as the person |
