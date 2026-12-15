@@ -13,7 +13,7 @@ import { useFieldHome } from "./useFieldHome";
 import { projectName } from "./useProjectName";
 import { toasts } from "@/utils/appToast";
 import { getFrappeHost, logout } from "@/utils/session";
-import { __ } from "@/utils/translate";
+import { __, isRTL } from "@/utils/translate";
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +25,8 @@ onMounted(() => {
 });
 
 const logo = `${import.meta.env.BASE_URL}buildsuite-logo.png`;
+// Back points to the inline start: left in LTR, right in RTL.
+const backChevron = isRTL() ? "M9 18l6-6-6-6" : "M15 18l-6-6 6-6";
 const me = computed(() => home.value?.me || null);
 
 // A project's flows. The prototype names Material Issue "Material consumption" on the phone.
@@ -184,8 +186,9 @@ function openFullApp() {
 					:aria-label="__('Back')"
 					@click="router.push(backTo)"
 				>
+					<!-- The chevron is drawn per direction rather than CSS-mirrored: a transform on this
+					     svg was sometimes painted unmirrored in Chromium after a route change. -->
 					<svg
-						class="rtl:-scale-x-100"
 						width="22"
 						height="22"
 						viewBox="0 0 24 24"
@@ -196,7 +199,7 @@ function openFullApp() {
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M15 18l-6-6 6-6" />
+						<path :d="backChevron" />
 					</svg>
 				</button>
 				<img

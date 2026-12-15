@@ -11,6 +11,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { loadDoctypeMeta, linkPickerProps, resolveLinkLabels } from "@/utils/listFilters";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	// [{ fieldname, label, fieldtype, options }]
@@ -85,7 +86,7 @@ const sortedFields = computed(() =>
 // Options for the searchable field picker — the fieldname shows as a hint so
 // same-labelled fields stay distinguishable.
 const fieldOptions = computed(() =>
-	sortedFields.value.map((f) => ({ value: f.fieldname, label: f.label, hint: f.fieldname }))
+	sortedFields.value.map((f) => ({ value: f.fieldname, label: __(f.label), hint: f.fieldname }))
 );
 
 const fieldname = ref(props.initial?.fieldname || sortedFields.value[0]?.fieldname || "");

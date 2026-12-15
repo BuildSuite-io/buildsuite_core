@@ -71,10 +71,10 @@ function pickRole(roleId) {
 						></span>
 						<div class="flex-1 min-w-0">
 							<div class="text-sm font-medium text-ink-900 leading-tight">
-								{{ role.name }}
+								{{ __(role.name) }}
 							</div>
 							<div class="text-[11px] text-ink-500 mt-0.5 leading-snug">
-								{{ role.description }}
+								<bdi>{{ __(role.description) }}</bdi>
 							</div>
 						</div>
 						<span

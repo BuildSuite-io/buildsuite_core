@@ -42,7 +42,7 @@ function updateField(event) {
 			<option v-if="!options.length" value="">{{ __("Sort unavailable") }}</option>
 			<option v-else-if="!sortField" value="">{{ __("Sort by") }}</option>
 			<option v-for="option in options" :key="option.value" :value="option.value">
-				{{ option.label }}
+				{{ __(option.label) }}
 			</option>
 		</select>
 

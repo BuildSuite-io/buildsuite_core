@@ -27,9 +27,9 @@ defineEmits(["click"]);
 			<WorkspaceIcon :slug="icon" :size="20" />
 		</span>
 		<span class="flex-1 min-w-0">
-			<span class="block text-base font-medium text-ink-900 leading-snug">{{
-				headline
-			}}</span>
+			<span class="block text-base font-medium text-ink-900 leading-snug"
+				><bdi>{{ headline }}</bdi></span
+			>
 			<span
 				v-for="(s, i) in subs.slice(0, 2)"
 				:key="i"

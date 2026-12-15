@@ -34,6 +34,7 @@ const router = useRouter();
 // === State ============================================================
 const selectedProject = ref(route.query.project || "");
 const viewMode = ref("week"); // day | week | month | quarter (zoom)
+const ZOOM_LABELS = { day: "Day", week: "Week", month: "Month", quarter: "Quarter" };
 const groupBy = ref("none"); // none | stage | wp
 const collapsedGroups = ref(new Set());
 const search = ref("");
@@ -1197,13 +1198,13 @@ onBeforeUnmount(() => {
 				<button
 					v-for="m in ['day', 'week', 'month', 'quarter']"
 					:key="m"
-					class="px-3 py-1 text-xs capitalize border-s border-ink-200 first:border-s-0"
+					class="px-3 py-1 text-xs border-s border-ink-200 first:border-s-0"
 					:class="
 						viewMode === m ? 'bg-brand-50 text-brand-700' : 'bg-white text-ink-600'
 					"
 					@click="setViewMode(m)"
 				>
-					{{ __(m) }}
+					{{ __(ZOOM_LABELS[m]) }}
 				</button>
 			</div>
 

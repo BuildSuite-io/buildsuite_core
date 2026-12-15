@@ -183,7 +183,7 @@ async function ask() {
 
 		<div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
 			<h2 class="text-xl font-semibold text-ink-900" data-test="review-detail-title">
-				{{ item.title }}
+				<bdi>{{ item.title }}</bdi>
 			</h2>
 			<div class="text-xs text-ink-500 mt-1">
 				<template v-if="item.project_name">{{ item.project_name }}</template>

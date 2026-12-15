@@ -2162,7 +2162,7 @@ Assembly details,تفاصيل البند المركّب
 Auto,تلقائي
 Auto from Assembly,تلقائي من البند المركّب
 Available in pickers,متاح في قوائم الاختيار
-Back to the register →,العودة إلى السجل →
+Back to the register →,العودة إلى السجل ←
 "Bank guarantee, DD, online transfer.",خطاب ضمان بنكي، أو حوالة مصرفية، أو تحويل إلكتروني.
 Basic,أساسي
 Before the items,قبل البنود
@@ -2485,8 +2485,8 @@ Unit is required,الوحدة مطلوبة
 Used to suggest this template for matching project types.,يُستخدم لاقتراح هذا القالب لأنواع المشاريع المطابقة.
 Valid for (days),صالح لمدة (أيام)
 Valid to,صالح حتى
-View Assemblies →,عرض البنود المركّبة →
-View Rate Master →,عرض دليل الأسعار →
+View Assemblies →,عرض البنود المركّبة ←
+View Rate Master →,عرض دليل الأسعار ←
 WP,حزمة العمل
 What does this line of work include?,ماذا يشمل سطر العمل هذا؟
 What the line is for,الغرض من السطر
@@ -2633,7 +2633,7 @@ Could not save.,تعذّر الحفظ.
 Could not send reset link,تعذّر إرسال رابط إعادة التعيين
 Could not send welcome email,تعذّر إرسال رسالة الترحيب
 Country,الدولة
-Create a company →,إنشاء شركة →
+Create a company →,إنشاء شركة ←
 Create category,إنشاء فئة
 Create company,إنشاء شركة
 Create machinery,إنشاء آلية
@@ -2755,7 +2755,7 @@ Loading users…,جارٍ تحميل المستخدمين…
 Locked after create per Frappe Naming Series convention.,يُقفل بعد الإنشاء وفقًا لعُرف سلسلة التسمية في Frappe.
 Log Machinery Usage,تسجيل استخدام الآليات
 Log usage,تسجيل الاستخدام
-Log usage →,تسجيل الاستخدام →
+Log usage →,تسجيل الاستخدام ←
 Login id — cannot be changed after the user is created.,معرّف تسجيل الدخول — لا يمكن تغييره بعد إنشاء المستخدم.
 Logo uploaded — Save branding to apply.,تم رفع الشعار — احفظ العلامة التجارية لتطبيقه.
 Machine,الآلية
@@ -3391,7 +3391,7 @@ Estimates,التقديرات
 Petty cash,النثرية
 Stage plan,خطة المراحل
 Petty cash request,طلب نثرية
-Back to {0} →,العودة إلى {0} →
+Back to {0} →,العودة إلى {0} ←
 Stock Dashboard,لوحة معلومات المخزون
 "Items in stock, this week's stock entries, transfers waiting to go and issues not yet cost-coded, at a glance.",الأصناف في المخزون، وقيود المخزون لهذا الأسبوع، والتحويلات المنتظرة، والصرف الذي لم يُرمَّز بعد، بنظرة واحدة.
 Stock Entry,قيد مخزون
@@ -3429,7 +3429,7 @@ Purpose: {0},الغرض: {0}
 All purposes,كل الأغراض
 Project: {0},المشروع: {0}
 No stock entries match.,لا توجد قيود مخزون مطابقة.
-Record a material issue →,تسجيل صرف مواد →
+Record a material issue →,تسجيل صرف مواد ←
 Site stores,مخازن المواقع
 Company warehouses,مستودعات الشركة
 {0} {1} available · {2},{0} {1} متاح · {2}
@@ -3480,9 +3480,9 @@ Amended from,معدّل من
 Company warehouse,مستودع الشركة
 Recorded by,سجّله
 Only {0} in stock at the source now. It cannot be submitted as it stands.,المتوفر الآن لدى المصدر {0} فقط. لا يمكن تسجيله بوضعه الحالي.
-Stock Ledger for {0} →,دفتر أستاذ المخزون لـ {0} →
+Stock Ledger for {0} →,دفتر أستاذ المخزون لـ {0} ←
 Stock entry not found.,لم يتم العثور على قيد المخزون.
-Back to Stock Entry →,العودة إلى قيد المخزون →
+Back to Stock Entry →,العودة إلى قيد المخزون ←
 Material issue updated,تم تحديث صرف المواد
 Material issue recorded,تم تسجيل صرف المواد
 Failed to save the material issue,تعذّر حفظ صرف المواد
@@ -3516,7 +3516,7 @@ A site store goes when its project is deleted; it cannot be deleted here.,يُح
 A warehouse named {0} already exists.,يوجد بالفعل مستودع باسم {0}.
 Add a group under {0},إضافة مجموعة تحت {0}
 An item group named {0} already exists.,توجد بالفعل مجموعة أصناف باسم {0}.
-Back to Item Groups →,العودة إلى مجموعات الأصناف →
+Back to Item Groups →,العودة إلى مجموعات الأصناف ←
 Collapse {0},طيّ {0}
 Delete item group?,حذف مجموعة الأصناف؟
 Delete warehouse?,حذف المستودع؟
@@ -3738,7 +3738,7 @@ No expected date,لا يوجد تاريخ متوقع
 Expected,المتوقع
 Nothing on the way,لا شيء في الطريق
 Open purchase orders for this project appear here when the office places them.,تظهر هنا أوامر الشراء المفتوحة لهذا المشروع عندما يصدرها المكتب.
-Something arrived without a PO →,وصل شيء بدون أمر شراء →
+Something arrived without a PO →,وصل شيء بدون أمر شراء ←
 Capture it — the office will resolve the paperwork.,سجّله — وسيتولى المكتب المستندات.
 You may not record a delivery.,لا يُسمح لك بتسجيل تسليم.
 "The receipt was saved, but its photos did not upload.",تم حفظ الإيصال، لكن صوره لم تُرفع.
@@ -4659,3 +4659,1600 @@ Start date ({0}) can't be before the {1} start date ({2}).,لا يمكن أن ي
 End date ({0}) can't be after the {1} end date ({2}).,لا يمكن أن يكون تاريخ الانتهاء ({0}) بعد تاريخ انتهاء {1} ({2}).
 project,المشروع
 parent project,المشروع الرئيسي
+Type {0} to confirm.,اكتب {0} للتأكيد.
+"A person's name, or an organisation's below.",اسم شخص، أو اسم جهة في الأسفل.
+Could not add the lead.,تعذّرت إضافة العميل المحتمل.
+New lead,عميل محتمل جديد
+e.g. Alex,مثال: أحمد
+e.g. Morgan,مثال: الهاشمي
+"How you reach them, and how the same person is found again.",طريقة التواصل معه، وطريقة العثور على الشخص نفسه مرة أخرى.
+Number with country code,الرقم مع رمز الدولة
+City / place,المدينة / المكان
+e.g. Riverside,مثال: الخليج التجاري
+Only for a business. Leave blank for a person or a family.,للشركات فقط. اتركه فارغًا للأفراد أو العائلات.
+e.g. Acme Interiors,مثال: Acme Interiors
+What they asked for,ما طلبه العميل
+Add lead,إضافة عميل محتمل
+Remove file,إزالة الملف
+"Remove ""{0}"" from this task?","إزالة ""{0}"" من هذه المهمة؟"
+File removed.,تمت إزالة الملف.
+Failed to remove file,تعذّرت إزالة الملف
+{0} progress photos,صور الإنجاز: {0}
+Adding… ({0}),جارٍ الإضافة… ({0})
+No files on this task yet.,لا توجد ملفات في هذه المهمة بعد.
+"Add the drawings, reference images and specifications the crew works from.",أضف المخططات والصور المرجعية والمواصفات التي يعمل بها الطاقم.
+Progress photos · {0},صور الإنجاز · {0}
+View photo,عرض الصورة
+Applies to all rows. Uncoded rows do not post to the BOQ.,يُطبَّق على جميع الصفوف. الصفوف بدون رمز لا تُرحَّل إلى جدول الكميات.
+Pick cost code…,اختر رمز التكلفة…
+Pick a project first,اختر مشروعًا أولًا
+Could not load payment term templates,تعذّر تحميل قوالب شروط الدفع
+Replace the payment schedule,استبدال جدول الدفعات
+Loading a template replaces the milestones already on this {0}.,يؤدي تحميل قالب إلى استبدال المعالم الرئيسية الموجودة في {0} هذا.
+Could not load the template,تعذّر تحميل القالب
+Payment schedule,جدول الدفعات
+Optional,اختياري
+"From ""{0}""","من ""{0}"""
+Remove schedule,إزالة الجدول
+All categories,جميع الفئات
+Load a template,تحميل قالب
+Pick a template…,اختر قالبًا…
+Search templates…,البحث في القوالب…
+Amounts are shares of the price before tax. Tax is added when each milestone is invoiced.,المبالغ حصص من السعر قبل الضريبة. تُضاف الضريبة عند فوترة كل معلم رئيسي.
+This number is already on file:,هذا الرقم مسجّل مسبقًا:
+Use this lead,استخدام هذا العميل المحتمل
+Use this customer,استخدام هذا العميل
+Could not load the template.,تعذّر تحميل القالب.
+Could not save the template.,تعذّر حفظ القالب.
+Delete template,حذف القالب
+"Delete ""{0}""? Quotations, tenders and projects that already loaded it keep their own copy of the milestones.","حذف ""{0}""؟ تحتفظ عروض الأسعار والمناقصات والمشاريع التي حمّلته مسبقًا بنسختها الخاصة من المعالم الرئيسية."
+Template deleted,تم حذف القالب
+Could not delete the template.,تعذّر حذف القالب.
+New template,قالب جديد
+"e.g. Residential, stage-wise",مثال: سكني، حسب المراحل
+Any project type,أي نوع مشروع
+Could not add the note.,تعذّرت إضافة الملاحظة.
+Could not save the note.,تعذّر حفظ الملاحظة.
+Delete note,حذف الملاحظة
+Delete this note?,حذف هذه الملاحظة؟
+Could not delete the note.,تعذّر حذف الملاحظة.
++ New note,+ ملاحظة جديدة
+Add note,إضافة ملاحظة
+No notes yet.,لا توجد ملاحظات بعد.
+Edit note,تحرير الملاحظة
+Uncoded,بدون رمز
+When the contract is signed,عند توقيع العقد
+Billed as running bills on measured work,يُفوتر كمستخلصات جارية على الأعمال المقاسة
+Stage or timing,المرحلة أو التوقيت
+Client sign-off,موافقة العميل
+No milestones yet.,لا توجد معالم رئيسية بعد.
+e.g. Structure complete,مثال: اكتمال الهيكل
+e.g. Foundation,مثال: الأساسات
+days after the project starts,يومًا بعد بدء المشروع
++ Add milestone,+ إضافة معلم رئيسي
+Could not add the reason.,تعذّرت إضافة السبب.
+Could not add the competitor.,تعذّرت إضافة المنافس.
+"Pick a reason, or say in a few words why it was lost.",اختر سببًا، أو اذكر بكلمات قليلة سبب الخسارة.
+Why was it lost?,لماذا خُسر؟
+Reasons,الأسباب
+None yet. Add one below.,لا يوجد شيء بعد. أضف واحدًا في الأسفل.
+Add a reason…,إضافة سبب…
+Lost to,خُسر لصالح
+Add a competitor…,إضافة منافس…
+In a few words,بكلمات قليلة
+What the client said,ما قاله العميل
+Mark as rejected,تمييزه كمرفوض
+0 records,0 سجل
+{0}-{1} of {2} records,{0}-{1} من {2} سجل
+{0}-{1} records,{0}-{1} سجل
+Create bill from manpower,إنشاء مستخلص من العمالة
+Bills the man-days recorded on site at the work order's rates,يُفوتر أيام العمل المسجّلة في الموقع بأسعار أمر العمل
+Project / sub-project,المشروع / المشروع الفرعي
+Pick…,اختر…
+Pick the work order to bill.,اختر أمر العمل المراد فوترته.
+No submitted work order with manpower recorded here.,لا يوجد أمر عمل مسجّل بعمالة مسجّلة هنا.
+Open {0} →,فتح {0} ←
+Days not billed yet,أيام لم تُفوتر بعد
+{0} of {1} ticked,تم تحديد {0} من {1}
+1 person,شخص واحد
+Every recorded day on this order is already billed.,كل الأيام المسجّلة في هذا الأمر مفوترة مسبقًا.
+includes {0} already certified but not billed,يشمل {0} مصادَق عليه مسبقًا لكن لم يُفوتر
+"Certifies a Measurement Book from these days in your name, then raises a Draft bill.",يصادق على سجل قياسات من هذه الأيام باسمك، ثم يُصدر مستخلصًا كمسودة.
+Create draft bill,إنشاء مسودة مستخلص
+Manpower check: claimed doesn't match the site record,تدقيق العمالة: المُطالَب به لا يطابق سجل الموقع
+Manpower check,تدقيق العمالة
+Manpower log,سجل العمالة
+Man-days claimed to date (certified measurement) against man-days the site recorded up to {0}. Flagged when they differ by more than {1}%.,أيام العمل المُطالَب بها حتى تاريخه (القياس المصادَق عليه) مقابل أيام العمل التي سجّلها الموقع حتى {0}. يُنبَّه عند اختلافهما بأكثر من {1}%.
+Claimed to date,المُطالَب به حتى تاريخه
+Recorded on site,المسجّل في الموقع
+Bill period,فترة المستخلص
+up to {0},حتى {0}
+On site,في الموقع
+{0} man-days over {1} days,{0} يوم عمل على مدى {1} يوم
+{0} {1} per man-day,{0} {1} لكل يوم عمل
+Paid on measured work: the manpower is a cross-check. An output per man-day far from what the trade normally does is worth a look before certifying.,يُدفع على الأعمال المقاسة: العمالة للتدقيق فقط. الإنتاجية لكل يوم عمل البعيدة عمّا تنجزه الحرفة عادةً تستحق المراجعة قبل المصادقة.
+1 work order,أمر عمل واحد
+{0} work orders,أوامر العمل: {0}
+{0} days on site,{0} يوم في الموقع
+Not yet billed,لم يُفوتر بعد
+Still payable,المتبقي مستحق الدفع
+Work orders,أوامر العمل
+Pending amount,المبلغ المعلّق
+{0} / man-day,{0} / يوم عمل
+man-days,أيام عمل
+Paid on measured work: the count is a cross-check only.,يُدفع على الأعمال المقاسة: العدد للتدقيق فقط.
+{0} is still a draft: submit it before billing more days.,لا يزال {0} مسودة: سجّله قبل فوترة أيام إضافية.
+Bills and payments,المستخلصات والمدفوعات
+days {0} to {1},الأيام من {0} إلى {1}
+not payable yet,غير مستحق الدفع بعد
+{0} still payable,{0} لا يزال مستحق الدفع
+paid in full,مدفوع بالكامل
+Paid {0},المدفوع {0}
+Manpower on site,العمالة في الموقع
++ Record manpower,+ تسجيل العمالة
+Man-day order.,أمر بأيام العمل.
+"The daily manpower count is the quantity: measure it into a Measurement Book, certify it, then bill.",عدد العمالة اليومي هو الكمية: قِسه في سجل القياسات، وصادِق عليه، ثم فوتره.
+{0} order.,أمر {0}.
+"Paid on measured work. The manpower count is a cross-check only and is never billed, unless a row is marked billable daywork.",يُدفع على الأعمال المقاسة. عدد العمالة للتدقيق فقط ولا يُفوتر أبدًا، إلا إذا مُيّز الصف كعمل يومي قابل للفوترة.
+Days on site,الأيام في الموقع
+Man-days recorded,أيام العمل المسجّلة
+In a Measurement Book,في سجل قياسات
+Not yet measured,لم يُقَس بعد
+info only,للعلم فقط
+{0} {1} awarded,{0} {1} مُرسى
+No manpower submitted yet against this work order.,لم تُسجَّل أي عمالة بعد مقابل أمر العمل هذا.
+{0} unmeasured man-days on 1 line,{0} يوم عمل غير مُقاس في سطر واحد
+{0} unmeasured man-days on {1} lines,{0} يوم عمل غير مُقاس في {1} سطر
+No unmeasured manpower in this range,لا توجد عمالة غير مُقاسة في هذا النطاق
+{0} unmeasured in total,{0} غير مُقاس إجمالًا
+Measure from manpower log,القياس من سجل العمالة
+Creates a Draft Measurement Book. A row can only go into one book; delete the book to free its rows again.,يُنشئ سجل قياسات كمسودة. لا يدخل الصف إلا في سجل واحد؛ احذف السجل لتحرير صفوفه مجددًا.
+Daily entries ({0}),القيود اليومية ({0})
+filed late,سُجّل متأخرًا
+Applies to every row on {0}. Where the labour cost lands on the estimate.,يُطبَّق على كل صف في {0}. موضع تكلفة العمالة في التقدير.
+the first project,المشروع الأول
+Applies to all rows. Where the labour cost lands on the estimate.,يُطبَّق على جميع الصفوف. موضع تكلفة العمالة في التقدير.
+Pick an employee.,اختر موظفًا.
+Pick a date.,اختر تاريخًا.
+Add at least one row of hours.,أضف صفًا واحدًا على الأقل من الساعات.
+Row {0}: pick a project.,الصف {0}: اختر مشروعًا.
+Row {0}: hours must be above 0 and up to 24.,الصف {0}: يجب أن تكون الساعات أكثر من 0 وحتى 24.
+{0} hours in one day is more than 24.,{0} ساعة في يوم واحد أكثر من 24.
+Timesheet submitted,تم تسجيل سجل ساعات العمل
+Timesheet saved,تم حفظ سجل ساعات العمل
+The timesheet could not be saved.,تعذّر حفظ سجل ساعات العمل.
+New timesheet,سجل ساعات عمل جديد
+Could not load the timesheet.,تعذّر تحميل سجل ساعات العمل.
+Save and submit,حفظ وتسجيل
+Pick an employee…,اختر موظفًا…
+— Pick a row's project first —,— اختر مشروع الصف أولًا —
+an hour,للساعة
+daily rate,السعر اليومي
+the full day,اليوم الكامل
+overtime,العمل الإضافي
+One row per project and cost code worked on.,صف واحد لكل مشروع ورمز تكلفة تم العمل عليه.
+OT,إضافي
+Rate / hr,السعر / ساعة
+Project…,المشروع…
+— Not coded —,— بدون رمز —
+— Pick the project first —,— اختر المشروع أولًا —
+What was done,ما تم إنجازه
+Optional. Anything the person reviewing this should know.,اختياري. أي شيء يجب أن يعرفه المراجع.
+Not saved yet:,لم يُحفظ بعد:
+That did not work.,لم ينجح ذلك.
+Cancel timesheet,إلغاء سجل ساعات العمل
+Cancel {0}? Its rows leave the labour registers and its cost leaves the estimate.,إلغاء {0}؟ ستُزال صفوفه من سجلات العمالة وتُزال تكلفته من التقدير.
+Timesheet cancelled,تم إلغاء سجل ساعات العمل
+Full day,يوم كامل
+Not coded,بدون رمز
+Loading timesheet…,جارٍ تحميل سجل ساعات العمل…
+Timesheet not found.,لم يُعثر على سجل ساعات العمل.
+"Type the issuing body's name, then add it.",اكتب اسم الجهة المُصدِرة، ثم أضفها.
+Issuing body {0} added.,تمت إضافة الجهة المُصدِرة {0}.
+Couldn't add the issuing body.,تعذّرت إضافة الجهة المُصدِرة.
+issuing body,الجهة المُصدِرة
+Draft bills {0} on this work order already claim measured work. This bill takes only what is left; submit or delete those drafts to bill the rest.,مسودات المستخلصات {0} على أمر العمل هذا تطالب مسبقًا بأعمال مقاسة. يأخذ هذا المستخلص المتبقي فقط؛ سجّل تلك المسودات أو احذفها لفوترة الباقي.
+This bill is,هذا المستخلص
+its postings were reversed. Click,وقد عُكست قيوده. انقر
+"to create a corrected Draft, or Delete it.",لإنشاء مسودة مصحّحة، أو احذفه.
+Direct bill · no WO,مستخلص مباشر · بدون أمر عمل
+Subcontractor Invoice reference,مرجع فاتورة مقاول الباطن
+The subcontractor's own invoice / bill number — carries to the Purchase Invoice.,رقم فاتورة / مستخلص مقاول الباطن نفسه — يُنقل إلى فاتورة الشراء.
+This period qty = (Measured to date from Certified MBs) − (Previously billed qty). Read-only on this bill — derived at the moment it was raised.,كمية هذه الفترة = (المُقاس حتى تاريخه من سجلات القياسات المصادَق عليها) − (الكمية المفوترة سابقًا). للقراءة فقط في هذا المستخلص — تُحتسب لحظة إصداره.
+"manual charge lines, not tied to a Work Order or Measurement Book.",بنود رسوم يدوية، غير مرتبطة بأمر عمل أو سجل قياسات.
+Scope (from WO),النطاق (من أمر العمل)
+Final bill — retention released.,المستخلص الختامي — تم الإفراج عن المحتجزات.
+On {0}:,في {0}:
+Subcontractor Charges (default),رسوم مقاولي الباطن (افتراضي)
+Where the cost posts in the ledger.,موضع ترحيل التكلفة في دفتر الأستاذ.
+A man-day work order needs a trade on every line: it is what the site team counts.,يحتاج أمر العمل بأيام العمل إلى حرفة في كل سطر: فهي ما يعدّه فريق الموقع.
+Billing basis,أساس الفوترة
+Man-day: paid on the daily manpower count. Measured Quantity: paid on measured work; manpower is a cross-check.,يوم عمل: يُدفع حسب عدد العمالة اليومي. الكمية المقاسة: يُدفع على الأعمال المقاسة؛ والعمالة للتدقيق.
+"Mason, helper…",بنّاء، مساعد…
+"Man-day order: Qty is the man-days awarded, Rate the price of one man-day of that trade.",أمر بأيام العمل: الكمية هي أيام العمل المُرساة، والسعر هو ثمن يوم عمل واحد لتلك الحرفة.
+Total wages {0},إجمالي الأجور {0}
+Captured as,مُسجّل كـ
+Day type,نوع اليوم
+Wage,الأجر
+Search worker / project / cost code…,البحث بالعامل / المشروع / رمز التكلفة…
+Back to {0},العودة إلى {0}
+"That file has more than 5,000 rows. Split it and import it in parts.","يحتوي هذا الملف على أكثر من 5,000 صف. قسّمه واستورده على أجزاء."
+No rows were found.,لم يُعثر على أي صفوف.
+The file could not be read.,تعذّرت قراءة الملف.
+Pasted rows,الصفوف الملصقة
+(blank),(فارغ)
+{0} (no unit in file),{0} (لا توجد وحدة في الملف)
+Skipped: no unit,تم التخطي: لا توجد وحدة
+{0} (new unit),{0} (وحدة جديدة)
+"{0} (file says ""{1}"")","{0} (في الملف ""{1}"")"
+"Skipped: ""{0}""","تم التخطي: ""{0}"""
+Imported {0} items into {1} groups,تم استيراد {0} بند في {1} مجموعة
+Failed to import,تعذّر الاستيراد
+Import into {0},الاستيراد إلى {0}
+BOQ not found,لم يُعثر على جدول الكميات
+Import 1 line,استيراد بند واحد
+Import {0} lines,استيراد البنود: {0}
+No BOQ with that id.,لا يوجد جدول كميات بهذا المعرّف.
+Back to the BOQ list,العودة إلى قائمة جداول الكميات
+Only a Draft BOQ can take imported lines. This one is {0}.,لا يقبل البنود المستوردة إلا جدول كميات في حالة مسودة. حالة هذا الجدول {0}.
+Back to the BOQ,العودة إلى جدول الكميات
+Reading the file…,جارٍ قراءة الملف…
+"Choose an Excel file, or drop it here",اختر ملف Excel، أو أفلته هنا
+.xlsx or .csv. The first sheet with a Description column is used; you can switch sheets after.,.xlsx أو .csv. تُستخدم أول ورقة تحتوي على عمود Description؛ ويمكن تبديل الأوراق بعد ذلك.
+Paste rows from Excel instead,لصق صفوف من Excel بدلًا من ذلك
+Download a template,تنزيل قالب
+"Columns it understands: Group, Code, Description, Unit, Quantity, Rate, Amount, Cost head.",الأعمدة التي يفهمها: Group، Code، Description، Unit، Quantity، Rate، Amount، Cost head.
+"Copy the cells in Excel, headings included, and paste them here.",انسخ الخلايا في Excel مع العناوين، والصقها هنا.
+Use these rows,استخدام هذه الصفوف
+Choose another file,اختيار ملف آخر
+Column headings are on,عناوين الأعمدة في
+No heading row: map the columns by letter,لا يوجد صف عناوين: اربط الأعمدة بالحرف
+— Not in the file —,— غير موجود في الملف —
+"Without a Group column, a row with only a description is read as a group heading and the rows below it go into that group. Rows starting with ""Total"" or ""Sub total"" are left out.","بدون عمود Group، يُقرأ الصف الذي يحتوي على وصف فقط كعنوان مجموعة، وتدخل الصفوف التي تحته في تلك المجموعة. تُستبعد الصفوف التي تبدأ بـ ""Total"" أو ""Sub total""."
+Pick the column that holds the description to see what will be imported.,اختر العمود الذي يحتوي على الوصف لرؤية ما سيتم استيراده.
+Lines to import,البنود المراد استيرادها
+worth {0},بقيمة {0}
+"{0} new, {1} already in this BOQ",{0} جديدة، و{1} موجودة مسبقًا في جدول الكميات هذا
+Left out,مستبعدة
+"{0} total or blank-description rows, {1} by your choice",{0} صفوف إجمالي أو بلا وصف، و{1} باختيارك
+New units,وحدات جديدة
+none,لا شيء
+Check these before importing,راجِع هذه قبل الاستيراد
+Nothing is created until you press Import.,لا يُنشأ أي شيء حتى الضغط على استيراد.
+looks like {0},يبدو أنها {0}
+not in the unit list,غير موجودة في قائمة الوحدات
+"Create ""{0}"" as a new unit","إنشاء ""{0}"" كوحدة جديدة"
+Use an existing unit,استخدام وحدة موجودة
+Search units…,البحث في الوحدات…
+Leave these rows out,استبعاد هذه الصفوف
+{0} row has,{0} صف
+{0} rows have,{0} صفوف
+no unit,بلا وحدة
+Give them,تعيين لها
+Leave them out,استبعادها
+{0} new group will be created,سيتم إنشاء {0} مجموعة جديدة
+{0} new groups will be created,سيتم إنشاء {0} مجموعات جديدة
+A code this BOQ already uses is replaced with the next free one.,يُستبدل أي رمز مستخدم مسبقًا في جدول الكميات هذا بالرمز المتاح التالي.
+{0} group,المجموعة {0}
+Only rows with notes ({0}),الصفوف التي عليها ملاحظات فقط ({0})
+No lines found with these columns.,لم يُعثر على بنود بهذه الأعمدة.
+Existing group,مجموعة موجودة
+first {0} shown,يُعرض أول {0}
+{0} with notes,{0} عليها ملاحظات
+Showing the first {0}. Every line is imported.,يُعرض أول {0}. تُستورد جميع البنود.
+Left out:,مستبعدة:
+row {0},الصف {0}
+"Saved as a draft. Once submitted, coded usage posts quantity × rate + fuel to the BOQ Actual; uncoded usage does not.",حُفظ كمسودة. بعد التسجيل، يُرحَّل الاستخدام المرتبط برمز تكلفة (الكمية × السعر + الوقود) إلى الفعلي في جدول الكميات، أما الاستخدام بلا رمز تكلفة فلا يُرحَّل.
+Deadlines inside a week,مواعيد نهائية خلال أسبوع
+Missed {0},فائتة {0}
+In play,قيد المنافسة
+"preparing, submitted or being evaluated",قيد الإعداد أو مقدَّمة أو قيد التقييم
+Earnest money at stake,تأمين العطاء المعرّض للمخاطرة
+lodged on bids not yet decided,مودَع على عطاءات لم يُبتّ فيها بعد
+value of bids we won,قيمة العطاءات التي فزنا بها
+Win rate,نسبة الفوز
+nothing decided yet,لم يُبتّ في شيء بعد
+of tenders actually decided,من المناقصات التي بُتّ فيها فعلًا
+Fuel,الوقود
+"Not submitted yet, so this cost is not posted to the estimate.",لم يُسجَّل بعد، لذا لم تُرحَّل هذه التكلفة إلى التقدير.
+This cost is posted to the estimate's Actual at its cost code.,رُحّلت هذه التكلفة إلى الفعلي في التقدير على رمز تكلفتها.
+"Not cost-coded, so this cost does not reach the estimate.",لا يحمل رمز تكلفة، لذا لا تصل هذه التكلفة إلى التقدير.
+Open full record →,فتح السجل الكامل ←
+Subcontractor Manpower,عمالة مقاولي الباطن
+The daily count of each subcontractor's people on site,العدد اليومي لعمال كل مقاول باطن في الموقع
+Labour count & dues,عدد العمالة والمستحقات
+"Search entry, subcontractor, work order",البحث في القيد أو مقاول الباطن أو أمر العمل
+No manpower recorded yet.,لم تُسجَّل عمالة بعد.
+Submit usage log?,تسجيل سجل الاستخدام؟
+Its cost will be posted to the estimate's Actual at its cost code.,ستُرحَّل تكلفته إلى الفعلي في التقدير على رمز تكلفته.
+"It has no cost code, so nothing will post to the estimate.",ليس له رمز تكلفة، لذا لن يُرحَّل شيء إلى التقدير.
+Usage submitted,تم تسجيل الاستخدام
+Cancel usage log?,إلغاء سجل الاستخدام؟
+Its cost will be removed from the estimate's Actual.,ستُزال تكلفته من الفعلي في التقدير.
+Cancel log,إلغاء السجل
+Usage cancelled,تم إلغاء الاستخدام
+Draft — submit to post this cost to the estimate's Actual.,مسودة — سجّلها لترحيل هذه التكلفة إلى الفعلي في التقدير.
+Cancelled — this cost no longer counts toward the estimate.,ملغاة — لم تعد هذه التكلفة تُحتسب ضمن التقدير.
+Someone who is not a customer yet. Convert the lead when they accept.,جهة ليست عميلًا بعد. حوِّل العميل المحتمل عند القبول.
+An existing customer.,عميل حالي.
+Who is it going to?,إلى من يُرسَل؟
+Cannot be negative — that would quote below cost.,لا يمكن أن تكون سالبة — فذلك يعني التسعير بأقل من التكلفة.
+Quotation to,عرض السعر إلى
+Pick a lead…,اختيار عميل محتمل…
++ New lead,+ عميل محتمل جديد
+Dates and pricing,التواريخ والتسعير
+"Added to every line, so the rate quoted is the rate charged.",تُضاف إلى كل بند، ليكون السعر المعروض هو السعر المحتسب.
+margin,الهامش
+Committed — submitted orders against this cost code,الملتزم به — الأوامر المسجّلة على رمز التكلفة هذا
+Failed to load committed,تعذّر تحميل الملتزم به
+Could not load the template preview,تعذّر تحميل معاينة القالب
+code,الرمز
+work package,حزمة العمل
+cost head,بند التكلفة الرئيسي
+{0} set,تم تعيين {0}
+"code, work package, cost head, task",الرمز، حزمة العمل، بند التكلفة الرئيسي، المهمة
+Create bid from this estimate,إنشاء عطاء من هذا التقدير
+"Set a customer on the estimate to raise a quotation, or raise a tender.",عيِّن عميلًا في التقدير لإصدار عرض سعر، أو أصدِر مناقصة.
+A tender needs a submission deadline.,تتطلب المناقصة موعدًا نهائيًا للتقديم.
+Failed to create the bid,تعذّر إنشاء العطاء
+Attached to the project ({0} revision(s) moved).,أُرفق بالمشروع (نُقل {0} تنقيح).
+Could not attach to the project,تعذّر الإرفاق بالمشروع
+Could not load the BOQ groups,تعذّر تحميل مجموعات جدول الكميات
+Give the project a name.,أدخِل اسمًا للمشروع.
+"Project created — {0} work package(s), {1} task(s).",تم إنشاء المشروع — {0} حزمة عمل، و{1} مهمة.
+Set up {0} work package(s) and {1} task(s).,تم إعداد {0} حزمة عمل و{1} مهمة.
+Could not create the project,تعذّر إنشاء المشروع
+Create project…,إنشاء مشروع…
+Actions menu,قائمة الإجراءات
+Import from Template…,استيراد من قالب…
+Import from Excel…,استيراد من Excel…
+Attach to a project…,إرفاق بمشروع…
+Set up work packages and tasks…,إعداد حزم العمل والمهام…
+Draft — not yet submitted,مسودة — لم تُسجَّل بعد
+Collapse {0} {1},طي {0} {1}
+Expand {0} {1},توسيع {0} {1}
+Hide the items,إخفاء البنود
+Show the items,إظهار البنود
+Committed for {0} — click to see the orders,الملتزم به لـ {0} — انقر لعرض الأوامر
+Hide the rate analysis of {0},إخفاء تحليل سعر {0}
+Show the rate analysis of {0},إظهار تحليل سعر {0}
+Hide the sub-items,إخفاء البنود الفرعية
+Show the sub-items,إظهار البنود الفرعية
+No sub-items yet,لا توجد بنود فرعية بعد
+"{0} of material has been ordered on this project without a cost code, so it is not in Committed above.",طُلبت مواد بقيمة {0} على هذا المشروع دون رمز تكلفة، لذا فهي غير مدرجة في الملتزم به أعلاه.
+Open purchase orders,فتح أوامر الشراء
+"Optional. Fills the unit and rate, and adds its materials and labour as sub-items when you save.",اختياري. يملأ الوحدة والسعر، ويضيف مواده وعمالته كبنود فرعية عند الحفظ.
+— Unit —,— الوحدة —
+From the assembly,من البند المركّب
+More options,خيارات إضافية
+Blank picks the next one (e.g. A.05).,يُختار التالي إذا تُرك فارغًا (مثل A.05).
+Work package,حزمة العمل
+Rolls this line up under its work package.,يجمع هذا البند تحت حزمة العمل الخاصة به.
+Actuals follow the linked task progress.,تتبع القيم الفعلية إنجاز المهمة المرتبطة.
+Attach to a project,إرفاق بمشروع
+"Moves this estimate and all its revisions onto the project as its baseline. The project carries one baseline, so it must not already have an approved BOQ.",ينقل هذا التقدير وجميع تنقيحاته إلى المشروع كخط أساس له. للمشروع خط أساس واحد، لذا يجب ألا يكون لديه جدول كميات معتمد مسبقًا.
+Attaching…,جارٍ الإرفاق…
+Create a bid from this estimate,إنشاء عطاء من هذا التقدير
+Snapshots this estimate's lines into a new Quotation or Tender you can price and send.,ينسخ بنود هذا التقدير إلى عرض سعر أو مناقصة جديدة يمكن تسعيرها وإرسالها.
+Bid type,نوع العطاء
+A priced offer to {0},عرض مسعّر إلى {0}
+Needs a customer on the estimate,يتطلب عميلًا في التقدير
+A formal tender submission,تقديم رسمي لمناقصة
+"Price every item, or roll each group into a single lump-sum line.",تسعير كل بند، أو جمع كل مجموعة في بند واحد بمبلغ مقطوع.
+Per item,لكل بند
+Per group,لكل مجموعة
+e.g. Whitefield villa — interior fit-out,مثل: فيلا Whitefield — التشطيبات الداخلية
+Create {0},إنشاء {0}
+Create a project from this estimate,إنشاء مشروع من هذا التقدير
+Set up work packages and tasks,إعداد حزم العمل والمهام
+Each BOQ group becomes a work package; each item becomes a task.,تصبح كل مجموعة في جدول الكميات حزمة عمل، ويصبح كل بند مهمة.
+Builds the work breakdown on the attached project. Re-running only adds what's new.,يبني هيكل تجزئة العمل على المشروع المرفق. إعادة التشغيل تضيف الجديد فقط.
+Won from {0} {1} — its contract value and payment schedule carry onto the project.,تم الفوز من {0} {1} — تنتقل قيمة العقد وجدول الدفعات إلى المشروع.
+Project manager,مدير المشروع
+Set up the work,إعداد الأعمال
+Work packages + tasks,حزم العمل + المهام
+"a work package per group, a task per item",حزمة عمل لكل مجموعة، ومهمة لكل بند
+Work packages only,حزم العمل فقط
+no tasks,بلا مهام
+just the project; set up the work later,المشروع فقط، وتُعدّ الأعمال لاحقًا
+Groups ({0} selected),المجموعات ({0} محددة)
+WP exists,حزمة العمل موجودة
+{0} task(s),{0} مهمة
+{0} item(s),{0} بند
+This BOQ has no groups.,لا توجد مجموعات في جدول الكميات هذا.
+Set up work,إعداد الأعمال
+Import from Template,استيراد من قالب
+Seeds skeleton rows onto this Draft BOQ. Existing lines stay intact. Assembly-driven lines auto-explode into snapshot sub-items.,يضيف صفوفًا أساسية إلى مسودة جدول الكميات هذه. تبقى البنود الحالية كما هي. تتفرع البنود المبنية على بنود مركّبة تلقائيًا إلى بنود فرعية منسوخة.
+Loading preview…,جارٍ تحميل المعاينة…
+Preview · what gets created,معاينة · ما سيتم إنشاؤه
+{0} line(s) · grouped by template's group names,{0} بند · مجمّعة حسب أسماء مجموعات القالب
+Auto from template,تلقائي من القالب
+Total of imported lines,إجمالي البنود المستوردة
+No rows on the chosen template. Author rows on,لا توجد صفوف في القالب المختار. أضِف الصفوف في
+Estimate Templates,قوالب التقدير
+or pick another template above.,أو اختر قالبًا آخر أعلاه.
+Import {0} row(s),استيراد {0} صف
+Machinery usage,استخدام الآليات
+Labour attendance,حضور العمالة
+No timesheet is coded to this cost code.,لا يوجد سجل ساعات عمل مرتبط برمز التكلفة هذا.
+No labour attendance is coded to this cost code.,لا يوجد حضور عمالة مرتبط برمز التكلفة هذا.
+Day / overtime,يومي / عمل إضافي
+Timesheets total,إجمالي سجلات ساعات العمل
+Labour total,إجمالي العمالة
+No machinery usage is coded to this cost code.,لا يوجد استخدام آليات مرتبط برمز التكلفة هذا.
+Time used,الوقت المستخدم
+Machinery total,إجمالي الآليات
+Every rail resolves through the cost code. Cancelling a source removes its entry — the log shows live cost only. A machinery usage log counts once submitted and drops out when cancelled. Labour counts from the attendance registers a submitted Field Attendance creates; rows without a cost code do not post.,يُحدَّد كل مسار عبر رمز التكلفة. إلغاء المصدر يزيل قيده — يعرض السجل التكلفة السارية فقط. يُحتسب سجل استخدام الآليات بعد تسجيله ويُستبعد عند إلغائه. تُحتسب العمالة من سجلات الحضور التي ينشئها حضور الموقع المسجّل، ولا تُرحَّل الصفوف التي ليس لها رمز تكلفة.
+No submitted orders are coded to this cost code yet.,لا توجد أوامر مسجّلة مرتبطة برمز التكلفة هذا بعد.
+Supplier / subcontractor,المورّد / مقاول الباطن
+Scope / item,النطاق / البند
+Total committed,إجمالي الملتزم به
+Committed = submitted Purchase Orders and Subcontractor Work Orders coded to this group. Cancelling an order removes its line.,الملتزم به = أوامر الشراء وأوامر عمل مقاولي الباطن المسجّلة والمرتبطة بهذه المجموعة. إلغاء الأمر يزيل بنده.
+Search timesheets…,البحث في سجلات ساعات العمل…
+No timesheets yet.,لا توجد سجلات ساعات عمل بعد.
+All workers,جميع العمال
+{0} of wages has no cost code and was not posted to the BOQ.,أجور بقيمة {0} ليس لها رمز تكلفة ولم تُرحَّل إلى جدول الكميات.
+{0} of wages is on rows with no cost code and will not post to the BOQ Actual.,أجور بقيمة {0} في صفوف ليس لها رمز تكلفة ولن تُرحَّل إلى الفعلي في جدول الكميات.
+{0} of wages is on rows with no cost code and did not post to the BOQ Actual.,أجور بقيمة {0} في صفوف ليس لها رمز تكلفة ولم تُرحَّل إلى الفعلي في جدول الكميات.
+Manpower,العمالة
+Trade: {0},الحرفة: {0}
+Send {0}?,إرسال {0}؟
+It can no longer be edited once it is sent.,لا يمكن تعديله بعد إرساله.
+Sent.,تم الإرسال.
+Mark {0} as accepted?,تعليم {0} كمقبول؟
+"The client said yes. The lead becomes a customer, which is what the project and the invoices are raised against.",وافق العميل. يصبح العميل المحتمل عميلًا، وهو ما يُنشأ المشروع والفواتير باسمه.
+The client said yes.,وافق العميل.
+Accepted. Customer {0}.,تم القبول. العميل {0}.
+Accepted.,تم القبول.
+Customer {0}.,العميل {0}.
+Marked as rejected.,تم التعليم كمرفوض.
+Could not update the payment schedule,تعذّر تحديث جدول الدفعات
+Could not update the quotation,تعذّر تحديث عرض السعر
+now customer {0},أصبح الآن العميل {0}
+"Won, but {0} is still a lead. The project and the invoices need a customer.",تم الفوز، لكن {0} لا يزال عميلًا محتملًا. يتطلب المشروع والفواتير عميلًا.
+Ask someone who can create customers to convert the lead.,اطلب من شخص يملك صلاحية إنشاء العملاء تحويل العميل المحتمل.
+Convert to customer,تحويل إلى عميل
+of which cost,منها التكلفة
+Failed to update tender,تعذّر تحديث المناقصة
+{0} — {1} to {2}.,{0} — من {1} إلى {2}.
+Earnest money of {0} is lodged against it.,أُودع عليها تأمين عطاء بقيمة {0}.
+Once submitted the lines are frozen. Re-pricing means copying the bid.,بعد التقديم تُجمَّد البنود. إعادة التسعير تعني نسخ العطاء.
+Submit this tender,تقديم هذه المناقصة
+Mark submitted,تعليم كمقدَّمة
+Failed to copy tender,تعذّر نسخ المناقصة
+Under evaluation,قيد التقييم
+Not awarded,لم تتم الترسية
+Copy & re-price,نسخ وإعادة التسعير
+"Won. This tender was not priced from an estimate, so make an estimate for the job and create the project from it.",تم الفوز. لم تُسعَّر هذه المناقصة من تقدير، لذا أنشئ تقديرًا للعمل ثم أنشئ المشروع منه.
+"Won. Create the project from the estimate. Its groups become work packages and its lines tasks, and this tender's price comes with it.",تم الفوز. أنشئ المشروع من التقدير. تصبح مجموعاته حزم عمل وبنوده مهام، وينتقل معه سعر هذه المناقصة.
+Open the estimate,فتح التقدير
+The submission deadline passed on {0} and this is still a draft.,انقضى الموعد النهائي للتقديم في {0} وما زالت هذه مسودة.
+Priced from,مسعّرة من
+"R{0} · rates copied, not linked",R{0} · الأسعار منسوخة وغير مرتبطة
+"frozen, this bid has been submitted",مجمّد، تم تقديم هذا العطاء
+PM,مدير المشروع
+Search subcontractors…,البحث في مقاولي الباطن…
+{0} OT hrs · {1},{0} ساعات عمل إضافي · {1}
+No heading row found. The file needs at least Hours and one more column from the template.,لم يُعثر على صف العناوين. يجب أن يحتوي الملف على عمود الساعات وعمود آخر على الأقل من القالب.
+{0} timesheets created,تم إنشاء {0} سجلات ساعات عمل
+The timesheets could not be created.,تعذّر إنشاء سجلات ساعات العمل.
+Import timesheets,استيراد سجلات ساعات العمل
+One row per worker per project and cost code per day.,صف واحد لكل عامل لكل مشروع ورمز تكلفة في اليوم.
+You do not have permission to enter timesheets.,ليست لديك صلاحية إدخال سجلات ساعات العمل.
+1. Download the template,1. تنزيل القالب
+Optional. Lists its workers and its estimate's cost codes.,اختياري. يسرد عماله ورموز التكلفة في تقديره.
+Every project,جميع المشاريع
+Optional. Filled in on every row.,اختياري. يُملأ في كل صف.
+— Pick a project first —,— اختر مشروعًا أولًا —
+Download template,تنزيل القالب
+2. Upload it,2. رفعه
+This file has the old Task column. Its hours come in without a cost code; download the new template to code them.,يحتوي هذا الملف على عمود المهمة القديم. تُستورد ساعاته دون رمز تكلفة، لذا نزّل القالب الجديد لربطها برموز التكلفة.
+3. Check and create,3. المراجعة والإنشاء
+{0} timesheets ready,{0} سجلات ساعات عمل جاهزة
+{0} with a problem,{0} بها مشكلة
+{0} rows left out,{0} صفوف مستبعدة
+{0} blank rows ignored,تم تجاهل {0} صفوف فارغة
+Ready,جاهز
+Create {0} draft timesheets,إنشاء {0} مسودات سجلات ساعات عمل
+Create and submit,إنشاء وتسجيل
+The count stops counting toward the bill check and can't be measured. Amend it into a corrected draft afterwards.,يتوقف احتساب هذا العدد في مطابقة المستخلص ولا يمكن قياسه. عدِّله لاحقًا إلى مسودة مصحّحة.
+This can't be undone.,لا يمكن التراجع عن ذلك.
+Filed {0} days after the day it records. Counts filed late are the ones a subcontractor disputes: check the remarks.,قُدِّم بعد {0} أيام من اليوم الذي يسجّله. الأعداد المقدَّمة متأخرة هي التي يعترض عليها مقاول الباطن: راجِع الملاحظات.
+{0} h full day,{0} س يوم كامل
+{0} h full day (until submitted),{0} س يوم كامل (حتى التسجيل)
+Filed by,قدّمه
+Submitted {0},تم التسجيل في {0}
+By trade,حسب الحرفة
+OT hours,ساعات العمل الإضافي
+Bills against,المستخلصات مقابل
+Measurement Book,سجل القياسات
+Info only,للعلم فقط
+Not yet,ليس بعد
+"This work order is paid on measured work, so these counts are a cross-check on the quantity billed, not a quantity of their own.",يُدفع أمر العمل هذا على أساس الأعمال المقاسة، لذا فهذه الأعداد للتحقق من الكمية المفوترة فقط، وليست كمية قائمة بذاتها.
+Entry not found.,لم يُعثر على القيد.
+← Back to Subcontractor Manpower,→ العودة إلى عمالة مقاولي الباطن
+An extension refused this dependency.,رفض أحد الامتدادات هذا الارتباط.
+An extension refused this entry.,رفض أحد الامتدادات هذا القيد.
+Payment terms templates,قوالب شروط الدفع
+Milestones,المعالم الرئيسية
++ New template,+ قالب جديد
+"A template is copied into a quotation, tender or project when it is loaded, so changing one here never moves an offer that already went out.",يُنسخ القالب إلى عرض السعر أو المناقصة أو المشروع عند تحميله، لذا فإن تغييره هنا لا يغيّر أي عرض أُرسل بالفعل.
+Search by name…,البحث بالاسم…
+No templates yet.,لا توجد قوالب بعد.
+"Search BOQ id, title, project, customer…",البحث برقم جدول الكميات أو العنوان أو المشروع أو العميل…
+Estimates and BOQs,التقديرات وجداول الكميات
+Estimates only,التقديرات فقط
+Project BOQs only,جداول كميات المشاريع فقط
+Estimate · not yet won,تقدير · لم تتم الترسية بعد
+What is this for,الغرض من هذا
+Work we have not won yet,أعمال لم تتم ترسيتها علينا بعد
+"Price it, bid it, and attach it to a project if it lands",سعّره وقدّم عطاءه، ثم اربطه بمشروع إذا تمت الترسية
+An existing project,مشروع قائم
+A revision of that project's BOQ,تنقيح لجدول كميات ذلك المشروع
+"Who it is being priced for. Optional, but it is how you will find it later.",الجهة التي يُسعَّر لها. اختياري، لكنه وسيلة العثور عليه لاحقًا.
+What the job is — this is how the estimate is identified until it has a project.,طبيعة العمل — يُعرَّف التقدير بهذا إلى أن يُربط بمشروع.
+"Search MB, WO, subcontractor, project…",البحث في سجل القياسات أو أمر العمل أو مقاول الباطن أو المشروع…
+All work orders,جميع أوامر العمل
+Search work orders…,البحث في أوامر العمل…
+Subcontractor Labour Count,عدد عمالة مقاولي الباطن
+"Man-days on site, and what is billed, paid and still due, by subcontractor",أيام العمل في الموقع، والمفوتر والمدفوع والمستحق، حسب مقاول الباطن
+Daily entries,القيود اليومية
+subcontractors,مقاولو الباطن
+Project or sub-project…,مشروع أو مشروع فرعي…
+"Search subcontractor, trade, work order…",البحث في مقاول الباطن أو الحرفة أو أمر العمل…
+{0} days to bill,أيام للفوترة: {0}
+No subcontractor manpower in this selection.,لا توجد عمالة لمقاولي الباطن في هذا التحديد.
+"Click a subcontractor for their work orders, trades, bills and payments. Not yet billed counts man-day work orders only.",انقر على مقاول باطن لعرض أوامر العمل والحرف والمستخلصات والمدفوعات الخاصة به. لا يحتسب «لم تتم فوترته بعد» إلا أوامر العمل بنظام أيام العمل.
+Priced offers to leads and customers who asked you for a price. Nothing here touches an estimate — a price you offer is not work you have committed to.,عروض مسعّرة للعملاء المحتملين والعملاء الذين طلبوا سعرًا. لا شيء هنا يمسّ أي تقدير — فالسعر المعروض ليس عملًا ملتزَمًا به.
+Awaiting an answer,بانتظار الرد
+sent to leads and customers,مُرسلة إلى العملاء المحتملين والعملاء
+Won,تمت الترسية
+accepted by the customer,قبلها العميل
+of quotations actually decided,من عروض الأسعار التي حُسمت فعلًا
+Past their validity,منتهية الصلاحية
+"chase, or let them go",تابعها أو تخلَّ عنها
+Search quotation / lead / customer / scope…,البحث في عرض السعر / العميل المحتمل / العميل / النطاق…
+Goes to,يُرسل إلى
+{0} submitted.,تم تسجيل {0}.
+New Subcontractor Manpower,قيد عمالة مقاول باطن جديد
+You don't have permission to record subcontractor manpower.,ليست لديك صلاحية تسجيل عمالة مقاولي الباطن.
+Save & submit,حفظ وتسجيل
+Only subcontractors with a submitted work order on the project.,مقاولو الباطن الذين لديهم أمر عمل مسجّل في المشروع فقط.
+"From the project, else the company. Copied on submit.",من المشروع، وإلا فمن الشركة. يُنسخ عند التسجيل.
+"People on site, by trade",الأفراد في الموقع، حسب الحرفة
+Copy the counts from {0},نسخ الأعداد من {0}
++ Add trade,+ إضافة حرفة
+Man-day work order: these counts are what the subcontractor is paid on.,أمر عمل بنظام أيام العمل: تُدفع لمقاول الباطن مستحقاته على أساس هذه الأعداد.
+Paid on measured work: these counts are a cross-check only. Tick Billable only for agreed daywork against a daywork line.,يُدفع على أساس الأعمال المقاسة: هذه الأعداد للتحقق فقط. حدّد «قابل للفوترة» فقط للأعمال اليومية المتفق عليها مقابل بند أعمال يومية.
+Billable,قابل للفوترة
+Work order line,بند أمر العمل
+Total overtime hours for the people on this row,إجمالي ساعات العمل الإضافي للأفراد في هذا الصف
+— pick the line —,— اختر البند —
+Pick a work order to list its trades.,اختر أمر عمل لعرض حرفه.
+Man-days = people + OT hours ÷ {0}. Trades left at 0 are dropped on submit.,أيام العمل = الأفراد + ساعات العمل الإضافي ÷ {0}. تُحذف الحرف التي تبقى عند 0 عند التسجيل.
+"Anything the QS should know: rain stoppage, short shift…",أي شيء يجب أن يعرفه مهندس الكميات: توقف بسبب المطر، وردية قصيرة…
+Full day hours,ساعات اليوم الكامل
+Only a PM or an admin can set a full day for this project.,لا يمكن إلا لمدير المشروع أو المسؤول تحديد اليوم الكامل لهذا المشروع.
+Uses company default: {0} h,يستخدم الإعداد الافتراضي للشركة: {0} ساعة
+Blank uses the company default ({0} h). Sheets already submitted keep the day they were made with.,إذا تُرك فارغًا يُستخدم الإعداد الافتراضي للشركة ({0} ساعة). تحتفظ الكشوف المسجّلة باليوم الذي أُعدّت به.
+Company default: {0} h,الإعداد الافتراضي للشركة: {0} ساعة
+No Petty Cash account is set.,لم يُحدَّد حساب للنثرية.
+"Petty cash issue, expenses and the Petty Cash statement need one. Add a Petty Cash account here, or choose one in",يحتاج صرف النثرية والمصروفات وكشف النثرية إلى حساب. أضف حساب نثرية هنا، أو اختر واحدًا في
+as of {0},حتى {0}
+Not in the ledger yet: open the account and save it to post the opening balance.,غير مُدرج في الدفتر بعد: افتح الحساب واحفظه لترحيل الرصيد الافتتاحي.
+not in the ledger,غير مُدرج في الدفتر
+"Current balance is the ledger balance: the opening balance (posted as an Opening Journal Entry) ± every recorded movement (receipts, payments, disbursements, advances). Accounts with history or an opening balance can't be deleted.",الرصيد الحالي هو رصيد الدفتر: الرصيد الافتتاحي (المُرحّل كقيد يومية افتتاحي) ± كل حركة مسجّلة (المقبوضات، والمدفوعات، والصرف، والدفعات المقدّمة). لا يمكن حذف الحسابات التي لها سجل حركات أو رصيد افتتاحي.
+Opening date,تاريخ الافتتاح
+"Posted to the ledger as an Opening Journal Entry on this date, against Temporary Opening. Leave empty for the start of the fiscal year, or the account's first movement if that is earlier.",يُرحّل إلى الدفتر كقيد يومية افتتاحي في هذا التاريخ، مقابل حساب Temporary Opening. اتركه فارغًا لاعتماد بداية السنة المالية، أو أول حركة على الحساب إن كانت أسبق.
+"e.g. &quot;Block&quot;, &quot;Tower&quot;, &quot;Package&quot;. Defaults to &quot;Work Package&quot;.",مثال: &quot;مبنى&quot;، &quot;برج&quot;، &quot;حزمة&quot;. القيمة الافتراضية: &quot;حزمة عمل&quot;.
+Failed to run diagnostics,تعذّر تشغيل التشخيص
+Report copied to clipboard.,تم نسخ التقرير إلى الحافظة.
+Couldn't copy — select the text and copy manually.,تعذّر النسخ — حدّد النص وانسخه يدويًا.
+App icon diagnostics,تشخيص أيقونة التطبيق
+Why the BuildSuite app icon may not be showing — copy this back for support,سبب عدم ظهور أيقونة تطبيق BuildSuite — انسخ هذا وأرسله إلى الدعم
+Copy report,نسخ التقرير
+Running…,جارٍ التشغيل…
+Re-run,إعادة التشغيل
+Running diagnostics…,جارٍ تشغيل التشخيص…
+Likely cause,السبب المرجّح
+Full report,التقرير الكامل
+Copy everything below and paste it back.,انسخ كل ما يلي وألصقه في ردّك.
+ERPNext navigation shown.,تم إظهار تنقل ERPNext.
+ERPNext navigation hidden.,تم إخفاء تنقل ERPNext.
+Failed to update the setting,تعذّر تحديث الإعداد
+Show ERPNext navigation in sidebar,إظهار تنقل ERPNext في الشريط الجانبي
+"When on, the ERPNext section appears in the app sidebar for everyone. Off (default) hides it — the ERPNext workspaces still exist, only their nav is hidden.",عند التفعيل، يظهر قسم ERPNext في الشريط الجانبي للتطبيق للجميع. عند الإيقاف (الافتراضي) يُخفى — تبقى مساحات عمل ERPNext موجودة، ويُخفى تنقلها فقط.
+Optional — printed on Purchase Orders when this user is the site contact.,اختياري — يُطبع على أوامر الشراء عندما يكون هذا المستخدم جهة الاتصال في الموقع.
+Failed to load terms,تعذّر تحميل الشروط
+Give the clause a name — it's what the picker shows.,أدخل اسمًا للبند — وهو ما تعرضه قائمة الاختيار.
+Failed to save the clause.,تعذّر حفظ البند.
+Delete this clause,حذف هذا البند
+"Delete ""{0}""?\n\nDocuments that already used this wording keep their copy — a clause is copied in, never linked. Only the library loses it.","حذف ""{0}""؟\n\nتحتفظ المستندات التي استخدمت هذه الصياغة بنسختها — فالبند يُنسخ ولا يُربط. تفقده المكتبة فقط."
+Failed to delete the clause.,تعذّر حذف البند.
+"The clause library every printed document pulls from, grouped by the document it applies to. Pulling a clause into a document copies its wording — editing it here never changes a document already sent.",مكتبة البنود التي تستمد منها كل المستندات المطبوعة، مجمّعة حسب المستند الذي تنطبق عليه. إدراج بند في مستند ينسخ صياغته — وتحريره هنا لا يغيّر أي مستند أُرسل بالفعل.
+New clause,بند جديد
+You don't have access to the terms library.,ليست لديك صلاحية الوصول إلى مكتبة الشروط.
+"Your role can pick a clause on a document, but not manage the library here.",يمكن لدورك اختيار بند في مستند، لكن لا يمكنه إدارة المكتبة هنا.
+Used on,يُستخدم في
+Search name or wording…,البحث بالاسم أو الصياغة…
+Edit clause,تحرير البند
+What the picker shows on a document.,ما تعرضه قائمة الاختيار في المستند.
+e.g. Standard Validity & Payment Terms,مثال: شروط الصلاحية والدفع القياسية
+Applicable for,ينطبق على
+The document this clause belongs to.,المستند الذي ينتمي إليه هذا البند.
+— Uncategorised —,— غير مصنّف —
+Wording,الصياغة
+Printed as written — copied into a document when somebody picks this clause. Supports formatting and tables.,يُطبع كما هو مكتوب — ويُنسخ إلى المستند عند اختيار هذا البند. يدعم التنسيق والجداول.
+Offer this one first,اقتراح هذا البند أولًا
+Disabled (not offered on documents),معطّل (لا يُقترح في المستندات)
+Save clause,حفظ البند
+Add clause,إضافة بند
+Offered first,يُقترح أولًا
+Nothing matches that search.,لا توجد نتائج مطابقة لهذا البحث.
+No clauses for {0} yet.,لا توجد بنود لـ {0} بعد.
+"Search by id, name, abbreviation…",البحث بالرقم أو الاسم أو الاختصار…
+Project access,الوصول إلى المشاريع
+Project visibility,ظهور المشاريع
+"Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.",ينطبق على المشاريع ومهامها وحزم العمل وقيود الإنجاز وخطط المراحل. يرى دور System Manager جميع المشاريع دائمًا.
+Workflow notifications follow the project team,إشعارات سير العمل تتبع فريق المشروع
+"For workflows marked ""Team-scoped notifications"": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected.","لسير العمل المعلَّم بـ ""Team-scoped notifications"": يُبلَّغ مستخدمو هذا الملف الوظيفي بالخطوة التالية لسير عمل المستند فقط عندما يكونون ضمن فريق مشروعه (إذا كان للمشروع فريق). أوقف هذا الخيار للملف الوظيفي الذي يشرف على جميع المشاريع. لا يتأثر سير العمل الآخر."
+Set up app data?,إعداد بيانات التطبيق؟
+"Seeds the BuildSuite roles, personas, workspaces, approval workflows and report tiles, and re-applies the default permission matrix. Use this on a new site whose persona list or roles are empty. Re-running it backfills anything missing, but it will overwrite any BuildSuite role-permission changes made in Desk back to the shipped defaults.",ينشئ أدوار BuildSuite والملفات الوظيفية ومساحات العمل وسير عمل الاعتماد وبطاقات التقارير، ويعيد تطبيق مصفوفة الصلاحيات الافتراضية. استخدمه في موقع جديد تكون فيه قائمة الملفات الوظيفية أو الأدوار فارغة. إعادة تشغيله تُكمل أي نقص، لكنها ستعيد أي تغييرات على صلاحيات أدوار BuildSuite أُجريت في Desk إلى القيم الافتراضية المرفقة.
+Set up app data,إعداد بيانات التطبيق
+"Setup started — roles, personas and workspaces are being seeded in the background. This can take a few minutes; refresh once it completes.",بدأ الإعداد — يجري إنشاء الأدوار والملفات الوظيفية ومساحات العمل في الخلفية. قد يستغرق ذلك بضع دقائق؛ حدّث الصفحة بعد اكتماله.
+Failed to set up app data,تعذّر إعداد بيانات التطبيق
+The company new records use unless you choose another — your system's default company. Read-only here while the app runs single-company.,الشركة التي تستخدمها السجلات الجديدة ما لم تختر غيرها — وهي الشركة الافتراضية لنظامك. للقراءة فقط هنا ما دام التطبيق يعمل بشركة واحدة.
+App setup,إعداد التطبيق
+"Seeds the BuildSuite roles, personas, workspaces, approval workflows and report tiles for this site (and re-applies the default permission matrix). Run this on a new site whose Persona list or roles are empty — a fresh install seeds master data but not these registries. Safe to re-run: it backfills anything missing.",ينشئ أدوار BuildSuite والملفات الوظيفية ومساحات العمل وسير عمل الاعتماد وبطاقات التقارير لهذا الموقع (ويعيد تطبيق مصفوفة الصلاحيات الافتراضية). شغّله في موقع جديد تكون فيه قائمة الملفات الوظيفية أو الأدوار فارغة — فالتثبيت الجديد ينشئ البيانات الرئيسية دون هذه السجلات. إعادة تشغيله آمنة: فهي تُكمل أي نقص.
+Setting up…,جارٍ الإعداد…
+"Companies, letterheads and the brand colour each one shows.",الشركات والترويسات ولون العلامة التجارية الذي تظهر به كل منها.
+"Org-wide toggles: company segregation, default company, project naming, accounting defaults and app setup.",مفاتيح على مستوى المؤسسة: الفصل بين الشركات، والشركة الافتراضية، وتسمية المشاريع، والإعدادات المحاسبية الافتراضية، وإعداد التطبيق.
+The standard project page: which tabs every project offers by default. Each project can overrule it.,صفحة المشروع القياسية: علامات التبويب التي يعرضها كل مشروع افتراضيًا. يمكن لكل مشروع تجاوزها.
+"Bank, cash and petty cash accounts shown across Project Finance, with opening and current balances.",الحسابات البنكية والنقدية وحسابات النثرية المعروضة في مالية المشاريع، مع الأرصدة الافتتاحية والحالية.
+"The clause library printed documents pull from, grouped by document. Rich text with tables.",مكتبة البنود التي تستمد منها المستندات المطبوعة، مجمّعة حسب المستند. نص منسّق مع جداول.
+App Icon Diagnostics,تشخيص أيقونة التطبيق
+Why the BuildSuite app icon may not be showing — a copyable server report.,سبب عدم ظهور أيقونة تطبيق BuildSuite — تقرير خادم قابل للنسخ.
+"Organisation, product settings, data and diagnostics",المؤسسة، وإعدادات المنتج، والبيانات، والتشخيص
+Signed in as,تم تسجيل الدخول باسم
+Role:,الدور:
+Acting on:,العمل على:
+"Date and currency formats, email, workflows, custom fields, print formats, naming series and the audit trail are managed in Frappe Desk, so they are not repeated here.",تُدار تنسيقات التاريخ والعملة، والبريد الإلكتروني، وسير العمل، والحقول المخصصة، وتنسيقات الطباعة، وسلاسل الترقيم، وسجل التدقيق في Frappe Desk، لذا لا تتكرر هنا.
+Company renamed. Its ID is now {0}.,تمت إعادة تسمية الشركة. معرّفها الآن {0}.
+"The only company can't be deleted: every project, account and document belongs to it.",لا يمكن حذف الشركة الوحيدة: فكل مشروع وحساب ومستند تابع لها.
+Follows the name: renaming the company changes it.,يتبع الاسم: إعادة تسمية الشركة تغيّره.
+Set when the company was created; it can't be changed.,حُدِّد عند إنشاء الشركة؛ ولا يمكن تغييره.
+The company's pill in the topbar and on lists.,شارة الشركة في الشريط العلوي وفي القوائم.
+Labour costing,احتساب تكلفة العمالة
+A Present worker is this many hours and one man-day; hours beyond it are overtime. A project can set its own.,العامل الحاضر يساوي هذا العدد من الساعات ويوم عمل واحدًا؛ وما يزيد عليها عمل إضافي. يمكن لكل مشروع تحديد قيمته الخاصة.
+projects,مشاريع
+cost codes,رموز التكلفة
+Labour Cost Summary,ملخص تكلفة العمالة
+"Hours, man-days and what labour cost each project, from submitted attendance and timesheets.",الساعات وأيام العمل وتكلفة العمالة لكل مشروع، من سجلات الحضور وسجلات ساعات العمل المسجّلة.
+Days worked,أيام العمل
+Regular cost,التكلفة العادية
+OT cost,تكلفة العمل الإضافي
+Man-days = hours ÷ the full day on each sheet. Attendance and timesheet entries are both counted; drafts aren't.,أيام العمل = الساعات ÷ اليوم الكامل في كل كشف. تُحتسب قيود الحضور وسجلات ساعات العمل معًا؛ ولا تُحتسب المسودات.
+1 draft not counted yet.,مسودة واحدة لم تُحتسب بعد.
+{0} drafts not counted yet.,مسودات لم تُحتسب بعد: {0}
+No attendance or timesheets have been submitted yet.,لم يُسجَّل أي حضور أو سجل ساعات عمل بعد.
+All requesters,جميع مقدّمي الطلبات
+"Dear Sir / Madam,\n\nPlease send us your best quotation for the items below, delivered to the project site.",السادة المحترمون،\n\nيرجى تزويدنا بأفضل عرض سعر لديكم للأصناف أدناه، مع التسليم إلى موقع المشروع.
+Could not read that supplier.,تعذّرت قراءة هذا المورّد.
+Could not create the supplier.,تعذّر إنشاء المورّد.
+Give the request a subject: it is the email subject too.,أدخل موضوعًا للطلب: فهو موضوع البريد الإلكتروني أيضًا.
+Add at least one supplier to ask.,أضف مورّدًا واحدًا على الأقل لمخاطبته.
+{0}: that email address does not look right.,{0}: يبدو أن عنوان البريد الإلكتروني غير صحيح.
+Quotations should be in before the material is required.,يجب استلام عروض الأسعار قبل تاريخ الحاجة إلى المواد.
+Request created.,تم إنشاء الطلب.
+New Request for Quotation,طلب عرض سعر جديد
+From material request {0},من طلب المواد {0}
+You don't have permission to edit this request for quotation.,ليست لديك صلاحية تحرير طلب عرض السعر هذا.
+You don't have permission to create a request for quotation.,ليست لديك صلاحية إنشاء طلب عرض سعر.
+Set by the material request.,محدد من طلب المواد.
+The closing date suppliers are asked to reply by.,آخر موعد يُطلب من المورّدين الرد قبله.
+name@supplier.com,name@supplier.com
+No suppliers yet. Add the ones to ask below.,لا يوجد مورّدون بعد. أضف المورّدين المطلوب مخاطبتهم أدناه.
++ Add supplier…,+ إضافة مورّد…
+supplier,مورّد
+Contact and email come from the supplier's record. Correct them here for this request; the request's page offers to save a change back to the supplier.,تأتي جهة الاتصال والبريد الإلكتروني من سجل المورّد. صحّحهما هنا لهذا الطلب؛ وتتيح صفحة الطلب حفظ التغيير في سجل المورّد.
+"Make, grade, size…",الصنع، الدرجة، المقاس…
+— Cost code —,— رمز التكلفة —
+Message to suppliers,رسالة إلى المورّدين
+Heads the printed request and is the subject of the email.,يتصدّر الطلب المطبوع وهو موضوع البريد الإلكتروني.
+Request for Quotation: …,طلب عرض سعر: …
+The body of the email. Each supplier is greeted by its contact person; the request itself goes as an attachment.,نص البريد الإلكتروني. تُوجَّه التحية لكل مورّد باسم جهة الاتصال لديه؛ ويُرسل الطلب نفسه كمرفق.
+Templates are kept under Settings › Terms & conditions › Request for Quotation. Picking one replaces the text below.,تُحفظ القوالب في الإعدادات › الشروط والأحكام › طلب عرض سعر. اختيار قالب يستبدل النص أدناه.
+"Validity, delivery, payment and reply terms. Prints on the request.",شروط الصلاحية والتسليم والدفع والرد. تُطبع على الطلب.
+Valid till,صالح حتى
+Net value,القيمة الصافية
+"What suppliers quoted, item by item. Compare them before placing the order.",ما قدّمه المورّدون من أسعار، صنفًا بصنف. قارن بينها قبل إصدار الأمر.
+Compare quotations,مقارنة عروض الأسعار
+"Search quotation, supplier…",البحث في عرض السعر أو المورّد…
+No supplier quotations yet. Record one from a submitted request for quotation.,لا توجد عروض أسعار من المورّدين بعد. سجّل واحدًا من طلب عرض سعر مسجّل.
+Ref {0},المرجع {0}
+"Cost code is optional — it says which part of the estimate the material is for, and carries into the purchase order. General consumables the estimate has no group for can stay uncoded.",رمز التكلفة اختياري — يحدد الجزء من التقدير الذي تخصّه المواد، ويُنقل إلى أمر الشراء. يمكن ترك المستهلكات العامة التي ليس لها مجموعة في التقدير دون رمز.
+Failed to load quotation,تعذّر تحميل عرض السعر
+Submit this quotation from {0} ({1} net)? It then counts in the comparison and marks the request as answered by this supplier.,تسجيل عرض السعر هذا من {0} (الصافي {1})؟ سيُحتسب بعدها في المقارنة ويُعلَّم الطلب بأن هذا المورّد قد ردّ عليه.
+Submit this quotation from {0} ({1} net)?,تسجيل عرض السعر هذا من {0} (الصافي {1})؟
+Quotation submitted.,تم تسجيل عرض السعر.
+A cancelled quotation leaves the comparison. It's blocked while a purchase order raised from it is live.,يخرج عرض السعر الملغى من المقارنة. ويُمنع الإلغاء ما دام هناك أمر شراء ساري صادر منه.
+Cancel quotation,إلغاء عرض السعر
+Quotation cancelled.,تم إلغاء عرض السعر.
+This quotation and its items will be removed permanently.,سيُحذف عرض السعر هذا وأصنافه نهائيًا.
+Failed to delete quotation,تعذّر حذف عرض السعر
+Compare,مقارنة
+Raise a Purchase Order at the quoted rates,إصدار أمر شراء بالأسعار المعروضة
+Draft. It joins the comparison once submitted.,مسودة. يدخل المقارنة بعد تسجيله.
+This quotation's validity ended on {0}. Confirm the rates with the supplier before ordering.,انتهت صلاحية عرض السعر هذا في {0}. أكّد الأسعار مع المورّد قبل الطلب.
+{0} with tax,{0} شاملًا الضريبة
+Lead time,مدة التوريد
+Not quoted,لم يُسعَّر
+{0} days,{0} يوم
+Supplier's notes,ملاحظات المورّد
+Purchase orders from this quotation,أوامر الشراء من عرض السعر هذا
+Supplier quotation not found.,لم يُعثر على عرض سعر المورّد.
+"It can then be printed and emailed to its supplier. A submitted request is cancelled, not edited.",يمكن بعدها طباعته وإرساله بالبريد الإلكتروني إلى المورّد. الطلب المسجّل يُلغى ولا يُحرَّر.
+"It can then be printed and emailed to its {0} suppliers. A submitted request is cancelled, not edited.",يمكن بعدها طباعته وإرساله بالبريد الإلكتروني إلى مورّديه (العدد: {0}). الطلب المسجّل يُلغى ولا يُحرَّر.
+Cancelling withdraws the request. Supplier quotations against it must be cancelled first.,الإلغاء يسحب الطلب. يجب إلغاء عروض أسعار المورّدين المرتبطة به أولًا.
+"This request, its suppliers and its items will be removed permanently.",سيُحذف هذا الطلب ومورّدوه وأصنافه نهائيًا.
+That email address does not look right.,يبدو أن عنوان البريد الإلكتروني هذا غير صحيح.
+Could not save the contact.,تعذّر حفظ جهة الاتصال.
+{0}: contact saved to the supplier's record.,{0}: تم حفظ جهة الاتصال في سجل المورّد.
+Could not update the supplier.,تعذّر تحديث المورّد.
+Emailed to {0}.,تم الإرسال بالبريد الإلكتروني إلى {0}.
+Not sent to {0}: no email address.,لم يُرسل إلى {0}: لا يوجد عنوان بريد إلكتروني.
+Could not send the email.,تعذّر إرسال البريد الإلكتروني.
+{0} · {1} · from {2},{0} · {1} · من {2}
+"See the request as the supplier will, and print or save it as a PDF",اعرض الطلب كما سيراه المورّد، واطبعه أو احفظه بصيغة PDF
+Preview / Print,معاينة / طباعة
+Send email,إرسال بريد إلكتروني
+Draft. Submit it to send it to suppliers and record their quotations.,مسودة. سجّله لإرساله إلى المورّدين وتسجيل عروض أسعارهم.
+This request is cancelled. Amend it to raise a corrected draft.,هذا الطلب ملغى. عدّله لإصدار مسودة مصحّحة.
+Material required by {0},المواد مطلوبة بحلول {0}
+No required date,لا يوجد تاريخ مطلوب
+Suppliers asked,المورّدون المخاطَبون
+Emailed,أُرسل بالبريد الإلكتروني
+No email address,لا يوجد عنوان بريد إلكتروني
+Differs from the supplier's record.,يختلف عن سجل المورّد.
+Save it there,حفظه هناك
+Edit contact,تحرير جهة الاتصال
+Supplier quotation,عرض سعر المورّد
+Supplier quotations,عروض أسعار الموردين
+No terms recorded. Edit the draft to add them.,لا توجد شروط مسجلة. حرّر المسودة لإضافتها.
+Email request for quotation,إرسال طلب عرض السعر بالبريد الإلكتروني
+Send to,إرسال إلى
+no email address: add one with Edit contact,لا يوجد عنوان بريد إلكتروني: أضِف عنوانًا عبر تحرير جهة الاتصال
+sent {0},أُرسل {0}
+To:,إلى:
+each supplier gets its own copy,يتلقى كل مورّد نسخته الخاصة
+Subject:,الموضوع:
+Attachment: {0}.pdf,المرفق: {0}.pdf
+Send to 1 supplier,إرسال إلى مورّد واحد
+Send to {0} suppliers,إرسال إلى {0} مورّد
+Request for quotation not found.,لم يتم العثور على طلب عرض السعر.
+No PO — resolve,لا يوجد أمر شراء — المعالجة
+Failed to load the request for quotation,تعذّر تحميل طلب عرض السعر
+Only a draft quotation can be edited.,لا يمكن تحرير عرض السعر إلا وهو مسودة.
+Enter the supplier's rate on at least one item.,أدخِل سعر المورّد لصنف واحد على الأقل.
+Valid till cannot be before the quotation date.,لا يمكن أن يكون تاريخ الصلاحية قبل تاريخ عرض السعر.
+Quotation saved.,تم حفظ عرض السعر.
+Quotation created.,تم إنشاء عرض السعر.
+Failed to save quotation,تعذّر حفظ عرض السعر
+New Supplier Quotation,عرض سعر مورّد جديد
+You don't have permission to edit this supplier quotation.,ليست لديك صلاحية تحرير عرض سعر المورّد هذا.
+You don't have permission to create a supplier quotation.,ليست لديك صلاحية إنشاء عرض سعر مورّد.
+Request for quotation,طلب عرض سعر
+Optional. Picking one brings its items across.,اختياري. يؤدي اختيار طلب إلى نقل أصنافه.
+Set by the request.,يحدده الطلب.
+Quotation date,تاريخ عرض السعر
+Supplier's quotation no.,رقم عرض سعر المورّد
+Items and rates,الأصناف والأسعار
+Lead (days),مدة التوريد (أيام)
+"Make, grade offered…",العلامة التجارية، الدرجة المعروضة…
+Leave the rate empty on an item the supplier did not quote: the comparison shows it as not quoted.,اترك السعر فارغًا للصنف الذي لم يسعّره المورّد: تعرضه المقارنة على أنه غير مسعّر.
+Taxes and charges,الضرائب والرسوم
+Tax template,قالب الضريبة
+The taxes the supplier quoted. They carry into an order raised from this quotation.,الضرائب التي حددها المورّد في عرضه. تنتقل إلى أي أمر شراء يصدر من عرض السعر هذا.
+Supplier's terms,شروط المورّد
+Payment terms,شروط الدفع
+e.g. 30 days from invoice,مثال: 30 يومًا من تاريخ الفاتورة
+"Delivery conditions, exclusions…",شروط التسليم، الاستثناءات…
+"Ask suppliers to quote for the same list of material, then compare what comes back.",اطلب من الموردين تسعير قائمة المواد نفسها، ثم قارن العروض الواردة.
+"Search request, subject…",البحث في الطلب، الموضوع…
+"No requests for quotation yet. Raise one, or start from a submitted material request.",لا توجد طلبات عروض أسعار بعد. أصدِر طلبًا، أو ابدأ من طلب مواد مسجّل.
+{0} of {1} received,استُلم {0} من {1}
+{0} quoted,سُعّر {0}
+Failed to load requests for quotation,تعذّر تحميل طلبات عروض الأسعار
+Failed to load the comparison,تعذّر تحميل المقارنة
+Supplier quotation comparison,مقارنة عروض أسعار الموردين
+"Item by item, across every supplier who quoted for a request.",صنفًا بصنف، عبر كل مورّد قدّم عرض سعر لطلب.
+— Pick a request for quotation —,— اختر طلب عرض سعر —
+Show amounts as well as rates,عرض المبالغ إلى جانب الأسعار
+Loading comparison…,جارٍ تحميل المقارنة…
+Pick a submitted request for quotation to compare what its suppliers quoted.,اختر طلب عرض سعر مسجّلًا لمقارنة ما قدّمه موردوه من أسعار.
+"No submitted request for quotation yet. Raise one, record what the suppliers quote, and compare them here.",لا يوجد طلب عرض سعر مسجّل بعد. أصدِر طلبًا، وسجّل أسعار الموردين، ثم قارنها هنا.
+{0} of {1} suppliers,{0} من {1} مورّد
+Waiting on {0},بانتظار {0}
+Lowest single supplier,أدنى مورّد منفرد
+Lowest rate on every item,أدنى سعر لكل صنف
+"{0} less, split across suppliers",أقل بمقدار {0}، موزّعًا على الموردين
+No supplier has a submitted quotation against this request yet.,لا يوجد لدى أي مورّد عرض سعر مسجّل مقابل هذا الطلب بعد.
+Record one from the request's page →,سجّل عرضًا من صفحة الطلب ←
+valid till {0},صالح حتى {0}
+Spread,الفارق
+Lowest,الأدنى
+Not every item quoted,لم تُسعَّر جميع الأصناف
+Lowest on,الأدنى في
+{0} of {1} items,{0} من {1} صنف
+Create purchase order →,إنشاء أمر شراء ←
+Supplier Bill,فاتورة مورّد
+New Supplier Bill,فاتورة مورّد جديدة
+"Search bill, supplier, invoice no…",البحث في الفاتورة، المورّد، رقم الفاتورة…
+No supplier bills yet.,لا توجد فواتير موردين بعد.
+All states,جميع الحالات
+Ask suppliers to quote for this request,اطلب من الموردين تسعير هذا الطلب
+Create Request for Quotation,إنشاء طلب عرض سعر
+Quotations asked for in,عروض الأسعار المطلوبة في
+Everything on this quotation is already on an order.,كل ما في عرض السعر هذا مدرج بالفعل في أمر شراء.
+This quotation's validity has ended. Confirm the rates with the supplier.,انتهت صلاحية عرض السعر هذا. أكّد الأسعار مع المورّد.
+Failed to load supplier quotation,تعذّر تحميل عرض سعر المورّد
+Order date is required.,تاريخ الأمر مطلوب.
+The order date cannot be in the future.,لا يمكن أن يكون تاريخ الأمر في المستقبل.
+From Supplier Quotation,من عرض سعر المورّد
+"supplier, lines and quoted rates pre-filled.",المورّد والبنود والأسعار المعروضة معبأة مسبقًا.
+The taxes quoted come across; change them below.,تُنقل الضرائب المعروضة؛ عدّلها أدناه.
+Today unless the order was placed earlier.,اليوم، ما لم يكن الأمر قد صدر قبل ذلك.
+Site contact,جهة الاتصال في الموقع
+Optional — printed on the PO with their mobile so the supplier knows who to coordinate delivery with.,اختياري — يُطبع على أمر الشراء مع رقم الجوال ليعرف المورّد مع من ينسّق التسليم.
+No template,بلا قالب
+Account head,بند الحساب
+Tax rate,نسبة الضريبة
+Remove tax row,إزالة سطر الضريبة
+Prints on the purchase order. Leave empty to print the standard delivery terms.,يُطبع على أمر الشراء. اتركه فارغًا لطباعة شروط التسليم القياسية.
+Bills what was received and not yet billed,يفوتر ما تم استلامه ولم يُفوتر بعد
+Nothing received yet: bills the ordered quantity not yet billed,لم يُستلم شيء بعد: يفوتر الكمية المطلوبة التي لم تُفوتر بعد
+Create supplier bill,إنشاء فاتورة مورّد
+From quotation,من عرض السعر
+Ordered {0},تاريخ الأمر {0}
+required by {0},مطلوب بحلول {0}
+Site contact: {0},جهة الاتصال في الموقع: {0}
+incl. {0} tax,شاملًا ضريبة بقيمة {0}
+Committed against this BOQ cost code,ملتزم به مقابل رمز التكلفة هذا في جدول الكميات
+No terms recorded. Edit the draft to add them; until then the standard delivery terms print.,لا توجد شروط مسجلة. حرّر المسودة لإضافتها؛ وحتى ذلك الحين تُطبع شروط التسليم القياسية.
+Back to request,العودة إلى الطلب
+Addressed to,موجّه إلى
+Email preview,معاينة البريد الإلكتروني
+Last sent {0},آخر إرسال {0}
+No email address for this supplier. Add one on the request's page.,لا يوجد عنوان بريد إلكتروني لهذا المورّد. أضِف عنوانًا من صفحة الطلب.
+"Attachment: {0}.pdf, the document below",المرفق: {0}.pdf، المستند أدناه
+Submit the request to email it.,سجّل الطلب لإرساله بالبريد الإلكتروني.
+{0} from {1} · req. {2},{0} من {1} · مطلوب {2}
+material,مواد
+more,المزيد
+Machines,الآليات
+Workforce Dashboard,لوحة معلومات القوى العاملة
+"Workers, crews, man-days and labour cost at a glance.",العمال والطواقم وأيام العمل وتكلفة العمالة في لمحة.
+Submitted commitments,الالتزامات المسجّلة
+Client billed to date,المفوتر للعميل حتى تاريخه
+Sales invoices to clients,فواتير المبيعات للعملاء
+View all →,عرض الكل ←
+billed,مفوتر
+d late,يوم تأخير
+No end date,لا يوجد تاريخ انتهاء
+d over,يوم تجاوز
+d left,يوم متبقٍ
+at risk,معرّض للخطر
+with a BOQ,لديها جدول كميات
+of contract value,من قيمة العقد
+vs,مقابل
+behind · worst,متأخر · الأسوأ
+All projects →,جميع المشاريع ←
+tasks open,مهام مفتوحة
+by today,حتى اليوم
+no approved BOQ,لا يوجد جدول كميات معتمد
+across every task in scope,عبر كل المهام ضمن النطاق
+no source yet,لا يوجد مصدر بعد
+Nothing reported this week — the last report was,لم يُبلَّغ عن شيء هذا الأسبوع — آخر تقرير كان
+to come,متبقٍ
+withheld from subcontractors,محتجز من مقاولي الباطن
+Active workers,العمال النشطون
+In the Field Employee master,في سجل موظفي الموقع
+Active crews,الطواقم النشطة
+Gangs across projects,الطواقم عبر المشاريع
+Man-days logged,أيام العمل المسجلة
+From certified attendance,من الحضور المصادَق عليه
+From attendance and timesheets,من الحضور وجداول الدوام
+Recent attendance,الحضور الأخير
+No attendance yet.,لا يوجد حضور بعد.
+Recent labour cost,تكلفة العمالة الأخيرة
+No labour attendance generated yet — submit a Field Attendance.,لم يُنشأ حضور للعمالة بعد — سجّل حضورًا من الموقع.
+No report registered for slug '{0}',لا يوجد تقرير مسجل للمعرّف '{0}'
+No report registered for slug,لا يوجد تقرير مسجل للمعرّف
+Could not load the leads.,تعذّر تحميل العملاء المحتملين.
+Sales · enquiries that are not customers yet · {0} · {1} open,المبيعات · استفسارات لم تصبح عملاء بعد · {0} · المفتوحة: {1}
+1 lead,عميل محتمل واحد
+{0} leads,{0} عميل محتمل
+"{0} is a customer now, so it stays in Converted.",أصبح {0} عميلًا، لذا يبقى في المحوَّلين.
+"{0} has quotations, so its column follows them.",لدى {0} عروض أسعار، لذا يتبع عموده حالتها.
+{0} is set by the system: it follows the lead's quotations and its conversion to a customer.,يحدد النظام {0}: يتبع عروض أسعار العميل المحتمل وتحويله إلى عميل.
+{0} is set by the system: it follows the lead's quotations.,يحدد النظام {0}: يتبع عروض أسعار العميل المحتمل.
+Could not move the lead.,تعذّر نقل العميل المحتمل.
+1 quotation,عرض سعر واحد
+{0} quotations,{0} عرض سعر
+Place,المكان
+"Search name, mobile, place…",البحث في الاسم، الجوال، المكان…
+Any owner,أي مسؤول
+Loading leads…,جارٍ تحميل العملاء المحتملين…
+Set by the system,يحدده النظام
+No mobile,لا يوجد جوال
+Lost: {0},مفقود: {0}
+Customer: {0},العميل: {0}
+"1 marked Do Not Contact is not shown: stopping is a decision, not a stage. The list shows it.",لا يُعرض عميل محتمل واحد مُعلَّم بعدم التواصل: التوقف قرار وليس مرحلة. تعرضه القائمة.
+"{0} marked Do Not Contact are not shown: stopping is a decision, not a stage. The list shows them.",لا يُعرض {0} مُعلَّمون بعدم التواصل: التوقف قرار وليس مرحلة. تعرضهم القائمة.
+No leads yet. Add one when someone asks for a price.,لا يوجد عملاء محتملون بعد. أضِف واحدًا عندما يطلب أحدهم سعرًا.
+No leads match those filters.,لا يوجد عملاء محتملون يطابقون عوامل التصفية هذه.
+A lead needs a person's name or an organisation's name.,يحتاج العميل المحتمل إلى اسم شخص أو اسم مؤسسة.
+Could not save the lead.,تعذّر حفظ العميل المحتمل.
+"{0} becomes a customer{1}, with this mobile and email. If a customer already has this mobile number, the lead is linked to them instead.",يصبح {0} عميلًا{1}، بهذا الجوال والبريد الإلكتروني. إذا كان لدى عميل رقم الجوال هذا بالفعل، يُربط العميل المحتمل به بدلًا من ذلك.
+Convert,تحويل
+Linked to the existing customer {0} (same mobile number).,تم الربط بالعميل الحالي {0} (رقم الجوال نفسه).
+Customer {0} created.,تم إنشاء العميل {0}.
+Could not convert the lead.,تعذّر تحويل العميل المحتمل.
+Lead deleted.,تم حذف العميل المحتمل.
+Could not delete the lead.,تعذّر حذف العميل المحتمل.
+New quotation,عرض سعر جديد
+Read-only,للقراءة فقط
+Finds the same person again.,يعثر على الشخص نفسه مرة أخرى.
+This number is also on file:,هذا الرقم مسجل أيضًا لدى:
+Organisation name,اسم المؤسسة
+"Only for a business. Blank for a person or a family. When set, quotations and the customer carry this name.",للشركات فقط. يُترك فارغًا للشخص أو العائلة. عند تعبئته، تحمل عروض الأسعار والعميل هذا الاسم.
+Lead owner,مسؤول العميل المحتمل
+First enquiry,الاستفسار الأول
+"What they asked for, as taken down. Running notes go in the Notes tab.",ما طلبوه، كما دُوِّن. تُكتب الملاحظات المتتابعة في علامة تبويب الملاحظات.
+None yet.,لا شيء بعد.
+Converted {0},حُوِّل {0}
+Not yet. Convert the lead when they accept a quotation.,ليس بعد. حوِّل العميل المحتمل عندما يقبل عرض سعر.
+Lead not found,لم يتم العثور على العميل المحتمل
+Back to Leads,العودة إلى العملاء المحتملين
+Last modified — newest first,آخر تعديل — الأحدث أولًا
+Last modified — oldest first,آخر تعديل — الأقدم أولًا
+Status — Submitted first,الحالة — المسجّل أولًا
+All holders,جميع أصحاب العهد
+No terms on this invoice.,لا توجد شروط في هذه الفاتورة.
+Only {0} {1} of {2} is left to bill on {3}.,المتبقي للفوترة في {3} هو {0} {1} فقط من {2}.
+"Nothing received yet: the lines are the ordered quantity not yet billed, at PO rates. Receipts that arrive later count as billed by this bill.",لم يُستلم شيء بعد: البنود هي الكمية المطلوبة التي لم تُفوتر بعد، بأسعار أمر الشراء. الاستلامات اللاحقة تُحتسب مفوترة بهذه الفاتورة.
+"The lines are what was received and not yet billed, at PO rates.",البنود هي ما تم استلامه ولم يُفوتر بعد، بأسعار أمر الشراء.
+The order's taxes come across; change them below while the bill is a draft.,تُنقل ضرائب الأمر؛ عدّلها أدناه ما دامت الفاتورة مسودة.
+Supplier currency. Defaults to the company currency.,عملة المورّد. الافتراضية هي عملة الشركة.
+Exchange rate,سعر الصرف
+Up to {0} {1} left to bill on {2},متبقٍ للفوترة في {2} حتى {0} {1}
+max {0},الحد الأقصى {0}
+TDS,TDS
+TDS category…,فئة TDS…
+"ERPNext works the TDS out from the category when the bill is saved, thresholds included.",يحتسب ERPNext ضريبة TDS من الفئة عند حفظ الفاتورة، بما في ذلك الحدود.
+In company currency,بعملة الشركة
+The day the cash left the account. It is posted on this date.,يوم خروج النقد من الحساب. يُرحَّل بهذا التاريخ.
+The day the cash left the account. It is posted on this date. Requested {0}.,يوم خروج النقد من الحساب. يُرحَّل بهذا التاريخ. تاريخ الطلب {0}.
+{0} petty cash request to disburse,{0} طلب نثرية بانتظار الصرف
+{0} petty cash requests to disburse,{0} طلب نثرية بانتظار الصرف
+Petty cash out,النثرية المصروفة
+{0} float,{0} عهدة
+{0} floats,{0} عهدة
+Attachment deleted.,تم حذف المرفق.
+No tax.,لا توجد ضريبة.
+TDS & discount,TDS والخصم
+TDS (withholding),TDS (الاستقطاع)
+Not applied,غير مطبّق
+Nothing withheld: {0}.,لم يُستقطع شيء: {0}.
+On {0}: {1},على {0}: {1}
+"Change taxes, TDS and discount by editing the draft.",عدّل الضرائب وTDS والخصم بتحرير المسودة.
+Less: TDS withheld,ناقص: TDS المستقطعة
+Net payable to supplier,صافي المستحق للمورّد
+No terms on this bill.,لا توجد شروط في هذه الفاتورة.
+Preview {0},معاينة {0}
+Drop to attach,أفلِت للإرفاق
+"Drag files here or click to attach the supplier invoice, delivery notes, or approvals.",اسحب الملفات إلى هنا أو انقر لإرفاق فاتورة المورّد أو مذكرات التسليم أو الموافقات.
+"The supplier invoice, delivery notes, and approvals appear here.",تظهر هنا فاتورة المورّد ومذكرات التسليم والموافقات.
+Back to desk,العودة إلى Desk
+…,…
+Pick the date the cash was paid.,اختر تاريخ دفع النقد.
+The date cannot be in the future.,لا يمكن أن يكون التاريخ في المستقبل.
+"The cash cannot be paid before it was requested, on {0}.",لا يمكن دفع النقد قبل تاريخ طلبه في {0}.
+Role {0} can't be granted this report — it can't view the {1} workspace. ,لا يمكن منح الدور {0} هذا التقرير — فهو لا يستطيع عرض مساحة العمل {1}. 
+Role not permitted for this workspace,الدور غير مسموح به لمساحة العمل هذه
+Creating Custom Fields...,جارٍ إنشاء الحقول المخصصة...
+A project with ID {0} already exists.,يوجد مشروع بالمعرّف {0} بالفعل.
+"Employee code can use only letters, numbers, dot, dash and underscore.",لا يمكن أن يحتوي رمز الموظف إلا على أحرف وأرقام ونقطة وشرطة وشرطة سفلية.
+A worker with code {0} already exists.,يوجد عامل بالرمز {0} بالفعل.
+"Lead {0} is disabled, so it can't be converted to a customer.",العميل المحتمل {0} معطّل، لذا لا يمكن تحويله إلى عميل.
+{0} already has a timesheet for {1}: {2}. Add the hours to that timesheet.,لدى {0} سجل دوام بالفعل بتاريخ {1}: {2}. أضف الساعات إلى سجل الدوام ذلك.
+One timesheet a day,سجل دوام واحد في اليوم
+Row {0}: pick the project before a cost code.,الصف {0}: اختر المشروع قبل رمز التكلفة.
+Row {0}: cost code {1} is not on the estimate of {2}.,الصف {0}: رمز التكلفة {1} غير موجود في تقدير {2}.
+"{0} {1} belongs to company {2}, not {3} — it cannot be used here.",{0} {1} يتبع الشركة {2} وليس {3} — لا يمكن استخدامه هنا.
+Company mismatch,عدم تطابق الشركة
+Cannot delete this project — it has linked records in {0}. Remove or reassign these first.,لا يمكن حذف هذا المشروع — لديه سجلات مرتبطة في {0}. احذفها أو أعد إسنادها أولًا.
+"This project has no Project Category, so there is no template to import.",ليس لهذا المشروع فئة مشروع، لذا لا يوجد قالب للاستيراد.
+No template is configured for category {0}.,لم يُضبط أي قالب للفئة {0}.
+"Choose at least one of Work Packages, Stages or Tasks to import.",اختر واحدًا على الأقل من حزم العمل أو المراحل أو المهام للاستيراد.
+"This project has no Project Category, so there is no template to seed from.",ليس لهذا المشروع فئة مشروع، لذا لا يوجد قالب للبدء منه.
+Invalid dates,تواريخ غير صالحة
+Date out of bounds,التاريخ خارج النطاق المسموح
+Choose a ledger (non-group) account.,اختر حساب أستاذ (غير مجموعة).
+The petty cash account must belong to {0}.,يجب أن يتبع حساب النثرية {0}.
+The petty cash account must be a Cash or Bank account.,يجب أن يكون حساب النثرية حساب نقدية أو بنك.
+The date the cash was paid cannot be in the future.,لا يمكن أن يكون تاريخ دفع النقدية في المستقبل.
+Disbursement amount must be greater than zero.,يجب أن يكون مبلغ الصرف أكبر من صفر.
+Only employees hold petty cash — no active Employee is linked to {0}.,لا يحمل عهدة النثرية إلا الموظفون — لا يوجد موظف نشط مرتبط بـ {0}.
+Petty Cash Request {0} is already disbursed by {1}.,تم صرف طلب النثرية {0} بالفعل بواسطة {1}.
+Petty Cash Request {0} is {1} — only a Requested one can be disbursed.,طلب النثرية {0} حالته {1} — لا يمكن صرف إلا الطلب المقدَّم.
+Disbursed via Journal Entry {0},صُرف عبر قيد اليومية {0}
+Disbursement reversed — Journal Entry {0} cancelled,تم عكس الصرف — أُلغي قيد اليومية {0}
+Employee is required.,الموظف مطلوب.
+Employee {0} not found.,لم يُعثر على الموظف {0}.
+Petty Cash account not found for {0}.,لم يُعثر على حساب النثرية لـ {0}.
+Pick the date the people were on site.,اختر التاريخ الذي كان فيه الأفراد في الموقع.
+The date can't be in the future.,لا يمكن أن يكون التاريخ في المستقبل.
+Pick the work order the people are working under.,اختر أمر العمل الذي يعمل الأفراد بموجبه.
+Work order {0} is not submitted.,أمر العمل {0} غير مسجّل.
+Work order {0} belongs to a different project.,أمر العمل {0} يتبع مشروعًا آخر.
+Work order {0} belongs to a different subcontractor.,أمر العمل {0} يتبع مقاول باطن آخر.
+Enter at least one person on site.,أدخل فردًا واحدًا على الأقل في الموقع.
+Row {0}: enter a trade.,الصف {0}: أدخل الحرفة.
+Row {0}: overtime with nobody on site.,الصف {0}: عمل إضافي دون وجود أحد في الموقع.
+Row {0}: more than {1} overtime hours per person.,الصف {0}: أكثر من {1} ساعة عمل إضافي لكل فرد.
+Row {0}: a billable row needs the work order line it bills against.,الصف {0}: يحتاج الصف القابل للفوترة إلى بند أمر العمل الذي يُفوتر مقابله.
+Row {0}: that line is not on work order {1}.,الصف {0}: هذا البند غير موجود في أمر العمل {1}.
+{0} is already measured in {1}. A day's count can go into one Measurement Book only.,تم قياس {0} بالفعل في {1}. لا يمكن إدراج عدد اليوم إلا في سجل قياسات واحد.
+A manpower row this book lists no longer exists: {0}.,صف عمالة مدرج في هذا السجل لم يعد موجودًا: {0}.
+Only a submitted manpower entry can be measured: {0}.,لا يمكن قياس إلا قيد العمالة المسجّل: {0}.
+'{0}' can't be set to {1} yet — its Finish-to-Start predecessor '{2}' isn't Completed.,لا يمكن تعيين '{0}' إلى {1} بعد — مهمتها السابقة من نوع نهاية-إلى-بداية '{2}' غير مكتملة.
+{0} is a core Task Type used by the scheduler and cannot be deleted.,{0} نوع مهمة أساسي يستخدمه المجدول ولا يمكن حذفه.
+Subcontractor {0} is not a valid Supplier.,مقاول الباطن {0} ليس مورّدًا صالحًا.
+Could not resolve a parent account for {0} in {1}.,تعذّر تحديد حساب رئيسي لـ {0} في {1}.
+Nothing to invoice — every line is zero.,لا يوجد ما يُفوتر — جميع البنود صفرية.
+Retention Release,الإفراج عن المحتجزات
+Advance Recovery,استرداد الدفعة المقدّمة
+Warehouse Not Found,لم يُعثر على المستودع
+"A total row, not a line of work",صف إجمالي وليس بند عمل
+No description,لا يوجد وصف
+Amount only: imported as 1 x the amount,المبلغ فقط: استُورد بقيمة 1 × المبلغ
+"Quantity ""{0}"" is not a number: imported as 0","الكمية ""{0}"" ليست رقمًا: استُوردت بقيمة 0"
+"Rate ""{0}"" is not a number: imported as 0","السعر ""{0}"" ليس رقمًا: استُورد بقيمة 0"
+No quantity: imported as 0,لا توجد كمية: استُوردت بقيمة 0
+No rate: imported as 0,لا يوجد سعر: استُورد بقيمة 0
+The amount in the file is not quantity x rate; quantity x rate is used,المبلغ في الملف لا يساوي الكمية × السعر؛ تُستخدم الكمية × السعر
+Code {0} is already used: a new one is given,الرمز {0} مستخدم بالفعل: تم تعيين رمز جديد
+"Cost head ""{0}"" is not one of {1}: left blank","بند التكلفة الرئيسي ""{0}"" ليس من {1}: تُرك فارغًا"
+Old .xls files cannot be read. Save it as .xlsx or .csv.,لا يمكن قراءة ملفات .xls القديمة. احفظ الملف بصيغة .xlsx أو .csv.
+{0} is not a spreadsheet (.xlsx or .csv).,{0} ليس جدول بيانات (.xlsx أو .csv).
+"Could not find the header row: the sheet needs a Description column and at least one of Unit, Quantity, Rate or Amount.",تعذّر العثور على صف العناوين: تحتاج الورقة إلى عمود Description وواحد على الأقل من Unit أو Quantity أو Rate أو Amount.
+"{0} is the only company, so it can't be deleted.",{0} هي الشركة الوحيدة، لذا لا يمكن حذفها.
+Can't delete the company,لا يمكن حذف الشركة
+Full day hours must be more than 0 and no more than 24.,يجب أن تكون ساعات اليوم الكامل أكثر من 0 ولا تزيد على 24.
+"Only a System Manager, a BuildSuite Administrator or this project's Project Manager can set the full day hours.",لا يمكن تعيين ساعات اليوم الكامل إلا من قِبل System Manager أو BuildSuite Administrator أو مدير هذا المشروع.
+Invalid filters.,عوامل تصفية غير صالحة.
+{0} hours here and {1} already on {2} that day is more than {3} hours.,{0} ساعة هنا و{1} مسجلة بالفعل في {2} في ذلك اليوم تتجاوز {3} ساعة.
+other timesheets,سجلات دوام أخرى
+attendance and timesheets,الحضور وسجلات الدوام
+attendance,الحضور
+{0} regular hours is more than the {1}-hour full day. Enter the {2} hours beyond it as overtime.,{0} ساعة عادية تتجاوز اليوم الكامل البالغ {1} ساعة. أدخل الساعات الزائدة البالغة {2} كعمل إضافي.
+{0} already has {1} regular hours that day on {2},لدى {0} بالفعل {1} ساعة عادية في ذلك اليوم في {2}
+"{0}, so no more regular hours fit. Enter the rest as overtime.",{0}، لذا لا مجال لساعات عادية أخرى. أدخل الباقي كعمل إضافي.
+"{0}, so at most {1} regular hours fit here (the full day is {2} hours). Enter the rest as overtime.",{0}، لذا يمكن إدخال {1} ساعة عادية كحد أقصى هنا (اليوم الكامل {2} ساعة). أدخل الباقي كعمل إضافي.
+Too many hours in a day,عدد ساعات كبير جدًا في اليوم
+{0}: {1} regular hours on a timesheet that day and {2} here come to more than ,{0}: {1} ساعة عادية في سجل دوام في ذلك اليوم و{2} هنا تتجاوز 
+"Send Email Alert was switched off: with Team-scoped Notifications ticked, BuildSuite ","تم إيقاف ""إرسال تنبيه عبر البريد الإلكتروني"": عند تحديد الإشعارات على مستوى الفريق، يقوم BuildSuite "
+These roles can take a step in this workflow but cannot open a {0}: {1}. Frappe lets ,يمكن لهذه الأدوار اتخاذ خطوة في سير العمل هذا لكنها لا تستطيع فتح {0}: {1}. يسمح Frappe 
+{0} {1} is {2} and waiting for you,{0} {1} بحالة {2} وبانتظارك
+Nobody can act on {0} {1} ({2}): no user holding {3} can open it. Check the project ,لا أحد يستطيع اتخاذ إجراء على {0} {1} ({2}): لا يستطيع أي مستخدم لديه {3} فتحه. تحقق من 
+Task {0} does not belong to project {1}.,المهمة {0} لا تتبع المشروع {1}.
+"This log has no cost code, so its cost is not posted to the BOQ Actual.",ليس لهذا السجل رمز تكلفة، لذا لا تُرحَّل تكلفته إلى الفعلي في جدول الكميات.
+Select a project before choosing a cost code.,اختر مشروعًا قبل اختيار رمز التكلفة.
+Cost code {0} is not in the approved estimate of project {1}.,رمز التكلفة {0} غير موجود في التقدير المعتمد للمشروع {1}.
+Machinery {0} is Inactive. Usage cannot be logged against it.,الآلية {0} غير نشطة. لا يمكن تسجيل استخدام لها.
+"{0} already records this subcontractor on {1} ({2} shift). Cancel it first, or correct that one.",يسجّل {0} مقاول الباطن هذا بالفعل بتاريخ {1} (الوردية {2}). ألغِه أولًا أو صحّحه.
+This entry can't be submitted yet,لا يمكن تسجيل هذا القيد بعد
+Already measured in {0}. Remove it from the Measurement Book first.,تم قياسه بالفعل في {0}. احذفه من سجل القياسات أولًا.
+"Only the person who filed {0}, or a PM or QS, can change it.",لا يمكن تغيير {0} إلا من قِبل من سجّله أو مدير المشروع أو مهندس الكميات.
+Row {0}: Field Employee is required.,الصف {0}: موظف الموقع مطلوب.
+Row {0}: {1} is already a member of this crew.,الصف {0}: {1} عضو في هذا الطاقم بالفعل.
+Only employees can request petty cash — no active Employee is linked to {0}.,لا يمكن طلب النثرية إلا للموظفين — لا يوجد موظف نشط مرتبط بـ {0}.
+A disbursed request can't be deleted — cancel the disbursement first.,لا يمكن حذف طلب تم صرفه — ألغِ الصرف أولًا.
+Only a Requested petty cash request can be disbursed (this is {0}).,لا يمكن صرف إلا طلب النثرية المقدَّم (حالة هذا الطلب {0}).
+Select the cash/bank account to pay from.,اختر حساب النقدية/البنك للدفع منه.
+Pick a valid ledger account.,اختر حساب أستاذ صالحًا.
+Account {0} does not belong to company {1}.,الحساب {0} لا يتبع الشركة {1}.
+Pay from a Bank or Cash account.,ادفع من حساب بنك أو نقدية.
+"Pay from a bank/cash source, not the Petty Cash account itself.",ادفع من مصدر بنك/نقدية، وليس من حساب النثرية نفسه.
+Disbursed {0} from {1},صُرف {0} من {1}
+Only a disbursed request can be reversed.,لا يمكن عكس إلا الطلب الذي تم صرفه.
+Disbursement reversed,تم عكس الصرف
+Milestones must add up to 100%. They add up to {0}%.,يجب أن يكون مجموع المعالم الرئيسية 100%. مجموعها الحالي {0}%.
+Salary Structure Assignment not found for {0} as on {1}.,لم يُعثر على تعيين هيكل الرواتب لـ {0} بتاريخ {1}.
+Salary Structure {0} evaluates to a net of zero. ,هيكل الرواتب {0} ينتج صافيًا يساوي صفرًا. 
+An approved stage is locked. Revise it back to Draft to ,المرحلة المعتمدة مقفلة. أعد تنقيحها إلى مسودة من أجل 
+A rejection reason is required to reject this stage.,سبب الرفض مطلوب لرفض هذه المرحلة.
+Submitted for approval,أُرسل للاعتماد
+Revised — reopened to Draft,تم التنقيح — أعيد فتحه كمسودة
+A rejection reason is required.,سبب الرفض مطلوب.
+A delay reason is required.,سبب التأخير مطلوب.
+You do not have access to this stage.,ليس لديك صلاحية الوصول إلى هذه المرحلة.
+Revised from rejected stage {0},نُقّح من المرحلة المرفوضة {0}
+{0}: cost code {1} is not in the approved estimate of this project.,{0}: رمز التكلفة {1} غير موجود في التقدير المعتمد لهذا المشروع.
+Row {0}: Employee {1} not found.,الصف {0}: لم يُعثر على الموظف {1}.
+Attendance registers are being created in the background.,يجري إنشاء سجلات الحضور في الخلفية.
+Attendance registers are being cancelled in the background.,يجري إلغاء سجلات الحضور في الخلفية.
+Employee list cannot be empty.,لا يمكن أن تكون قائمة الموظفين فارغة.
+Row {0}: Employee is required.,الصف {0}: الموظف مطلوب.
+Row {0}: Attendance status is required.,الصف {0}: حالة الحضور مطلوبة.
+Row {0}: Overtime hours are required when status is Overtime Only.,الصف {0}: ساعات العمل الإضافي مطلوبة عندما تكون الحالة Overtime Only.
+The same employee appears more than once: {0},يظهر الموظف نفسه أكثر من مرة: {0}
+{0}: Employee is not Active.,{0}: الموظف غير نشط.
+Joining Date not found for Employee {0},لم يُعثر على تاريخ الالتحاق للموظف {0}
+{0}: Attendance date {1} is before the joining date {2}.,{0}: تاريخ الحضور {1} يسبق تاريخ الالتحاق {2}.
+Cannot mark attendance for {0} because an approved Leave Application exists for {1}.,لا يمكن تسجيل الحضور لـ {0} لوجود طلب إجازة معتمد بتاريخ {1}.
+{0}: Overtime hours cannot be negative.,{0}: لا يمكن أن تكون ساعات العمل الإضافي سالبة.
+{0}: Cannot enter overtime hours when status is marked as {1}.,{0}: لا يمكن إدخال ساعات عمل إضافي عندما تكون الحالة {1}.
+"{0}: Total overtime for {1} would be {2} hours ({3} already recorded), ",{0}: سيصبح إجمالي العمل الإضافي بتاريخ {1} {2} ساعة ({3} مسجلة بالفعل)، 
+{0}: Cannot mark Overtime because Absent is already marked for {1}.,{0}: لا يمكن تسجيل عمل إضافي لأن الغياب مسجّل بالفعل بتاريخ {1}.
+{0}: Cannot mark {1} because Overtime is already marked for {2}.,{0}: لا يمكن تسجيل {1} لأن العمل الإضافي مسجّل بالفعل بتاريخ {2}.
+{0}: Already marked Full Day on {1}.,{0}: مسجّل بالفعل يومًا كاملًا بتاريخ {1}.
+{0}: Cannot mark Present because a Half Day is already marked for {1}.,{0}: لا يمكن تسجيل الحضور لأن نصف يوم مسجّل بالفعل بتاريخ {1}.
+{0}: Only 2 Half Day attendances are allowed on {1}.,{0}: لا يُسمح إلا بتسجيلَي حضور لنصف يوم بتاريخ {1}.
+{0}: Cannot mark Absent because attendance is already marked for {1}.,{0}: لا يمكن تسجيل الغياب لأن الحضور مسجّل بالفعل بتاريخ {1}.
+"A tender's status changes through its actions, not by editing it.",تتغير حالة المناقصة من خلال إجراءاتها، وليس بتحريرها.
+"Tender {0} is {1}, so it can't be changed. Copy it to re-price.",المناقصة {0} بحالة {1}، لذا لا يمكن تغييرها. انسخها لإعادة التسعير.
+Tender frozen,المناقصة مجمّدة
+A tender can't go from {0} to {1}.,لا يمكن أن تنتقل المناقصة من {0} إلى {1}.
+Not allowed,غير مسموح
+"Tender {0} won the work, so it can't be deleted.",تمت ترسية العمل بالمناقصة {0}، لذا لا يمكن حذفها.
+Submission deadline ({0}) can't be before the date issued ({1}).,لا يمكن أن يسبق الموعد النهائي للتقديم ({0}) تاريخ الإصدار ({1}).
+Cannot cancel {0}: it has {1} measurement book(s) and {2} bill(s) against it. Remove those first.,لا يمكن إلغاء {0}: مرتبط به سجلات قياسات ({1}) ومستخلصات ({2}). احذفها أولًا.
+Project {0} has no company set.,لم تُحدَّد شركة للمشروع {0}.
+Row #{0}: Assembly is required when Line Type is Assembly.,الصف #{0}: البند المركّب مطلوب عندما يكون نوع البند Assembly.
+Row #{0}: Resource is required when Line Type is Resource.,الصف #{0}: المورد مطلوب عندما يكون نوع البند Resource.
+At least one expense row is required.,مطلوب صف مصروف واحد على الأقل.
+Holder (Employee) is required when Paid From is Petty Cash.,صاحب العهدة (الموظف) مطلوب عندما يكون مصدر الدفع Petty Cash.
+Row #{0}: Amount must be greater than zero.,الصف #{0}: يجب أن يكون المبلغ أكبر من صفر.
+Row #{0}: Both Expense Account and Payment Account are required.,الصف #{0}: حساب المصروفات وحساب الدفع مطلوبان كلاهما.
+Site roles may only record Petty Cash expenses.,لا يمكن لأدوار الموقع تسجيل إلا مصروفات النثرية.
+Site roles may only record expenses against themselves as the holder.,لا يمكن لأدوار الموقع تسجيل المصروفات إلا بأسمائهم كأصحاب عهدة.
+Row #{0}: Account {1} does not belong to company {2}.,الصف #{0}: الحساب {1} لا يتبع الشركة {2}.
+Holder {0} does not belong to company {1}.,صاحب العهدة {0} لا يتبع الشركة {1}.
+Petty Cash account not found for company {0}. Contact Accounts Manager.,لم يُعثر على حساب النثرية للشركة {0}. تواصل مع مدير الحسابات.
+A rejection reason is required to reject this change order.,سبب الرفض مطلوب لرفض أمر التغيير هذا.
+"Task {0} belongs to project {1}, not this BOQ's project {2}.",المهمة {0} تتبع المشروع {1}، وليس مشروع جدول الكميات هذا {2}.
+"Work Package {0} belongs to project {1}, not this BOQ's project {2}.",حزمة العمل {0} تتبع المشروع {1}، وليس مشروع جدول الكميات هذا {2}.
+A blocker note is required when the blocker flag is set.,ملاحظة العائق مطلوبة عند تحديد علامة العائق.
+You can't log progress on this task yet — its Finish-to-Start predecessor '{0}' isn't Completed.,لا يمكن تسجيل الإنجاز على هذه المهمة بعد — مهمتها السابقة من نوع نهاية-إلى-بداية '{0}' غير مكتملة.
+Task {0} is already Completed — no further progress entries can be added.,المهمة {0} مكتملة بالفعل — لا يمكن إضافة قيود إنجاز أخرى.
+No changes made — there's nothing to save.,لم تُجرَ أي تغييرات — لا يوجد ما يُحفظ.
+Cumulative progress can't exceed 100%.,لا يمكن أن يتجاوز الإنجاز التراكمي 100%.
+No changes made — {0}% is already the task's current progress. ,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. 
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). 
+Cumulative progress cannot exceed 100%,لا يمكن أن يتجاوز الإنجاز التراكمي 100%
+"{0} is for a different work order, so it can't be measured in this book.",{0} يخص أمر عمل آخر، لذا لا يمكن قياسه في هذا السجل.
+Tax template {0} belongs to a different company — pick one for {1} (this project's company).,قالب الضريبة {0} يتبع شركة أخرى — اختر قالبًا لـ {1} (شركة هذا المشروع).
+Tax row #{0}: account {1} does not belong to company {2}.,صف الضريبة #{0}: الحساب {1} لا يتبع الشركة {2}.
+Expense account {0} does not belong to company {1}.,حساب المصروفات {0} لا يتبع الشركة {1}.
+Add at least one line before submitting.,أضف بندًا واحدًا على الأقل قبل التسجيل.
+Nothing to bill: this period's value is zero.,لا يوجد ما يُفوتر: قيمة هذه الفترة صفر.
+A subcontractor is required.,مقاول الباطن مطلوب.
+Cannot cancel {0}: delete its payment entries first ({1}).,لا يمكن إلغاء {0}: احذف قيود الدفع الخاصة به أولًا ({1}).
+"{0}: claims {1}, only {2} is left to bill ({3} measured, {4} already billed)",{0}: يطالب بـ {1}، والمتبقي للفوترة {2} فقط ({3} مُقاس، {4} مفوتر بالفعل)
+This bill claims work already billed on {0}:,يطالب هذا المستخلص بأعمال سبقت فوترتها في {0}:
+"Re-open the bill to take the quantities still to bill, or delete it.",أعد فتح المستخلص لأخذ الكميات المتبقية للفوترة، أو احذفه.
+A bill can only be raised against a submitted work order.,لا يمكن إصدار مستخلص إلا مقابل أمر عمل مسجّل.
+This bill's Purchase Invoice has payments against it. Cancel the Payment Entries first.,توجد دفعات مقابل فاتورة الشراء الخاصة بهذا المستخلص. ألغِ قيود الدفع أولًا.
+Select a Work Order first.,اختر أمر عمل أولًا.
+Overtime hours cannot be zero!,لا يمكن أن تكون ساعات العمل الإضافي صفرًا!
+"{0}: {1} hours on {2} would be more than {3} hours in a day ({4} regular, {5} overtime).",{0}: {1} ساعة بتاريخ {2} ستتجاوز {3} ساعة في اليوم ({4} عادية، {5} عمل إضافي).
+"{0}: Overtime for {1} would be {2} hours, over the {3} hour daily limit.",{0}: سيصبح العمل الإضافي بتاريخ {1} {2} ساعة، متجاوزًا الحد اليومي البالغ {3} ساعة.
+Employee {0} not found,لم يُعثر على الموظف {0}
+Date {0} is before the joining date {1} of Employee {2} ({3}),التاريخ {0} يسبق تاريخ التحاق {1} للموظف {2} ({3})
+{0} is mapped to an Email Account more than once,{0} مربوط بحساب بريد إلكتروني أكثر من مرة
+Net claimable,صافي المستحق للمطالبة
+Cost Code,رمز التكلفة
+Cost Type,نوع التكلفة
+Variance %,الانحراف %
+Overdue (days),متأخر (أيام)
+Invoiced,المفوتر
+WO Value,قيمة أمر العمل
+Measured Qty,الكمية المُقاسة
+Billed (net),المفوتر (صافي)
+Retention Held,المحتجزات المحتفظ بها
+Net Payable,صافي المستحق الدفع
+At Site,في الموقع
+You do not have permission to access BuildSuite Core,ليس لديك صلاحية الوصول إلى BuildSuite Core
+This method is only meant for developer mode,هذه الطريقة مخصّصة لوضع المطوّر فقط
+ensure_cypress_users is only available in developer / test mode,ensure_cypress_users متاح في وضع المطوّر / الاختبار فقط
+ensure_cypress_work_order is only available in developer / test mode,ensure_cypress_work_order متاح في وضع المطوّر / الاختبار فقط
+ensure_cypress_bills is only available in developer / test mode,ensure_cypress_bills متاح في وضع المطوّر / الاختبار فقط
+ensure_cypress_material_request is only available in developer / test mode,ensure_cypress_material_request متاح في وضع المطوّر / الاختبار فقط
+ensure_cypress_records is only available in developer / test mode,ensure_cypress_records متاح في وضع المطوّر / الاختبار فقط
+ensure_cypress_custom_persona is only available in developer / test mode,ensure_cypress_custom_persona متاح في وضع المطوّر / الاختبار فقط
+You are not permitted to read suppliers.,ليس لديك صلاحية عرض المورّدين.
+Submit the material request before asking for quotations.,سجّل طلب المواد قبل طلب عروض الأسعار.
+Request for Quotation: {0},طلب عرض سعر: {0}
+and more,والمزيد
+Supplier quotation {0} answers this request. Cancel it first.,عرض سعر المورّد {0} مقدَّم على هذا الطلب. ألغِه أولًا.
+Only a cancelled request can be amended.,لا يمكن تعديل إلا الطلب الملغى.
+A submitted request is cancelled first.,يُلغى الطلب المسجّل أولًا.
+Supplier quotations refer to this request.,توجد عروض أسعار مورّدين تشير إلى هذا الطلب.
+{0} is not on this request.,{0} غير موجود في هذا الطلب.
+This request is cancelled.,هذا الطلب ملغى.
+Your role cannot edit the Supplier master.,لا يمكن لدورك تحرير بيانات المورّد الرئيسية.
+"Dear Sir / Madam,",السادة المحترمون،
+The request is attached ({0}).,الطلب مرفق ({0}).
+Request for Quotation {0},طلب عرض سعر {0}
+Submit the request before sending it.,سجّل الطلب قبل إرساله.
+"No outgoing email account is set up, so nothing was sent. Ask an administrator to add one, then send again.",لم يُضبط حساب بريد إلكتروني صادر، لذا لم يُرسَل شيء. اطلب من المسؤول إضافة حساب، ثم أعد الإرسال.
+Email is not set up,البريد الإلكتروني غير مُعدّ
+Pick at least one supplier to send to.,اختر مورّدًا واحدًا على الأقل للإرسال إليه.
+None of those suppliers has an email address.,لا يملك أي من هؤلاء المورّدين عنوان بريد إلكتروني.
+You are not permitted to read supplier quotations.,ليس لديك صلاحية عرض عروض أسعار المورّدين.
+Quotations are recorded against a submitted request.,تُسجَّل عروض الأسعار مقابل طلب مسجّل.
+Tax template {0} does not belong to company {1}.,قالب الضريبة {0} لا يتبع الشركة {1}.
+{0} was not asked to quote on {1}.,لم يُطلب من {0} تقديم عرض سعر على {1}.
+A line does not belong to {0}.,يوجد بند لا يتبع {0}.
+Enter a rate on at least one item.,أدخل سعرًا لصنف واحد على الأقل.
+{0} is already this supplier's quotation for the request. Cancel it first.,{0} هو بالفعل عرض سعر هذا المورّد على الطلب. ألغِه أولًا.
+Purchase order {0} was raised from this quotation. Cancel it first.,صدر أمر الشراء {0} من عرض السعر هذا. ألغِه أولًا.
+Only a cancelled quotation can be amended.,لا يمكن تعديل إلا عرض السعر الملغى.
+A submitted quotation is cancelled first.,يُلغى عرض السعر المسجّل أولًا.
+Only a submitted quotation can be ordered from.,لا يمكن إصدار أمر شراء إلا من عرض سعر مسجّل.
+This seed helper is only available in developer / test mode,أداة البيانات الأولية هذه متاحة في وضع المطوّر / الاختبار فقط
+No Company found — install ERPNext and create a Company first.,لم يُعثر على أي شركة — ثبّت ERPNext وأنشئ شركة أولًا.
+Only an administrator can manage role permissions.,لا يمكن إدارة صلاحيات الأدوار إلا للمسؤول.
+{0} already has a timesheet for {1}: {2}.,لدى {0} سجل دوام بالفعل بتاريخ {1}: {2}.
+Only a draft timesheet can be changed.,لا يمكن تغيير إلا سجل الدوام بحالة مسودة.
+"""{0}"" is not in the employee list.","""{0}"" غير موجود في قائمة الموظفين."
+"The date ""{0}"" could not be read.","تعذّرت قراءة التاريخ ""{0}""."
+"Project ""{0}"" was not found.","لم يُعثر على المشروع ""{0}""."
+No project.,لا يوجد مشروع.
+"Cost code ""{0}"" is not on the estimate of {1}.","رمز التكلفة ""{0}"" غير موجود في تقدير {1}."
+"Hours ""{0}"" must be a number above 0 and up to 24.","يجب أن تكون الساعات ""{0}"" رقمًا أكبر من 0 ولا يتجاوز 24."
+{0} already has a timesheet for {1}.,لدى {0} جدول ساعات عمل لـ {1} بالفعل.
+Choose a file to upload.,اختر ملفًا لرفعه.
+Only a draft bill can be edited.,لا يمكن تحرير إلا المستخلص المسودة.
+Subcontractor Bill is governed by a workflow — use a workflow action.,يخضع مستخلص مقاول الباطن لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+Cancel a submitted bill before deleting it.,يجب إلغاء المستخلص المسجّل قبل حذفه.
+Only a cancelled bill can be amended.,لا يمكن تعديل إلا المستخلص الملغى.
+This bill has no Purchase Invoice yet — submit it first.,لا توجد فاتورة شراء لهذا المستخلص بعد — يجب تسجيله أولًا.
+Submit the bill first — advances link to its Purchase Invoice.,يجب تسجيل المستخلص أولًا — تُربط الدفعات المقدّمة بفاتورة الشراء الخاصة به.
+This bill has no Purchase Invoice.,لا توجد فاتورة شراء لهذا المستخلص.
+{0}: {1} {2} is over the limit by {3}. At most {4} more can be received against {5}. ,{0}: تتجاوز الكمية {1} {2} الحد المسموح بمقدار {3}. يمكن استلام {4} إضافية كحد أقصى مقابل {5}. 
+A converted lead's status is set by its customer.,تُحدَّد حالة العميل المحتمل المحوَّل من خلال العميل المرتبط به.
+{0} is not a lead status here.,{0} ليست حالة عميل محتمل هنا.
+That status is set by the lead's quotations.,تُحدَّد هذه الحالة من خلال عروض الأسعار الخاصة بالعميل المحتمل.
+"This lead is a customer now, so it stays on record.",أصبح هذا العميل المحتمل عميلًا الآن، لذا يبقى في السجلات.
+"This lead has quotations, so it stays on record.",لدى هذا العميل المحتمل عروض أسعار، لذا يبقى في السجلات.
+"Converting a lead makes a customer, which your role cannot do. Ask someone who can create customers.",يؤدي تحويل العميل المحتمل إلى إنشاء عميل، وهو ما لا يسمح به دورك. يُرجى التواصل مع من يملك صلاحية إنشاء العملاء.
+A note cannot be empty.,لا يمكن أن تكون الملاحظة فارغة.
+"This notification no longer exists, or it isn't yours.",لم يعد هذا الإشعار موجودًا، أو أنه لا يخصّك.
+Only a draft entry can be edited.,لا يمكن تحرير إلا القيد المسودة.
+Only a cancelled entry can be amended.,لا يمكن تعديل إلا القيد الملغى.
+A submitted entry can't be deleted. Cancel it first.,لا يمكن حذف القيد المسجّل. يجب إلغاؤه أولًا.
+{0}: man-days {1} to {2} ({3} days),{0}: أيام العمل من {1} إلى {2} ({3} يوم)
+Only a Man-day work order is measured from the manpower log.,لا يُقاس من سجل العمالة إلا أمر العمل بنظام يوم العمل.
+Submit the work order first.,يجب تسجيل أمر العمل أولًا.
+"No submitted, unmeasured manpower in that period.",لا توجد عمالة مسجّلة وغير مقيسة في تلك الفترة.
+"From the manpower log, {0} to {1}.",من سجل العمالة، من {0} إلى {1}.
+You don't have access to this report.,ليس لديك صلاحية الوصول إلى هذا التقرير.
+"{0} is paid on {1}, so its rates are per unit of work, not per man-day. Bill it from a ",يُدفع أجر {0} على أساس {1}، لذا أسعاره لكل وحدة عمل وليست لكل يوم عمل. أصدِر مستخلصه من 
+"Only a PM, QS or admin can bill from the count: it certifies the measurement on the way.",لا يمكن إصدار مستخلص من العدّ إلا لمدير المشروع أو مهندس الكميات أو المسؤول: إذ يصادق ذلك على القياس في الوقت نفسه.
+"{0} is still a draft on this work order. Submit or delete it first, so two bills can't claim the same days.",لا يزال {0} مسودة على أمر العمل هذا. يجب تسجيله أو حذفه أولًا، حتى لا يطالب مستخلصان بالأيام نفسها.
+Pick at least one day that isn't in a Measurement Book yet.,اختر يومًا واحدًا على الأقل غير مدرج في سجل القياسات بعد.
+"From the manpower count, {0} to {1}, billed in one step.",من عدد العمالة، من {0} إلى {1}، صدر المستخلص في خطوة واحدة.
+"The bill couldn't be raised, so nothing was changed.",تعذّر إصدار المستخلص، لذا لم يتغيّر شيء.
+Only a Requested petty cash request can be edited.,"لا يمكن تحرير إلا طلب النثرية الذي حالته ""Requested""."
+You are not authorised to disburse petty cash.,ليس مصرّحًا لك صرف النثرية.
+You are not authorised to issue petty cash.,ليس مصرّحًا لك صرف النثرية.
+Select who is receiving the float.,حدّد مستلم العهدة.
+Select the cash/bank account the float comes from.,حدّد حساب النقد/البنك الذي تُصرف منه العهدة.
+You are not authorised to reverse a disbursement.,ليس مصرّحًا لك عكس عملية صرف.
+Only a Requested request can be cancelled.,"لا يمكن إلغاء إلا الطلب الذي حالته ""Requested""."
+Reverse the disbursement before deleting.,يجب عكس عملية الصرف قبل الحذف.
+task is required,المهمة مطلوبة
+Task is not part of a project schedule.,المهمة ليست جزءًا من الجدول الزمني لمشروع.
+Cycle detected in the downstream schedule — cascade aborted.,رُصدت حلقة دائرية في الجدول الزمني اللاحق — أُلغي التحديث المتتالي.
+Only an administrator can manage company branding.,لا يمكن إدارة هوية الشركة إلا للمسؤول.
+You do not have access to company {0}.,ليس لديك صلاحية الوصول إلى الشركة {0}.
+No such company.,لا توجد شركة بهذا الاسم.
+Unknown brand colour {0}.,لون الهوية {0} غير معروف.
+The company name can't be empty.,لا يمكن أن يكون اسم الشركة فارغًا.
+A company named {0} already exists.,توجد شركة باسم {0} بالفعل.
+You do not have access to project {0}.,ليس لديك صلاحية الوصول إلى المشروع {0}.
+Company {0} does not exist.,الشركة {0} غير موجودة.
+You are not permitted to modify this BOQ.,ليس مسموحًا لك تعديل جدول الكميات هذا.
+Only a Draft BOQ can be edited — this one is {0}.,لا يمكن تحرير إلا جدول الكميات المسودة — وحالة هذا الجدول {0}.
+Only a Draft BOQ can be submitted for approval.,لا يمكن إرسال جدول الكميات للاعتماد إلا إذا كان مسودة.
+Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز تكلفة مكررة في جدول الكميات هذا: {0}. يجب أن يكون لكل بند رمز فريد.
+These cost codes carry actuals in the current Approved revision but are absent ,تحمل رموز التكلفة هذه قيمًا فعلية في التنقيح المعتمد الحالي لكنها غير موجودة 
+You are not permitted to approve a BOQ.,ليس مسموحًا لك اعتماد جدول كميات.
+Only a Draft or Submitted BOQ can be approved.,لا يمكن اعتماد إلا جدول الكميات المسودة أو المسجّل.
+This estimate is already attached to a project.,هذا التقدير مرتبط بمشروع بالفعل.
+Pick a project to attach this estimate to.,اختر مشروعًا لربط هذا التقدير به.
+{0} already has an approved BOQ ({1}) — a project carries one baseline.,لدى {0} جدول كميات معتمد بالفعل ({1}) — للمشروع خط أساس واحد.
+A bid is a Quotation or a Tender.,العطاء إما عرض سعر أو مناقصة.
+Only an Approved BOQ can become a bid.,لا يمكن تحويل جدول الكميات إلى عطاء إلا إذا كان معتمدًا.
+You are not permitted to create a {0}.,ليس مسموحًا لك إنشاء {0}.
+This BOQ has no priced lines to bid.,لا يحتوي جدول الكميات هذا على بنود مسعّرة لتقديم عطاء.
+To be confirmed,قيد التأكيد
+Set a customer on the estimate to raise a quotation (or raise a tender instead).,حدّد عميلًا في التقدير لإصدار عرض سعر (أو أصدِر مناقصة بدلًا من ذلك).
+Attach this estimate to a project first.,يجب ربط هذا التقدير بمشروع أولًا.
+"From estimate {0}, group {1}.",من التقدير {0}، المجموعة {1}.
+"Quotation {0} was raised for lead {1}, who is not a customer yet. ",صدر عرض السعر {0} للعميل المحتمل {1}، الذي لم يصبح عميلًا بعد. 
+Only an Approved BOQ can become a project.,لا يمكن تحويل جدول الكميات إلى مشروع إلا إذا كان معتمدًا.
+You are not permitted to create a project.,ليس مسموحًا لك إنشاء مشروع.
+You are not permitted to create work packages.,ليس مسموحًا لك إنشاء حزم عمل.
+Created from estimate {0}.,أُنشئ من التقدير {0}.
+Only an Approved BOQ can set up work.,لا يمكن إعداد الأعمال إلا من جدول كميات معتمد.
+You are not permitted to read this BOQ.,ليس مسموحًا لك قراءة جدول الكميات هذا.
+Link an Assembly to this item before exploding it.,اربط بندًا مركّبًا بهذا البند قبل تفكيكه.
+You are not permitted to create a BOQ.,ليس مسموحًا لك إنشاء جدول كميات.
+No BOQ found on the source project.,لم يُعثر على جدول كميات في المشروع المصدر.
+Both source and target Work Package are required for a within-project clone.,حزمتا العمل المصدر والهدف مطلوبتان للنسخ داخل المشروع.
+You are not permitted to read estimate templates.,ليس مسموحًا لك قراءة قوالب التقدير.
+Only an administrator can manage settings.,لا يمكن إدارة الإعدادات إلا للمسؤول.
+Unknown workspace: {0},مساحة عمل غير معروفة: {0}
+{0} is not available here.,{0} غير متاح هنا.
+You don't have access to {0}.,ليس لديك صلاحية الوصول إلى {0}.
+You are not permitted to create {0}.,ليس مسموحًا لك إنشاء {0}.
+Only a cancelled document can be amended.,لا يمكن تعديل إلا المستند الملغى.
+Only a draft quotation can be sent.,لا يمكن إرسال إلا عرض السعر المسودة.
+Only a sent quotation that is still open can be accepted.,لا يمكن قبول إلا عرض السعر المُرسل الذي لا يزال مفتوحًا.
+This quotation was already accepted.,تم قبول عرض السعر هذا بالفعل.
+Accepted by the client.,قبله العميل.
+Only a sent quotation that is still open can be rejected.,لا يمكن رفض إلا عرض السعر المُرسل الذي لا يزال مفتوحًا.
+An accepted quotation cannot be rejected.,لا يمكن رفض عرض سعر مقبول.
+Say why the quotation was lost.,اذكر سبب خسارة عرض السعر.
+{0} is governed by a workflow — use a workflow action.,يخضع {0} لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+Pick an active user as the site contact.,اختر مستخدمًا نشطًا كجهة اتصال للموقع.
+Tax template {0} does not exist.,قالب الضريبة {0} غير موجود.
+Tax template {0} belongs to another company.,قالب الضريبة {0} يتبع شركة أخرى.
+You are not permitted to raise purchase orders.,ليس مسموحًا لك إصدار أوامر شراء.
+Only a cancelled order can be amended.,لا يمكن تعديل إلا الأمر الملغى.
+Can't receive against {0}: {1},تعذّر الاستلام مقابل {0}: {1}
+Pick a purchase order to receive against.,اختر أمر شراء للاستلام مقابله.
+Only a cancelled receipt can be amended.,لا يمكن تعديل إلا الاستلام الملغى.
+Only a cancelled work order can be amended.,لا يمكن تعديل إلا أمر العمل الملغى.
+Only Draft measurement books can be edited. Revert to Draft first.,لا يمكن تحرير إلا سجلات القياسات المسودة. يجب إرجاعه إلى مسودة أولًا.
+Report {0} not found.,لم يُعثر على التقرير {0}.
+Report {0} is disabled.,التقرير {0} معطّل.
+Line {0} is not on purchase order {1}.,البند {0} غير موجود في أمر الشراء {1}.
+Only a submitted purchase order can be billed.,لا يمكن إصدار فاتورة إلا لأمر شراء مسجّل.
+Add at least one bill line.,أضف بندًا واحدًا على الأقل إلى الفاتورة.
+Tax account {0} does not belong to company {1}.,حساب الضريبة {0} لا يتبع الشركة {1}.
+Purchase Invoice is governed by a workflow — use a workflow action.,يخضع فاتورة الشراء لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+Only a draft bill can be deleted.,لا يمكن حذف إلا الفاتورة المسودة.
+Submit the bill before paying it.,يجب تسجيل الفاتورة قبل دفعها.
+Choose the Bank/Cash account to pay from.,اختر حساب البنك/النقد للدفع منه.
+Could not find the advance or the bill among unreconciled entries.,تعذّر العثور على الدفعة المقدّمة أو الفاتورة ضمن القيود غير المسوّاة.
+Allocation could not be prepared.,تعذّر إعداد التخصيص.
+Enter an allocation greater than zero.,أدخل مبلغ تخصيص أكبر من صفر.
+{0} is not an advance to this supplier.,{0} ليست دفعة مقدّمة لهذا المورّد.
+This advance is already fully adjusted against the bill.,تمت تسوية هذه الدفعة المقدّمة بالكامل مقابل الفاتورة بالفعل.
+At most {0} more of {1} can be adjusted against this bill.,يمكن تسوية {0} إضافية كحد أقصى من {1} مقابل هذه الفاتورة.
+This bill is already settled.,تمت تسوية هذه الفاتورة بالفعل.
+A cancelled bill cannot take advances.,لا يمكن ربط دفعات مقدّمة بفاتورة ملغاة.
+Nothing to unlink on a cancelled bill.,لا يوجد ما يمكن فك ربطه في فاتورة ملغاة.
+Only an administrator can read diagnostics.,لا يمكن قراءة التشخيصات إلا للمسؤول.
+Project not found.,لم يُعثر على المشروع.
+You are not permitted to open the Labour Cost Summary.,ليس مسموحًا لك فتح ملخص تكلفة العمالة.
+User {0} attempted to access BuildSuite Core without an allowed role.,حاول المستخدم {0} الوصول إلى BuildSuite Core دون دور مسموح به.
+{0} is not a stock movement this workspace shows.,{0} ليست حركة مخزون تعرضها مساحة العمل هذه.
+You cannot move stock between warehouses.,لا يمكنك نقل المخزون بين المستودعات.
+A stock entry here is a Material Transfer or a Material Receipt.,قيد المخزون هنا إما نقل مواد أو استلام مواد.
+Stock entry {0} no longer exists.,لم يعد قيد المخزون {0} موجودًا.
+Only a draft can be edited.,لا يمكن تحرير إلا المسودة.
+The purpose is fixed once the entry exists.,يُثبَّت الغرض بمجرد إنشاء القيد.
+Pick the warehouse the material is moving from.,اختر المستودع الذي تُنقل منه المواد.
+The two warehouses must differ.,يجب أن يكون المستودعان مختلفين.
+A transfer stays inside one company: both warehouses must belong to it.,يبقى النقل داخل شركة واحدة: يجب أن يتبعها المستودعان كلاهما.
+This entry is already amended.,تم تعديل هذا القيد بالفعل.
+Stock Entry is governed by a workflow — use a workflow action.,يخضع قيد المخزون لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+{0} is not a Material Transfer or Material Receipt.,{0} ليس نقل مواد ولا استلام مواد.
+Pick a warehouse.,اختر مستودعًا.
+Warehouse {0} cannot hold stock.,لا يمكن للمستودع {0} أن يحتفظ بمخزون.
+Expected a list of items.,يُتوقع قائمة أصناف.
+Every item needs a quantity above zero.,يجب أن تكون كمية كل صنف أكبر من صفر.
+Project naming must be one of {0}.,يجب أن تكون تسمية المشروع إحدى القيم التالية: {0}.
+You are not permitted to create a tender.,ليس مسموحًا لك إنشاء مناقصة.
+{0} (revised),{0} (منقّح)
+Machinery Usage is governed by a workflow — use a workflow action.,يخضع استخدام الآليات لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+A project is required.,المشروع مطلوب.
+Only finance can pay an expense from a company account — use petty cash.,لا يمكن دفع مصروف من حساب الشركة إلا لقسم المالية — يُرجى استخدام النثرية.
+Choose the company Bank/Cash account to pay from.,اختر حساب البنك/النقد الخاص بالشركة للدفع منه.
+The selected account does not belong to {0}.,الحساب المحدد لا يتبع {0}.
+No active Employee is linked to your user account.,لا يوجد موظف نشط مرتبط بحساب المستخدم الخاص بك.
+Add at least one expense line.,أضف بند مصروف واحدًا على الأقل.
+Only a draft expense entry can be edited.,لا يمكن تحرير إلا قيد المصروف المسودة.
+You are not authorised to approve expense entries.,ليس مصرّحًا لك اعتماد قيود المصروفات.
+Only a draft expense entry can be approved.,لا يمكن اعتماد إلا قيد المصروف المسودة.
+You are not authorised to cancel expense entries.,ليس مصرّحًا لك إلغاء قيود المصروفات.
+project is required,المشروع مطلوب
+task and predecessor are required,المهمة والمهمة السابقة مطلوبتان
+A task cannot depend on itself.,لا يمكن أن ترتبط المهمة بنفسها.
+Dependency on {0} would create a circular schedule.,سيؤدي الارتباط بـ {0} إلى جدول زمني دائري.
+You are not permitted to restore this schedule.,ليس مسموحًا لك استعادة هذا الجدول الزمني.
+You are not permitted to undo on this schedule.,ليس مسموحًا لك التراجع في هذا الجدول الزمني.
+You are not permitted to snapshot this schedule.,ليس مسموحًا لك أخذ لقطة من هذا الجدول الزمني.
+A revision label is required.,تسمية التنقيح مطلوبة.
+You are not permitted to view this schedule.,ليس مسموحًا لك عرض هذا الجدول الزمني.
+Expected a list of rows.,يُتوقع قائمة صفوف.
+First name is required.,الاسم الأول مطلوب.
+You do not have permission to manage field employees.,ليست لديك صلاحية إدارة موظفي الموقع.
+Field employee {0} no longer exists.,لم يعد موظف الموقع {0} موجودًا.
+{0} is not a field employee.,{0} ليس موظف موقع.
+Only an administrator can manage users.,لا يمكن إدارة المستخدمين إلا للمسؤول.
+Invalid persona.,ملف وظيفي غير صالح.
+A user with that email already exists.,يوجد مستخدم بهذا البريد الإلكتروني بالفعل.
+User not found.,لم يُعثر على المستخدم.
+This account can't be deleted.,لا يمكن حذف هذا الحساب.
+You can't delete your own account.,لا يمكنك حذف حسابك الخاص.
+Which request?,أي طلب؟
+The opening date cannot be in the future.,لا يمكن أن يكون التاريخ الافتتاحي في المستقبل.
+Opening balance of {0},الرصيد الافتتاحي لـ {0}
+No default company is configured.,لم تُضبط شركة افتراضية.
+Invalid account type.,نوع حساب غير صالح.
+That account belongs to another company.,هذا الحساب يتبع شركة أخرى.
+An account named {0} already exists.,يوجد حساب باسم {0} بالفعل.
+Accounts with recorded movements or an opening balance can't be deleted.,لا يمكن حذف الحسابات التي لها حركات مسجّلة أو رصيد افتتاحي.
+Unknown user.,مستخدم غير معروف.
+Date is required.,التاريخ مطلوب.
+Add at least one employee.,أضف موظفًا واحدًا على الأقل.
+Attendance sheet {0} no longer exists.,لم يعد كشف الحضور {0} موجودًا.
+Only a draft attendance sheet can be edited.,لا يمكن تحرير إلا كشف الحضور المسودة.
+Field Attendance is governed by a workflow — use a workflow action.,يخضع حضور الموقع لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+Only a cancelled sheet can be amended.,لا يمكن تعديل إلا الكشف الملغى.
+This sheet is already amended.,تم تعديل هذا الكشف بالفعل.
+Unsupported register total for {0}.{1},إجمالي سجل غير مدعوم لـ {0}.{1}
+Only an administrator can manage project templates.,لا يمكن إدارة قوالب المشاريع إلا للمسؤول.
+Unknown Project Category {0}.,فئة المشروع {0} غير معروفة.
+Consumption {0} no longer exists.,لم يعد الاستهلاك {0} موجودًا.
+Posting Date cannot be future date,لا يمكن أن يكون تاريخ الترحيل في المستقبل
+{0} is not a Material Issue.,{0} ليس صرف مواد.
+Add at least one invoice line.,أضف بندًا واحدًا على الأقل إلى الفاتورة.
+Only a draft invoice can be edited.,لا يمكن تحرير إلا الفاتورة المسودة.
+Sales Invoice is governed by a workflow — use a workflow action.,يخضع فاتورة المبيعات لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
+A submitted invoice must be cancelled before it can be deleted.,يجب إلغاء الفاتورة المسجّلة قبل حذفها.
+Submit the invoice before receiving payment.,يجب تسجيل الفاتورة قبل استلام الدفعة.
+Choose the Bank/Cash account to deposit into.,اختر حساب البنك/النقد للإيداع فيه.
+Could not find the advance or the invoice among unreconciled entries.,تعذّر العثور على الدفعة المقدّمة أو الفاتورة ضمن القيود غير المسوّاة.
+{0} is not an advance from this customer.,{0} ليست دفعة مقدّمة من هذا العميل.
+This advance is already fully adjusted against the invoice.,تمت تسوية هذه الدفعة المقدّمة بالكامل مقابل الفاتورة بالفعل.
+At most {0} more of {1} can be adjusted against this invoice.,يمكن تسوية {0} إضافية كحد أقصى من {1} مقابل هذه الفاتورة.
+This invoice is already settled.,تمت تسوية هذه الفاتورة بالفعل.
+A cancelled invoice cannot take advances.,لا يمكن ربط دفعات مقدّمة بفاتورة ملغاة.
+Nothing to unlink on a cancelled invoice.,لا يوجد ما يمكن فك ربطه في فاتورة ملغاة.
+Supplier name is required.,اسم المورّد مطلوب.
+You are not permitted to create a supplier.,ليس مسموحًا لك إنشاء مورّد.
+A supplier named {0} already exists.,يوجد مورّد باسم {0} بالفعل.
+You are not permitted to edit a supplier.,ليس مسموحًا لك تحرير مورّد.
+Subcontractors are managed in the Subcontract module.,تُدار بيانات مقاولي الباطن في وحدة التعاقد من الباطن.
+You are not permitted to approve or reject a scope change order.,ليس مسموحًا لك اعتماد أمر تغيير النطاق أو رفضه.
+Only a Pending Approval change order can be approved.,لا يمكن اعتماد إلا أمر التغيير الذي بانتظار الاعتماد.
+Only a Pending Approval change order can be rejected.,لا يمكن رفض إلا أمر التغيير الذي بانتظار الاعتماد.
+Only an Approved or Rejected change order can be revised.,لا يمكن تنقيح إلا أمر التغيير المعتمد أو المرفوض.
+A BOQ revision can only be raised from an Approved change order.,لا يمكن إصدار تنقيح لجدول الكميات إلا من أمر تغيير معتمد.
+A BOQ revision was already raised from this change order.,صدر تنقيح لجدول الكميات من أمر التغيير هذا بالفعل.
+This project has no BOQ to revise yet.,لا يوجد لهذا المشروع جدول كميات لتنقيحه بعد.
+Customer name is required.,اسم العميل مطلوب.
+You are not permitted to create a customer.,ليس مسموحًا لك إنشاء عميل.
+A customer named {0} already exists.,يوجد عميل باسم {0} بالفعل.
+You are not permitted to edit a customer.,ليس مسموحًا لك تحرير عميل.
+Crew name is required.,اسم الطاقم مطلوب.
+Crew {0} no longer exists.,لم يعد الطاقم {0} موجودًا.
+"This to-do no longer exists, or it belongs to someone else.",لم تعد هذه المهمة المكتبية موجودة، أو أنها تخص شخصًا آخر.
+A to-do needs a description.,تحتاج المهمة المكتبية إلى وصف.
+Invalid status: {0},حالة غير صالحة: {0}
+Editing Project Settings requires the Administrator or BuildSuite Administrator role.,يتطلب تحرير إعدادات المشروع دور Administrator أو BuildSuite Administrator.
+You don't have permission to edit this project.,ليست لديك صلاحية تحرير هذا المشروع.
+You are not permitted to update Rate Master rates.,ليس مسموحًا لك تحديث أسعار دليل الأسعار.
+Fetched field app settings successfully!,تم جلب إعدادات تطبيق الموقع بنجاح!
+Only an administrator can manage personas.,لا يمكن إدارة الملفات الوظيفية إلا للمسؤول.
+Persona not found.,لم يُعثر على الملف الوظيفي.
+Persona name is required.,اسم الملف الوظيفي مطلوب.
+A persona with that name already exists.,يوجد ملف وظيفي بهذا الاسم بالفعل.
+{0} user(s) are still assigned this persona — reassign them first.,لا يزال هذا الملف الوظيفي مُسندًا إلى {0} مستخدم — يجب إعادة إسنادهم أولًا.
+Director / Owner,المدير / المالك
+"Executive oversight — portfolio P&L, approvals at threshold, strategic decisions.",إشراف تنفيذي — أرباح وخسائر المحفظة، والاعتمادات فوق الحدّ، والقرارات الاستراتيجية.
+"Owns project delivery — schedule, scope, budget, day-to-day approvals.",مسؤول عن تسليم المشروع — الجدول الزمني والنطاق والميزانية والاعتمادات اليومية.
+Estimator,المقدِّر
+Builds tenders and initial BOQs from drawings and rate analysis.,يُعدّ المناقصات وجداول الكميات الأولية من المخططات وتحليل الأسعار.
+Quantity Surveyor,مهندس الكميات
+"Maintains rates, measurement books, RA bills, and BOQ revisions during execution.",يحدّث الأسعار وسجلات القياسات والمستخلصات الجارية وتنقيحات جدول الكميات أثناء التنفيذ.
+Site Engineer,مهندس الموقع
+"Runs the site day-to-day — tasks, material requests, daily diary, scope flags.",يدير الموقع يوميًا — المهام وطلبات المواد واليومية وتنبيهات النطاق.
+Foreman / Supervisor,رئيس العمال / المشرف
+"Field supervisor — crews, overtime, on-site execution.",مشرف ميداني — الطواقم والعمل الإضافي والتنفيذ في الموقع.
+Procurement Officer,مسؤول المشتريات
+"Converts material requests into POs, manages suppliers and GRN.",يحوّل طلبات المواد إلى أوامر شراء، ويدير المورّدين وإيصالات الاستلام.
+Store Keeper,أمين المخزن
+"Receives, issues, and reconciles stock at site stores.",يستلم المخزون ويصرفه ويطابقه في مخازن الموقع.
+Accountant,المحاسب
+"Books vendor and subcontractor payments, petty cash, journals.",يسجّل مدفوعات المورّدين ومقاولي الباطن والنثرية والقيود اليومية.
+"Office-staff HR — employees, leave, salary, appraisal (site labour lives in Workforce).",الموارد البشرية لموظفي المكتب — الموظفون والإجازات والرواتب والتقييم (عمالة الموقع ضمن القوى العاملة).
+"Full access — Frappe-platform admin: sites, apps, backups, integrations, troubleshooting.",وصول كامل — مسؤول منصة Frappe: المواقع والتطبيقات والنسخ الاحتياطية والتكاملات واستكشاف الأخطاء.
+BuildSuite Administrator,مسؤول BuildSuite
+"BOQ, Rate Master, revision compare.",جدول الكميات ودليل الأسعار ومقارنة التنقيحات.
+"Crews, overtime, wages to contractor.",الطواقم والعمل الإضافي وأجور المقاول.
+"Customers, quotations, tenders, and payment terms.",العملاء وعروض الأسعار والمناقصات وشروط الدفع.
+"Hours, man-days and labour cost by project, cost code or worker.",الساعات وأيام العمل وتكلفة العمالة حسب المشروع أو رمز التكلفة أو العامل.
+Inherited from ERPNext — extended for Plant & Machinery.,موروث من ERPNext — موسّع للمعدات والآليات.
+Inherited from ERPNext.,موروث من ERPNext.
+Inherited from Frappe HR — office staff only.,موروث من Frappe HR — لموظفي المكتب فقط.
+"Man-days on site by subcontractor, what they are worth, and what is billed, paid and still due.",أيام العمل في الموقع لكل مقاول باطن، وقيمتها، وما فُوتر ودُفع وما زال مستحقًا.
+"Material requests, supplier follow-up, GRN.",طلبات المواد ومتابعة المورّدين وإيصالات الاستلام.
+"Petty cash, cost summary, project P&L.",النثرية وملخص التكاليف وأرباح وخسائر المشروع.
+Plant & machinery register and usage.,سجل المعدات والآليات واستخدامها.
+Progress Entries,قيود الإنجاز
+"Projects, work packages, tasks, schedule.",المشاريع وحزم العمل والمهام والجدول الزمني.
+"Vendors, work orders, RA bills, retention.",المورّدون وأوامر العمل والمستخلصات الجارية والمحتجزات.
+"What each supplier quoted for a request, item by item, with the lowest rate on every line.",ما عرضه كل مورّد لطلب ما، صنفًا بصنف، مع أقل سعر في كل سطر.
+"Why quotations were lost, and to whom.",أسباب خسارة عروض الأسعار، ولمن خُسرت.
+Select row {0},تحديد الصف {0}
+Oldest waiting {0} day,أقدمها ينتظر منذ {0} يوم
+Oldest waiting {0} days,أقدمها ينتظر منذ {0} يوم
+{0} PO between 1–99% received,{0} أمر شراء مستلم بنسبة بين 1–99%
+{0} POs between 1–99% received,{0} أوامر شراء مستلمة بنسبة بين 1–99%
+{0} GRN awaiting supplier invoice,{0} إيصال استلام بانتظار فاتورة المورّد
+{0} GRNs awaiting supplier invoice,{0} إيصالات استلام بانتظار فاتورة المورّد
+Week,أسبوع
+Quarter,ربع سنة
+Figure,رقم
+Access Denied,تم رفض الوصول
+Bank Reconciliation,التسوية البنكية
+Change orders,أوامر التغيير
+Cheque Printing,طباعة الشيكات
+Core Settings,الإعدادات الأساسية
+Edit Invoice,تعديل الفاتورة
+Edit Material Request,تعديل طلب المواد
+Edit Measurement Book,تعديل سجل القياسات
+Edit Purchase Order,تعديل أمر الشراء
+Edit Purchase Receipt,تعديل إيصال استلام المشتريات
+Edit Quotation,تعديل عرض السعر
+Edit Request for Quotation,تعديل طلب عرض السعر
+Edit Subcontractor Bill,تعديل مستخلص مقاول الباطن
+Edit Subcontractor Manpower,تعديل عمالة مقاول الباطن
+Edit Supplier Bill,تعديل فاتورة المورّد
+Edit Supplier Quotation,تعديل عرض سعر المورّد
+Edit Tender,تعديل المناقصة
+Edit Timesheet,تعديل سجل الدوام
+Edit Work Order,تعديل أمر العمل
+Estimate templates,قوالب التقدير
+Field attendance,حضور الموقع
+Field employees,موظفو الموقع
+Financials,البيانات المالية
+Import BOQ,استيراد جدول الكميات
+Import Timesheets,استيراد سجلات الدوام
+Measurement books,سجلات القياسات
+Multi-Currency,تعدد العملات
+New Timesheet,سجل دوام جديد
+Print Invoice,طباعة الفاتورة
+Print Purchase Order,طباعة أمر الشراء
+Print Quotation,طباعة عرض السعر
+Print Request for Quotation,طباعة طلب عرض السعر
+Print Tender,طباعة المناقصة
+Print Work Order,طباعة أمر العمل
+Progress Report,تقرير الإنجاز
+Purchase orders,أوامر الشراء
+Purchase receipt,إيصال استلام مشتريات
+Purchase receipts,إيصالات استلام المشتريات
+Rate master,دليل الأسعار
+Requests for Quotation,طلبات عروض الأسعار
+Requests for quotation,طلبات عروض الأسعار
+Requests to order,طلبات بانتظار إصدار أوامر شراء
+Reusable payment schedules to load into a quotation or tender.,جداول دفع قابلة لإعادة الاستخدام لتحميلها في عرض سعر أو مناقصة.
+Scope Change,تغيير النطاق
+Scope Change Order,أمر تغيير النطاق
+Subcontractor Bill,مستخلص مقاول الباطن
+Subcontractor bills,مستخلصات مقاولي الباطن
+Subcontractor manpower,عمالة مقاولي الباطن
+Supplier Quotations,عروض أسعار المورّدين
+Supplier bills,فواتير المورّدين
+Task Progress Entries,قيود إنجاز المهام
+Tax & Compliance (India),الضرائب والامتثال (الهند)
+Work packages,حزم العمل

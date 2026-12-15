@@ -12,7 +12,7 @@ import NotificationPanel from "@/components/NotificationPanel.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import { getWorkspaceIconPath, getNavIconMarkup } from "@/utils/workspaceIcons";
 import { getDeskUrl, logout, getSessionUser } from "@/utils/session";
-import { __ } from "@/utils/translate";
+import { __, isRTL } from "@/utils/translate";
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { buildNavGroups, itemIsActive } from "@/layouts/navGroups";
 import { navItemsList, navGroupTitle } from "@/sdk/registry";
@@ -172,7 +172,7 @@ const profileUser = computed(() => {
 const profileName = computed(() => userName(profileUser.value) || profileUser.value || "User");
 const profileRole = computed(() => {
 	const persona = session.access?.persona;
-	if (persona) return persona;
+	if (persona) return __(persona);
 	const roles = session.access?.roles || [];
 	const bs = roles.find((r) => r.startsWith("BuildSuite "));
 	if (bs) return bs.replace("BuildSuite ", "");
@@ -528,7 +528,9 @@ const navGroups = computed(() =>
 						<svg
 							v-if="group.collapsible"
 							class="w-3 h-3 text-ink-300 ms-auto flex-shrink-0 transition-transform"
-							:class="groupCollapsed(group) ? '-rotate-90 rtl:rotate-90' : ''"
+							:class="
+								groupCollapsed(group) ? (isRTL() ? 'rotate-90' : '-rotate-90') : ''
+							"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"

@@ -103,7 +103,7 @@ function deviationColor(pct) {
 					</div>
 				</div>
 				<div class="text-sm text-ink-900 font-medium mt-1.5 truncate">
-					{{ project.client || "—" }}
+					<bdi>{{ project.client || "—" }}</bdi>
 				</div>
 			</div>
 

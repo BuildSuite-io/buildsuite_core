@@ -596,7 +596,7 @@ const VIZ_LABEL = {
 							"
 							@click="spec = { ...spec, mode: m[0] }"
 						>
-							{{ m[1] }}
+							{{ __(m[1]) }}
 						</button>
 					</div>
 					<div
@@ -615,7 +615,7 @@ const VIZ_LABEL = {
 							"
 							@click="setViz(v)"
 						>
-							{{ VIZ_LABEL[v] }}
+							{{ __(VIZ_LABEL[v]) }}
 						</button>
 					</div>
 					<div v-if="spec.mode === 'aggregate'" class="flex items-center gap-1.5">

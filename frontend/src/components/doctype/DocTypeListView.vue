@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { watchDebounced } from "@vueuse/core";
 import { frappeRequest } from "frappe-ui-frappe-request";
+import { __ } from "@/utils/translate";
 import DeskList from "@/components/desk/DeskList.vue";
 import DeskFilterChip from "@/components/desk/DeskFilterChip.vue";
 import DeskFilterEditor from "@/components/desk/DeskFilterEditor.vue";
@@ -816,14 +817,18 @@ const pagerShown = computed(
 );
 const listCountText = computed(() => {
 	if (!props.paginated) {
-		return `${filteredRows.value.length} of ${resource.data?.length ?? 0}`;
+		return __("{0} of {1}", [filteredRows.value.length, resource.data?.length ?? 0]);
 	}
 
-	if (!filteredRows.value.length) return "0 records";
+	if (!filteredRows.value.length) return __("0 records");
 	if (totalCount.value != null) {
-		return `${backendRangeStart.value}-${backendRangeEnd.value} of ${totalCount.value} records`;
+		return __("{0}-{1} of {2} records", [
+			backendRangeStart.value,
+			backendRangeEnd.value,
+			totalCount.value,
+		]);
 	}
-	return `${backendRangeStart.value}-${backendRangeEnd.value} records`;
+	return __("{0}-{1} records", [backendRangeStart.value, backendRangeEnd.value]);
 });
 
 function onPageChange(page) {
@@ -1007,7 +1012,7 @@ function onPageSizeChange(value) {
 						/>
 					</div>
 
-					<span v-else>{{ formatValue(slotProps.row, column.key, column) }}</span>
+					<bdi v-else>{{ formatValue(slotProps.row, column.key, column) }}</bdi>
 				</slot>
 			</template>
 

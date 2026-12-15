@@ -23,6 +23,7 @@
 import { computed, getCurrentInstance, reactive, ref, watch } from "vue";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { listColumns } from "@/sdk/registry";
+import { __ } from "@/utils/translate";
 import DeskSortControl from "@/components/desk/DeskSortControl.vue";
 import DeskFilterPopover from "@/components/desk/DeskFilterPopover.vue";
 import DeskFilterChips from "@/components/desk/DeskFilterChips.vue";
@@ -318,8 +319,8 @@ const rangeEnd = computed(() =>
 // without the pager (which only appears past the smallest page size).
 const countText = computed(() =>
 	totalRowsValue.value
-		? `${rangeStart.value}-${rangeEnd.value} of ${totalRowsValue.value} records`
-		: "0 records"
+		? __("{0}-{1} of {2} records", [rangeStart.value, rangeEnd.value, totalRowsValue.value])
+		: __("0 records")
 );
 
 // Clamp current page when rows shrink (filtering / search) so we don't end up
@@ -471,7 +472,7 @@ const showPagination = computed(() => {
 								class="text-[11px] uppercase tracking-wider font-medium text-ink-500 px-3 py-2.5 whitespace-nowrap"
 								:class="alignClass(col)"
 							>
-								{{ col.label }}
+								{{ __(col.label) }}
 							</th>
 						</tr>
 					</thead>
@@ -517,7 +518,7 @@ const showPagination = computed(() => {
 								<input
 									type="checkbox"
 									:checked="isSelected(row)"
-									:aria-label="`Select row ${keyFor(row)}`"
+									:aria-label="__('Select row {0}', [keyFor(row)])"
 									@change="toggleRow(row)"
 								/>
 							</td>
@@ -531,9 +532,11 @@ const showPagination = computed(() => {
 									col.class || '',
 								]"
 							>
-								<slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]">{{
-									col.render ? col.render(row) : row[col.key]
-								}}</slot>
+								<slot :name="`cell-${col.key}`" :row="row" :value="row[col.key]"
+									><bdi>{{
+										col.render ? col.render(row) : row[col.key]
+									}}</bdi></slot
+								>
 							</td>
 						</tr>
 						<tr v-if="!visibleRows.length && !loading">
