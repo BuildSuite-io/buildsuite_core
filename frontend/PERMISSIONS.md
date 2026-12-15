@@ -133,6 +133,19 @@ The one exception is a step the workflow gives the Director on a request not yet
 (Approve) of that request through, from its stored state to the state a Director transition of
 that action leads to. A plain edit or submit of a draft stays refused.
 
+### Rate Master updates from a Purchase Order (a controlled exception)
+
+The rate-update roles (`RATE_UPDATE_GOVERNANCE_ROLES` in `permissions/setup.py`: Director, PM,
+Estimator, QS, Procurement Officer, admins) update a Construction Rate Master's rate from a
+**submitted** Purchase Order, even those that are read-only on the Rate Master form (Procurement
+Officer, PM, QS). `api.rate_master.update_rates_from_po` checks the role, that the PO is real,
+submitted and readable by the user, that each Rate Master belongs to an item on one of its
+lines, and that each new rate equals that line's rate; only then is the save's permission check
+skipped, for that Rate Master alone, as the user (the rate history records them and the PO). The
+SPA and the Desk form show the step after Submit, and an **Update rate master** button on a
+submitted PO, only when `get_po_rate_updates` offers rows; there is no client-side role list. A
+user who cannot read the PO (QS, by the matrix) never gets the step.
+
 ### Field personas (own records, read-only receipts and attendance)
 
 - **Material Request:** the Site Engineer and the Foreman send their requests for approval (the

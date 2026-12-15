@@ -6258,3 +6258,34 @@ Task Progress Entries,قيود إنجاز المهام
 Tax & Compliance (India),الضرائب والامتثال (الهند)
 Work packages,حزم العمل
 You are not permitted to record advances.,ليس مسموحًا لك تسجيل الدفعات المقدمة.
+Purchase Order {0} does not exist.,أمر الشراء {0} غير موجود.
+Rate Masters can only be updated from a submitted Purchase Order; {0} is not submitted.,لا يمكن تحديث دليل الأسعار إلا من أمر شراء مسجّل؛ {0} غير مسجّل.
+Rate updates must be a list.,يجب أن تكون تحديثات الأسعار قائمة.
+Each rate update must name a Rate Master and a new rate.,يجب أن يحدد كل تحديث سعرًا في دليل الأسعار وسعرًا جديدًا.
+Rate Master {0} is not linked to any item on Purchase Order {1}.,السعر {0} في دليل الأسعار غير مرتبط بأي صنف في أمر الشراء {1}.
+The new rate {0} for Rate Master {1} does not match a line rate on Purchase Order {2}.,السعر الجديد {0} لـ {1} لا يطابق سعر أي بند في أمر الشراء {2}.
+On Submit: {0} Rate Master update(s) will be proposed,عند التسجيل: سيُقترح {0} تحديث(ات) لدليل الأسعار
+"Changes of more than {0}% from the Rate Master rate, up or down, are ticked by default at submit. Updating affects future estimates only.","التغييرات التي تزيد على {0}% عن سعر دليل الأسعار، صعودًا أو هبوطًا، تُحدَّد افتراضيًا عند التسجيل. يؤثر التحديث على التقديرات المستقبلية فقط."
+Rows changing by more than {0}% (up or down) are ticked; untick a row to skip it.,البنود التي تتغير بأكثر من {0}% (صعودًا أو هبوطًا) محددة؛ ألغِ تحديد بند لتخطيه.
+Update rate master?,تحديث دليل الأسعار؟
+"{0} has rates that differ from the Rate Master. Changes of more than {1}%, up or down, are ticked.","يتضمن {0} أسعارًا تختلف عن دليل الأسعار. التغييرات التي تزيد على {1}%، صعودًا أو هبوطًا، محددة."
+Items in PO,أصناف أمر الشراء
+Change,التغيير
+Update {0},تحديث {0}
+Updating records the order in each Rate Master's rate history and affects future estimates only; existing BOQs keep their rates.,يسجّل التحديث الأمر في سجل أسعار كل سعر في دليل الأسعار ويؤثر على التقديرات المستقبلية فقط؛ تحتفظ جداول الكميات الحالية بأسعارها.
+Skip,تخطٍّ
+Update {0} rate(s),تحديث {0} سعر(أسعار)
+Updated {0} Rate Master(s).,تم تحديث {0} سعر(أسعار) في دليل الأسعار.
+Could not update the rates.,تعذّر تحديث الأسعار.
+Update Rate Master rates?,تحديث أسعار دليل الأسعار؟
+Update rates,تحديث الأسعار
+Old rate,السعر القديم
+RM Code,رمز السعر
+Tick at least one row to update.,حدد بندًا واحدًا على الأقل للتحديث.
+Updating Rate Masters…,جارٍ تحديث دليل الأسعار…
+What this does,ما يفعله هذا
+Updates the current Rate Master rate for each ticked row to the new value.,يحدّث السعر الحالي في دليل الأسعار لكل بند محدد إلى القيمة الجديدة.
+"Records an audit row (old → new, source PO, user) in the rate history.","يسجّل سطر تدقيق (القديم ← الجديد، أمر الشراء المصدر، المستخدم) في سجل الأسعار."
+Affects future estimates only — existing BOQs keep their snapshot rates.,يؤثر على التقديرات المستقبلية فقط — تحتفظ جداول الكميات الحالية بأسعارها المثبتة.
+Update rate master,تحديث دليل الأسعار
+Update the Rate Master from the rates on this order,تحديث دليل الأسعار من أسعار هذا الأمر

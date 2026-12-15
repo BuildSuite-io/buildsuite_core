@@ -242,15 +242,17 @@ def _sent_back_reasons(names: list) -> dict:
 def list_items(search: str | None = None, start: int = 0, page_length: int = PAGE_LENGTH) -> dict:
 	"""One page of the Item master for a request's line picker, A to Z, as the desktop line picker
 	reads it (enabled, not fixed assets), narrowed on the server by name or code, read with the
-	person's permission. Each item carries its stock unit and whether that unit takes whole numbers
-	only (whole_number), so the quantity stepper keeps to it: {rows, has_more}."""
+	person's permission. Each item carries its stock unit, its last purchase rate (to pre-fill the
+	line's rate, as the desktop picker does; standard_rate stays for existing clients) and whether
+	that unit takes whole numbers only (whole_number), so the quantity stepper keeps to it:
+	{rows, has_more}."""
 	from buildsuite_core.utils.field_paging import page_args
 
 	start, page_length = page_args(start, page_length)
 	term = search_term(search)
 	rows = frappe.get_list(
 		"Item",
-		fields=["name", "item_code", "item_name", "stock_uom", "standard_rate"],
+		fields=["name", "item_code", "item_name", "stock_uom", "standard_rate", "last_purchase_rate"],
 		filters=[["disabled", "=", 0], ["is_fixed_asset", "=", 0]],
 		or_filters=[["item_name", "like", f"%{term}%"], ["item_code", "like", f"%{term}%"]] if term else None,
 		order_by="item_name asc",
