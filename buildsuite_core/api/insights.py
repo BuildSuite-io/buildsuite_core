@@ -11,8 +11,11 @@ tables — and child DocTypes carry no standalone read permission, so a direct c
 DocType) and joins its child rows server-side, returning the same flat shape the engine expects.
 
 Only a persona that may read the parent gets rows; otherwise an empty list, mirroring the Vue
-`canRead` gate. `frappe.get_all` is used for the child join (it bypasses the child's own perms),
-which is safe because the parent-permission gate above already authorises the read.
+`canRead` gate. The parents are read with `frappe.get_list`, so record-level rules apply as well
+(if_owner, the project team, the Stock Entry purposes, User Permissions): a reader gets the lines
+of the parents they may read, not every parent of the DocType. `frappe.get_all` is used for the
+child join (it bypasses the child's own perms), which is safe because only those parents' lines
+are read.
 """
 
 import frappe
@@ -23,7 +26,8 @@ def _headers(doctype, filters, fields):
 	"""Accessible parent rows keyed by name (empty if the caller can't read the DocType)."""
 	if not frappe.has_permission(doctype, "read"):
 		return {}
-	return {r["name"]: r for r in frappe.get_all(doctype, filters=filters, fields=fields)}
+	rows = frappe.get_list(doctype, filters=filters, fields=fields, limit_page_length=0)
+	return {r["name"]: r for r in rows}
 
 
 @frappe.whitelist()
@@ -94,7 +98,7 @@ def line_dataset(dataset: str):
 		return out
 
 	if dataset == "expenses":
-		hdr = _headers("Expense Entry", {}, ["name", "date", "employee", "employee_name"])
+		hdr = _headers("Expense Entry", {}, ["name", "date", "project", "employee", "employee_name"])
 		if not hdr:
 			return []
 		lines = frappe.get_all(
@@ -114,7 +118,9 @@ def line_dataset(dataset: str):
 		)
 		out = []
 		for it in lines:
-			h = hdr.get(it.parent) or {}
+			h = hdr.get(it.parent)
+			if not h:
+				continue
 			out.append(
 				{
 					"_key": it.name,

@@ -3235,7 +3235,7 @@ Nothing needs you right now,Rien ne vous attend pour le moment
 {0} need you today,{0} vous attendent aujourd'hui
 {0} coming up this week,{0} à venir cette semaine
 Nothing is due this week,Rien n'arrive à échéance cette semaine
-"{0} coming up, ","{0} à venir, "
+"{0} coming up,","{0} à venir,"
 {0} to close out,{0} à clôturer
 {0} coming up this month,{0} à venir ce mois-ci
 Nothing is due this month,Rien n'arrive à échéance ce mois-ci
@@ -4139,3 +4139,7 @@ Next,Suivant
 Switch to,Passer à
 "BuildSuite Field, the on-site app: attendance, progress, material, deliveries, approvals.","BuildSuite Field, l'application de chantier : présence, avancement, matériel, livraisons, approbations."
 You are not permitted to open the Profit and Loss report.,Vous n'êtes pas autorisé à ouvrir le compte de résultat.
+You are not permitted to open the Receivables and Payables report.,Vous n'êtes pas autorisé à ouvrir le rapport Créances et dettes.
+You are not permitted to open the Financial Position report.,Vous n'êtes pas autorisé à ouvrir le rapport Situation financière.
+You are not permitted to open the Cash and Bank Statement.,Vous n'êtes pas autorisé à ouvrir le relevé caisse et banque.
+You are not permitted to create a customer.,Vous n'êtes pas autorisé à créer un client.

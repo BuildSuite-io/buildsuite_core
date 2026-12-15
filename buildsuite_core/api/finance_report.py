@@ -16,6 +16,17 @@ from buildsuite_core.utils.project import default_company
 
 BUCKETS = ["Current", "0-30", "31-60", "61-90", "90+"]
 PNL_ROUTE = "/project-finance/report/pnl"
+AGED_ROUTE = "/project-finance/report/aged"
+POSITION_ROUTE = "/project-finance/report/position"
+CASHBANK_ROUTE = "/project-finance/report/cashbank"
+# The Finance Overview panel and the Project Finance workspace's cash tile read the receivables and
+# the financial position too, for anyone who reads an invoice, a supplier bill or a payment (the
+# SPA's gate on that panel). They keep those figures without the report itself.
+_OVERVIEW_DOCTYPES = ("Sales Invoice", "Purchase Invoice", "Payment Entry")
+
+
+def _reads_finance_overview():
+	return any(frappe.has_permission(doctype, "read") for doctype in _OVERVIEW_DOCTYPES)
 
 
 def _bucket(days):
@@ -41,6 +52,11 @@ def receivables_and_payables(company: str | None = None):
 	so pinning this to the default company dropped the bills of projects under any other company."""
 	from buildsuite_core.utils.project import company_scope
 
+	# Whoever may open the report (its anchor's roles), or reads the Finance Overview it feeds.
+	if not (is_route_permitted(AGED_ROUTE) or _reads_finance_overview()):
+		frappe.throw(
+			_("You are not permitted to open the Receivables and Payables report."), frappe.PermissionError
+		)
 	company = company or company_scope()
 	receivables = frappe.db.sql(
 		"""SELECT name AS id, customer_name AS party, due_date AS due,
@@ -128,6 +144,11 @@ def financial_position(company: str | None = None):
 	"""What we have (bank, cash, petty cash out with holders, customers owe) vs what we owe
 	(suppliers, subcontractors, retention held), and the net. Balances from the GL and open
 	documents. Supplier/customer advances and own-pocket reimbursements aren't broken out yet."""
+	# Whoever may open the report (its anchor's roles), or reads the Finance Overview it feeds.
+	if not (is_route_permitted(POSITION_ROUTE) or _reads_finance_overview()):
+		frappe.throw(
+			_("You are not permitted to open the Financial Position report."), frappe.PermissionError
+		)
 	company = company or default_company()
 
 	def doc_sum(doctype, field):
@@ -347,9 +368,16 @@ def _cash_bank_accounts(company):
 	)
 
 
+def _check_cash_bank_access():
+	"""Whoever may open the Cash & Bank Statement (its anchor's roles). Only the report reads it."""
+	if not is_route_permitted(CASHBANK_ROUTE):
+		frappe.throw(_("You are not permitted to open the Cash and Bank Statement."), frappe.PermissionError)
+
+
 @frappe.whitelist()
 def cash_bank_accounts(company: str | None = None):
 	"""The Bank/Cash accounts the Cash & Bank statement picker offers (single-company seam)."""
+	_check_cash_bank_access()
 	company = company or default_company()
 	return _cash_bank_accounts(company)
 
@@ -366,6 +394,7 @@ def cash_bank_statement(
 	everything posted before `from_date` (0 when no period is set — the statement runs from the
 	beginning of the ledger), so the running balance is always correct even when rows are
 	clipped to a period."""
+	_check_cash_bank_access()
 	company = company or default_company()
 	if not account:
 		accts = _cash_bank_accounts(company)

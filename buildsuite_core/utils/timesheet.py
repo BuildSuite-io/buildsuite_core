@@ -140,9 +140,9 @@ def _check_cost_codes(doc):
 		if not row.project:
 			frappe.throw(_("Row {0}: pick the project before a cost code.").format(row.idx))
 		if row.project not in codes_cache:
-			from buildsuite_core.api.subcontract import get_project_cost_codes
+			from buildsuite_core.api.subcontract import project_cost_codes
 
-			codes_cache[row.project] = get_project_cost_codes(row.project)
+			codes_cache[row.project] = project_cost_codes(row.project)
 		match = _find_code(row, codes_cache[row.project])
 		if not match:
 			frappe.throw(

@@ -306,6 +306,14 @@ def save_expense(payload: str):
 	"""
 	data = frappe.parse_json(payload)
 
+	# Permission first, before any business rule: write on the entry being edited, else create.
+	name = data.get("name")
+	doc = frappe.get_doc(DOCTYPE, name) if name and frappe.db.exists(DOCTYPE, name) else None
+	if doc:
+		doc.check_permission("write")
+	else:
+		frappe.has_permission(DOCTYPE, "create", throw=True)
+
 	project = data.get("project")
 	if not project:
 		frappe.throw(_("A project is required."))
@@ -341,10 +349,7 @@ def save_expense(payload: str):
 	if not rows:
 		frappe.throw(_("Add at least one expense line."))
 
-	name = data.get("name")
-	if name and frappe.db.exists(DOCTYPE, name):
-		doc = frappe.get_doc(DOCTYPE, name)
-		doc.check_permission("write")
+	if doc:
 		if doc.docstatus != 0:
 			frappe.throw(_("Only a draft expense entry can be edited."))
 		doc.set("expense_entry_table", [])
@@ -371,7 +376,9 @@ def save_expense(payload: str):
 				"attachment": r.get("attachment"),
 			},
 		)
-	doc.flags.ignore_permissions = True
+	# Saved with the person's own permission (create checked above, write on an edit). Raising for
+	# another holder needs nothing more: only finance may name the holder, and finance has full
+	# rights; the holder becomes the owner after the insert (utils.beneficiary_owner).
 	doc.save()
 	# Attach any SPA-uploaded receipts to the document natively, so they also show in Desk and the
 	# mobile app (which use Frappe's native attachments) — not just the SPA's per-line field.

@@ -404,6 +404,7 @@ const breadcrumbs = computed(() => {
 								/>
 							</div>
 							<button
+								v-if="canCreate('customer')"
 								type="button"
 								class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 whitespace-nowrap"
 								style="border-radius: 6px"

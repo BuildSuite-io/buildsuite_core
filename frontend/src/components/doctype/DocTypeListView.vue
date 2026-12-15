@@ -364,11 +364,16 @@ const serverFilters = computed(() => {
 		const spec = props.filterFieldMap?.[key];
 		if (!spec) continue;
 		// A spec is either a fieldname string (equality) or { field, op, like } —
-		// the latter lets a filter target e.g. `_assign` with a `like %value%`.
+		// the latter lets a filter target a text field with a `like %value%`. like: "json"
+		// matches one whole element of a JSON list (e.g. `_assign`): `%"value"%`, so
+		// al@x.com doesn't also match sal@x.com.
 		if (typeof spec === "string") {
 			filters.push([spec, "=", value]);
 		} else if (spec.field) {
-			filters.push([spec.field, spec.op || "=", spec.like ? `%${value}%` : value]);
+			let v = value;
+			if (spec.like === "json") v = `%"${String(value).replace(/[\\%_]/g, "\\$&")}"%`;
+			else if (spec.like) v = `%${value}%`;
+			filters.push([spec.field, spec.op || "=", v]);
 		}
 	}
 	for (const f of dynamicFilters.value) {
