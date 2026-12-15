@@ -247,6 +247,8 @@ doc_events = {
 	# Resend as an Email Account service: pin the account to Resend's SMTP relay before core's
 	# validate tests the connection.
 	"Email Account": {"before_validate": "buildsuite_core.resend.account.apply_resend_defaults"},
+	# Settings > Email by Doctype: a sent mail about a mapped document type goes out from its account.
+	"Communication": {"before_insert": "buildsuite_core.utils.email_sender.set_sender_by_doctype"},
 	# "Project": {
 	# 	"validate": "buildsuite_core.utils.project.create_warehouse_for_project",
 	# 	"on_trash": "buildsuite_core.utils.project.delete_warehouse_for_project"
