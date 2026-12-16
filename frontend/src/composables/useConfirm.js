@@ -11,6 +11,7 @@
 // promise as false.
 
 import { reactive } from "vue";
+import { __ } from "@/utils/translate";
 
 const state = reactive({
 	open: false,
@@ -50,7 +51,7 @@ export function useConfirmState() {
 export function useConfirm() {
 	return function confirm(opts = {}) {
 		settle(false); // resolve any previous pending dialog as cancelled
-		state.title = opts.title || "Are you sure?";
+		state.title = opts.title || __("Are you sure?");
 		state.message = opts.message || "";
 		state.confirmLabel = opts.confirmLabel || "Confirm";
 		state.destructive = !!opts.destructive;

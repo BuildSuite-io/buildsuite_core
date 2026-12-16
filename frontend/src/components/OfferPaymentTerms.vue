@@ -54,7 +54,7 @@ watch(
 			showError(err, __("Could not load payment term templates"));
 		}
 	},
-	{ immediate: true },
+	{ immediate: true }
 );
 
 function copyRow(row) {
@@ -113,7 +113,7 @@ function removeSchedule() {
 			<button
 				v-if="rows.length"
 				type="button"
-				class="ml-auto text-xs text-ink-500 hover:text-danger-700"
+				class="ms-auto text-xs text-ink-500 hover:text-danger-700"
 				@click="removeSchedule"
 			>
 				{{ __("Remove schedule") }}
@@ -150,7 +150,7 @@ function removeSchedule() {
 			<p v-if="base != null" class="text-xs text-ink-500">
 				{{
 					__(
-						"Amounts are shares of the price before tax. Tax is added when each milestone is invoiced.",
+						"Amounts are shares of the price before tax. Tax is added when each milestone is invoiced."
 					)
 				}}
 			</p>

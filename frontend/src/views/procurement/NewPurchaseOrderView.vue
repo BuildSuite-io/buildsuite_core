@@ -532,17 +532,17 @@ const saveLabel = computed(() =>
 					<table class="w-full text-xs" style="min-width: 920px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2" style="min-width: 200px">
+								<th class="text-start px-3 py-2" style="min-width: 200px">
 									{{ __("Item") }}
 								</th>
-								<th class="text-left px-3 py-2">{{ __("Notes") }}</th>
-								<th class="text-left px-3 py-2" style="min-width: 160px">
+								<th class="text-start px-3 py-2">{{ __("Notes") }}</th>
+								<th class="text-start px-3 py-2" style="min-width: 160px">
 									{{ __("Cost code") }}
 								</th>
-								<th class="text-right px-3 py-2 w-20">{{ __("Qty") }}</th>
-								<th class="text-left px-3 py-2 w-28">{{ __("UOM") }}</th>
-								<th class="text-right px-3 py-2 w-28">{{ __("Rate") }}</th>
-								<th class="text-right px-3 py-2 w-28">{{ __("Amount") }}</th>
+								<th class="text-end px-3 py-2 w-20">{{ __("Qty") }}</th>
+								<th class="text-start px-3 py-2 w-28">{{ __("UOM") }}</th>
+								<th class="text-end px-3 py-2 w-28">{{ __("Rate") }}</th>
+								<th class="text-end px-3 py-2 w-28">{{ __("Amount") }}</th>
 								<th class="text-center px-2 py-2 w-8"></th>
 							</tr>
 						</thead>
@@ -585,7 +585,7 @@ const saveLabel = computed(() =>
 										v-model.number="line.qty"
 										type="number"
 										min="0"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td class="px-3 py-2" style="min-width: 110px">
@@ -603,11 +603,11 @@ const saveLabel = computed(() =>
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium"
+									class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
 								>
 									{{ fmtINR(lineAmount(line)) }}
 								</td>
@@ -627,12 +627,12 @@ const saveLabel = computed(() =>
 							<tr class="border-t-2 border-ink-200 bg-ink-50">
 								<td
 									colspan="6"
-									class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+									class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 								>
 									{{ __("Total") }}
 								</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+									class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 								>
 									{{ fmtINR(total) }}
 								</td>
@@ -670,11 +670,11 @@ const saveLabel = computed(() =>
 					<table class="w-full text-xs" style="min-width: 640px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2 w-10">#</th>
-								<th class="text-left px-3 py-2 w-40">{{ __("Type") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
-								<th class="text-right px-3 py-2 w-28">{{ __("Tax rate") }}</th>
-								<th class="text-right px-3 py-2 w-32">{{ __("Amount") }}</th>
+								<th class="text-start px-3 py-2 w-10">#</th>
+								<th class="text-start px-3 py-2 w-40">{{ __("Type") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Account head") }}</th>
+								<th class="text-end px-3 py-2 w-28">{{ __("Tax rate") }}</th>
+								<th class="text-end px-3 py-2 w-32">{{ __("Amount") }}</th>
 								<th class="w-8"></th>
 							</tr>
 						</thead>
@@ -715,7 +715,7 @@ const saveLabel = computed(() =>
 										@update:model-value="onTaxEdited"
 									/>
 								</td>
-								<td class="px-3 py-2 text-right">
+								<td class="px-3 py-2 text-end">
 									<span v-if="t.charge_type === 'Actual'" class="text-ink-400"
 										>—</span
 									>
@@ -725,18 +725,18 @@ const saveLabel = computed(() =>
 										type="number"
 										min="0"
 										step="0.5"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onTaxEdited"
 									/>
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 									<input
 										v-if="t.charge_type === 'Actual'"
 										v-model.number="t.tax_amount"
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onTaxEdited"
 									/>
 									<template v-else>{{
@@ -775,7 +775,7 @@ const saveLabel = computed(() =>
 					</div>
 				</div>
 				<div
-					class="max-w-sm ml-auto mt-3 bg-white border border-ink-200 rounded-lg px-4 py-3 text-xs"
+					class="max-w-sm ms-auto mt-3 bg-white border border-ink-200 rounded-lg px-4 py-3 text-xs"
 					data-po-totals
 				>
 					<div class="flex justify-between py-0.5">

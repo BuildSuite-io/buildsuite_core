@@ -43,7 +43,9 @@ const pickable = (it) => props.scope === "mine" && it.clean && it.actions?.appro
 			/>
 			<span v-else class="w-4 shrink-0"></span>
 			<div class="min-w-0 flex-1">
-				<div class="text-sm font-medium text-ink-900 truncate">{{ it.title }}</div>
+				<div class="text-sm font-medium text-ink-900 truncate">
+					<bdi>{{ it.title }}</bdi>
+				</div>
 				<div class="text-[11px] text-ink-500 truncate">
 					{{ it.kind_label }} · {{ it.name
 					}}<template v-if="it.project_name"> · {{ it.project_name }}</template>
@@ -108,7 +110,7 @@ const pickable = (it) => props.scope === "mine" && it.clean && it.actions?.appro
 						></span>
 						<span class="min-w-0">{{ c.text }}</span>
 					</li>
-					<li v-if="it.checks.length > PREVIEW" class="text-[11px] text-ink-400 pl-3">
+					<li v-if="it.checks.length > PREVIEW" class="text-[11px] text-ink-400 ps-3">
 						{{ __("and {0} more", [it.checks.length - PREVIEW]) }}
 					</li>
 				</ul>

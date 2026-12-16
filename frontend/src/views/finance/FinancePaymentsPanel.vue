@@ -251,7 +251,7 @@ const breadcrumbs = [
 						type="number"
 						min="0"
 						:placeholder="__('Min')"
-						class="text-xs px-2 py-1 border border-ink-200 rounded-md w-20 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
+						class="text-xs px-2 py-1 border border-ink-200 rounded-md w-20 text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
 					/>
 					<span class="text-ink-400 text-xs">–</span>
 					<input
@@ -259,7 +259,7 @@ const breadcrumbs = [
 						type="number"
 						min="0"
 						:placeholder="__('Max')"
-						class="text-xs px-2 py-1 border border-ink-200 rounded-md w-24 text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
+						class="text-xs px-2 py-1 border border-ink-200 rounded-md w-24 text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200"
 					/>
 				</div>
 				<button
@@ -270,7 +270,7 @@ const breadcrumbs = [
 				>
 					{{ __("Clear filters") }}
 				</button>
-				<div class="ml-auto flex items-center gap-5 text-xs">
+				<div class="ms-auto flex items-center gap-5 text-xs">
 					<div class="flex items-center gap-1.5">
 						<span class="text-ink-500">{{ __("In") }}</span>
 						<span class="tabular-nums text-success-700 font-medium">{{
@@ -297,13 +297,13 @@ const breadcrumbs = [
 						class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 					>
 						<tr>
-							<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Type") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Party") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Account") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Ref") }}</th>
-							<th class="text-right px-4 py-2">{{ __("In") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Out") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Type") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Party") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Account") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Ref") }}</th>
+							<th class="text-end px-4 py-2">{{ __("In") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Out") }}</th>
 							<th class="px-4 py-2"></th>
 						</tr>
 					</thead>
@@ -332,13 +332,13 @@ const breadcrumbs = [
 							<td class="px-4 py-2.5 font-mono text-ink-400 text-[10px]">
 								{{ m.ref || "—" }}
 							</td>
-							<td class="px-4 py-2.5 text-right tabular-nums text-success-700">
+							<td class="px-4 py-2.5 text-end tabular-nums text-success-700">
 								{{ m.dir === "in" ? fmtINR(m.amount) : "" }}
 							</td>
-							<td class="px-4 py-2.5 text-right tabular-nums text-danger-700">
+							<td class="px-4 py-2.5 text-end tabular-nums text-danger-700">
 								{{ m.dir === "out" ? fmtINR(m.amount) : "" }}
 							</td>
-							<td class="px-4 py-2.5 text-right">
+							<td class="px-4 py-2.5 text-end">
 								<button
 									v-if="canManage"
 									type="button"

@@ -19,7 +19,7 @@ import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import { usePermissions } from "@/composables/usePermissions";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
@@ -259,7 +259,7 @@ const breadcrumbs = computed(() => [
 					{{ __("Measured total") }}
 				</div>
 				<div class="text-base font-semibold text-info-700 tabular-nums mt-0.5">
-					{{ Number(mb.measured_total || 0).toLocaleString("en-IN") }}
+					{{ Number(mb.measured_total || 0).toLocaleString(numberLocale("INR"), LATN) }}
 				</div>
 				<div class="text-[10px] text-ink-500">
 					{{
@@ -288,16 +288,16 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 720px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">#</th>
-						<th class="text-left px-3 py-2">{{ __("Description") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-						<th class="text-left px-3 py-2">{{ __("WO line") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Nos") }}</th>
-						<th class="text-right px-3 py-2">{{ __("L") }}</th>
-						<th class="text-right px-3 py-2">{{ __("B") }}</th>
-						<th class="text-right px-3 py-2">{{ __("D") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-start px-3 py-2">#</th>
+						<th class="text-start px-3 py-2">{{ __("Description") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+						<th class="text-start px-3 py-2">{{ __("WO line") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Nos") }}</th>
+						<th class="text-end px-3 py-2">{{ __("L") }}</th>
+						<th class="text-end px-3 py-2">{{ __("B") }}</th>
+						<th class="text-end px-3 py-2">{{ __("D") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
 						<th class="text-center px-3 py-2">{{ __("Deduction") }}</th>
 					</tr>
 				</thead>
@@ -327,19 +327,21 @@ const breadcrumbs = computed(() => [
 						<td class="px-3 py-2 text-ink-500 text-[11px]">
 							{{ scopeForLine(e.work_order_line) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">{{ e.nos }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">{{ e.nos }}</td>
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ e.length }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ e.breadth }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ e.depth }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ e.is_deduction ? "−" : ""
-							}}{{ Number(e.quantity || 0).toLocaleString("en-IN") }}
+							}}{{
+								Number(e.quantity || 0).toLocaleString(numberLocale("INR"), LATN)
+							}}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ e.uom }}</td>
 						<td class="px-3 py-2 text-center">
@@ -360,14 +362,19 @@ const breadcrumbs = computed(() => [
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="8"
-							class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+							class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 						>
 							{{ __("Measured total") }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-info-700"
+							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-info-700"
 						>
-							{{ Number(mb.measured_total || 0).toLocaleString("en-IN") }}
+							{{
+								Number(mb.measured_total || 0).toLocaleString(
+									numberLocale("INR"),
+									LATN
+								)
+							}}
 						</td>
 						<td colspan="2"></td>
 					</tr>

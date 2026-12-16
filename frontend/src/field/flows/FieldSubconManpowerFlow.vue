@@ -428,7 +428,7 @@ watch(
 					v-for="s in list.rows.value"
 					:key="s.subcontractor"
 					type="button"
-					class="w-full flex items-center gap-3 border rounded-2xl px-4 py-3 min-h-[64px] text-left"
+					class="w-full flex items-center gap-3 border rounded-2xl px-4 py-3 min-h-[64px] text-start"
 					:class="
 						cardState(s) === 'done'
 							? 'border-success-200 bg-success-50 active:bg-success-100'
@@ -541,7 +541,7 @@ watch(
 							v-for="e in recent.rows.value"
 							:key="e.name"
 							type="button"
-							class="w-full text-left bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3 active:bg-ink-50"
+							class="w-full text-start bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3 active:bg-ink-50"
 							data-subcon-entry
 							@click="router.push(recordPath(e.name))"
 						>
@@ -594,7 +594,7 @@ watch(
 					v-for="e in pickedSub.entries"
 					:key="e.name"
 					type="button"
-					class="w-full text-left bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3 active:bg-ink-50"
+					class="w-full text-start bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3 active:bg-ink-50"
 					@click="router.push(recordPath(e.name))"
 				>
 					<span class="flex-1 min-w-0">
@@ -885,7 +885,7 @@ watch(
 								type="number"
 								inputmode="decimal"
 								min="0"
-								class="w-20 border border-ink-200 rounded-lg px-2 py-1.5 text-right tabular-nums bg-white text-ink-900"
+								class="w-20 border border-ink-200 rounded-lg px-2 py-1.5 text-end tabular-nums bg-white text-ink-900"
 							/>
 						</div>
 					</div>
@@ -908,7 +908,7 @@ watch(
 						<li v-if="typedIsNew" class="border-b border-ink-100">
 							<button
 								type="button"
-								class="w-full text-left px-4 py-3 min-h-[48px] text-base text-brand-700 active:bg-brand-50"
+								class="w-full text-start px-4 py-3 min-h-[48px] text-base text-brand-700 active:bg-brand-50"
 								@click="addTradeRow(tradeSearch)"
 							>
 								{{ __("+ Add trade “{0}”", [tradeSearch.trim()]) }}
@@ -921,7 +921,7 @@ watch(
 						>
 							<button
 								type="button"
-								class="w-full text-left px-4 py-3 min-h-[48px] text-base text-ink-900 active:bg-brand-50"
+								class="w-full text-start px-4 py-3 min-h-[48px] text-base text-ink-900 active:bg-brand-50"
 								@click="addTradeRow(t)"
 							>
 								{{ t }}

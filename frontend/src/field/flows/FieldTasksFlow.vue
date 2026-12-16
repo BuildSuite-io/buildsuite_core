@@ -50,7 +50,7 @@ const items = computed(() =>
 		<p class="text-sm text-ink-500 mb-3">{{ name }}</p>
 		<p v-if="error" class="text-sm text-danger-700 mb-3">
 			{{ error }}
-			<button type="button" class="underline ml-1" @click="list.load">
+			<button type="button" class="underline ms-1" @click="list.load">
 				{{ __("Try again") }}
 			</button>
 		</p>

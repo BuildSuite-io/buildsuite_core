@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Thin wrappers over buildsuite_core.api.quotation.* — a quotation's lifecycle: send it (submit),
 // then the client accepts (a lead converts) or turns it down (with a reason).
@@ -12,7 +13,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

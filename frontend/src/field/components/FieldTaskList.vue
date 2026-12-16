@@ -96,7 +96,7 @@ const open = (it) =>
 			<section v-for="g in groups" :key="g.key" data-field-wp-group>
 				<button
 					type="button"
-					class="w-full flex items-center gap-2 px-1 min-h-[44px] text-left"
+					class="w-full flex items-center gap-2 px-1 min-h-[44px] text-start"
 					:aria-expanded="isOpen(g.key)"
 					@click="toggle(g.key)"
 				>
@@ -107,8 +107,8 @@ const open = (it) =>
 						fill="none"
 						stroke="currentColor"
 						stroke-width="2.5"
-						class="text-ink-400 flex-shrink-0 transition-transform"
-						:class="isOpen(g.key) ? 'rotate-90' : ''"
+						class="text-ink-400 flex-shrink-0 transition-transform rtl:-scale-x-100"
+						:class="isOpen(g.key) ? 'rotate-90 rtl:-rotate-90' : ''"
 						aria-hidden="true"
 					>
 						<path d="m9 18 6-6-6-6" />

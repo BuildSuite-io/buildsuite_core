@@ -159,13 +159,13 @@ onMounted(() => {
 					<div class="overflow-x-auto">
 						<table class="w-full text-sm">
 							<thead>
-								<tr class="text-left text-ink-500 border-b border-ink-100">
-									<th class="py-1.5 pr-2 font-medium">{{ __("Code") }}</th>
-									<th class="py-1.5 pr-2 font-medium">{{ __("Name") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-32">
+								<tr class="text-start text-ink-500 border-b border-ink-100">
+									<th class="py-1.5 pe-2 font-medium">{{ __("Code") }}</th>
+									<th class="py-1.5 pe-2 font-medium">{{ __("Name") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-32">
 										{{ __("Budget") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-16">{{ __("Sort") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-16">{{ __("Sort") }}</th>
 									<th class="w-8"></th>
 								</tr>
 							</thead>
@@ -175,16 +175,16 @@ onMounted(() => {
 									:key="i"
 									class="border-b border-ink-50"
 								>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="w.code" :placeholder="__('WP-XXX')" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="w.work_package_name" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskCurrencyInput v-model="w.budget" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="w.sort_order" type="number" min="0" />
 									</td>
 									<td class="py-1 text-center">
@@ -217,15 +217,15 @@ onMounted(() => {
 					<div class="overflow-x-auto">
 						<table class="w-full text-sm">
 							<thead>
-								<tr class="text-left text-ink-500 border-b border-ink-100">
-									<th class="py-1.5 pr-2 font-medium">{{ __("Stage name") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-24">
+								<tr class="text-start text-ink-500 border-b border-ink-100">
+									<th class="py-1.5 pe-2 font-medium">{{ __("Stage name") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-24">
 										{{ __("Start (day)") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-24">
+									<th class="py-1.5 pe-2 font-medium w-24">
 										{{ __("End (day)") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-28">
+									<th class="py-1.5 pe-2 font-medium w-28">
 										{{ __("Planned tasks") }}
 									</th>
 									<th class="w-8"></th>
@@ -237,22 +237,22 @@ onMounted(() => {
 									:key="i"
 									class="border-b border-ink-50"
 								>
-									<td class="py-1 pr-2"><DeskInput v-model="s.stage_name" /></td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2"><DeskInput v-model="s.stage_name" /></td>
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="s.offset_start_days"
 											type="number"
 											min="0"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="s.offset_end_days"
 											type="number"
 											min="0"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="s.planned_task_count"
 											type="number"
@@ -293,16 +293,16 @@ onMounted(() => {
 					<div class="overflow-x-auto">
 						<table class="w-full text-sm">
 							<thead>
-								<tr class="text-left text-ink-500 border-b border-ink-100">
-									<th class="py-1.5 pr-2 font-medium">{{ __("Subject") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-28">
+								<tr class="text-start text-ink-500 border-b border-ink-100">
+									<th class="py-1.5 pe-2 font-medium">{{ __("Subject") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-28">
 										{{ __("Priority") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-24">{{ __("Hours") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-40">
+									<th class="py-1.5 pe-2 font-medium w-24">{{ __("Hours") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-40">
 										{{ __("Work Package") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-40">{{ __("Stage") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-40">{{ __("Stage") }}</th>
 									<th class="w-8"></th>
 								</tr>
 							</thead>
@@ -312,18 +312,18 @@ onMounted(() => {
 									:key="i"
 									class="border-b border-ink-50"
 								>
-									<td class="py-1 pr-2"><DeskInput v-model="t.subject" /></td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2"><DeskInput v-model="t.subject" /></td>
+									<td class="py-1 pe-2">
 										<DeskSelect v-model="t.priority">
 											<option v-for="p in PRIORITIES" :key="p" :value="p">
 												{{ __(p) }}
 											</option>
 										</DeskSelect>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="t.hours" type="number" min="0" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskSelect v-model="t.work_package_code">
 											<option value="">—</option>
 											<option v-for="c in wpCodes" :key="c" :value="c">
@@ -331,7 +331,7 @@ onMounted(() => {
 											</option>
 										</DeskSelect>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskSelect v-model="t.stage">
 											<option value="">—</option>
 											<option v-for="n in stageNames" :key="n" :value="n">

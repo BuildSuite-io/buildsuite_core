@@ -10,6 +10,7 @@ import { useDataStore } from "@/stores";
 import { __, currentLang } from "@/utils/translate";
 import { isoDate, parseWhen } from "@/utils/parseWhen";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
+import { LATN_DATE } from "@/utils/format";
 
 const props = defineProps({
 	horizon: { type: String, default: "today" }, // today | week | month
@@ -90,6 +91,7 @@ const saving = ref(false);
 const HORIZON_LABEL = { today: "Today", week: "This week", month: "This month" };
 function fmtDate(iso) {
 	return new Date(`${iso}T00:00:00`).toLocaleDateString(currentLang() || undefined, {
+		...LATN_DATE,
 		day: "numeric",
 		month: "short",
 	});
@@ -211,7 +213,7 @@ const overdue = (t) => t.date && t.date < today();
 				<button
 					v-if="list.length > limit"
 					type="button"
-					class="w-full px-4 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 text-left"
+					class="w-full px-4 py-2 text-xs font-medium text-ink-600 hover:bg-ink-50 text-start"
 					@click="expanded = !expanded"
 				>
 					{{ expanded ? __("Show fewer") : __("Show {0} more", [list.length - limit]) }}
@@ -237,7 +239,7 @@ const overdue = (t) => t.date && t.date < today();
 				>
 				<RouterLink
 					to="/todo"
-					class="ml-auto text-brand-700 hover:underline font-medium"
+					class="ms-auto text-brand-700 hover:underline font-medium"
 					>{{ __("Open the board") }}</RouterLink
 				>
 			</div>

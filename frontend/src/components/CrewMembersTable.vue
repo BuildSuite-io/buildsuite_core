@@ -73,9 +73,9 @@ function rowKey(row, i) {
 			<table class="w-full text-xs">
 				<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Worker") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Role") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Daily rate") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Worker") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Role") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Daily rate") }}</th>
 						<th v-if="editable" class="w-8"></th>
 					</tr>
 				</thead>
@@ -111,7 +111,7 @@ function rowKey(row, i) {
 							<span v-else class="text-ink-600">{{ row.role_in_crew || "—" }}</span>
 						</td>
 
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ row.daily_rate ? fmtINR(row.daily_rate) : "—" }}
 						</td>
 

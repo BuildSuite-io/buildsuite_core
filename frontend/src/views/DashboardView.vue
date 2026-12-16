@@ -142,7 +142,7 @@ const breadcrumbs = [{ label: __("BuildSuite Core"), to: "/" }, { label: __("Das
 										:style="`width:${p.progress}%`"
 									></div>
 								</div>
-								<span class="text-[11px] text-ink-700 tabular-nums w-8 text-right"
+								<span class="text-[11px] text-ink-700 tabular-nums w-8 text-end"
 									>{{ p.progress }}%</span
 								>
 							</div>

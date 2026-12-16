@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Thin wrappers over buildsuite_core.api.field_deliveries.* — deliveries in BuildSuite Field
 // (/field). A delivery is confirmed with confirmFieldDelivery (built as the desk's
@@ -14,7 +15,7 @@ async function call(method, args, httpMethod = "GET") {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

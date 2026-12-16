@@ -199,11 +199,11 @@ const breadcrumbs = [
 					>
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Worker") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Rows") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Hours") }}</th>
-								<th class="text-left px-3 py-2"></th>
+								<th class="text-start px-3 py-2">{{ __("Worker") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Rows") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Hours") }}</th>
+								<th class="text-start px-3 py-2"></th>
 							</tr>
 						</thead>
 						<tbody>
@@ -214,10 +214,10 @@ const breadcrumbs = [
 							>
 								<td class="px-3 py-2 text-ink-900">{{ g.employee_name }}</td>
 								<td class="px-3 py-2">{{ fmtDate(g.date) }}</td>
-								<td class="px-3 py-2 text-right tabular-nums">
+								<td class="px-3 py-2 text-end tabular-nums">
 									{{ g.rows.length }}
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums">{{ g.hours }}</td>
+								<td class="px-3 py-2 text-end tabular-nums">{{ g.hours }}</td>
 								<td
 									class="px-3 py-2"
 									:class="g.problem ? 'text-danger-700' : 'text-success-700'"
@@ -230,7 +230,7 @@ const breadcrumbs = [
 
 					<ul
 						v-if="plan.skipped.length"
-						class="mt-3 list-disc pl-5 text-xs text-danger-700 space-y-0.5"
+						class="mt-3 list-disc ps-5 text-xs text-danger-700 space-y-0.5"
 					>
 						<li v-for="s in plan.skipped" :key="s.row_no">
 							{{ __("Row {0}", [s.row_no]) }}: {{ s.reason }}

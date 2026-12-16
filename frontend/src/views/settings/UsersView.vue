@@ -205,7 +205,8 @@ async function deleteUser() {
 			class="mb-3 px-3 py-2 bg-success-50 border border-success-100 text-xs text-success-700 dark:bg-ink-800 dark:border-ink-700"
 			style="border-radius: 6px"
 		>
-			User <span class="font-medium">{{ createdBanner }}</span> created.
+			{{ __("User") }} <span class="font-medium">{{ createdBanner }}</span>
+			{{ __("created.") }}
 		</div>
 
 		<div
@@ -290,7 +291,7 @@ async function deleteUser() {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3 dark:text-ink-400 dark:hover:text-ink-200"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
 							:aria-label="__('Close')"
 							@click="editOpen = false"
 						>

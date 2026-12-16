@@ -288,7 +288,7 @@ function plural(n, kind) {
 		<template v-else-if="!folder">
 			<button
 				type="button"
-				class="w-full flex items-center gap-3 border border-ink-200 rounded-2xl px-4 py-3 min-h-[64px] text-left active:bg-brand-50"
+				class="w-full flex items-center gap-3 border border-ink-200 rounded-2xl px-4 py-3 min-h-[64px] text-start active:bg-brand-50"
 				data-doc-task-folder
 				@click="go('tasks')"
 			>
@@ -326,7 +326,7 @@ function plural(n, kind) {
 				>
 					<button
 						type="button"
-						class="flex-1 min-w-0 flex items-start gap-3 px-4 py-3 min-h-[64px] text-left active:bg-brand-50"
+						class="flex-1 min-w-0 flex items-start gap-3 px-4 py-3 min-h-[64px] text-start active:bg-brand-50"
 						data-doc-file
 						@click="openFile(f)"
 					>
@@ -427,7 +427,7 @@ function plural(n, kind) {
 					v-for="f in folders.rows.value"
 					:key="f.task"
 					type="button"
-					class="w-full flex items-center gap-3 border border-ink-200 rounded-2xl px-4 py-3 min-h-[64px] text-left active:bg-brand-50"
+					class="w-full flex items-center gap-3 border border-ink-200 rounded-2xl px-4 py-3 min-h-[64px] text-start active:bg-brand-50"
 					@click="go(f.task)"
 				>
 					<span class="text-2xl">📁</span>
@@ -478,7 +478,7 @@ function plural(n, kind) {
 				>
 					<button
 						type="button"
-						class="flex-1 min-w-0 flex items-start gap-3 px-4 py-3 min-h-[60px] text-left active:bg-brand-50"
+						class="flex-1 min-w-0 flex items-start gap-3 px-4 py-3 min-h-[60px] text-start active:bg-brand-50"
 						data-doc-task-file
 						@click="openFile(f)"
 					>
@@ -561,7 +561,7 @@ function plural(n, kind) {
 				<div v-for="p in taskPhotos.rows.value" :key="p.name" class="relative">
 					<button
 						type="button"
-						class="w-full text-left rounded-xl overflow-hidden border border-ink-200 active:opacity-80"
+						class="w-full text-start rounded-xl overflow-hidden border border-ink-200 active:opacity-80"
 						@click="openFile(p)"
 					>
 						<img
@@ -580,7 +580,7 @@ function plural(n, kind) {
 					<button
 						v-if="p.can_remove"
 						type="button"
-						class="absolute top-1 right-1 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
+						class="absolute top-1 end-1 w-8 h-8 rounded-full bg-ink-900/70 text-white text-sm flex items-center justify-center"
 						:aria-label="__('Remove photo')"
 						data-doc-photo-remove
 						@click="removing = p"

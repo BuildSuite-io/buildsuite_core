@@ -21,6 +21,7 @@
 // Keyboard nav: ↑/↓ move highlight, Enter selects, Esc closes.
 
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
+import { isRTL } from "@/utils/translate";
 
 const props = defineProps({
 	modelValue: { type: [String, Number], default: null },
@@ -99,10 +100,11 @@ function positionPopover() {
 	const vh = window.innerHeight;
 	const spaceBelow = vh - rect.bottom - 12;
 	const spaceAbove = rect.top - 12;
-	const style = {
-		left: `${rect.left}px`,
-		width: `${Math.max(rect.width, 260)}px`,
-	};
+	// RTL: anchor the panel to the trigger's right (start) edge so it opens inward.
+	const style = isRTL()
+		? { right: `${document.documentElement.clientWidth - rect.right}px` }
+		: { left: `${rect.left}px` };
+	style.width = `${Math.max(rect.width, 260)}px`;
 	if (spaceBelow >= Math.min(MAX_H, 240) || spaceBelow >= spaceAbove) {
 		style.top = `${rect.bottom + 4}px`;
 		style.maxHeight = `${Math.max(160, Math.min(MAX_H, spaceBelow))}px`;
@@ -201,7 +203,7 @@ onBeforeUnmount(() => {
 		<button
 			ref="triggerRef"
 			type="button"
-			class="desk-input text-left flex items-center justify-between gap-2"
+			class="desk-input text-start flex items-center justify-between gap-2"
 			:class="{ 'opacity-50 cursor-not-allowed': disabled }"
 			:disabled="disabled"
 			@click="open"
@@ -213,7 +215,7 @@ onBeforeUnmount(() => {
 					v-if="allowClear && hasValue"
 					type="button"
 					class="text-ink-400 hover:text-danger-700 text-xs leading-none px-1"
-					aria-label="Clear"
+					:aria-label="__('Clear')"
 					@click.stop="clear"
 				>
 					×
@@ -261,7 +263,7 @@ onBeforeUnmount(() => {
 								<button
 									v-else
 									type="button"
-									class="w-full text-left px-3 py-1.5 text-sm flex items-center justify-between gap-2"
+									class="w-full text-start px-3 py-1.5 text-sm flex items-center justify-between gap-2"
 									:class="
 										row._idx === highlightedIndex
 											? 'bg-brand-50 text-brand-700'
@@ -288,7 +290,7 @@ onBeforeUnmount(() => {
 							</template>
 						</template>
 						<div v-else class="px-3 py-3 text-xs text-ink-400 italic text-center">
-							No matches.
+							{{ __("No matches.") }}
 						</div>
 					</div>
 				</div>

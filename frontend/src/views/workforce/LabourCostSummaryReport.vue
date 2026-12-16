@@ -17,7 +17,7 @@ import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import ReportFilters from "@/components/reports/ReportFilters.vue";
 import { getLabourCostSummary } from "@/data/workforceApi";
 import { useActiveCompany } from "@/composables/useActiveCompany";
-import { fmtINR, fmtDate } from "@/utils/format";
+import { fmtINR, fmtDate, LATN, numberLocale } from "@/utils/format";
 import { fmtManDays } from "@/utils/fullDay";
 import { __ } from "@/utils/translate";
 
@@ -75,7 +75,8 @@ const dash = (n) => !(Math.abs(Number(n) || 0) > 0.0001);
 const hrs = (n) =>
 	dash(n)
 		? "—"
-		: (Number(n) || 0).toLocaleString("en-IN", {
+		: (Number(n) || 0).toLocaleString(numberLocale("INR"), {
+				...LATN,
 				minimumFractionDigits: 1,
 				maximumFractionDigits: 1,
 		  });
@@ -172,7 +173,7 @@ const breadcrumbs = [
 					v-for="g in GROUPS"
 					:key="g[0]"
 					type="button"
-					class="px-3 py-1 text-xs border-l border-ink-200 first:border-l-0"
+					class="px-3 py-1 text-xs border-s border-ink-200 first:border-s-0"
 					:class="
 						groupBy === g[0]
 							? 'bg-brand-50 text-brand-700 font-medium'
@@ -266,23 +267,23 @@ const breadcrumbs = [
 						class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200"
 					>
 						<tr>
-							<th class="text-left px-3 py-2">{{ firstLabel }}</th>
-							<th v-if="groupBy === 'code'" class="text-left px-3 py-2">
+							<th class="text-start px-3 py-2">{{ firstLabel }}</th>
+							<th v-if="groupBy === 'code'" class="text-start px-3 py-2">
 								{{ __("Project") }}
 							</th>
-							<th class="text-right px-3 py-2">
+							<th class="text-end px-3 py-2">
 								{{ groupBy === "worker" ? __("Projects") : __("Workers") }}
 							</th>
-							<th v-if="groupBy === 'worker'" class="text-right px-3 py-2">
+							<th v-if="groupBy === 'worker'" class="text-end px-3 py-2">
 								{{ __("Days worked") }}
 							</th>
-							<th class="text-right px-3 py-2">{{ __("Hours") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Man-days") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Regular cost") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT hrs") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT cost") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Total") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT share") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Hours") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Man-days") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Regular cost") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT hrs") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT cost") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Total") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT share") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -308,37 +309,35 @@ const breadcrumbs = [
 							<td v-if="groupBy === 'code'" class="px-3 py-2 text-ink-700">
 								{{ r.project_label }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ groupBy === "worker" ? r.projects : r.workers }}
 							</td>
 							<td
 								v-if="groupBy === 'worker'"
-								class="px-3 py-2 text-right tabular-nums text-ink-700"
+								class="px-3 py-2 text-end tabular-nums text-ink-700"
 							>
 								{{ r.days_worked || "—" }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ hrs(r.hours) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 								{{ md(r.man_days) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ money(r.regular_cost) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ hrs(r.ot_hours) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ money(r.ot_cost) }}
 							</td>
-							<td
-								class="px-3 py-2 text-right tabular-nums text-ink-900 font-semibold"
-							>
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-semibold">
 								{{ money(r.total) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 								:class="shareClass(r.ot_share)"
 							>
 								{{ share(r.ot_share) }}
@@ -349,35 +348,35 @@ const breadcrumbs = [
 						<tr class="bg-ink-50 border-t border-ink-200 font-semibold text-ink-900">
 							<td class="px-3 py-2">{{ __("Total") }}</td>
 							<td v-if="groupBy === 'code'"></td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ groupBy === "worker" ? totals.projects : totals.workers }}
 							</td>
 							<td
 								v-if="groupBy === 'worker'"
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 							>
 								{{ totals.days_worked || "—" }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ hrs(totals.hours) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ md(totals.man_days) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ money(totals.regular_cost) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ hrs(totals.ot_hours) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ money(totals.ot_cost) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ money(totals.total) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 								:class="shareClass(totals.ot_share)"
 							>
 								{{ share(totals.ot_share) }}

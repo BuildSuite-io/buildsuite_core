@@ -35,7 +35,14 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
-import { fmtINR, fmtCompactINR, fmtDate, currencySymbol } from "@/utils/format";
+import {
+	fmtINR,
+	fmtCompactINR,
+	fmtDate,
+	currencySymbol,
+	LATN,
+	numberLocale,
+} from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __ } from "@/utils/translate";
 
@@ -1512,7 +1519,7 @@ const breadcrumbs = computed(() => {
 <template>
 	<div v-if="!boq" class="px-6 py-12 text-center text-ink-500">
 		<div class="text-sm">
-			BOQ <span class="font-mono">{{ id }}</span> not found.
+			BOQ <span class="font-mono">{{ id }}</span> {{ __("not found.") }}
 		</div>
 		<DeskLink to="/boq" class="text-sm mt-2 inline-block">{{
 			__("← Back to BOQ list")
@@ -1569,14 +1576,14 @@ const breadcrumbs = computed(() => {
 							></div>
 							<div
 								v-if="mobileMenuOpen"
-								class="absolute right-0 top-full mt-1 z-40 w-60 bg-white border border-ink-200 shadow-fp-lg py-1"
+								class="absolute end-0 top-full mt-1 z-40 w-60 bg-white border border-ink-200 shadow-fp-lg py-1"
 								style="border-radius: 6px"
 								@click="mobileMenuOpen = false"
 							>
 								<button
 									v-if="baseBoq"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									:class="compareMode ? 'text-brand-700 font-medium' : ''"
 									@click="compareMode = !compareMode"
 								>
@@ -1588,7 +1595,7 @@ const breadcrumbs = computed(() => {
 								</button>
 								<button
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="exportCsv"
 								>
 									⬇ {{ __("Export CSV") }}
@@ -1596,7 +1603,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="canCreate('boq')"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="openRevisionModal"
 								>
 									+ {{ __("Revision") }}
@@ -1604,7 +1611,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="isEditable && canEdit('boq')"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="openImport"
 								>
 									{{ __("Import from Template…") }}
@@ -1612,7 +1619,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="isEditable && canEdit('boq')"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="router.push(`/boq/${boq.id}/import`)"
 								>
 									{{ __("Import from Excel…") }}
@@ -1620,7 +1627,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="canCreate('boq')"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="openClone"
 								>
 									{{ __("Clone…") }}
@@ -1628,7 +1635,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="!hasProject && canEdit('boq')"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="openAttachModal"
 								>
 									{{ __("Attach to a project…") }}
@@ -1636,7 +1643,7 @@ const breadcrumbs = computed(() => {
 								<button
 									v-if="canSetUpWork"
 									type="button"
-									class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+									class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 									@click="openProjectModal('setup')"
 								>
 									{{ __("Set up work packages and tasks…") }}
@@ -1645,7 +1652,7 @@ const breadcrumbs = computed(() => {
 									<div class="my-1 border-t border-ink-100"></div>
 									<button
 										type="button"
-										class="w-full text-left text-xs px-3 py-2 hover:bg-ink-50"
+										class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 										style="color: #b91c1c"
 										@click="removeBoq"
 									>
@@ -1765,9 +1772,9 @@ const breadcrumbs = computed(() => {
 					{{ __("Collapse all") }}
 				</button>
 				<!-- Tree search — filters to matching paths + auto-expands -->
-				<div class="relative ml-2">
+				<div class="relative ms-2">
 					<svg
-						class="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-400 pointer-events-none"
+						class="absolute start-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-400 pointer-events-none"
 						viewBox="0 0 24 24"
 						fill="none"
 						stroke="currentColor"
@@ -1784,12 +1791,12 @@ const breadcrumbs = computed(() => {
 						:aria-label="__('Search BOQ tree by code or description')"
 						:placeholder="__('Search code / description…')"
 						class="desk-input !py-1 !text-xs"
-						style="width: 240px; padding-left: 26px; padding-right: 22px"
+						style="width: 240px; padding-inline-start: 26px; padding-inline-end: 22px"
 					/>
 					<button
 						v-if="search"
 						type="button"
-						class="absolute right-1.5 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700 text-sm leading-none"
+						class="absolute end-1.5 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-700 text-sm leading-none"
 						@click="search = ''"
 					>
 						×
@@ -1808,12 +1815,12 @@ const breadcrumbs = computed(() => {
 							: __("No matches")
 					}}
 				</span>
-				<div v-if="compareMode && baseBoq" class="ml-2 text-[11px] text-ink-500">
+				<div v-if="compareMode && baseBoq" class="ms-2 text-[11px] text-ink-500">
 					{{ __("Δ vs R{0} shown on each item row", [baseBoq.revision]) }}
 				</div>
-				<div class="ml-auto flex items-center gap-2">
+				<div class="ms-auto flex items-center gap-2">
 					<span v-if="!isEditable" class="text-[11px] text-ink-400 italic">
-						{{ __(boq.status) }} — read-only · use
+						{{ __("{0} — read-only · use", [__(boq.status)]) }}
 						<button
 							v-if="canCreate('boq')"
 							type="button"
@@ -1822,7 +1829,7 @@ const breadcrumbs = computed(() => {
 						>
 							+ {{ __("Revision") }}
 						</button>
-						to make changes
+						{{ __("to make changes") }}
 					</span>
 					<button
 						v-if="isEditable && canEdit('boq')"
@@ -1847,14 +1854,12 @@ const breadcrumbs = computed(() => {
 					<div class="px-3 py-2">{{ __("Code") }}</div>
 					<div class="px-3 py-2">{{ __("Description") }}</div>
 					<div class="px-3 py-2">{{ __("Unit") }}</div>
-					<div class="px-3 py-2 text-right">{{ __("Plan Qty") }}</div>
-					<div class="px-3 py-2 text-right">
-						{{ __("Rate") }} ({{ currencySymbol() }})
-					</div>
-					<div class="px-3 py-2 text-right">{{ __("Planned") }}</div>
-					<div class="px-3 py-2 text-right">{{ __("Committed") }}</div>
-					<div class="px-3 py-2 text-right">{{ __("Actual") }}</div>
-					<div class="px-3 py-2 text-right">{{ __("Variance") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Plan Qty") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Rate") }} ({{ currencySymbol() }})</div>
+					<div class="px-3 py-2 text-end">{{ __("Planned") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Committed") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Actual") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Variance") }}</div>
 					<div class="px-3 py-2">{{ __("WP") }}</div>
 					<div class="px-3 py-2 text-center">{{ __("Task") }}</div>
 					<div class="px-3 py-2">{{ __("Cost Head") }}</div>
@@ -1872,7 +1877,7 @@ const breadcrumbs = computed(() => {
 						:style="treeGridStyle"
 						@click="toggleGroup(g.id)"
 					>
-						<div class="flex items-center pl-1.5">
+						<div class="flex items-center ps-1.5">
 							<button
 								type="button"
 								class="boq-toggle"
@@ -1890,6 +1895,7 @@ const breadcrumbs = computed(() => {
 								@click.stop="toggleGroup(g.id)"
 							>
 								<svg
+									class="rtl:-scale-x-100"
 									viewBox="0 0 24 24"
 									fill="none"
 									stroke="currentColor"
@@ -1908,15 +1914,15 @@ const breadcrumbs = computed(() => {
 						</div>
 						<div></div>
 						<div></div>
-						<div class="px-3 py-2 text-right text-[11px] text-ink-500">
+						<div class="px-3 py-2 text-end text-[11px] text-ink-500">
 							{{ groupTotals(g.id).count }} {{ __("items") }}
 						</div>
 						<div
-							class="px-3 py-2 text-right tabular-nums text-sm font-medium text-ink-900"
+							class="px-3 py-2 text-end tabular-nums text-sm font-medium text-ink-900"
 						>
 							{{ fmtCompactINR(groupTotals(g.id).planned) }}
 						</div>
-						<div class="px-3 py-2 text-right tabular-nums text-sm text-info-700">
+						<div class="px-3 py-2 text-end tabular-nums text-sm text-info-700">
 							<button
 								v-if="groupCommitted(g)"
 								type="button"
@@ -1930,7 +1936,7 @@ const breadcrumbs = computed(() => {
 							</button>
 							<span v-else>{{ fmtCompactINR(groupCommitted(g)) }}</span>
 						</div>
-						<div class="px-3 py-2 text-right text-sm text-ink-700">
+						<div class="px-3 py-2 text-end text-sm text-ink-700">
 							<span v-if="groupActual(g)" class="relative inline-block group/cov">
 								<button
 									type="button"
@@ -1947,7 +1953,7 @@ const breadcrumbs = computed(() => {
 								<!-- Coverage shown on hover only, so it doesn't grow the row height. -->
 								<span
 									v-if="groupCoverage(g) && groupCoverage(g).groupCoded > 0.5"
-									class="pointer-events-none absolute right-0 bottom-full mb-1 hidden group-hover/cov:block z-30 whitespace-nowrap bg-ink-900 text-white text-[10px] px-2 py-1 rounded shadow-lg"
+									class="pointer-events-none absolute end-0 bottom-full mb-1 hidden group-hover/cov:block z-30 whitespace-nowrap bg-ink-900 text-white text-[10px] px-2 py-1 rounded shadow-lg"
 								>
 									{{
 										__("{0} of {1} at item level", [
@@ -1960,7 +1966,7 @@ const breadcrumbs = computed(() => {
 							<span v-else class="text-ink-300">—</span>
 						</div>
 						<div
-							class="px-3 py-2 text-right text-sm tabular-nums font-medium"
+							class="px-3 py-2 text-end text-sm tabular-nums font-medium"
 							:class="
 								variancePill(
 									((groupActual(g) - groupTotals(g.id).planned) /
@@ -1987,7 +1993,7 @@ const breadcrumbs = computed(() => {
 						<!-- Edit / Delete (hover-visible, only when BOQ is Draft) -->
 						<div
 							v-if="isEditable && canEdit('boq')"
-							class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm"
+							class="absolute end-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm"
 							style="border-radius: 2px"
 						>
 							<button
@@ -2043,7 +2049,7 @@ const breadcrumbs = computed(() => {
 								<!-- Edit / Delete (hover-visible, only when BOQ is Draft) -->
 								<div
 									v-if="isEditable && canEdit('boq')"
-									class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm z-10"
+									class="absolute end-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm z-10"
 									style="border-radius: 2px"
 								>
 									<button
@@ -2095,7 +2101,7 @@ const breadcrumbs = computed(() => {
 								<!-- One step in from the group (16px): the chevron and the code. On every
 								     item; one with no sub-items shows a plain chevron and opens to
 								     "+ Add sub-item". -->
-								<div class="flex items-center pl-[22px]">
+								<div class="flex items-center ps-[22px]">
 									<button
 										type="button"
 										class="boq-toggle"
@@ -2120,6 +2126,7 @@ const breadcrumbs = computed(() => {
 										@click.stop="toggleItem(item.id)"
 									>
 										<svg
+											class="rtl:-scale-x-100"
 											viewBox="0 0 24 24"
 											fill="none"
 											stroke="currentColor"
@@ -2132,7 +2139,7 @@ const breadcrumbs = computed(() => {
 										</svg>
 									</button>
 								</div>
-								<div class="pl-7 pr-3 py-1.5 font-mono text-xs text-ink-700">
+								<div class="ps-7 pe-3 py-1.5 font-mono text-xs text-ink-700">
 									{{ item.code }}
 								</div>
 								<div class="px-3 py-1.5 text-sm text-ink-800 min-w-0 break-words">
@@ -2144,7 +2151,7 @@ const breadcrumbs = computed(() => {
 											baseAmount(item.code) !== null &&
 											baseAmount(item.code) !== item.plannedAmount
 										"
-										class="ml-2 text-[10px] px-1 py-0.5 rounded font-medium"
+										class="ms-2 text-[10px] px-1 py-0.5 rounded font-medium"
 										:class="
 											item.plannedAmount > baseAmount(item.code)
 												? 'bg-danger-50 text-danger-700'
@@ -2161,22 +2168,22 @@ const breadcrumbs = computed(() => {
 								</div>
 								<div class="px-3 py-1.5 text-xs text-ink-600">{{ item.unit }}</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm text-ink-700"
+									class="px-3 py-1.5 text-end tabular-nums text-sm text-ink-700"
 								>
-									{{ item.plannedQty.toLocaleString("en-IN") }}
+									{{ item.plannedQty.toLocaleString(numberLocale("INR"), LATN) }}
 								</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm text-ink-700"
+									class="px-3 py-1.5 text-end tabular-nums text-sm text-ink-700"
 								>
-									{{ item.rate.toLocaleString("en-IN") }}
+									{{ item.rate.toLocaleString(numberLocale("INR"), LATN) }}
 								</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm text-ink-900"
+									class="px-3 py-1.5 text-end tabular-nums text-sm text-ink-900"
 								>
 									{{ fmtCompactINR(item.plannedAmount) }}
 								</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm text-info-700"
+									class="px-3 py-1.5 text-end tabular-nums text-sm text-info-700"
 								>
 									<button
 										v-if="itemCommitted(item)"
@@ -2229,7 +2236,7 @@ const breadcrumbs = computed(() => {
 									</div>
 								</div>
 								<div
-									class="px-3 py-1.5 text-right tabular-nums text-sm"
+									class="px-3 py-1.5 text-end tabular-nums text-sm"
 									:class="
 										variancePill(
 											((itemActual(item) - item.plannedAmount) /
@@ -2297,14 +2304,14 @@ const breadcrumbs = computed(() => {
 									<div></div>
 									<div></div>
 									<div
-										class="pr-3 py-1 text-xs text-ink-600 pl-10 min-w-0 break-words"
+										class="pe-3 py-1 text-xs text-ink-600 ps-10 min-w-0 break-words"
 									>
 										↳ {{ si.description }}
 										<DeskLink
 											v-if="si.rateMasterId"
 											:to="`/rate-master/${si.rateMasterId}`"
 											@click.stop
-											class="ml-2 text-[10px] font-mono"
+											class="ms-2 text-[10px] font-mono"
 											>{{ si.rateMasterId }}</DeskLink
 										>
 									</div>
@@ -2312,22 +2319,22 @@ const breadcrumbs = computed(() => {
 										{{ si.uom || item.unit }}
 									</div>
 									<div
-										class="px-3 py-1 text-right tabular-nums text-xs text-ink-500"
+										class="px-3 py-1 text-end tabular-nums text-xs text-ink-500"
 									>
 										{{ si.qtyPerUnit }}
 									</div>
 									<div
-										class="px-3 py-1 text-right tabular-nums text-xs text-ink-500"
+										class="px-3 py-1 text-end tabular-nums text-xs text-ink-500"
 									>
-										{{ si.rate.toLocaleString("en-IN") }}
+										{{ si.rate.toLocaleString(numberLocale("INR"), LATN) }}
 									</div>
 									<div
-										class="px-3 py-1 text-right tabular-nums text-xs text-ink-700"
+										class="px-3 py-1 text-end tabular-nums text-xs text-ink-700"
 									>
 										{{ fmtINR(si.amount) }}
 									</div>
 									<div></div>
-									<div class="px-3 py-1 text-right text-[10px] text-ink-400">
+									<div class="px-3 py-1 text-end text-[10px] text-ink-400">
 										{{ __("per") }} {{ item.unit }}
 									</div>
 									<div></div>
@@ -2338,7 +2345,7 @@ const breadcrumbs = computed(() => {
 									<!-- Edit / Delete (hover-visible) -->
 									<div
 										v-if="isEditable && canEdit('boq')"
-										class="absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm z-10"
+										class="absolute end-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm z-10"
 										style="border-radius: 2px"
 									>
 										<button
@@ -2386,7 +2393,7 @@ const breadcrumbs = computed(() => {
 								>
 									<div></div>
 									<div></div>
-									<div class="pr-3 py-1 pl-10">
+									<div class="pe-3 py-1 ps-10">
 										{{ __("No rate analysis recorded for this item.") }}
 									</div>
 									<div></div>
@@ -2411,7 +2418,7 @@ const breadcrumbs = computed(() => {
 									<div></div>
 									<div></div>
 									<div
-										class="pr-3 py-1 pl-10 text-[11px] text-brand-700 font-medium"
+										class="pe-3 py-1 ps-10 text-[11px] text-brand-700 font-medium"
 									>
 										+ {{ __("Add sub-item to {0}", [item.code]) }}
 									</div>
@@ -2477,7 +2484,7 @@ const breadcrumbs = computed(() => {
 					<button
 						v-if="isEditable && canEdit('boq')"
 						type="button"
-						class="desk-link ml-1"
+						class="desk-link ms-1"
 						@click="openAddGroup"
 					>
 						+ {{ __("Add the first group") }}
@@ -2503,7 +2510,7 @@ const breadcrumbs = computed(() => {
 						<button
 							type="button"
 							@click="groupModal = null"
-							class="ml-auto text-ink-400 hover:text-ink-900"
+							class="ms-auto text-ink-400 hover:text-ink-900"
 							:aria-label="__('Close')"
 						>
 							<svg
@@ -2579,7 +2586,7 @@ const breadcrumbs = computed(() => {
 						<button
 							type="button"
 							@click="itemModal = null"
-							class="ml-auto text-ink-400 hover:text-ink-900"
+							class="ms-auto text-ink-400 hover:text-ink-900"
 							:aria-label="__('Close')"
 						>
 							<svg
@@ -2646,7 +2653,7 @@ const breadcrumbs = computed(() => {
 								<DeskInput v-model="itemForm.rate" type="number" />
 							</DeskField>
 							<DeskField :label="__('Amount')">
-								<div class="desk-input bg-ink-50 text-right tabular-nums">
+								<div class="desk-input bg-ink-50 text-end tabular-nums">
 									{{ fmtINR(itemPlannedAmountPreview) }}
 								</div>
 							</DeskField>
@@ -2660,8 +2667,8 @@ const breadcrumbs = computed(() => {
 							@click="itemMoreOpen = !itemMoreOpen"
 						>
 							<svg
-								class="w-3.5 h-3.5 transition-transform"
-								:class="itemMoreOpen ? 'rotate-90' : ''"
+								class="w-3.5 h-3.5 transition-transform rtl:-scale-x-100"
+								:class="itemMoreOpen ? 'rotate-90 rtl:-rotate-90' : ''"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -2776,7 +2783,7 @@ const breadcrumbs = computed(() => {
 						<button
 							type="button"
 							@click="subItemModal = null"
-							class="ml-auto text-ink-400 hover:text-ink-900"
+							class="ms-auto text-ink-400 hover:text-ink-900"
 							:aria-label="__('Close')"
 						>
 							<svg
@@ -2841,7 +2848,7 @@ const breadcrumbs = computed(() => {
 								<DeskInput v-model="subItemForm.rate" type="number" />
 							</DeskField>
 							<DeskField :label="__('Amount')" :hint="__('qty × rate (auto)')">
-								<div class="desk-input bg-ink-50 text-right tabular-nums">
+								<div class="desk-input bg-ink-50 text-end tabular-nums">
 									{{ fmtINR(subItemAmountPreview) }}
 								</div>
 							</DeskField>
@@ -2902,7 +2909,7 @@ const breadcrumbs = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							@click="closeRevisionModal"
 						>
 							×
@@ -3004,7 +3011,7 @@ const breadcrumbs = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							@click="attachModalOpen = false"
 						>
 							×
@@ -3076,7 +3083,7 @@ const breadcrumbs = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							@click="bidModalOpen = false"
 						>
 							×
@@ -3087,7 +3094,7 @@ const breadcrumbs = computed(() => {
 							<div class="grid grid-cols-2 gap-2">
 								<button
 									type="button"
-									class="text-left border px-3 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
+									class="text-start border px-3 py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
 									style="border-radius: 6px"
 									:class="
 										bidForm.kind === 'Quotation'
@@ -3110,7 +3117,7 @@ const breadcrumbs = computed(() => {
 								</button>
 								<button
 									type="button"
-									class="text-left border px-3 py-2.5"
+									class="text-start border px-3 py-2.5"
 									style="border-radius: 6px"
 									:class="
 										bidForm.kind === 'Tender'
@@ -3140,7 +3147,7 @@ const breadcrumbs = computed(() => {
 							<div class="grid grid-cols-2 gap-2">
 								<button
 									type="button"
-									class="text-left border px-3 py-2.5"
+									class="text-start border px-3 py-2.5"
 									style="border-radius: 6px"
 									:class="
 										bidForm.lineMode === 'item'
@@ -3158,7 +3165,7 @@ const breadcrumbs = computed(() => {
 								</button>
 								<button
 									type="button"
-									class="text-left border px-3 py-2.5"
+									class="text-start border px-3 py-2.5"
 									style="border-radius: 6px"
 									:class="
 										bidForm.lineMode === 'group'
@@ -3253,7 +3260,7 @@ const breadcrumbs = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							@click="projectModal = null"
 						>
 							×
@@ -3482,7 +3489,7 @@ const breadcrumbs = computed(() => {
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							@click="importModal = false"
 						>
 							×
@@ -3539,7 +3546,7 @@ const breadcrumbs = computed(() => {
 										}}
 									</div>
 								</div>
-								<div class="text-right">
+								<div class="text-end">
 									<div
 										class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 									>
@@ -3562,9 +3569,9 @@ const breadcrumbs = computed(() => {
 								<div class="px-2 py-1.5">#</div>
 								<div class="px-2 py-1.5">{{ __("Source") }}</div>
 								<div class="px-2 py-1.5">{{ __("Unit") }}</div>
-								<div class="px-2 py-1.5 text-right">{{ __("Qty") }}</div>
-								<div class="px-2 py-1.5 text-right">{{ __("Rate") }}</div>
-								<div class="px-2 py-1.5 text-right">{{ __("Amount") }}</div>
+								<div class="px-2 py-1.5 text-end">{{ __("Qty") }}</div>
+								<div class="px-2 py-1.5 text-end">{{ __("Rate") }}</div>
+								<div class="px-2 py-1.5 text-end">{{ __("Amount") }}</div>
 								<div class="px-2 py-1.5">{{ __("Cost head") }}</div>
 							</div>
 
@@ -3589,7 +3596,7 @@ const breadcrumbs = computed(() => {
 										<div class="text-ink-500 text-[11px] truncate">
 											<span
 												v-if="row.source_kind"
-												class="text-[9px] px-1 py-0.5 mr-1 font-medium uppercase tracking-wider"
+												class="text-[9px] px-1 py-0.5 me-1 font-medium uppercase tracking-wider"
 												:class="
 													row.source_kind === 'Assembly'
 														? 'bg-brand-50 text-brand-700'
@@ -3602,14 +3609,14 @@ const breadcrumbs = computed(() => {
 										</div>
 									</div>
 									<div class="px-2 py-2 text-ink-700">{{ row.unit || "—" }}</div>
-									<div class="px-2 py-2 text-right tabular-nums text-ink-700">
+									<div class="px-2 py-2 text-end tabular-nums text-ink-700">
 										{{ row.qty }}
 									</div>
-									<div class="px-2 py-2 text-right tabular-nums text-ink-700">
+									<div class="px-2 py-2 text-end tabular-nums text-ink-700">
 										{{ fmtINR(row.rate) }}
 									</div>
 									<div
-										class="px-2 py-2 text-right tabular-nums font-medium text-ink-900"
+										class="px-2 py-2 text-end tabular-nums font-medium text-ink-900"
 									>
 										{{ fmtINR(row.amount) }}
 									</div>
@@ -3628,13 +3635,13 @@ const breadcrumbs = computed(() => {
 								"
 							>
 								<div
-									class="px-2 py-2 text-right text-[11px] uppercase tracking-wider text-ink-500 font-medium"
+									class="px-2 py-2 text-end text-[11px] uppercase tracking-wider text-ink-500 font-medium"
 									style="grid-column: 1 / span 5"
 								>
 									{{ __("Total of imported lines") }}
 								</div>
 								<div
-									class="px-2 py-2 text-right tabular-nums font-semibold text-ink-900"
+									class="px-2 py-2 text-end tabular-nums font-semibold text-ink-900"
 								>
 									{{ fmtINR(importPreview.total) }}
 								</div>
@@ -3696,7 +3703,7 @@ const breadcrumbs = computed(() => {
 						<button
 							type="button"
 							@click="cloneModal = false"
-							class="ml-auto text-ink-400 hover:text-ink-900"
+							class="ms-auto text-ink-400 hover:text-ink-900"
 						>
 							✕
 						</button>
@@ -3854,10 +3861,12 @@ const breadcrumbs = computed(() => {
 								class="text-[10px] uppercase tracking-wider text-ink-500 border-b border-ink-200"
 							>
 								<tr>
-									<th class="text-left py-2 pr-2">{{ __("Worker") }}</th>
-									<th class="text-left py-2 pr-2">{{ __("Day / overtime") }}</th>
-									<th class="text-right py-2 pr-2">{{ __("Rate") }}</th>
-									<th class="text-right py-2">{{ __("Amount") }}</th>
+									<th class="text-start py-2 pe-2">{{ __("Worker") }}</th>
+									<th class="text-start py-2 pe-2">
+										{{ __("Day / overtime") }}
+									</th>
+									<th class="text-end py-2 pe-2">{{ __("Rate") }}</th>
+									<th class="text-end py-2">{{ __("Amount") }}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -3866,10 +3875,10 @@ const breadcrumbs = computed(() => {
 									:key="e.source_doctype + e.source_name"
 									class="border-b border-ink-100 last:border-0"
 								>
-									<td class="py-2 pr-2">
+									<td class="py-2 pe-2">
 										<button
 											type="button"
-											class="text-brand-700 hover:underline text-left"
+											class="text-brand-700 hover:underline text-start"
 											@click="openActualSource(e)"
 										>
 											{{ e.employee_name }}
@@ -3881,15 +3890,15 @@ const breadcrumbs = computed(() => {
 											<span v-if="e.date"> · {{ fmtDate(e.date) }}</span>
 										</div>
 									</td>
-									<td class="py-2 pr-2 text-ink-600 whitespace-nowrap">
+									<td class="py-2 pe-2 text-ink-600 whitespace-nowrap">
 										{{ e.kind === "Overtime" ? __("Overtime") : __(e.kind) }}
 										· {{ e.quantity }} {{ e.unit }}
 									</td>
-									<td class="py-2 pr-2 text-right tabular-nums text-ink-600">
+									<td class="py-2 pe-2 text-end tabular-nums text-ink-600">
 										{{ fmtINR(e.rate) }}
 									</td>
 									<td
-										class="py-2 text-right tabular-nums text-ink-900 font-medium"
+										class="py-2 text-end tabular-nums text-ink-900 font-medium"
 									>
 										{{ fmtINR(e.amount) }}
 									</td>
@@ -3899,7 +3908,7 @@ const breadcrumbs = computed(() => {
 								<tr class="border-t-2 border-ink-200">
 									<td
 										colspan="3"
-										class="py-2 text-right text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
+										class="py-2 text-end text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
 									>
 										{{
 											drillTab === "timesheets"
@@ -3908,7 +3917,7 @@ const breadcrumbs = computed(() => {
 										}}
 									</td>
 									<td
-										class="py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+										class="py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 									>
 										{{ fmtINR(labourTotal) }}
 									</td>
@@ -3928,11 +3937,11 @@ const breadcrumbs = computed(() => {
 								class="text-[10px] uppercase tracking-wider text-ink-500 border-b border-ink-200"
 							>
 								<tr>
-									<th class="text-left py-2 pr-2">{{ __("Machine") }}</th>
-									<th class="text-left py-2 pr-2">{{ __("Time used") }}</th>
-									<th class="text-right py-2 pr-2">{{ __("Rate") }}</th>
-									<th class="text-right py-2 pr-2">{{ __("Fuel") }}</th>
-									<th class="text-right py-2">{{ __("Amount") }}</th>
+									<th class="text-start py-2 pe-2">{{ __("Machine") }}</th>
+									<th class="text-start py-2 pe-2">{{ __("Time used") }}</th>
+									<th class="text-end py-2 pe-2">{{ __("Rate") }}</th>
+									<th class="text-end py-2 pe-2">{{ __("Fuel") }}</th>
+									<th class="text-end py-2">{{ __("Amount") }}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -3941,10 +3950,10 @@ const breadcrumbs = computed(() => {
 									:key="e.source_name"
 									class="border-b border-ink-100 last:border-0"
 								>
-									<td class="py-2 pr-2">
+									<td class="py-2 pe-2">
 										<button
 											type="button"
-											class="text-brand-700 hover:underline text-left"
+											class="text-brand-700 hover:underline text-start"
 											@click="openActualSource(e)"
 										>
 											{{ e.machine_name }}
@@ -3954,17 +3963,17 @@ const breadcrumbs = computed(() => {
 											<span v-if="e.date"> · {{ fmtDate(e.date) }}</span>
 										</div>
 									</td>
-									<td class="py-2 pr-2 text-ink-600 whitespace-nowrap">
+									<td class="py-2 pe-2 text-ink-600 whitespace-nowrap">
 										{{ e.quantity }} {{ e.unit }}
 									</td>
-									<td class="py-2 pr-2 text-right tabular-nums text-ink-600">
+									<td class="py-2 pe-2 text-end tabular-nums text-ink-600">
 										{{ fmtINR(e.rate) }}
 									</td>
-									<td class="py-2 pr-2 text-right tabular-nums text-ink-600">
+									<td class="py-2 pe-2 text-end tabular-nums text-ink-600">
 										{{ fmtINR(e.fuel) }}
 									</td>
 									<td
-										class="py-2 text-right tabular-nums text-ink-900 font-medium"
+										class="py-2 text-end tabular-nums text-ink-900 font-medium"
 									>
 										{{ fmtINR(e.amount) }}
 									</td>
@@ -3974,12 +3983,12 @@ const breadcrumbs = computed(() => {
 								<tr class="border-t-2 border-ink-200">
 									<td
 										colspan="4"
-										class="py-2 text-right text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
+										class="py-2 text-end text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
 									>
 										{{ __("Machinery total") }}
 									</td>
 									<td
-										class="py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+										class="py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 									>
 										{{ fmtINR(machineryTotal) }}
 									</td>
@@ -3992,11 +4001,11 @@ const breadcrumbs = computed(() => {
 							class="text-[10px] uppercase tracking-wider text-ink-500 border-b border-ink-200"
 						>
 							<tr>
-								<th class="text-left py-2 pr-2">{{ __("Type") }}</th>
-								<th class="text-left py-2 pr-2">{{ __("Source document") }}</th>
-								<th class="text-left py-2 pr-2">{{ __("Party") }}</th>
-								<th class="text-left py-2 pr-2">{{ __("Date") }}</th>
-								<th class="text-right py-2">{{ __("Amount") }}</th>
+								<th class="text-start py-2 pe-2">{{ __("Type") }}</th>
+								<th class="text-start py-2 pe-2">{{ __("Source document") }}</th>
+								<th class="text-start py-2 pe-2">{{ __("Party") }}</th>
+								<th class="text-start py-2 pe-2">{{ __("Date") }}</th>
+								<th class="text-end py-2">{{ __("Amount") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -4005,7 +4014,7 @@ const breadcrumbs = computed(() => {
 								:key="i"
 								class="border-b border-ink-100 last:border-0"
 							>
-								<td class="py-2 pr-2">
+								<td class="py-2 pe-2">
 									<span
 										class="text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap"
 										:class="
@@ -4015,10 +4024,10 @@ const breadcrumbs = computed(() => {
 										>{{ __(e.cost_type) }}</span
 									>
 								</td>
-								<td class="py-2 pr-2">
+								<td class="py-2 pe-2">
 									<button
 										type="button"
-										class="text-brand-700 hover:underline text-left"
+										class="text-brand-700 hover:underline text-start"
 										@click="openActualSource(e)"
 									>
 										{{ e.source_doctype }} ·
@@ -4028,11 +4037,11 @@ const breadcrumbs = computed(() => {
 										{{ e.label }}
 									</div>
 								</td>
-								<td class="py-2 pr-2 text-ink-600">{{ e.party || "—" }}</td>
-								<td class="py-2 pr-2 text-ink-500 whitespace-nowrap">
+								<td class="py-2 pe-2 text-ink-600">{{ e.party || "—" }}</td>
+								<td class="py-2 pe-2 text-ink-500 whitespace-nowrap">
 									{{ e.date ? fmtDate(e.date) : "—" }}
 								</td>
-								<td class="py-2 text-right tabular-nums text-ink-900 font-medium">
+								<td class="py-2 text-end tabular-nums text-ink-900 font-medium">
 									{{ fmtINR(e.amount) }}
 								</td>
 							</tr>
@@ -4041,12 +4050,12 @@ const breadcrumbs = computed(() => {
 							<tr class="border-t-2 border-ink-200">
 								<td
 									colspan="4"
-									class="py-2 text-right text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
+									class="py-2 text-end text-[11px] font-semibold text-ink-700 uppercase tracking-wider"
 								>
 									{{ __("Total actual") }}
 								</td>
 								<td
-									class="py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+									class="py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 								>
 									{{ fmtINR(actualsDrill.total) }}
 								</td>
@@ -4109,12 +4118,12 @@ const breadcrumbs = computed(() => {
 							class="text-[10px] uppercase tracking-wider text-ink-500 border-b border-ink-200"
 						>
 							<tr>
-								<th class="text-left py-2 pr-2">{{ __("Order") }}</th>
-								<th class="text-left py-2 pr-2">
+								<th class="text-start py-2 pe-2">{{ __("Order") }}</th>
+								<th class="text-start py-2 pe-2">
 									{{ __("Supplier / subcontractor") }}
 								</th>
-								<th class="text-left py-2 pr-2">{{ __("Scope / item") }}</th>
-								<th class="text-right py-2">{{ __("Amount") }}</th>
+								<th class="text-start py-2 pe-2">{{ __("Scope / item") }}</th>
+								<th class="text-end py-2">{{ __("Amount") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -4123,10 +4132,10 @@ const breadcrumbs = computed(() => {
 								:key="e.source_doctype + e.source_name + e.description"
 								class="border-b border-ink-100 last:border-0"
 							>
-								<td class="py-2 pr-2">
+								<td class="py-2 pe-2">
 									<button
 										type="button"
-										class="text-brand-700 hover:underline text-left"
+										class="text-brand-700 hover:underline text-start"
 										@click="openCommittedSource(e)"
 									>
 										{{ e.source_name }}
@@ -4139,11 +4148,11 @@ const breadcrumbs = computed(() => {
 										}}
 									</div>
 								</td>
-								<td class="py-2 pr-2 text-ink-600">{{ e.party || "—" }}</td>
-								<td class="py-2 pr-2 text-ink-600">
+								<td class="py-2 pe-2 text-ink-600">{{ e.party || "—" }}</td>
+								<td class="py-2 pe-2 text-ink-600">
 									{{ e.description || e.cost_code_label || "—" }}
 								</td>
-								<td class="py-2 text-right tabular-nums text-ink-900 font-medium">
+								<td class="py-2 text-end tabular-nums text-ink-900 font-medium">
 									{{ fmtINR(e.amount) }}
 								</td>
 							</tr>
@@ -4152,13 +4161,11 @@ const breadcrumbs = computed(() => {
 							<tr class="border-t-2 border-ink-200">
 								<td
 									colspan="3"
-									class="py-2 pr-2 text-right text-[10px] uppercase tracking-wider text-ink-500 font-medium"
+									class="py-2 pe-2 text-end text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 								>
 									{{ __("Total committed") }}
 								</td>
-								<td
-									class="py-2 text-right tabular-nums text-ink-900 font-semibold"
-								>
+								<td class="py-2 text-end tabular-nums text-ink-900 font-semibold">
 									{{ fmtINR(committedDrill.total) }}
 								</td>
 							</tr>

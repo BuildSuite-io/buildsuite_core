@@ -552,7 +552,7 @@ const expenseAccountFilters = computed(() => [
 					{{ t.label
 					}}<span
 						v-if="t.count != null"
-						class="ml-1"
+						class="ms-1"
 						:class="t.count > 0 ? 'text-warning-700 font-semibold' : 'text-ink-400'"
 						>({{ t.count }})</span
 					>
@@ -567,12 +567,12 @@ const expenseAccountFilters = computed(() => [
 							class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 						>
 							<tr>
-								<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Description") }}</th>
-								<th class="text-left px-4 py-2">{{ __("By") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Source") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Account") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Description") }}</th>
+								<th class="text-start px-4 py-2">{{ __("By") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Source") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Account") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
 								<th class="px-4 py-2"></th>
 							</tr>
 						</thead>
@@ -586,7 +586,7 @@ const expenseAccountFilters = computed(() => [
 								<td class="px-4 py-2.5 text-ink-500">{{ fmtDate(e.date) }}</td>
 								<td class="px-4 py-2.5 text-ink-900">
 									{{ e.description
-									}}<span v-if="e.has_attachment" class="ml-1 text-ink-400"
+									}}<span v-if="e.has_attachment" class="ms-1 text-ink-400"
 										>📎</span
 									>
 									<div class="text-[10px] text-ink-400">
@@ -621,11 +621,11 @@ const expenseAccountFilters = computed(() => [
 									{{ e.expense_account || e.cost_code || "—" }}
 								</td>
 								<td
-									class="px-4 py-2.5 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2.5 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(e.amount) }}
 								</td>
-								<td class="px-4 py-2.5 text-right">
+								<td class="px-4 py-2.5 text-end">
 									<button
 										type="button"
 										class="desk-save-btn"
@@ -725,7 +725,7 @@ const expenseAccountFilters = computed(() => [
 					>
 						{{ __("Clear filters") }}
 					</button>
-					<span class="text-[11px] text-ink-400 ml-auto">{{
+					<span class="text-[11px] text-ink-400 ms-auto">{{
 						__(allExpenses.length === 1 ? "{0} expense" : "{0} expenses", [
 							allExpenses.length,
 						])
@@ -737,13 +737,13 @@ const expenseAccountFilters = computed(() => [
 							class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 						>
 							<tr>
-								<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Description") }}</th>
-								<th class="text-left px-4 py-2">{{ __("By") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Source") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Account") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Status") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Description") }}</th>
+								<th class="text-start px-4 py-2">{{ __("By") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Source") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Account") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -756,7 +756,7 @@ const expenseAccountFilters = computed(() => [
 								<td class="px-4 py-2.5 text-ink-500">{{ fmtDate(e.date) }}</td>
 								<td class="px-4 py-2.5 text-ink-900">
 									{{ e.description
-									}}<span v-if="e.has_attachment" class="ml-1 text-ink-400"
+									}}<span v-if="e.has_attachment" class="ms-1 text-ink-400"
 										>📎</span
 									>
 									<div class="text-[10px] text-ink-400">
@@ -791,7 +791,7 @@ const expenseAccountFilters = computed(() => [
 									{{ e.expense_account || e.cost_code || "—" }}
 								</td>
 								<td
-									class="px-4 py-2.5 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2.5 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(e.amount) }}
 								</td>
@@ -867,7 +867,7 @@ const expenseAccountFilters = computed(() => [
 					>
 						{{ __("Clear") }}
 					</button>
-					<span class="text-[11px] text-ink-400 ml-auto">{{
+					<span class="text-[11px] text-ink-400 ms-auto">{{
 						__(myExpenses.length === 1 ? "{0} expense" : "{0} expenses", [
 							myExpenses.length,
 						])
@@ -879,13 +879,13 @@ const expenseAccountFilters = computed(() => [
 							class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 						>
 							<tr>
-								<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Description") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Project") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Source") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Account") }}</th>
-								<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
-								<th class="text-left px-4 py-2">{{ __("Status") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Description") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Project") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Source") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Account") }}</th>
+								<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
+								<th class="text-start px-4 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -898,7 +898,7 @@ const expenseAccountFilters = computed(() => [
 								<td class="px-4 py-2.5 text-ink-500">{{ fmtDate(e.date) }}</td>
 								<td class="px-4 py-2.5 text-ink-900">
 									{{ e.description
-									}}<span v-if="e.has_attachment" class="ml-1 text-ink-400"
+									}}<span v-if="e.has_attachment" class="ms-1 text-ink-400"
 										>📎</span
 									>
 								</td>
@@ -914,7 +914,7 @@ const expenseAccountFilters = computed(() => [
 									{{ e.expense_account || e.cost_code || "—" }}
 								</td>
 								<td
-									class="px-4 py-2.5 text-right tabular-nums font-medium text-ink-900"
+									class="px-4 py-2.5 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(e.amount) }}
 								</td>

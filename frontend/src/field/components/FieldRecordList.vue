@@ -104,7 +104,7 @@ function startNew() {
 			<select
 				v-if="sorts.length"
 				:value="sort"
-				class="h-9 pl-2 pr-7 text-sm border border-ink-200 rounded-lg bg-white text-ink-700"
+				class="h-9 ps-2 pe-7 text-sm border border-ink-200 rounded-lg bg-white text-ink-700"
 				:aria-label="__('Sort')"
 				data-field-list-sort
 				@change="$emit('update:sort', $event.target.value)"
@@ -121,7 +121,7 @@ function startNew() {
 				v-for="r in rows"
 				:key="r.key"
 				:type="r.to ? 'button' : undefined"
-				class="w-full text-left bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3"
+				class="w-full text-start bg-white border border-ink-200 rounded-2xl px-4 py-3 flex items-start gap-3"
 				:class="r.to ? 'active:bg-ink-50' : ''"
 				data-field-record
 				@click="r.to && router.push(r.to)"

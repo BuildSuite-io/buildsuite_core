@@ -9,6 +9,7 @@ import { useConfirm } from "@/composables/useConfirm";
 import { useUserNames } from "@/composables/useUserNames";
 import { addLeadNote, deleteLeadNote, editLeadNote } from "@/data/leadsApi";
 import { __ } from "@/utils/translate";
+import { isArabicUi, dateLocale, LATN_DATE } from "@/utils/format";
 
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
@@ -76,10 +77,14 @@ async function removeNote(note) {
 
 const fmtNoteDate = (d) =>
 	d
-		? new Date(String(d).replace(" ", "T")).toLocaleString(undefined, {
-				dateStyle: "medium",
-				timeStyle: "short",
-		  })
+		? new Date(String(d).replace(" ", "T")).toLocaleString(
+				isArabicUi() ? dateLocale() : undefined,
+				{
+					...LATN_DATE,
+					dateStyle: "medium",
+					timeStyle: "short",
+				}
+		  )
 		: "";
 </script>
 
@@ -90,7 +95,7 @@ const fmtNoteDate = (d) =>
 			<button
 				v-if="canWrite && !adding"
 				type="button"
-				class="ml-auto text-xs px-2.5 py-1 border border-ink-200 text-ink-700 hover:bg-ink-50"
+				class="ms-auto text-xs px-2.5 py-1 border border-ink-200 text-ink-700 hover:bg-ink-50"
 				style="border-radius: 6px"
 				@click="adding = true"
 			>

@@ -488,24 +488,24 @@ const breadcrumbs = computed(() => [
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2 w-24">
+									<th class="text-start font-medium px-3 py-2 w-24">
 										{{ __("Source") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Description") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2 w-32">
+									<th class="text-start font-medium px-3 py-2 w-32">
 										{{ __("Unit") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2 w-24">
+									<th class="text-end font-medium px-3 py-2 w-24">
 										{{ __("Qty") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2 w-32">
+									<th class="text-end font-medium px-3 py-2 w-32">
 										{{ __("Rate") }}
 									</th>
 									<th
 										v-if="hasMargin"
-										class="text-right font-medium px-3 py-2 w-32"
+										class="text-end font-medium px-3 py-2 w-32"
 									>
 										{{ __("Sell rate") }}
 										<span
@@ -514,7 +514,7 @@ const breadcrumbs = computed(() => [
 											+{{ marginPct }}% {{ __("margin") }}
 										</span>
 									</th>
-									<th class="text-right font-medium px-3 py-2 w-36">
+									<th class="text-end font-medium px-3 py-2 w-36">
 										{{ __("Amount") }}
 									</th>
 									<th class="w-10"></th>
@@ -552,7 +552,7 @@ const breadcrumbs = computed(() => [
 											type="number"
 											min="0"
 											step="any"
-											class="w-full bg-transparent text-sm text-right tabular-nums py-1 focus:outline-none"
+											class="w-full bg-transparent text-sm text-end tabular-nums py-1 focus:outline-none"
 										/>
 									</td>
 									<td class="px-3 py-2">
@@ -561,18 +561,18 @@ const breadcrumbs = computed(() => [
 											type="number"
 											min="0"
 											step="any"
-											class="w-full bg-transparent text-sm text-right tabular-nums py-1 focus:outline-none"
+											class="w-full bg-transparent text-sm text-end tabular-nums py-1 focus:outline-none"
 										/>
 									</td>
 									<!-- Not editable: it is the rate plus the margin, and typing over it
 										 would only be recomputed on save. -->
 									<td
 										v-if="hasMargin"
-										class="px-3 py-2 text-right tabular-nums text-ink-600"
+										class="px-3 py-2 text-end tabular-nums text-ink-600"
 									>
 										{{ fmtCurrency(sellRate(l)) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ fmtCurrency(lineAmount(l)) }}
 									</td>
 									<td class="px-2 py-2 text-center">
@@ -619,12 +619,12 @@ const breadcrumbs = computed(() => [
 								>
 									<td
 										:colspan="cols - 2"
-										class="px-3 py-2 text-right text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
+										class="px-3 py-2 text-end text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
 									>
 										{{ __("Subtotal") }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+										class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 									>
 										{{ fmtCurrency(subtotal) }}
 									</td>

@@ -103,7 +103,7 @@ function deviationColor(pct) {
 					</div>
 				</div>
 				<div class="text-sm text-ink-900 font-medium mt-1.5 truncate">
-					{{ project.client || "—" }}
+					<bdi>{{ project.client || "—" }}</bdi>
 				</div>
 			</div>
 
@@ -139,11 +139,11 @@ function deviationColor(pct) {
 						>{{ costDeviation() > 0 ? "+" : ""
 						}}{{ fmtCompactINR(Math.abs(costDeviation())) }}</span
 					>
-					<span class="ml-0.5"
+					<span class="ms-0.5"
 						>({{ costDeviationPct() > 0 ? "+" : ""
 						}}{{ costDeviationPct().toFixed(1) }}%)</span
 					>
-					<span class="text-ink-400 ml-0.5">{{
+					<span class="text-ink-400 ms-0.5">{{
 						costDeviationPct() > 0 ? __("over") : __("under")
 					}}</span>
 				</div>
@@ -215,7 +215,8 @@ function deviationColor(pct) {
 					</div>
 				</div>
 				<div class="text-xs text-ink-900 font-medium mt-1.5 tabular-nums">
-					{{ fmtDate(project.startDate) }} → {{ fmtDate(project.endDate) }}
+					{{ fmtDate(project.startDate) }} <span class="bidi-arrow">→</span>
+					{{ fmtDate(project.endDate) }}
 				</div>
 				<div v-if="scheduleSummary" class="text-[11px] text-ink-500 mt-1 tabular-nums">
 					{{ __("{0}d total", [scheduleSummary.totalDays]) }} ·
@@ -295,7 +296,7 @@ function deviationColor(pct) {
 										: 'bg-white border-ink-200 hover:border-brand-400 hover:bg-brand-50'
 								"
 								style="border-radius: 8px"
-								:title="rt.desc"
+								:title="__(rt.desc)"
 							>
 								<span
 									class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 transition-colors"
@@ -324,11 +325,11 @@ function deviationColor(pct) {
 											? 'text-ink-900'
 											: 'text-ink-900 group-hover:text-brand-700'
 									"
-									>{{ rt.label }}</span
+									>{{ __(rt.label) }}</span
 								>
 								<span
 									v-if="rt.primary"
-									class="ml-auto text-brand-700 text-sm flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
+									class="bidi-arrow ms-auto text-brand-700 text-sm flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
 									>→</span
 								>
 							</RouterLink>
@@ -414,7 +415,7 @@ function deviationColor(pct) {
 						<button
 							v-if="canEdit('project')"
 							type="button"
-							class="ml-auto text-[11px] text-brand-700 hover:text-brand-800 font-medium"
+							class="ms-auto text-[11px] text-brand-700 hover:text-brand-800 font-medium"
 							@click="emit('edit')"
 						>
 							{{ __("Edit") }}
@@ -457,7 +458,7 @@ function deviationColor(pct) {
 						</div>
 						<div class="flex items-center justify-between px-4 py-2.5 text-xs">
 							<dt class="text-ink-500 font-medium">{{ __("Location") }}</dt>
-							<dd class="text-ink-800 truncate ml-2">
+							<dd class="text-ink-800 truncate ms-2">
 								{{ project.location || "—" }}
 							</dd>
 						</div>

@@ -84,7 +84,7 @@ async function onStatus(e) {
 		await setTodoStatus(props.id, status);
 		await load();
 	} catch (err) {
-		showToast(err.message || "Could not update the to-do", "error");
+		showToast(err.message || __("Could not update the to-do"), "error");
 	} finally {
 		savingStatus.value = false;
 	}
@@ -122,13 +122,25 @@ async function remove() {
 			:to="{ name: 'todo' }"
 			class="inline-flex items-center gap-1.5 text-xs text-ink-600 hover:text-ink-900 mb-3"
 		>
-			<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-				<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+			<svg
+				class="w-3.5 h-3.5 rtl:-scale-x-100"
+				fill="none"
+				stroke="currentColor"
+				viewBox="0 0 24 24"
+			>
+				<path
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					stroke-width="2"
+					d="M15 19l-7-7 7-7"
+				/>
 			</svg>
 			{{ __("All to-dos") }}
 		</RouterLink>
 
-		<div v-if="loading" class="text-sm text-ink-500 px-1 py-14 text-center">{{ __("Loading…") }}</div>
+		<div v-if="loading" class="text-sm text-ink-500 px-1 py-14 text-center">
+			{{ __("Loading…") }}
+		</div>
 
 		<div
 			v-else-if="notFound || !todo"
@@ -154,13 +166,15 @@ async function remove() {
 								due.tone === 'overdue'
 									? 'bg-danger-50 text-danger-700'
 									: due.tone === 'today'
-										? 'bg-warning-50 text-warning-700'
-										: 'bg-ink-100 text-ink-600'
+									? 'bg-warning-50 text-warning-700'
+									: 'bg-ink-100 text-ink-600'
 							"
 						>
 							{{ due.text || fmtDate(todo.date) }}
 						</span>
-						<span class="text-[11px] text-ink-500 font-mono ml-auto">{{ todo.name }}</span>
+						<span class="text-[11px] text-ink-500 font-mono ms-auto">{{
+							todo.name
+						}}</span>
 					</div>
 
 					<h1 class="text-base sm:text-lg font-semibold text-ink-900 leading-snug">
@@ -178,9 +192,17 @@ async function remove() {
 						:to="reference.to"
 						class="inline-flex items-center gap-2 mt-3 text-xs bg-ink-50 border border-ink-200 rounded-lg px-3 py-2 hover:border-brand-400"
 					>
-						<WorkspaceIcon :slug="reference.icon" :size="14" class="text-ink-500 shrink-0" />
-						<span class="text-ink-900 font-medium truncate">{{ reference.label }}</span>
-						<span class="text-ink-500 shrink-0">{{ __(reference.type) }} →</span>
+						<WorkspaceIcon
+							:slug="reference.icon"
+							:size="14"
+							class="text-ink-500 shrink-0"
+						/>
+						<span class="text-ink-900 font-medium truncate">{{
+							reference.label
+						}}</span>
+						<span class="text-ink-500 shrink-0"
+							>{{ __(reference.type) }} <span class="bidi-arrow">→</span></span
+						>
 					</RouterLink>
 				</div>
 
@@ -240,7 +262,9 @@ async function remove() {
 				<div
 					class="px-4 sm:px-5 py-3 border-t border-ink-100 flex flex-wrap items-center gap-2"
 				>
-					<label class="text-xs text-ink-600 shrink-0" for="todo-status">{{ __("Status") }}</label>
+					<label class="text-xs text-ink-600 shrink-0" for="todo-status">{{
+						__("Status")
+					}}</label>
 					<select
 						id="todo-status"
 						class="desk-input !w-auto"
@@ -252,7 +276,7 @@ async function remove() {
 					</select>
 					<button
 						type="button"
-						class="ml-auto text-xs font-medium px-3 py-1.5 border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 rounded-md"
+						class="ms-auto text-xs font-medium px-3 py-1.5 border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 rounded-md"
 						@click="editOpen = true"
 					>
 						{{ __("Edit") }}
@@ -283,16 +307,26 @@ async function remove() {
 					<li v-for="a in timeline" :key="a.id" class="px-4 sm:px-5 py-3 flex gap-3">
 						<span
 							class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
-							:class="a.is_comment ? 'bg-brand-50 text-brand-700' : 'bg-ink-50 text-ink-600'"
+							:class="
+								a.is_comment
+									? 'bg-brand-50 text-brand-700'
+									: 'bg-ink-50 text-ink-600'
+							"
 						>
 							<WorkspaceIcon :slug="ACTION_ICON[a.action] || 'pencil'" :size="13" />
 						</span>
 						<div class="min-w-0 flex-1">
 							<div
 								class="text-sm"
-								:class="a.is_comment ? 'text-ink-900 whitespace-pre-line' : 'text-ink-700'"
+								:class="
+									a.is_comment
+										? 'text-ink-900 whitespace-pre-line'
+										: 'text-ink-700'
+								"
 							>
-								<span class="font-medium text-ink-900">{{ a.by_name || __("Someone") }}</span>
+								<span class="font-medium text-ink-900">{{
+									a.by_name || __("Someone")
+								}}</span>
 								<template v-if="!a.is_comment"> {{ a.text }}</template>
 							</div>
 							<div

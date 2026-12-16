@@ -168,7 +168,7 @@ async function onDelete() {
 		await adapter.remove("Supplier", props.id);
 		router.push("/subcontractors");
 	} catch (err) {
-		showToast(applyServerErrors(err) ?? "Failed to delete subcontractor", "error");
+		showToast(applyServerErrors(err) ?? __("Failed to delete subcontractor"), "error");
 	}
 }
 
@@ -286,12 +286,12 @@ const breadcrumbs = computed(() => [
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("WO") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Project") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Value") }}</th>
-								<th class="text-right px-3 py-2">{{ __("% Billed") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-start px-3 py-2">{{ __("WO") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Project") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Value") }}</th>
+								<th class="text-end px-3 py-2">{{ __("% Billed") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -319,11 +319,11 @@ const breadcrumbs = computed(() => [
 								</td>
 								<td class="px-3 py-2 text-ink-500">{{ fmtDate(wo.date) }}</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium"
+									class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
 								>
 									{{ fmtCompactINR(wo.total_value) }}
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 									{{ woPercentBilled(wo) }}%
 								</td>
 								<td class="px-3 py-2">

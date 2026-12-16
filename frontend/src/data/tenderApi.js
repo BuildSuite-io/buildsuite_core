@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Thin wrappers over buildsuite_core.api.tender.* — a tender's lifecycle (Draft -> Submitted ->
 // Under Evaluation -> Awarded / Rejected), copying one to re-price, and the list's figures.
@@ -12,7 +13,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

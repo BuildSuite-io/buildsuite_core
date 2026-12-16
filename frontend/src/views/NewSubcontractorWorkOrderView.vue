@@ -359,15 +359,15 @@ const saveLabel = computed(() =>
 					<table class="w-full text-xs" style="min-width: 720px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Scope") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-								<th v-if="isManDay" class="text-left px-3 py-2 w-40">
+								<th class="text-start px-3 py-2">{{ __("Scope") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+								<th v-if="isManDay" class="text-start px-3 py-2 w-40">
 									{{ __("Trade") }}
 								</th>
-								<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-								<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+								<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 								<th class="text-center px-2 py-2 w-8"></th>
 							</tr>
 						</thead>
@@ -404,7 +404,7 @@ const saveLabel = computed(() =>
 										v-model.number="line.qty"
 										type="number"
 										min="0"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td class="px-3 py-3" style="min-width: 120px">
@@ -422,11 +422,11 @@ const saveLabel = computed(() =>
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td
-									class="px-3 py-3 text-right tabular-nums text-ink-900 font-medium"
+									class="px-3 py-3 text-end tabular-nums text-ink-900 font-medium"
 								>
 									{{ fmtINR(lineAmount(line)) }}
 								</td>
@@ -446,12 +446,12 @@ const saveLabel = computed(() =>
 							<tr class="border-t-2 border-ink-200 bg-ink-50">
 								<td
 									:colspan="isManDay ? 6 : 5"
-									class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+									class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 								>
 									{{ __("Total") }}
 								</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+									class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 								>
 									{{ fmtINR(total) }}
 								</td>

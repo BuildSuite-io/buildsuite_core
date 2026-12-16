@@ -25,7 +25,7 @@ const emit = defineEmits(["close", "create-bill"]);
 			@click="emit('close')"
 		>
 			<div
-				class="w-full sm:w-[600px] h-full bg-white border-l border-ink-200 shadow-lg flex flex-col"
+				class="w-full sm:w-[600px] h-full bg-white border-s border-ink-200 shadow-lg flex flex-col"
 				role="dialog"
 				@click.stop
 			>
@@ -45,7 +45,7 @@ const emit = defineEmits(["close", "create-bill"]);
 						</div>
 						<button
 							type="button"
-							class="w-9 h-9 -mr-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
+							class="w-9 h-9 -me-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
 							:aria-label="__('Close')"
 							@click="emit('close')"
 						>
@@ -147,19 +147,19 @@ const emit = defineEmits(["close", "create-bill"]);
 						<table v-if="w.man_day" class="w-full text-xs">
 							<thead class="text-[10px] uppercase tracking-wider text-ink-500">
 								<tr>
-									<th class="text-left px-3 py-1.5 font-medium">
+									<th class="text-start px-3 py-1.5 font-medium">
 										{{ __("Trade") }}
 									</th>
-									<th class="text-right px-3 py-1.5 font-medium">
+									<th class="text-end px-3 py-1.5 font-medium">
 										{{ __("Man-days") }}
 									</th>
-									<th class="text-right px-3 py-1.5 font-medium">
+									<th class="text-end px-3 py-1.5 font-medium">
 										{{ __("Billed") }}
 									</th>
-									<th class="text-right px-3 py-1.5 font-medium">
+									<th class="text-end px-3 py-1.5 font-medium">
 										{{ __("Pending") }}
 									</th>
-									<th class="text-right px-3 py-1.5 font-medium">
+									<th class="text-end px-3 py-1.5 font-medium">
 										{{ __("Pending amount") }}
 									</th>
 								</tr>
@@ -176,14 +176,14 @@ const emit = defineEmits(["close", "create-bill"]);
 											__("{0} / man-day", [fmtCurrency(l.rate)])
 										}}</span>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums">
+									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtQty(l.man_days) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-600">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-600">
 										{{ fmtQty(l.billed_qty) }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums"
+										class="px-3 py-2 text-end tabular-nums"
 										:class="
 											l.pending_qty < 0
 												? 'text-danger-700'
@@ -195,7 +195,7 @@ const emit = defineEmits(["close", "create-bill"]);
 										{{ fmtQty(l.pending_qty) }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums"
+										class="px-3 py-2 text-end tabular-nums"
 										:class="
 											l.pending_qty < 0 ? 'text-danger-700' : 'text-ink-900'
 										"
@@ -206,7 +206,7 @@ const emit = defineEmits(["close", "create-bill"]);
 							</tbody>
 						</table>
 						<div v-else class="px-3 py-2 text-xs text-ink-600">
-							<span v-for="(md, t) in w.trades" :key="t" class="mr-4"
+							<span v-for="(md, t) in w.trades" :key="t" class="me-4"
 								>{{ t }}
 								<span class="tabular-nums text-ink-900">{{ fmtQty(md) }}</span>
 								{{ __("man-days") }}</span
@@ -243,7 +243,7 @@ const emit = defineEmits(["close", "create-bill"]);
 									<DeskLink :to="`/subcontractor-bills/${b.name}`">{{
 										b.name
 									}}</DeskLink>
-									<span class="ml-1.5"
+									<span class="ms-1.5"
 										><StatusBadge :status="b.status" size="xs"
 									/></span>
 									<div class="text-[10px] text-ink-500 mt-0.5">
@@ -260,7 +260,7 @@ const emit = defineEmits(["close", "create-bill"]);
 										>
 									</div>
 								</div>
-								<div class="text-right">
+								<div class="text-end">
 									<div class="tabular-nums text-ink-900">
 										{{ fmtCurrency(b.net) }}
 									</div>
@@ -289,7 +289,7 @@ const emit = defineEmits(["close", "create-bill"]);
 							<div
 								v-for="pe in b.payments"
 								:key="pe.payment_entry"
-								class="flex gap-3 text-[11px] text-ink-500 mt-1 pl-3 border-l-2 border-ink-100"
+								class="flex gap-3 text-[11px] text-ink-500 mt-1 ps-3 border-s-2 border-ink-100"
 							>
 								<span class="flex-1"
 									>{{ __("Paid {0}", [fmtDate(pe.date)]) }}

@@ -61,7 +61,7 @@ async function loadStock(project) {
 		warehouse.value = res.warehouse || "";
 		stock.value = res.rows || [];
 	} catch (err) {
-		if (my === stockReq) showToast(err.message || "Could not load site stock", "error");
+		if (my === stockReq) showToast(err.message || __("Could not load site stock"), "error");
 	} finally {
 		if (my === stockReq) loadingStock.value = false;
 	}
@@ -113,7 +113,7 @@ onMounted(async () => {
 			};
 		});
 	} catch (err) {
-		showToast(err.message || "Could not load this entry", "error");
+		showToast(err.message || __("Could not load this entry"), "error");
 	}
 });
 
@@ -225,10 +225,10 @@ const breadcrumbs = computed(() => [
 			</template>
 			<ExtensionSlot :name="ext.slot('top')" :context="ext.context" />
 
-			<DeskSection id="booking" title="Booking" :cols="2">
+			<DeskSection id="booking" :title="__('Booking')" :cols="2">
 				<DeskField
 					name="project"
-					label="Project"
+					:label="__('Project')"
 					required
 					:hint="
 						editing ? 'Locked while editing — the record stays on its project.' : ''
@@ -238,28 +238,33 @@ const breadcrumbs = computed(() => [
 						v-model="form.project"
 						:options="projectOptions"
 						:disabled="editing"
-						placeholder="— Select project —"
+						:placeholder="__('— Select project —')"
 						search-placeholder="Search projects…"
 					/>
 				</DeskField>
 
 				<DeskField
 					name="cost_code"
-					label="Cost code"
+					:label="__('Cost code')"
 					hint="Optional. Set it to book this material against a BOQ group or line; leave it blank to record the issue without cost-coding it."
 				>
 					<CostCodePicker
 						v-model="form.cost_code"
 						:project-id="form.project"
-						placeholder="— Not cost-coded —"
+						:placeholder="__('— Not cost-coded —')"
 					/>
 				</DeskField>
 			</DeskSection>
 
-			<DeskSection id="items-consumed" v-if="form.project" title="Items consumed" :cols="1">
+			<DeskSection
+				id="items-consumed"
+				v-if="form.project"
+				:title="__('Items consumed')"
+				:cols="1"
+			>
 				<!-- No store: an empty picker would look like an empty store. -->
 				<p v-if="!warehouse && !loadingStock" class="text-sm text-danger-700">
-					This project has no store, so nothing can be issued from it.
+					{{ __("This project has no store, so nothing can be issued from it.") }}
 				</p>
 
 				<template v-else-if="stock.length">
@@ -267,7 +272,7 @@ const breadcrumbs = computed(() => [
 						<DeskSearchableSelect
 							:model-value="addPick"
 							:options="pickerOptions"
-							placeholder="+ Add item — search name or code…"
+							:placeholder="__('+ Add item — search name or code…')"
 							search-placeholder="Search site stock…"
 							@update:model-value="addItem"
 						/>
@@ -294,10 +299,10 @@ const breadcrumbs = computed(() => [
 						<div
 							class="grid grid-cols-[1fr_110px_140px_110px_44px] gap-2 items-center px-3 py-2 bg-ink-50 border-b border-ink-200 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 						>
-							<span>Item</span>
-							<span class="text-right">In stock</span>
-							<span class="text-right">Issue now</span>
-							<span class="text-right">Left after</span>
+							<span>{{ __("Item") }}</span>
+							<span class="text-end">{{ __("In stock") }}</span>
+							<span class="text-end">{{ __("Issue now") }}</span>
+							<span class="text-end">{{ __("Left after") }}</span>
 							<span></span>
 						</div>
 						<div
@@ -311,7 +316,7 @@ const breadcrumbs = computed(() => [
 								</div>
 								<div class="text-[11px] text-ink-400">{{ line.uom }}</div>
 							</div>
-							<div class="text-xs tabular-nums text-ink-600 text-right">
+							<div class="text-xs tabular-nums text-ink-600 text-end">
 								{{ line.available }}
 							</div>
 							<DeskInput
@@ -320,11 +325,11 @@ const breadcrumbs = computed(() => [
 								min="0"
 								:max="line.available"
 								placeholder="0"
-								class="!text-right"
+								class="!text-end"
 								@update:model-value="setQty(line, $event)"
 							/>
 							<div
-								class="text-xs tabular-nums text-right"
+								class="text-xs tabular-nums text-end"
 								:class="
 									leftAfter(line) === 0
 										? 'text-warning-700 font-medium'
@@ -356,7 +361,11 @@ const breadcrumbs = computed(() => [
 						class="border border-dashed border-ink-200 py-6 text-center text-sm text-ink-500 mt-4"
 						style="border-radius: 8px"
 					>
-						Nothing added yet. Use the picker above to choose what left the store.
+						{{
+							__(
+								"Nothing added yet. Use the picker above to choose what left the store."
+							)
+						}}
 					</div>
 				</template>
 

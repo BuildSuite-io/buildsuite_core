@@ -23,11 +23,11 @@ defineEmits(["clear"]);
 	>
 		<slot />
 
-		<div class="ml-auto flex items-center gap-3">
+		<div class="ms-auto flex items-center gap-3">
 			<span v-if="shown !== null" class="text-[11px] text-ink-500 tabular-nums">
-				<template v-if="total !== null && shown !== total"
-					>{{ __("{0} of {1} {2}", [shown, total, __(noun)]) }}</template
-				>
+				<template v-if="total !== null && shown !== total">{{
+					__("{0} of {1} {2}", [shown, total, __(noun)])
+				}}</template>
 				<template v-else>{{ shown }} {{ __(noun) }}</template>
 			</span>
 			<button

@@ -109,8 +109,10 @@ function ago(dt) {
 			</svg>
 			<span
 				v-if="store.unseenNotificationCount"
-				class="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-700 text-white text-[10px] font-semibold leading-4 tabular-nums text-center"
-				>{{ store.unseenNotificationCount > 99 ? "99+" : store.unseenNotificationCount }}</span
+				class="absolute -top-0.5 -end-0.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-700 text-white text-[10px] font-semibold leading-4 tabular-nums text-center"
+				>{{
+					store.unseenNotificationCount > 99 ? "99+" : store.unseenNotificationCount
+				}}</span
 			>
 		</button>
 
@@ -119,7 +121,7 @@ function ago(dt) {
 
 		<div
 			v-if="open"
-			class="absolute right-0 top-full mt-1 z-40 bg-white border border-ink-200 rounded-lg shadow-fp-lg overflow-hidden"
+			class="absolute end-0 top-full mt-1 z-40 bg-white border border-ink-200 rounded-lg shadow-fp-lg overflow-hidden"
 			style="width: min(24rem, calc(100vw - 1.5rem))"
 		>
 			<!-- Header -->
@@ -128,7 +130,7 @@ function ago(dt) {
 				<button
 					v-if="store.unseenNotificationCount"
 					type="button"
-					class="ml-auto text-[11px] text-brand-700 hover:underline"
+					class="ms-auto text-[11px] text-brand-700 hover:underline"
 					@click="markAll"
 				>
 					{{ __("Mark all as read") }}
@@ -136,14 +138,16 @@ function ago(dt) {
 			</div>
 
 			<div class="max-h-96 overflow-y-auto">
-				<div v-if="loading" class="px-3 py-8 text-center text-xs text-ink-500">{{ __("Loading…") }}</div>
+				<div v-if="loading" class="px-3 py-8 text-center text-xs text-ink-500">
+					{{ __("Loading…") }}
+				</div>
 
 				<button
 					v-for="n in rows"
 					v-else
 					:key="n.name"
 					type="button"
-					class="w-full text-left px-3 py-2.5 flex items-start gap-2.5 border-b border-ink-100 last:border-b-0 hover:bg-ink-50"
+					class="w-full text-start px-3 py-2.5 flex items-start gap-2.5 border-b border-ink-100 last:border-b-0 hover:bg-ink-50"
 					:class="n.read ? '' : 'bg-brand-50'"
 					@click="openNotification(n)"
 				>
@@ -155,9 +159,12 @@ function ago(dt) {
 						<WorkspaceIcon :slug="notificationType(n.type).icon" :size="14" />
 					</span>
 					<span class="flex-1 min-w-0">
-						<span class="block text-xs text-ink-900 leading-snug">{{ n.subject }}</span>
+						<span class="block text-xs text-ink-900 leading-snug">{{
+							n.subject
+						}}</span>
 						<span class="block text-[11px] text-ink-500 mt-0.5">
-							<template v-if="n.document_type">{{ n.document_type }} &middot; </template
+							<template v-if="n.document_type"
+								>{{ n.document_type }} &middot; </template
 							>{{ ago(n.creation) }}
 						</span>
 					</span>
@@ -176,7 +183,11 @@ function ago(dt) {
 				<div v-if="!loading && !rows.length" class="px-3 py-8 text-center">
 					<div class="text-xs text-ink-500">{{ __("Nothing here yet.") }}</div>
 					<div class="text-[11px] text-ink-400 mt-1">
-						{{ __("Assignments, mentions, shares and alerts addressed to you land here.") }}
+						{{
+							__(
+								"Assignments, mentions, shares and alerts addressed to you land here."
+							)
+						}}
 					</div>
 				</div>
 			</div>

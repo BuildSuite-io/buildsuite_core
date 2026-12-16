@@ -450,11 +450,11 @@ const title = computed(() =>
 						]"
 					>
 						<span>{{ __("Item") }}</span>
-						<span v-if="isTransfer" class="text-right">{{ __("In stock") }}</span>
-						<span class="text-right">{{
+						<span v-if="isTransfer" class="text-end">{{ __("In stock") }}</span>
+						<span class="text-end">{{
 							isTransfer ? __("Transfer") : __("Quantity")
 						}}</span>
-						<span v-if="isTransfer" class="text-right">{{ __("Left after") }}</span>
+						<span v-if="isTransfer" class="text-end">{{ __("Left after") }}</span>
 						<span></span>
 					</div>
 					<div
@@ -474,10 +474,7 @@ const title = computed(() =>
 								{{ __("More than is in stock.") }}
 							</div>
 						</div>
-						<div
-							v-if="isTransfer"
-							class="text-xs tabular-nums text-ink-600 text-right"
-						>
+						<div v-if="isTransfer" class="text-xs tabular-nums text-ink-600 text-end">
 							{{ available(l.item_code) }}
 						</div>
 						<DeskInput
@@ -486,12 +483,12 @@ const title = computed(() =>
 							min="0"
 							:max="isTransfer ? available(l.item_code) : undefined"
 							placeholder="0"
-							class="!text-right"
+							class="!text-end"
 							:aria-label="__('Quantity of {0}', [l.item_name])"
 						/>
 						<div
 							v-if="isTransfer"
-							class="text-xs tabular-nums text-right"
+							class="text-xs tabular-nums text-end"
 							:class="
 								leftAfter(l) === 0
 									? 'text-warning-700 font-medium'

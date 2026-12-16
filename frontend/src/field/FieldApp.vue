@@ -13,7 +13,7 @@ import { useFieldHome } from "./useFieldHome";
 import { projectName } from "./useProjectName";
 import { toasts } from "@/utils/appToast";
 import { getFrappeHost, logout } from "@/utils/session";
-import { __ } from "@/utils/translate";
+import { __, isRTL } from "@/utils/translate";
 
 const route = useRoute();
 const router = useRouter();
@@ -25,6 +25,8 @@ onMounted(() => {
 });
 
 const logo = `${import.meta.env.BASE_URL}buildsuite-logo.png`;
+// Back points to the inline start: left in LTR, right in RTL.
+const backChevron = isRTL() ? "M9 18l6-6-6-6" : "M15 18l-6-6 6-6";
 const me = computed(() => home.value?.me || null);
 
 // A project's flows. The prototype names Material Issue "Material consumption" on the phone.
@@ -180,10 +182,12 @@ function openFullApp() {
 				<button
 					v-if="backTo"
 					type="button"
-					class="w-11 h-11 -ml-1 flex items-center justify-center rounded-xl active:bg-ink-50 text-ink-700"
+					class="w-11 h-11 -ms-1 flex items-center justify-center rounded-xl active:bg-ink-50 text-ink-700"
 					:aria-label="__('Back')"
 					@click="router.push(backTo)"
 				>
+					<!-- The chevron is drawn per direction rather than CSS-mirrored: a transform on this
+					     svg was sometimes painted unmirrored in Chromium after a route change. -->
 					<svg
 						width="22"
 						height="22"
@@ -195,7 +199,7 @@ function openFullApp() {
 						stroke-linejoin="round"
 						aria-hidden="true"
 					>
-						<path d="M15 18l-6-6 6-6" />
+						<path :d="backChevron" />
 					</svg>
 				</button>
 				<img
@@ -233,7 +237,7 @@ function openFullApp() {
 			<div v-if="menuOpen" class="fixed inset-0 z-50" @click="menuOpen = false">
 				<div class="absolute inset-0 bg-ink-900/30"></div>
 				<div
-					class="absolute right-0 left-0 field-col px-3"
+					class="absolute end-0 start-0 field-col px-3"
 					style="top: calc(3.5rem + env(safe-area-inset-top, 0px))"
 					@click.stop
 				>
@@ -251,15 +255,15 @@ function openFullApp() {
 						</div>
 						<button
 							type="button"
-							class="w-full text-left px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50"
+							class="w-full text-start px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50"
 							data-field-full-app
 							@click="openFullApp"
 						>
-							{{ __("Open full app") }} →
+							{{ __("Open full app") }} <span class="bidi-arrow">→</span>
 						</button>
 						<button
 							type="button"
-							class="w-full text-left px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50 border-t border-ink-100"
+							class="w-full text-start px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50 border-t border-ink-100"
 							data-field-theme
 							@click="toggleTheme"
 						>
@@ -268,7 +272,7 @@ function openFullApp() {
 						<div class="border-t border-ink-100">
 							<button
 								type="button"
-								class="w-full text-left px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50"
+								class="w-full text-start px-4 py-3 min-h-[48px] text-base text-ink-700 active:bg-ink-50"
 								data-field-logout
 								@click="logout(FIELD_ROUTE)"
 							>

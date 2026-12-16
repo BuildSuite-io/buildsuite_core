@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError, serverErrorMessage } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 async function call(method, params) {
 	try {
@@ -8,7 +9,7 @@ async function call(method, params) {
 			params: params || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

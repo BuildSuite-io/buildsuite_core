@@ -24,7 +24,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import { activeCompanyFilter } from "@/composables/useActiveCompany";
-import { fmtINR } from "@/utils/format";
+import { fmtINR, LATN, numberLocale } from "@/utils/format";
 
 const route = useRoute();
 const router = useRouter();
@@ -383,9 +383,13 @@ const breadcrumbs = computed(() => [
 					v-if="woContext"
 					class="mt-3 text-xs text-ink-600 bg-info-50 border border-info-100 rounded-md px-3 py-2"
 				>
-					{{ woContext.subcontractor_name }} · {{ woContext.project_name }} · This will
-					be
-					<span class="font-medium">Bill {{ woContext.next_ra_no }}</span>
+					{{
+						__("{0} · {1} · This will be", [
+							woContext.subcontractor_name,
+							woContext.project_name,
+						])
+					}}
+					<span class="font-medium">{{ __("Bill {0}", [woContext.next_ra_no]) }}</span>
 				</div>
 				<!-- Measured work another draft already claims is left out of this bill, so the same
 				     quantity is never billed twice. Submit or delete those drafts to free it. -->
@@ -411,12 +415,12 @@ const breadcrumbs = computed(() => [
 								class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
 							>
 								<tr>
-									<th class="text-left px-3 py-2">{{ __("Scope") }}</th>
-									<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-									<th class="text-right px-3 py-2">{{ __("Measured") }}</th>
-									<th class="text-right px-3 py-2">{{ __("Prev. billed") }}</th>
-									<th class="text-right px-3 py-2">{{ __("This period") }}</th>
-									<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+									<th class="text-start px-3 py-2">{{ __("Scope") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Measured") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Prev. billed") }}</th>
+									<th class="text-end px-3 py-2">{{ __("This period") }}</th>
+									<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -426,24 +430,37 @@ const breadcrumbs = computed(() => [
 									class="border-t border-ink-100"
 								>
 									<td class="px-3 py-2 text-ink-900">{{ l.scope }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ fmtINR(l.rate)
 										}}<span class="text-ink-400">/{{ l.uom }}</span>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-info-700">
+									<td class="px-3 py-2 text-end tabular-nums text-info-700">
 										{{
-											Number(l.measured_qty_to_date).toLocaleString("en-IN")
+											Number(l.measured_qty_to_date).toLocaleString(
+												numberLocale("INR"),
+												LATN
+											)
 										}}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-500">
-										{{ Number(l.previous_qty).toLocaleString("en-IN") }}
+									<td class="px-3 py-2 text-end tabular-nums text-ink-500">
+										{{
+											Number(l.previous_qty).toLocaleString(
+												numberLocale("INR"),
+												LATN
+											)
+										}}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium"
+										class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
 									>
-										{{ Number(l.this_period_qty).toLocaleString("en-IN") }}
+										{{
+											Number(l.this_period_qty).toLocaleString(
+												numberLocale("INR"),
+												LATN
+											)
+										}}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums font-medium">
+									<td class="px-3 py-2 text-end tabular-nums font-medium">
 										{{ fmtINR(l.this_period_amount) }}
 									</td>
 								</tr>
@@ -460,30 +477,30 @@ const breadcrumbs = computed(() => [
 							</tbody>
 							<tfoot v-if="woLines.length">
 								<tr class="bg-ink-50 border-t border-ink-200">
-									<td colspan="5" class="px-3 py-1.5 text-right text-ink-600">
+									<td colspan="5" class="px-3 py-1.5 text-end text-ink-600">
 										{{ __("Gross this period") }}
 									</td>
-									<td class="px-3 py-1.5 text-right tabular-nums font-semibold">
+									<td class="px-3 py-1.5 text-end tabular-nums font-semibold">
 										{{ fmtINR(woGross) }}
 									</td>
 								</tr>
 								<tr class="bg-ink-50">
-									<td colspan="5" class="px-3 py-1 text-right text-warning-700">
+									<td colspan="5" class="px-3 py-1 text-end text-warning-700">
 										{{ __("Less retention ({0}%)", [form.retention_percent]) }}
 									</td>
-									<td class="px-3 py-1 text-right tabular-nums text-warning-700">
+									<td class="px-3 py-1 text-end tabular-nums text-warning-700">
 										−{{ fmtINR(retention) }}
 									</td>
 								</tr>
 								<tr class="bg-ink-50 border-t border-ink-200">
 									<td
 										colspan="5"
-										class="px-3 py-1.5 text-right font-semibold text-ink-900"
+										class="px-3 py-1.5 text-end font-semibold text-ink-900"
 									>
 										{{ __("Net payable") }}
 									</td>
 									<td
-										class="px-3 py-1.5 text-right tabular-nums font-bold text-brand-700"
+										class="px-3 py-1.5 text-end tabular-nums font-bold text-brand-700"
 									>
 										{{ fmtINR(netPayable) }}
 									</td>
@@ -583,13 +600,13 @@ const breadcrumbs = computed(() => [
 								class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
 							>
 								<tr>
-									<th class="text-left px-3 py-2 min-w-[220px]">
+									<th class="text-start px-3 py-2 min-w-[220px]">
 										{{ __("Scope / description") }}
 									</th>
-									<th class="text-left px-3 py-2 min-w-[150px]">
+									<th class="text-start px-3 py-2 min-w-[150px]">
 										{{ __("Cost code (optional)") }}
 									</th>
-									<th class="text-right px-3 py-2 w-32">{{ __("Amount") }}</th>
+									<th class="text-end px-3 py-2 w-32">{{ __("Amount") }}</th>
 									<th class="w-8"></th>
 								</tr>
 							</thead>
@@ -618,7 +635,7 @@ const breadcrumbs = computed(() => [
 											v-model.number="l.amount"
 											type="number"
 											min="0"
-											class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+											class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										/>
 									</td>
 									<td class="px-2 py-1 text-center">
@@ -634,19 +651,19 @@ const breadcrumbs = computed(() => [
 							</tbody>
 							<tfoot>
 								<tr class="bg-ink-50 border-t border-ink-200">
-									<td colspan="2" class="px-3 py-1.5 text-right text-ink-600">
+									<td colspan="2" class="px-3 py-1.5 text-end text-ink-600">
 										{{ __("Gross") }}
 									</td>
-									<td class="px-3 py-1.5 text-right tabular-nums font-semibold">
+									<td class="px-3 py-1.5 text-end tabular-nums font-semibold">
 										{{ fmtINR(directGross) }}
 									</td>
 									<td></td>
 								</tr>
 								<tr class="bg-ink-50">
-									<td colspan="2" class="px-3 py-1 text-right text-warning-700">
+									<td colspan="2" class="px-3 py-1 text-end text-warning-700">
 										{{ __("Less retention ({0}%)", [form.retention_percent]) }}
 									</td>
-									<td class="px-3 py-1 text-right tabular-nums text-warning-700">
+									<td class="px-3 py-1 text-end tabular-nums text-warning-700">
 										−{{ fmtINR(retention) }}
 									</td>
 									<td></td>
@@ -654,12 +671,12 @@ const breadcrumbs = computed(() => [
 								<tr class="bg-ink-50 border-t border-ink-200">
 									<td
 										colspan="2"
-										class="px-3 py-1.5 text-right font-semibold text-ink-900"
+										class="px-3 py-1.5 text-end font-semibold text-ink-900"
 									>
 										{{ __("Net payable") }}
 									</td>
 									<td
-										class="px-3 py-1.5 text-right tabular-nums font-bold text-brand-700"
+										class="px-3 py-1.5 text-end tabular-nums font-bold text-brand-700"
 									>
 										{{ fmtINR(netPayable) }}
 									</td>

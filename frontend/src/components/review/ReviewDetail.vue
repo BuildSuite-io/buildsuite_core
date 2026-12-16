@@ -153,19 +153,19 @@ async function ask() {
 			<button
 				v-if="showBack"
 				type="button"
-				class="shrink-0 whitespace-nowrap text-xs text-ink-600 hover:text-ink-900 mr-1"
+				class="shrink-0 whitespace-nowrap text-xs text-ink-600 hover:text-ink-900 me-1"
 				:title="__('Back to the whole list')"
 				data-test="review-back"
 				@click="emit('back')"
 			>
-				← {{ __("All items") }}
+				<span class="bidi-arrow">←</span> {{ __("All items") }}
 			</button>
 			<span class="text-xs text-ink-500 min-w-0 truncate"
 				>{{ item.kind_label }} · {{ item.name }}</span
 			>
 			<RouterLink
 				:to="item.route"
-				class="ml-auto shrink-0 text-xs font-medium text-ink-800 hover:underline flex items-center gap-1"
+				class="ms-auto shrink-0 text-xs font-medium text-ink-800 hover:underline flex items-center gap-1"
 				>{{ __("Open in Core") }}
 				<svg
 					class="w-3 h-3"
@@ -183,7 +183,7 @@ async function ask() {
 
 		<div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
 			<h2 class="text-xl font-semibold text-ink-900" data-test="review-detail-title">
-				{{ item.title }}
+				<bdi>{{ item.title }}</bdi>
 			</h2>
 			<div class="text-xs text-ink-500 mt-1">
 				<template v-if="item.project_name">{{ item.project_name }}</template>
@@ -215,7 +215,7 @@ async function ask() {
 					<div class="text-sm font-semibold text-ink-900">
 						{{ __("Review checked") }}
 					</div>
-					<span class="ml-auto text-xs text-ink-500">{{
+					<span class="ms-auto text-xs text-ink-500">{{
 						toDecide ? __("{0} to decide", [toDecide]) : __("Nothing to decide")
 					}}</span>
 				</div>
@@ -276,14 +276,16 @@ async function ask() {
 							<tr
 								class="bg-ink-50 text-[11px] uppercase tracking-wider text-ink-500"
 							>
-								<th class="text-left font-medium px-4 py-1.5">{{ __("Item") }}</th>
-								<th class="text-right font-medium px-3 py-1.5">
+								<th class="text-start font-medium px-4 py-1.5">
+									{{ __("Item") }}
+								</th>
+								<th class="text-end font-medium px-3 py-1.5">
 									{{ __("Asked") }}
 								</th>
-								<th class="text-right font-medium px-3 py-1.5">
+								<th class="text-end font-medium px-3 py-1.5">
 									{{ __("At site") }}
 								</th>
-								<th class="text-right font-medium px-4 py-1.5">
+								<th class="text-end font-medium px-4 py-1.5">
 									{{ __("Estimate") }}
 								</th>
 							</tr>
@@ -298,9 +300,9 @@ async function ask() {
 									{{ l.item_name }}
 									<div class="text-[11px] text-ink-500">{{ l.uom }}</div>
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums">{{ l.qty }}</td>
+								<td class="px-3 py-2 text-end tabular-nums">{{ l.qty }}</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums"
+									class="px-3 py-2 text-end tabular-nums"
 									:class="
 										l.at_site > 0
 											? 'text-warning-700 font-medium'
@@ -309,7 +311,7 @@ async function ask() {
 								>
 									{{ l.at_site }}
 								</td>
-								<td class="px-4 py-2 text-right tabular-nums text-ink-700">
+								<td class="px-4 py-2 text-end tabular-nums text-ink-700">
 									{{ l.amount ? l.amount_text : "—" }}
 								</td>
 							</tr>
@@ -432,7 +434,7 @@ async function ask() {
 				>
 					{{ __("Ask {0}", [firstName || __("the requester")]) }}
 				</button>
-				<div class="ml-auto flex items-center gap-2">
+				<div class="ms-auto flex items-center gap-2">
 					<ExtensionSlot name="review.detail.actions" :context="{ item }" />
 				</div>
 			</template>

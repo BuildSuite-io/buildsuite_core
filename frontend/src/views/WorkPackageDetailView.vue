@@ -411,7 +411,7 @@ usePageTitle(() => wp.value?.name);
 								:style="`width:${wp.progress}%`"
 							></div>
 						</div>
-						<span class="text-xs text-ink-700 tabular-nums w-8 text-right"
+						<span class="text-xs text-ink-700 tabular-nums w-8 text-end"
 							>{{ wp.progress }}%</span
 						>
 					</div>
@@ -421,7 +421,8 @@ usePageTitle(() => wp.value?.name);
 						{{ __("Timeline") }}
 					</div>
 					<div class="text-xs text-ink-700 mt-0.5">
-						{{ fmtDate(wp.startDate) }} → {{ fmtDate(wp.endDate) }}
+						{{ fmtDate(wp.startDate) }} <span class="bidi-arrow">→</span>
+						{{ fmtDate(wp.endDate) }}
 					</div>
 				</div>
 			</div>
@@ -546,7 +547,7 @@ usePageTitle(() => wp.value?.name);
 									:style="`width:${row.progress}%`"
 								></div>
 							</div>
-							<span class="text-xs tabular-nums w-8 text-right"
+							<span class="text-xs tabular-nums w-8 text-end"
 								>{{ row.progress }}%</span
 							>
 						</div>

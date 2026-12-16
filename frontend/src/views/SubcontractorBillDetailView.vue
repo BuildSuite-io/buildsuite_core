@@ -35,7 +35,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import FrappeUserBadge from "@/components/FrappeUserBadge.vue";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
-import { fmtDate, fmtINR, currencySymbol } from "@/utils/format";
+import { fmtDate, fmtINR, currencySymbol, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
@@ -734,12 +734,22 @@ const accountFilters = computed(() =>
 			class="mb-4 px-4 py-2.5 bg-info-50 border border-info-200 rounded-md text-xs text-ink-700 flex items-center justify-between gap-3 flex-wrap"
 		>
 			<span>
-				<span class="font-medium text-ink-900"
-					>{{ bill.subcontractor_name }} has {{ fmtINR(unlinkedTotal) }} in unlinked
-					advance payment{{ availableAdvances.length === 1 ? "" : "s" }}</span
-				>
-				— link {{ availableAdvances.length === 1 ? "it" : "them" }} to this bill to settle
-				the payable.
+				<span class="font-medium text-ink-900">{{
+					availableAdvances.length === 1
+						? __("{0} has {1} in unlinked advance payment", [
+								bill.subcontractor_name,
+								fmtINR(unlinkedTotal),
+						  ])
+						: __("{0} has {1} in unlinked advance payments", [
+								bill.subcontractor_name,
+								fmtINR(unlinkedTotal),
+						  ])
+				}}</span>
+				{{
+					availableAdvances.length === 1
+						? __("— link it to this bill to settle the payable.")
+						: __("— link them to this bill to settle the payable.")
+				}}
 			</span>
 			<button
 				type="button"
@@ -763,11 +773,11 @@ const accountFilters = computed(() =>
 			<table class="w-full text-xs">
 				<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-						<th class="text-left px-4 py-2">{{ __("Mode") }}</th>
-						<th class="text-left px-4 py-2">{{ __("Reference") }}</th>
-						<th class="text-left px-4 py-2">{{ __("Entry") }}</th>
-						<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
+						<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+						<th class="text-start px-4 py-2">{{ __("Mode") }}</th>
+						<th class="text-start px-4 py-2">{{ __("Reference") }}</th>
+						<th class="text-start px-4 py-2">{{ __("Entry") }}</th>
+						<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -788,7 +798,7 @@ const accountFilters = computed(() =>
 								>{{ p.payment_entry }}</DeskLink
 							>
 						</td>
-						<td class="px-4 py-2 text-right tabular-nums font-medium text-ink-900">
+						<td class="px-4 py-2 text-end tabular-nums font-medium text-ink-900">
 							{{ fmtINR(p.amount) }}
 						</td>
 					</tr>
@@ -895,7 +905,7 @@ const accountFilters = computed(() =>
 							v-model="bill.supplier_invoice_no"
 							:readonly="!editable"
 							type="text"
-							placeholder="e.g. SI-2026-0042"
+							:placeholder="__('e.g. SI-2026-0042')"
 							class="desk-input"
 						/>
 					</div>
@@ -951,15 +961,15 @@ const accountFilters = computed(() =>
 				<table class="w-full text-xs" style="min-width: 640px">
 					<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2">
+							<th class="text-start px-3 py-2">
 								{{ bill.is_direct ? __("Scope") : __("Scope (from WO)") }}
 							</th>
-							<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Measured to date") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Previously billed") }}</th>
-							<th class="text-right px-3 py-2">{{ __("This period qty") }}</th>
-							<th class="text-right px-3 py-2">{{ __("This period amount") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Measured to date") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Previously billed") }}</th>
+							<th class="text-end px-3 py-2">{{ __("This period qty") }}</th>
+							<th class="text-end px-3 py-2">{{ __("This period amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -977,36 +987,40 @@ const accountFilters = computed(() =>
 								>
 								<span v-else class="text-ink-300">—</span>
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ l.rate ? fmtINR(l.rate) + "/" + (l.uom || "") : "—" }}
 							</td>
-							<td
-								class="px-3 py-2 text-right tabular-nums text-info-700 font-medium"
-							>
+							<td class="px-3 py-2 text-end tabular-nums text-info-700 font-medium">
 								{{
 									l.measured_qty_to_date != null
-										? Number(l.measured_qty_to_date).toLocaleString("en-IN") +
-										  (l.uom ? " " + l.uom : "")
+										? Number(l.measured_qty_to_date).toLocaleString(
+												numberLocale("INR"),
+												LATN
+										  ) + (l.uom ? " " + l.uom : "")
 										: "—"
 								}}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-500">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-500">
 								{{
 									l.previous_qty != null
-										? Number(l.previous_qty).toLocaleString("en-IN") +
-										  (l.uom ? " " + l.uom : "")
+										? Number(l.previous_qty).toLocaleString(
+												numberLocale("INR"),
+												LATN
+										  ) + (l.uom ? " " + l.uom : "")
 										: "—"
 								}}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 								{{
 									l.this_period_qty != null
-										? Number(l.this_period_qty).toLocaleString("en-IN") +
-										  (l.uom ? " " + l.uom : "")
+										? Number(l.this_period_qty).toLocaleString(
+												numberLocale("INR"),
+												LATN
+										  ) + (l.uom ? " " + l.uom : "")
 										: "—"
 								}}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 								{{ fmtINR(l.this_period_amount) }}
 							</td>
 						</tr>
@@ -1015,12 +1029,12 @@ const accountFilters = computed(() =>
 						<tr class="border-t-2 border-ink-200 bg-ink-50">
 							<td
 								colspan="6"
-								class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+								class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 							>
 								{{ __("Gross bill value") }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+								class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 							>
 								{{ fmtINR(wf.gross) }}
 							</td>
@@ -1069,11 +1083,11 @@ const accountFilters = computed(() =>
 				<table class="w-full text-xs" style="min-width: 480px">
 					<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2 w-8">#</th>
-							<th class="text-left px-3 py-2 w-40">{{ __("Type") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Account Head") }}</th>
-							<th class="text-right px-3 py-2 w-24">{{ __("Tax Rate") }}</th>
-							<th class="text-right px-3 py-2 w-32">{{ __("Amount") }}</th>
+							<th class="text-start px-3 py-2 w-8">#</th>
+							<th class="text-start px-3 py-2 w-40">{{ __("Type") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Account Head") }}</th>
+							<th class="text-end px-3 py-2 w-24">{{ __("Tax Rate") }}</th>
+							<th class="text-end px-3 py-2 w-32">{{ __("Amount") }}</th>
 							<th v-if="editable" class="w-8"></th>
 						</tr>
 					</thead>
@@ -1106,20 +1120,18 @@ const accountFilters = computed(() =>
 									t.account_head || "—"
 								}}</span>
 							</td>
-							<td class="px-3 py-1.5 text-right">
+							<td class="px-3 py-1.5 text-end">
 								<input
 									v-if="editable"
 									v-model.number="bill.taxes[i].rate"
 									type="number"
 									min="0"
 									step="0.5"
-									class="w-full bg-transparent text-right tabular-nums focus:outline-none py-1"
+									class="w-full bg-transparent text-end tabular-nums focus:outline-none py-1"
 								/>
 								<span v-else class="tabular-nums text-ink-700">{{ t.rate }}</span>
 							</td>
-							<td
-								class="px-3 py-1.5 text-right tabular-nums text-ink-900 font-medium"
-							>
+							<td class="px-3 py-1.5 text-end tabular-nums text-ink-900 font-medium">
 								{{ fmtINR(t.amount) }}
 							</td>
 							<td v-if="editable" class="px-2 py-1.5 text-center">
@@ -1145,12 +1157,12 @@ const accountFilters = computed(() =>
 						<tr class="border-t border-ink-200 bg-ink-50">
 							<td
 								colspan="4"
-								class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+								class="px-3 py-2 text-end text-[11px] font-semibold uppercase tracking-wider text-ink-700"
 							>
 								{{ __("Total taxes") }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+								class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 							>
 								{{ fmtINR(wf.tax) }}
 							</td>
@@ -1299,7 +1311,7 @@ const accountFilters = computed(() =>
 								<button
 									type="button"
 									:disabled="!editable"
-									class="px-2.5 py-1 border-l border-ink-200"
+									class="px-2.5 py-1 border-s border-ink-200"
 									:class="
 										discType === '₹'
 											? 'bg-brand-50 text-brand-700 font-medium'
@@ -1312,8 +1324,11 @@ const accountFilters = computed(() =>
 							</div>
 						</div>
 						<p class="text-[10px] text-ink-400 mt-1">
-							Apply on <span class="font-medium">Net Total</span> (before tax) or
-							<span class="font-medium">Grand Total</span> (after tax).
+							{{ __("Apply on") }}
+							<span class="font-medium">{{ __("Net Total") }}</span>
+							{{ __("(before tax) or") }}
+							<span class="font-medium">{{ __("Grand Total") }}</span>
+							{{ __("(after tax).") }}
 						</p>
 					</div>
 					<div class="pt-3 border-t border-ink-100">
@@ -1514,11 +1529,11 @@ const accountFilters = computed(() =>
 			<table v-if="linkedAdvances.length" class="w-full text-xs">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Advance") }}</th>
-						<th class="text-left px-3 py-2 w-28">{{ __("Paid on") }}</th>
-						<th class="text-left px-3 py-2 w-44">{{ __("Paid from") }}</th>
-						<th class="text-right px-3 py-2 w-32">{{ __("Advance amount") }}</th>
-						<th class="text-right px-3 py-2 w-32">{{ __("Recovered here") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Advance") }}</th>
+						<th class="text-start px-3 py-2 w-28">{{ __("Paid on") }}</th>
+						<th class="text-start px-3 py-2 w-44">{{ __("Paid from") }}</th>
+						<th class="text-end px-3 py-2 w-32">{{ __("Advance amount") }}</th>
+						<th class="text-end px-3 py-2 w-32">{{ __("Recovered here") }}</th>
 						<th class="w-8"></th>
 					</tr>
 				</thead>
@@ -1533,10 +1548,10 @@ const accountFilters = computed(() =>
 							{{ row.paid_on ? fmtDate(row.paid_on) : "—" }}
 						</td>
 						<td class="px-3 py-2 text-ink-600">{{ advAccountName(row.paid_from) }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-500">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-500">
 							{{ row.advance_amount ? fmtINR(row.advance_amount) : "—" }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-info-700 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-info-700 font-medium">
 							{{ fmtINR(row.allocated) }}
 						</td>
 						<td class="px-2 py-2 text-center">
@@ -1555,12 +1570,12 @@ const accountFilters = computed(() =>
 					<tr class="border-t border-ink-200 bg-ink-50">
 						<td
 							colspan="4"
-							class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+							class="px-3 py-2 text-end text-[11px] font-semibold uppercase tracking-wider text-ink-700"
 						>
 							{{ __("Total advance recovered") }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 						>
 							{{ fmtINR(advanceAdjusted) }}
 						</td>
@@ -1605,10 +1620,10 @@ const accountFilters = computed(() =>
 					<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
 							<th class="w-8"></th>
-							<th class="text-left px-3 py-1.5">{{ __("File") }}</th>
-							<th class="text-right px-3 py-1.5">{{ __("Size") }}</th>
-							<th class="text-left px-3 py-1.5">{{ __("Uploaded") }}</th>
-							<th class="text-left px-3 py-1.5">{{ __("By") }}</th>
+							<th class="text-start px-3 py-1.5">{{ __("File") }}</th>
+							<th class="text-end px-3 py-1.5">{{ __("Size") }}</th>
+							<th class="text-start px-3 py-1.5">{{ __("Uploaded") }}</th>
+							<th class="text-start px-3 py-1.5">{{ __("By") }}</th>
 							<th class="w-8"></th>
 						</tr>
 					</thead>
@@ -1633,7 +1648,7 @@ const accountFilters = computed(() =>
 								>
 								<span v-else class="text-ink-700">{{ att.file_name }}</span>
 							</td>
-							<td class="px-3 py-2 text-right text-ink-600 tabular-nums">
+							<td class="px-3 py-2 text-end text-ink-600 tabular-nums">
 								{{ formatFileSize(att.file_size) }}
 							</td>
 							<td class="px-3 py-2 text-ink-600">{{ fmtDate(att.creation) }}</td>
@@ -1687,9 +1702,11 @@ const accountFilters = computed(() =>
 				</header>
 				<div class="px-4 py-4 space-y-3">
 					<div class="text-sm text-ink-700">
-						Pay <span class="font-medium">{{ bill.subcontractor_name }}</span> against
+						{{ __("Pay") }}
+						<span class="font-medium">{{ bill.subcontractor_name }}</span>
+						{{ __("against") }}
 						<span class="font-mono text-xs">{{ bill.ra_no || bill.name }}</span
-						>. Outstanding
+						>{{ __(". Outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtINR(payment.outstanding)
 						}}</span
@@ -1814,13 +1831,17 @@ const accountFilters = computed(() =>
 				</header>
 				<div class="px-4 py-4 overflow-y-auto flex-1 space-y-3">
 					<div class="text-xs text-ink-600">
-						Unlinked advances paid to
+						{{ __("Unlinked advances paid to") }}
 						<span class="font-medium text-ink-900">{{ bill.subcontractor_name }}</span
-						>. Current outstanding
+						>{{ __(". Current outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtINR(payment.outstanding)
 						}}</span>
-						— the suggested allocation settles as much of it as each advance allows.
+						{{
+							__(
+								"— the suggested allocation settles as much of it as each advance allows."
+							)
+						}}
 					</div>
 					<div v-if="availableAdvances.length" class="space-y-2">
 						<div
@@ -1840,7 +1861,7 @@ const accountFilters = computed(() =>
 										>
 									</div>
 								</div>
-								<div class="text-right flex-shrink-0">
+								<div class="text-end flex-shrink-0">
 									<div class="text-xs text-ink-500">{{ __("Unallocated") }}</div>
 									<div class="text-sm font-semibold text-ink-900 tabular-nums">
 										{{ fmtINR(a.unallocated) }}
@@ -1857,7 +1878,7 @@ const accountFilters = computed(() =>
 									type="number"
 									min="0"
 									:max="a.unallocated"
-									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 								/>
 								<button
 									type="button"

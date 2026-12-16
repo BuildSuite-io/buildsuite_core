@@ -154,7 +154,7 @@ async function onDelete() {
 		<div v-if="loading" class="text-sm">{{ __("Loading tender…") }}</div>
 		<template v-else>
 			<div class="text-sm">
-				Tender <span class="font-mono">{{ id }}</span> not found.
+				{{ __("Tender") }} <span class="font-mono">{{ id }}</span> {{ __("not found.") }}
 			</div>
 			<DeskLink to="/tenders" class="text-sm mt-2 inline-block">{{
 				__("← Back to tenders")
@@ -404,18 +404,18 @@ async function onDelete() {
 			<table class="w-full text-xs" style="min-width: 720px">
 				<thead class="bg-ink-50 text-[10px] uppercase tracking-wider text-ink-500">
 					<tr>
-						<th class="text-left font-medium px-3 py-2.5 w-24">{{ __("Source") }}</th>
-						<th class="text-left font-medium px-3 py-2.5">{{ __("Description") }}</th>
-						<th class="text-left font-medium px-3 py-2.5 w-20">{{ __("Unit") }}</th>
-						<th class="text-right font-medium px-3 py-2.5 w-20">{{ __("Qty") }}</th>
-						<th class="text-right font-medium px-3 py-2.5 w-28">{{ __("Rate") }}</th>
-						<th class="text-right font-medium px-3 py-2.5 w-28">
+						<th class="text-start font-medium px-3 py-2.5 w-24">{{ __("Source") }}</th>
+						<th class="text-start font-medium px-3 py-2.5">{{ __("Description") }}</th>
+						<th class="text-start font-medium px-3 py-2.5 w-20">{{ __("Unit") }}</th>
+						<th class="text-end font-medium px-3 py-2.5 w-20">{{ __("Qty") }}</th>
+						<th class="text-end font-medium px-3 py-2.5 w-28">{{ __("Rate") }}</th>
+						<th class="text-end font-medium px-3 py-2.5 w-28">
 							{{ __("Sell rate") }}
 							<div class="normal-case tracking-normal text-ink-400 font-normal">
 								{{ __("+{0}% margin", [Number(doc?.margin_percent) || 0]) }}
 							</div>
 						</th>
-						<th class="text-right font-medium px-3 py-2.5 w-32">{{ __("Amount") }}</th>
+						<th class="text-end font-medium px-3 py-2.5 w-32">{{ __("Amount") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -435,14 +435,14 @@ async function onDelete() {
 							</div>
 						</td>
 						<td class="px-3 py-3 text-ink-600">{{ r.unit || "—" }}</td>
-						<td class="px-3 py-3 text-right tabular-nums">{{ r.qty }}</td>
-						<td class="px-3 py-3 text-right tabular-nums">
+						<td class="px-3 py-3 text-end tabular-nums">{{ r.qty }}</td>
+						<td class="px-3 py-3 text-end tabular-nums">
 							{{ fmtCurrency(r.rate) }}
 						</td>
-						<td class="px-3 py-3 text-right tabular-nums">
+						<td class="px-3 py-3 text-end tabular-nums">
 							{{ fmtCurrency(r.sell_rate) }}
 						</td>
-						<td class="px-3 py-3 text-right tabular-nums font-medium text-ink-900">
+						<td class="px-3 py-3 text-end tabular-nums font-medium text-ink-900">
 							{{ fmtCurrency(r.amount) }}
 							<div class="text-[10px] text-ink-400 font-normal">
 								{{
@@ -458,12 +458,12 @@ async function onDelete() {
 					<tr>
 						<td
 							colspan="6"
-							class="px-3 pt-3 text-right text-[10px] uppercase tracking-wider text-ink-600 font-medium"
+							class="px-3 pt-3 text-end text-[10px] uppercase tracking-wider text-ink-600 font-medium"
 						>
 							{{ __("Price before tax") }}
 						</td>
 						<td
-							class="px-3 pt-3 text-right text-sm font-semibold text-ink-900 tabular-nums"
+							class="px-3 pt-3 text-end text-sm font-semibold text-ink-900 tabular-nums"
 						>
 							{{ fmtCurrency(taxable) }}
 						</td>
@@ -471,7 +471,7 @@ async function onDelete() {
 					<tr>
 						<td
 							colspan="7"
-							class="px-3 pb-3 pt-1 text-right text-[10px] uppercase tracking-wider text-ink-500"
+							class="px-3 pb-3 pt-1 text-end text-[10px] uppercase tracking-wider text-ink-500"
 						>
 							{{
 								__("of which cost {0} · margin {1}", [

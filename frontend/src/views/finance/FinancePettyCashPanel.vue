@@ -282,7 +282,7 @@ async function openDisburse(row) {
 		// Petty Cash (Cr must be a real source, never Petty Cash itself, a no-op JE).
 		disb.accounts = await listCashBankAccounts(activeCompany.value);
 	} catch (err) {
-		showToast(err.message || "Failed to load accounts", "error");
+		showToast(err.message || __("Failed to load accounts"), "error");
 	}
 }
 async function confirmDisburse() {
@@ -405,7 +405,7 @@ const breadcrumbs = [
 				@click="tab = t.id"
 			>
 				{{ t.label
-				}}<span v-if="t.count !== null" class="ml-1 text-ink-500 tabular-nums"
+				}}<span v-if="t.count !== null" class="ms-1 text-ink-500 tabular-nums"
 					>({{ t.count }})</span
 				>
 			</button>
@@ -417,10 +417,10 @@ const breadcrumbs = [
 				<table class="w-full text-xs">
 					<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2">{{ __("Holder") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Disbursed") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Submitted spend") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Balance") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Holder") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Disbursed") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Submitted spend") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Balance") }}</th>
 							<th class="px-3 py-2"></th>
 						</tr>
 					</thead>
@@ -439,14 +439,14 @@ const breadcrumbs = [
 									}}</span>
 								</div>
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ fmtINR(b.disbursed) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ fmtINR(b.spent) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums font-semibold"
+								class="px-3 py-2 text-end tabular-nums font-semibold"
 								:class="b.balance < 0 ? 'text-danger-700' : 'text-ink-900'"
 							>
 								<template v-if="b.balance < 0">{{
@@ -454,9 +454,9 @@ const breadcrumbs = [
 								}}</template>
 								<template v-else>{{ fmtINR(b.balance) }}</template>
 							</td>
-							<td class="px-3 py-2 text-right whitespace-nowrap">
+							<td class="px-3 py-2 text-end whitespace-nowrap">
 								<span class="text-[11px] text-brand-700"
-									>{{ __("Report") }} →</span
+									>{{ __("Report") }} <span class="bidi-arrow">→</span></span
 								>
 							</td>
 						</tr>

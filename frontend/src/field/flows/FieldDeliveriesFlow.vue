@@ -119,7 +119,7 @@ function pill(po) {
 			</p>
 			<select
 				v-model="sort"
-				class="h-9 pl-2 pr-7 text-sm border border-ink-200 rounded-lg bg-white text-ink-700"
+				class="h-9 ps-2 pe-7 text-sm border border-ink-200 rounded-lg bg-white text-ink-700"
 				:aria-label="__('Sort')"
 				data-field-deliveries-sort
 			>
@@ -174,7 +174,7 @@ function pill(po) {
 		<button
 			v-if="canCreate('purchaseReceipt')"
 			type="button"
-			class="w-full mt-4 px-4 py-3.5 min-h-[56px] rounded-2xl border-2 border-dashed border-ink-200 text-base text-ink-600 active:bg-ink-50 text-left"
+			class="w-full mt-4 px-4 py-3.5 min-h-[56px] rounded-2xl border-2 border-dashed border-ink-200 text-base text-ink-600 active:bg-ink-50 text-start"
 			@click="router.push(`${base}/new`)"
 		>
 			{{ __("Something arrived without a PO →") }}

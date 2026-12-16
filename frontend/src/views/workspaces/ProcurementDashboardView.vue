@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { fmtCompactINR, fmtDate } from "@/utils/format";
+import { fmtCompactINR, fmtDate, LATN_DATE } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { getProcurementDashboard } from "@/data/procurementApi";
 import { useProjectNames } from "@/composables/useProjectNames";
@@ -11,6 +11,7 @@ import { __, currentLang } from "@/utils/translate";
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -37,10 +38,6 @@ async function loadDashboard() {
 	} finally {
 		loading.value = false;
 	}
-}
-
-function plural(n) {
-	return n === 1 ? "" : "s";
 }
 
 // Frappe Desk list URL with filters, e.g. per_received=["<",100].
@@ -95,10 +92,9 @@ const actionRows = computed(() => {
 			icon: "check-circle",
 			label: __("Approved requests to order"),
 			sub: na.approved_to_order.count
-				? __("Oldest waiting {0} day{1}", [
-						na.approved_to_order.oldest_days,
-						plural(na.approved_to_order.oldest_days),
-				  ])
+				? na.approved_to_order.oldest_days === 1
+					? __("Oldest waiting {0} day", [na.approved_to_order.oldest_days])
+					: __("Oldest waiting {0} days", [na.approved_to_order.oldest_days])
 				: __("All caught up"),
 			count: na.approved_to_order.count,
 			href: listUrl("material-request", {
@@ -126,10 +122,9 @@ const actionRows = computed(() => {
 			icon: "chart-bar",
 			label: __("Partial deliveries"),
 			sub: na.partial_deliveries.count
-				? __("{0} PO{1} between 1–99% received", [
-						na.partial_deliveries.count,
-						plural(na.partial_deliveries.count),
-				  ])
+				? na.partial_deliveries.count === 1
+					? __("{0} PO between 1–99% received", [na.partial_deliveries.count])
+					: __("{0} POs between 1–99% received", [na.partial_deliveries.count])
 				: __("No partial deliveries pending"),
 			count: na.partial_deliveries.count,
 			href: listUrl("purchase-order", {
@@ -146,10 +141,9 @@ const actionRows = computed(() => {
 			icon: "file-text",
 			label: __("Received, not billed"),
 			sub: na.received_not_billed.count
-				? __("{0} GRN{1} awaiting supplier invoice", [
-						na.received_not_billed.count,
-						plural(na.received_not_billed.count),
-				  ])
+				? na.received_not_billed.count === 1
+					? __("{0} GRN awaiting supplier invoice", [na.received_not_billed.count])
+					: __("{0} GRNs awaiting supplier invoice", [na.received_not_billed.count])
 				: __("All receipts billed"),
 			count: na.received_not_billed.count,
 			href: listUrl("purchase-receipt", { docstatus: 1, per_billed: ["<", 100] }),
@@ -327,7 +321,7 @@ function grnTone(status) {
 							<h2 class="text-sm font-semibold text-ink-900">
 								{{ __("Needs action") }}
 							</h2>
-							<span class="ml-auto text-[11px] text-ink-500">{{ __("Today") }}</span>
+							<span class="ms-auto text-[11px] text-ink-500">{{ __("Today") }}</span>
 						</div>
 						<ul class="divide-y divide-ink-100">
 							<li v-for="row in actionRows" :key="row.key">
@@ -395,8 +389,8 @@ function grnTone(status) {
 							</h2>
 							<RouterLink
 								to="/procurement/receipts"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("View all") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="kpis.recent_receipts.length" class="divide-y divide-ink-100">
