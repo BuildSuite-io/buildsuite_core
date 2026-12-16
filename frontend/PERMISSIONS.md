@@ -201,22 +201,51 @@ What this means for a screen:
 - **A party with no project is hidden** from a team-scoped user (Supplier, Customer, and their
   Address / Contact), unless they created it or it came from a lead they may read. A company's own
   addresses stay visible. The roles that maintain a master (Supplier: Administrator, Director,
-  Procurement Officer, PM, QS, Accountant; Customer: Administrator, Director, Accountant, PM) see
-  all of it, so pickers for a new order, bill or project still list every party. The Site
-  Engineer, Foreman and Store Keeper see the whole **Supplier list** (the unmatched-delivery picker)
-  but not the addresses and contacts of suppliers off their projects.
+  Procurement Officer, Accountant; Customer: Administrator, Director, Accountant) see all of it,
+  with its addresses and contacts. The PM, the QS, the Site Engineer, the Foreman and the Store
+  Keeper see the whole **Supplier list** (and the PM the whole Customer list), so pickers for a new
+  order, work order, delivery or project still list every party, but only the addresses and
+  contacts of the parties on their projects. So the PM no longer reads other projects' addresses
+  and contacts (client decision, 2026-12-16).
+- **Company-wide roles:** the Administrator, Director, Procurement Officer and Accountant see every
+  Purchase Order, Purchase Receipt, Material Request, Subcontractor Work Order, Purchase Invoice and
+  Sales Invoice, whatever their persona's project visibility.
 - **Pickers follow it too** (`DeskLinkPicker` searches through `frappe.get_list`): an Estimator's
   supplier picker lists the suppliers on their projects' orders, receipts, bills and work orders; a
   Site Engineer's customer picker the customers of their projects.
-- **New rights it relies on:** the lead managers (Administrator, Director, Estimator, QS) create
-  Customers (converting a lead), so `canCreate('customer')` is now true for the Estimator and the
-  QS; bill / invoice writers read Address and Contact; party editors write Contact; the Foreman
-  reads Subcontractor Work Orders (`canRead('subcontractorWorkOrder')`). Screen gates
-  (`roles.js` `_MODULE_ACCESS`) were not widened: the Customers and Subcontract screens stay where
-  they were.
+- **New rights it relies on:** the lead converters (Administrator, Director, Estimator) create
+  Customers (converting a won lead), so `canCreate('customer')` is now true for the Estimator. The
+  QS manages leads but does not convert them: no Customer create, so the lead page shows no Convert
+  for them (client decision, 2026-12-16). Bill / invoice writers read Address and Contact; the
+  Foreman reads Subcontractor Work Orders (`canRead('subcontractorWorkOrder')`). A party's primary
+  contact is saved with the party (`utils.party.upsert_primary_contact`, gated by write on the
+  party), so party editors need no Contact write. Screen gates (`roles.js` `_MODULE_ACCESS`) were
+  not widened: the Customers and Subcontract screens stay where they were.
 - **Adding dependency access** for a feature = a registry path in `project_scope.REGISTRY` plus a
   row in `docs/permission-exceptions.md`, never an `as_administrator` block (removed) or a
   site-wide grant.
+
+
+### Work order money: not the site team's
+
+A Subcontractor Work Order's **Total Value** and each line's **Rate** and **Amount** are permission
+level 1 (client decision, 2026-12-16). The PM, QS, Procurement Officer, Director and the admins read
+and write them; the Estimator and the Accountant read them; the Site Engineer and the Foreman read
+the scope and quantities only.
+
+- **Server:** Frappe leaves level-1 fields out of the desk form and refuses them in a
+  `frappe.get_list` (Frappe v16; older versions drop them). The endpoints that build the payload by
+  hand (`api/subcontract`, `api/subcontractor_manpower` incl. the Labour Count and the bill preview,
+  `api/subcontractor_bill.get_wo_bill_context`, `api/field_attendance_app`) send those values as
+  `null`, with the keys kept, through `permissions/work_order.blank_rates`. The Work Order Register
+  has no Value column for them, and the seeded Work Order print leaves the money out.
+- **Screens:** the permission payload carries `readLevels` per resource;
+  `usePermissions().canReadLevel('subcontractorWorkOrder', 1)` says whether the user reads the
+  money. A screen without it leaves the money columns and tiles out (and does not ask for
+  `total_value`, which would fail the list read): the work order list (Value, % Billed), its
+  detail page (Total value, Rate, Line value; % Complete is measured qty / ordered qty), the
+  subcontractor page, the Subcontract dashboard, the Labour Count (Not yet billed, the per-man-day
+  rate, Pending amount) and Insights.
 
 ---
 

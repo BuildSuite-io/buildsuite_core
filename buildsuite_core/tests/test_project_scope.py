@@ -11,8 +11,13 @@ projects, for lists and records alike.
   lead is visible to whoever may read the lead;
 - the list and the record checks agree;
 - the features the registry replaced elevation for, as the persona: a Site Engineer reads their
-  project's supplier address and not another's, a QS converts a lead, an Accountant saves a bill
-  and an invoice, and the subcontractor headcount form lists only the user's projects' work orders.
+  project's supplier address and not another's, an Estimator converts a lead, an Accountant saves a
+  bill and an invoice, and the subcontractor headcount form lists only the user's projects' work
+  orders;
+- who sees the whole master (client decision, 2026-12-16): the maintainers (Administrator,
+  Director, Procurement Officer, Accountant) see every supplier and its addresses and contacts; the
+  PM, the QS and the site team see the whole supplier list but only their projects' addresses and
+  contacts; the company-wide roles see every purchase order.
 
 The grants these use come from permissions.setup (install) and the grant_scoped_dependency_access
 patch (existing sites); setUp applies the patch inside the test's transaction."""
@@ -307,12 +312,13 @@ class TestUnlinkedAndLeads(_ScopeBase):
 		frappe.db.set_value("Customer", customer.name, "lead_name", lead.name)
 		contact = self._contact([("Lead", lead.name)])
 		address = self._address([("Lead", lead.name)])
-		qs = self._user("Quantity Surveyor", self.mine)  # reads leads; team-scoped once on a team
+		# Reads leads (and converts them, so reads addresses and contacts); team-scoped on a team.
+		estimator = self._user("Estimator", self.mine)
 		engineer = self._user("Site Engineer", self.mine)  # no Lead read
-		self.assertTrue(project_scope.is_narrowed("Customer", qs))
-		self._assert_sees(qs, "Customer", [customer.name], [])
-		self._assert_sees(qs, "Contact", [contact.name], [])
-		self._assert_sees(qs, "Address", [address.name], [])
+		self.assertTrue(project_scope.is_narrowed("Customer", estimator))
+		self._assert_sees(estimator, "Customer", [customer.name], [])
+		self._assert_sees(estimator, "Contact", [contact.name], [])
+		self._assert_sees(estimator, "Address", [address.name], [])
 		self._assert_sees(engineer, "Contact", [], [contact.name])
 		self._assert_sees(engineer, "Address", [], [address.name])
 
@@ -359,14 +365,14 @@ class TestRemovedElevations(_ScopeBase):
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc("Address", their_address.name).check_permission("read")
 
-	def test_a_qs_converts_a_lead_as_themselves(self):
+	def test_an_estimator_converts_a_lead_as_themselves(self):
 		from buildsuite_core.api import leads as api
 
 		lead = self._lead()
 		contact = self._contact([("Lead", lead.name)])
 		address = self._address([("Lead", lead.name)])
-		qs = self._user("Quantity Surveyor", self.mine)
-		frappe.set_user(qs)
+		estimator = self._user("Estimator", self.mine)
+		frappe.set_user(estimator)
 		out = api.convert_lead(lead.name)
 		frappe.set_user("Administrator")
 		customer = frappe.get_doc("Customer", out["customer"])
@@ -374,8 +380,18 @@ class TestRemovedElevations(_ScopeBase):
 		self.assertEqual(frappe.db.get_value("Lead", lead.name, "status"), "Converted")
 		for doc in (frappe.get_doc("Contact", contact.name), frappe.get_doc("Address", address.name)):
 			self.assertTrue(doc.has_link("Customer", customer.name), doc.doctype)
-		# The new customer is the QS's to see.
-		self._assert_sees(qs, "Customer", [customer.name], [])
+		# The new customer is the Estimator's to see.
+		self._assert_sees(estimator, "Customer", [customer.name], [])
+
+	def test_the_qs_does_not_convert_a_lead(self):
+		from buildsuite_core.api import leads as api
+
+		lead = self._lead()
+		qs = self._user("Quantity Surveyor", self.mine)
+		self.assertFalse(frappe.has_permission("Customer", "create", user=qs))
+		frappe.set_user(qs)
+		with self.assertRaises(frappe.PermissionError):
+			api.convert_lead(lead.name)
 
 	def _billing_party(self, doctype, name):
 		"""A party with a billing address and a primary contact, as ERPNext fills on the document."""
@@ -429,16 +445,85 @@ class TestRemovedElevations(_ScopeBase):
 		self.assertEqual(invoice.owner, accountant)
 		self.assertEqual(invoice.customer_address, address.name)
 
-	def test_a_party_editor_saves_the_primary_contact_as_themselves(self):
+	def test_a_party_editor_saves_the_primary_contact_of_a_supplier_off_their_projects(self):
+		"""The primary contact is part of the supplier's record: whoever may edit the supplier saves
+		it, even when its contacts are not theirs to list (a PM, a supplier on no project of theirs)."""
 		from buildsuite_core.utils.party import primary_contact, upsert_primary_contact
 
-		supplier = self._supplier("edited")
-		officer = self._user("Procurement Officer", self.mine)
-		frappe.set_user(officer)
-		upsert_primary_contact("Supplier", supplier.name, supplier.supplier_name, "Asha", "9847120101", None)
-		upsert_primary_contact("Supplier", supplier.name, supplier.supplier_name, "Asha K", None, None)
-		frappe.set_user("Administrator")
-		self.assertEqual(primary_contact("Supplier", supplier.name)["contact_person"], "Asha K")
+		for persona in ("Procurement Officer", "Project Manager"):
+			with self.subTest(persona=persona):
+				supplier = self._supplier("edited")
+				editor = self._user(persona, self.mine)
+				self.assertTrue(frappe.has_permission("Supplier", "write", user=editor))
+				frappe.set_user(editor)
+				upsert_primary_contact(
+					"Supplier", supplier.name, supplier.supplier_name, "Asha", "9847120101", None
+				)
+				upsert_primary_contact(
+					"Supplier", supplier.name, supplier.supplier_name, "Asha K", None, None
+				)
+				frappe.set_user("Administrator")
+				self.assertEqual(primary_contact("Supplier", supplier.name)["contact_person"], "Asha K")
+
+
+class TestWhoSeesTheWholeMaster(_ScopeBase):
+	"""Client decision, 2026-12-16."""
+
+	def _two_suppliers(self):
+		ours, other = self._supplier("ours"), self._supplier("other")
+		self._po(ours.name, self.mine)
+		self._po(other.name, self.theirs)
+		return ours, other
+
+	def test_maintainers_see_every_supplier_with_its_addresses_and_contacts(self):
+		ours, other = self._two_suppliers()
+		their_address = self._address([("Supplier", other.name)])
+		their_contact = self._contact([("Supplier", other.name)])
+		for persona in ("Procurement Officer", "Accountant"):
+			with self.subTest(persona=persona):
+				user = self._user(persona, self.mine)  # on a team: their persona scopes projects
+				self._assert_sees(user, "Supplier", [ours.name, other.name], [])
+				self._assert_sees(user, "Address", [their_address.name], [])
+				self._assert_sees(user, "Contact", [their_contact.name], [])
+
+	def test_pm_qs_and_site_team_see_the_supplier_list_but_only_their_projects_contacts(self):
+		ours, other = self._two_suppliers()
+		our_address = self._address([("Supplier", ours.name)])
+		their_address = self._address([("Supplier", other.name)])
+		our_contact = self._contact([("Supplier", ours.name)])
+		their_contact = self._contact([("Supplier", other.name)])
+		for persona in ("Project Manager", "Site Engineer"):
+			with self.subTest(persona=persona):
+				user = self._user(persona, self.mine)
+				self._assert_sees(user, "Supplier", [ours.name, other.name], [])
+				self._assert_sees(user, "Address", [our_address.name], [their_address.name])
+				self._assert_sees(user, "Contact", [our_contact.name], [their_contact.name])
+		qs = self._user("Quantity Surveyor", self.mine)
+		self._assert_sees(qs, "Supplier", [ours.name, other.name], [])
+
+	def test_the_pm_no_longer_reads_other_projects_addresses_and_contacts(self):
+		"""The PM reads Address and Contact only to save the supplier bills they raise, and only for
+		the parties on their projects (or the company's own): not another project's."""
+		_ours, other = self._two_suppliers()
+		pm = self._user("Project Manager", self.mine)
+		self.assertTrue(project_scope.is_narrowed("Address", pm))
+		self.assertTrue(project_scope.is_narrowed("Contact", pm))
+		their_contact = self._contact([("Supplier", other.name)])
+		their_address = self._address([("Supplier", other.name)])
+		frappe.set_user(pm)
+		for doc in (their_contact, their_address):
+			with self.assertRaises(frappe.PermissionError):
+				frappe.get_doc(doc.doctype, doc.name).check_permission("read")
+
+	def test_company_wide_roles_see_every_purchase_order(self):
+		supplier = self._supplier().name
+		mine, theirs = self._po(supplier, self.mine), self._po(supplier, self.theirs)
+		for persona in ("Procurement Officer", "Accountant"):
+			with self.subTest(persona=persona):
+				user = self._user(persona, self.mine)
+				self._assert_sees(user, "Purchase Order", [mine.name, theirs.name], [])
+		pm = self._user("Project Manager", self.mine)
+		self._assert_sees(pm, "Purchase Order", [mine.name], [theirs.name])
 
 
 class TestWorkOrderReads(_ScopeBase):

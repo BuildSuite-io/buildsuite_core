@@ -413,6 +413,8 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		# Manages leads but does not convert them (client decision, 2026-12-16): no create.
+		"Customer": "r",
 		"Stock Entry": "r",  # reads Material Issues to reconcile against the BOQ (ISS-474)
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
@@ -452,6 +454,8 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Estimator": {
+		# Converts won leads into customers (client decision, 2026-12-16); edits none.
+		"Customer": "cr",
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "r",  # read-only
@@ -630,10 +634,12 @@ class TestPersonaCrudMatrix(_PersonaBase):
 		"""Address and Contact can't sit in the matrix above: Frappe's own "All" rule lets anyone
 		create one and read their OWN, so a doctype-level check says yes for everyone. What matters
 		is reading (and changing) one someone else made. Readers: whoever records a receipt, writes a
-		bill or an invoice, manages leads or edits a party. Writers: the lead managers (their lead's
-		address and contact on conversion) and, for Contact, the party editors. The project scope
-		registry then narrows each to the user's projects; the records here reach the user's project
-		(a supplier with an order on it) or are the company's own, so only the DocPerm decides."""
+		bill or an invoice (the PM, for the supplier bills they raise), or converts leads. Writers:
+		the lead converters (their lead's address and contact on conversion; the QS manages leads
+		but does not convert them). The project scope registry then narrows each to the user's
+		projects; the records here reach the user's project (a supplier with an order on it) or are
+		the company's own, so only the DocPerm decides. (Whether the PM reads ANOTHER project's is
+		test_project_scope's.)"""
 		company = frappe.db.get_value("Company", {}, "name")
 		project = self._make_project(company=company).name
 		supplier = frappe.get_doc(
@@ -688,21 +694,11 @@ class TestPersonaCrudMatrix(_PersonaBase):
 			"Store Keeper",
 			"Procurement Officer",
 			"Estimator",
-			"Quantity Surveyor",
 			"Accountant",
+			"Project Manager",
 		)
-		readers = (*readers, "Project Manager")
-		writers = {
-			"Address": {"Estimator"},
-			"Contact": {
-				"Estimator",
-				"Quantity Surveyor",
-				"Project Manager",
-				"Procurement Officer",
-				"Accountant",
-			},
-		}
-		for persona in (*readers, "HR Manager"):
+		writers = {"Estimator"}
+		for persona in (*readers, "Quantity Surveyor", "HR Manager"):
 			email = self._make_user(persona)
 			team = frappe.get_doc("Project", project)
 			team.append("custom_team_members", {"user": email})
@@ -715,7 +711,7 @@ class TestPersonaCrudMatrix(_PersonaBase):
 					)
 					self.assertEqual(
 						bool(frappe.has_permission(doc.doctype, "write", doc=doc, user=email)),
-						persona in writers[doc.doctype],
+						persona in writers,
 					)
 
 	# ERPNext transactional doctypes no construction persona should ever browse. The per-persona

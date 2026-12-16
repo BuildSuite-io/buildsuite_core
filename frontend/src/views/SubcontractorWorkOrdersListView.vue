@@ -19,7 +19,10 @@ import { __ } from "@/utils/translate";
 
 const router = useRouter();
 const { projectName } = useProjectNames();
-const { canCreate, canRead } = usePermissions();
+const { canCreate, canRead, canReadLevel } = usePermissions();
+// A work order's money (Value) is permission level 1: the site team read quantities only, and
+// asking for the field would fail their list read, so the column isn't there for them.
+const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
 const { projectOptions } = useProjectOptions();
 
 // Register filters: subcontractor, project, state, order period.
@@ -95,7 +98,7 @@ const FIELDS = [
 	"project",
 	"date",
 	"delivery_type",
-	"total_value",
+	...(canReadRates.value ? ["total_value"] : []),
 	"docstatus",
 ];
 
@@ -110,9 +113,10 @@ const columns = computed(() => [
 	{ key: "project", label: __("Project") },
 	{ key: "date", label: __("Date") },
 	{ key: "delivery_type", label: __("Type") },
-	{ key: "total_value", label: __("Value"), align: "right" },
-	// "% Billed" is hidden for personas that can't read Subcontractor Bills (no bill fetch).
-	...(canReadBills.value
+	...(canReadRates.value ? [{ key: "total_value", label: __("Value"), align: "right" }] : []),
+	// "% Billed" is hidden for personas that can't read Subcontractor Bills (no bill fetch), and
+	// for those who can't read the Value it is worked out from.
+	...(canReadBills.value && canReadRates.value
 		? [{ key: "percent", label: __("% Billed"), align: "right", fields: ["total_value"] }]
 		: []),
 	{ key: "status", label: __("Status"), fields: ["docstatus"] },

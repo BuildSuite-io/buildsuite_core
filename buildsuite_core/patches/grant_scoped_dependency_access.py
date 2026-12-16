@@ -5,11 +5,11 @@
 permissions/project_scope to the records that reach the user's projects (a team-scoped user), so
 these replace code that ran as Administrator or saved with ignore_permissions:
 
-- the lead managers (Administrator, Director, Estimator, QS) create the Customer a lead converts to,
-  and create / write Address and Contact (ERPNext's conversion links and marks the lead's own);
+- the lead converters (Administrator, Director, Estimator; not the QS) create the Customer a lead
+  converts to, and create / write Address and Contact (ERPNext's conversion links and marks the
+  lead's own);
 - whoever writes supplier bills or sales invoices (Administrator, Director, PM, Accountant) reads
   Address and Contact (ERPNext renders the party's on the document as the person);
-- whoever edits a supplier or customer creates / writes Contact (its primary contact);
 - the Foreman reads Subcontractor Work Orders (the daily headcount picks them), with the read on
   their lines and the pick on their links.
 

@@ -8,6 +8,8 @@ runs with empty filters on page load). All filters are optional — the register
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.work_order import can_read_rates
+
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
@@ -63,4 +65,9 @@ def execute(filters=None):
 		filters,
 		as_dict=True,
 	)
+	if not can_read_rates():
+		# The site team read work orders without their money (permissions/work_order): no Value.
+		columns = [c for c in columns if c["fieldname"] != "total_value"]
+		for row in data:
+			row.pop("total_value", None)
 	return columns, data

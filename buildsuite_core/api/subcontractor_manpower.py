@@ -18,6 +18,7 @@ from buildsuite_core.buildsuite_core.doctype.subcontractor_bill.subcontractor_bi
 from buildsuite_core.buildsuite_core.doctype.subcontractor_manpower_entry.subcontractor_manpower_entry import (
 	is_manpower_manager,
 )
+from buildsuite_core.permissions.work_order import WORK_ORDER_LINE, blank_rates, can_read_rates
 from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.subcon_manpower import (
@@ -101,6 +102,15 @@ def _wo_lines(wo_name):
 	)
 
 
+def wo_lines_for_user(wo_name, visible=None):
+	"""_wo_lines as the person may see them: the Rate is null for a user without the work order's
+	level-1 read (the site team, permissions/work_order). The key stays, so the payload keeps its
+	shape for every client."""
+	if visible is None:
+		visible = can_read_rates()
+	return [blank_rates(line, WORK_ORDER_LINE, visible) for line in _wo_lines(wo_name)]
+
+
 def _line_label(line):
 	return (line.get("trade") or line.get("scope") or line.get("name") or "").strip()
 
@@ -157,9 +167,10 @@ def form_context():
 		limit_page_length=0,
 	)
 	projects = {}
+	visible = can_read_rates()
 	for w in wos:
 		w["billing_basis"] = billing_basis(w)
-		w["lines"] = _wo_lines(w.name)
+		w["lines"] = wo_lines_for_user(w.name, visible)
 		projects.setdefault(w.project, None)
 	names = (
 		dict(
@@ -771,6 +782,13 @@ def labour_count(
 	to_date = to_date or None
 	wos = _work_orders_in_scope(project or None, subcontractor or None)
 	per_wo = _count_for_work_orders(wos, from_date, to_date)
+	# What the man-days are worth is the work order's rates: null for the site team (the keys stay).
+	rates_visible = can_read_rates()
+	if not rates_visible:
+		for w in per_wo:
+			w.update({"value": None, "not_billed": None})
+			for line in w["lines"]:
+				line.update({"rate": None, "value": None})
 	bills = _bills_and_payments([w.name for w in wos], to_date)
 	by_sub = {}
 	for w in per_wo:
@@ -800,8 +818,8 @@ def labour_count(
 				"bills": [b for b in bills if b["work_order"] in wo_names],
 				"period_man_days": r2(sum(w["period_man_days"] for w in ws)),
 				"days": len({d for w in ws for d in w["dates"]}),
-				"value": r2(sum(w["value"] for w in md)) if md else None,
-				"not_billed": r2(sum(w["not_billed"] for w in md)) if md else None,
+				"value": r2(sum(w["value"] for w in md)) if md and rates_visible else None,
+				"not_billed": r2(sum(w["not_billed"] for w in md)) if md and rates_visible else None,
 				"billed": r2(sum(w["billed"] for w in ws)),
 				"paid": r2(sum(w["paid"] for w in ws)),
 				"outstanding": r2(sum(w["outstanding"] for w in ws)),
@@ -1009,11 +1027,19 @@ def bill_days(work_order: str, entries: str | None = None):
 		return {"blocker": blocker, "days": [], "preview": None, "basis": billing_basis(wo)}
 	days = _unmeasured_days(wo, lines)
 	picked = frappe.parse_json(entries) if entries else [d["entry"] for d in days]
+	preview = _preview(wo, lines, picked)
+	if not can_read_rates():
+		# The days' worth and the bill preview are the work order's rates: null for the site team.
+		for d in days:
+			d["value"] = None
+		for line in preview["lines"]:
+			line.update({"rate": None, "amount": None})
+		preview.update({"gross": None, "retention": None, "net": None})
 	return {
 		"blocker": blocker,
 		"basis": billing_basis(wo),
 		"days": days,
-		"preview": _preview(wo, lines, picked),
+		"preview": preview,
 	}
 
 

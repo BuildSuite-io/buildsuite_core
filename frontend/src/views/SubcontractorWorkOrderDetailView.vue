@@ -31,7 +31,10 @@ import { __ } from "@/utils/translate";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const { canCreate, canEdit, canDelete, canSubmit, canRead } = usePermissions();
+const { canCreate, canEdit, canDelete, canSubmit, canRead, canReadLevel } = usePermissions();
+// The work order's money (Total value, each line's Rate and Line value) is permission level 1: the
+// site team read the scope and quantities only (the server sends those fields as null).
+const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
 // The daily manpower count against this order (its own tab), for those who may read it.
 const canReadManpower = computed(() => canRead("subcontractorManpower"));
 const manpowerCount = ref(null);
@@ -116,7 +119,9 @@ function pctOf(billed, total) {
 	if (!(Number(total) > 0)) return 0;
 	return Math.round((billed / Number(total)) * 1000) / 10;
 }
+// Billed against the line's value; without the money (the site team) measured against its qty.
 function linePct(line) {
+	if (!canReadRates.value) return pctOf(lineMeasured(line.name), line.qty);
 	return pctOf(lineBilled(line.name), line.amount);
 }
 const sovBilled = computed(() =>
@@ -363,7 +368,11 @@ const tabs = computed(() => [
 				</div>
 				<div class="text-[10px] text-ink-500">{{ fmtDate(wo.date) }}</div>
 			</div>
-			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+			<div
+				v-if="canReadRates"
+				class="bg-white border border-ink-200 px-3 py-2"
+				style="border-radius: 6px"
+			>
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
 					{{ __("Total value") }}
 				</div>
@@ -382,6 +391,7 @@ const tabs = computed(() => [
 					{{ fmtINR(sovBilled) }}
 				</div>
 				<div
+					v-if="canReadRates"
 					class="text-[10px]"
 					:class="sovPct > 100 ? 'text-danger-700 font-medium' : 'text-ink-700'"
 				>
@@ -446,8 +456,10 @@ const tabs = computed(() => [
 						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
 						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
 						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
-						<th class="text-end px-3 py-2">{{ __("Line value") }}</th>
+						<template v-if="canReadRates">
+							<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Line value") }}</th>
+						</template>
 						<th class="text-end px-3 py-2">{{ __("Measured to date") }}</th>
 						<th class="text-end px-3 py-2">{{ __("Billed") }}</th>
 						<th class="text-end px-3 py-2">{{ __("% Complete") }}</th>
@@ -483,12 +495,14 @@ const tabs = computed(() => [
 							{{ line.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ line.uom || "—" }}</td>
-						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
-							{{ fmtINR(line.rate) }}
-						</td>
-						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
-							{{ fmtINR(line.amount) }}
-						</td>
+						<template v-if="canReadRates">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
+								{{ fmtINR(line.rate) }}
+							</td>
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
+								{{ fmtINR(line.amount) }}
+							</td>
+						</template>
 						<td
 							class="px-3 py-2 text-end tabular-nums text-info-700 font-medium"
 							:title="
@@ -541,12 +555,13 @@ const tabs = computed(() => [
 				<tfoot>
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
-							colspan="5"
+							:colspan="canReadRates ? 5 : 4"
 							class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 						>
 							{{ __("WO total") }}
 						</td>
 						<td
+							v-if="canReadRates"
 							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 						>
 							{{ fmtINR(wo.total_value) }}
@@ -555,7 +570,9 @@ const tabs = computed(() => [
 						<td class="px-3 py-2 text-end tabular-nums text-sm text-ink-900">
 							{{ fmtINR(sovBilled) }}
 						</td>
+						<td v-if="!canReadRates"></td>
 						<td
+							v-else
 							class="px-3 py-2 text-end tabular-nums text-sm"
 							:class="
 								sovPct > 100 ? 'text-danger-700 font-semibold' : 'text-ink-700'

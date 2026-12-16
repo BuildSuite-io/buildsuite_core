@@ -22,7 +22,8 @@ What a path reaches is visible when:
 	Project      the user is on its team (permissions.project, the same test as the Project list)
 	Company      always (a company's own address or contact)
 	Lead         the user may read Lead (only their own when their Lead right is "Only If Creator")
-	registered   its own paths say so (or the user maintains that master: MAINTAINER_ROLES)
+	registered   its own paths say so (or the user maintains that master, MAINTAINER_ROLES, or
+	             holds a company-wide role for it, COMPANY_WIDE_ROLES)
 
 `unlinked` says what happens to a record whose project fields are all empty: HIDDEN, or VISIBLE
 (bills and invoices: overheads carry no project).
@@ -53,36 +54,59 @@ VISIBLE = "visible"
 QUERY_HOOK = "buildsuite_core.permissions.project_scope.scope_query_conditions"
 HAS_PERMISSION_HOOK = "buildsuite_core.permissions.project_scope.scope_has_permission"
 
-# The roles that maintain a party master see all of it: they create the supplier a new order goes
-# to, or the customer a new project is for, before it reaches any project. Static on purpose (the
-# base matrix's creators, permissions.setup), so a right added later for a dependency (the lead
-# roles' Customer create) stays scoped.
+# The roles that maintain a party master see all of it, and what hangs off it (its addresses and
+# contacts): they create the supplier a new order goes to, or the customer a new project is for,
+# before it reaches any project. Static on purpose, so a right added later for a dependency (the
+# Estimator's Customer create, to convert a lead) stays scoped.
 MAINTAINER_ROLES = {
 	"Supplier": (
 		"BuildSuite Administrator",
 		"BuildSuite Director",
 		"BuildSuite Procurement Officer",
-		"BuildSuite PM",
-		"BuildSuite QS",
 		"BuildSuite Accountant",
 	),
 	"Customer": (
 		"BuildSuite Administrator",
 		"BuildSuite Director",
 		"BuildSuite Accountant",
-		"BuildSuite PM",
 	),
 }
 
-# The roles that record a delivery with no purchase order (BuildSuite Field's unmatched delivery)
-# pick its supplier from the whole list, so they see every Supplier record. Unlike a maintainer,
-# that reaches no further: the suppliers' addresses and contacts still follow their projects.
+# Procurement and finance documents the company-wide roles see whole, whatever their persona's
+# project visibility: the Procurement Officer runs every order, receipt and request, the Accountant
+# every bill and invoice, the Director and the admins everything. Others follow their projects.
+_COMPANY_WIDE = (
+	"BuildSuite Administrator",
+	"BuildSuite Director",
+	"BuildSuite Procurement Officer",
+	"BuildSuite Accountant",
+)
+COMPANY_WIDE_ROLES = {
+	doctype: _COMPANY_WIDE
+	for doctype in (
+		"Purchase Order",
+		"Purchase Receipt",
+		"Material Request",
+		"Subcontractor Work Order",
+		"Purchase Invoice",
+		"Sales Invoice",
+	)
+}
+
+# The roles that pick a party from the whole list see every record of it, but reach no further:
+# the party's addresses and contacts still follow their projects. The site team record a delivery
+# with no purchase order (BuildSuite Field's unmatched delivery) and so pick its supplier from the
+# whole list; the PM and the QS raise orders and work orders to any supplier or subcontractor (and
+# edit them), and the PM opens a project for any customer.
 PICKER_ROLES = {
 	"Supplier": (
 		"BuildSuite Site Engineer",
 		"BuildSuite Foreman",
 		"BuildSuite Store Keeper",
+		"BuildSuite PM",
+		"BuildSuite QS",
 	),
+	"Customer": ("BuildSuite PM",),
 }
 
 # A record the user raised stays theirs to see (a request raised before they left the team).
@@ -244,7 +268,9 @@ def _context(user):
 	if not _is_scoped(user):
 		return None
 	roles = set(frappe.get_roles(user))
-	exempt = {doctype for doctype, by in MAINTAINER_ROLES.items() if roles & set(by)}
+	exempt = {
+		doctype for doctype, by in (*MAINTAINER_ROLES.items(), *COMPANY_WIDE_ROLES.items()) if roles & set(by)
+	}
 	listed = {doctype for doctype, by in PICKER_ROLES.items() if roles & set(by)}
 	# (A picker's own list is unscoped; what it reaches still goes through the compiler below.)
 	return _Ctx(exempt, _lead_mode(user), listed)
@@ -504,7 +530,7 @@ def compile_all():
 	path whose field or doctype is not there."""
 	out = {}
 	for doctype in REGISTRY:
-		for exempt in ((), tuple(MAINTAINER_ROLES)):
+		for exempt in ((), tuple(MAINTAINER_ROLES), (*MAINTAINER_ROLES, *COMPANY_WIDE_ROLES)):
 			for lead in ("all", "own", "none"):
 				out[(doctype, exempt, lead)] = _compiled(doctype, _Ctx(exempt, lead))
 	return out

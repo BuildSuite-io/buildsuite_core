@@ -383,7 +383,8 @@ def get_subcontractor_day(
 	Work orders are read as the person (frappe.get_list), like the full app's form_context: the site
 	team read the work orders on their own projects. The set is bounded by the project's work
 	orders, so it is worked out whole and paged in Python; lines are read only for the page's rows."""
-	from buildsuite_core.api.subcontractor_manpower import _wo_lines, manpower_trade_suggestions
+	from buildsuite_core.api.subcontractor_manpower import manpower_trade_suggestions, wo_lines_for_user
+	from buildsuite_core.permissions.work_order import can_read_rates
 	from buildsuite_core.utils.subcon_manpower import ENTRY, SHIFTS, WORK_ORDER, billing_basis
 
 	# Readers who may not record (the office) see the day read-only (can_record false).
@@ -472,11 +473,13 @@ def get_subcontractor_day(
 				}
 			)
 	by_sub = {}
+	rates_visible = can_read_rates()
 	for w in wos:
 		if w.subcontractor not in on_page:
 			continue
 		w["billing_basis"] = billing_basis(w)
-		w["lines"] = _wo_lines(w.name)
+		# The site team get the lines' quantities, not their rates (the `rate` key stays, null).
+		w["lines"] = wo_lines_for_user(w.name, rates_visible)
 		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
 		by_sub.setdefault(w.subcontractor, []).append(w)
 

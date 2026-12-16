@@ -11,10 +11,14 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.work_order import (
+	WORK_ORDER,
+	WORK_ORDER_LINE,
+	blank_rates,
+	can_read_rates,
+)
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils.amend import amended_copy
-
-WORK_ORDER = "Subcontractor Work Order"
 
 # docstatus → the label the Vue screens show. There is no "Closed" state anymore.
 _WO_STATE = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
@@ -49,7 +53,10 @@ def _available_actions(doc):
 
 
 def _serialize(doc):
-	return {
+	"""The work order as the screens read it. Its money (Total Value, each line's Rate and Amount) is
+	null for a user without the level-1 read (the site team: permissions/work_order)."""
+	visible = can_read_rates()
+	out = {
 		**custom_field_values(doc),
 		"name": doc.name,
 		"subcontractor": doc.subcontractor,
@@ -84,6 +91,10 @@ def _serialize(doc):
 			for r in doc.lines
 		],
 	}
+	blank_rates(out, WORK_ORDER, visible)
+	for line in out["lines"]:
+		blank_rates(line, WORK_ORDER_LINE, visible)
+	return out
 
 
 @frappe.whitelist()
