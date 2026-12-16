@@ -284,8 +284,13 @@ def get_progress_report(
 	proj_in = {"project": ["in", scope_ids]}
 	mrs = frappe.get_all("Material Request", filters=proj_in, fields=["name", "transaction_date"])
 	mr_in = [m for m in mrs if _in(m.transaction_date, start, end)]
-	pos = frappe.get_all(
-		"Purchase Order", filters=proj_in, fields=["name", "transaction_date", "grand_total"]
+	# Read as the person: the PM, QS and site team see their team projects' orders only
+	# (permissions/purchase_order).
+	pos = frappe.get_list(
+		"Purchase Order",
+		filters=proj_in,
+		fields=["name", "transaction_date", "grand_total"],
+		limit_page_length=0,
 	)
 	po_in = [p for p in pos if _in(p.transaction_date, start, end)]
 	po_value = sum(flt(p.grand_total) for p in po_in)

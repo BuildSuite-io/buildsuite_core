@@ -250,6 +250,9 @@ def committed_by_cost_code(project: str):
 	submitted (docstatus 1) documents count; drafts and cancelled ones are excluded."""
 	if not project:
 		return {}
+	# The project's commitments are read whole (get_all) for whoever may read the project: its team
+	# sees all of its orders (permissions/purchase_order), so the figure is theirs.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
 	out = {}
 	wos = frappe.get_all(
 		WORK_ORDER,
@@ -317,6 +320,8 @@ def committed_for_code(project: str, group_code: str | None = None, item_code: s
 	committed_by_cost_item)."""
 	if not project or not (group_code or item_code):
 		return {"entries": [], "total": 0}
+	# As committed_by_cost_code: whoever may read the project sees what is committed on it.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
 	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
 
 	entries = []

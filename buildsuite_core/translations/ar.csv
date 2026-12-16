@@ -6289,3 +6289,4 @@ Updates the current Rate Master rate for each ticked row to the new value.,يح�
 Affects future estimates only — existing BOQs keep their snapshot rates.,يؤثر على التقديرات المستقبلية فقط — تحتفظ جداول الكميات الحالية بأسعارها المثبتة.
 Update rate master,تحديث دليل الأسعار
 Update the Rate Master from the rates on this order,تحديث دليل الأسعار من أسعار هذا الأمر
+"The Finance Overview is for the Director, the Accountant and the admins.","النظرة المالية العامة مخصصة للمدير والمحاسب والمسؤولين."

@@ -20,13 +20,30 @@ AGED_ROUTE = "/project-finance/report/aged"
 POSITION_ROUTE = "/project-finance/report/position"
 CASHBANK_ROUTE = "/project-finance/report/cashbank"
 # The Finance Overview panel and the Project Finance workspace's cash tile read the receivables and
-# the financial position too, for anyone who reads an invoice, a supplier bill or a payment (the
-# SPA's gate on that panel). They keep those figures without the report itself.
-_OVERVIEW_DOCTYPES = ("Sales Invoice", "Purchase Invoice", "Payment Entry")
+# the financial position too: the company-wide money is for the Director, the Accountant and the
+# admins only (client decision, 2026-12-16). A role that merely reads invoices, bills or payments
+# (QS, Estimator, Procurement Officer, Store Keeper, PM, ...) keeps reading those documents, not
+# these totals; the reports themselves stay with their anchors' roles (report_access).
+FINANCE_OVERVIEW_ROLES = frozenset(
+	{
+		"BuildSuite Director",
+		"BuildSuite Accountant",
+		"BuildSuite Administrator",
+		"System Manager",
+	}
+)
+
+
+def reads_finance_overview(user: str | None = None) -> bool:
+	"""Whether `user` sees the Finance Overview's company-wide figures."""
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return True
+	return bool(FINANCE_OVERVIEW_ROLES & set(frappe.get_roles(user)))
 
 
 def _reads_finance_overview():
-	return any(frappe.has_permission(doctype, "read") for doctype in _OVERVIEW_DOCTYPES)
+	return reads_finance_overview()
 
 
 def _bucket(days):

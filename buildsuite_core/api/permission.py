@@ -92,6 +92,8 @@ def get_access_context():
 			"report_routes": _permitted_report_routes() if allowed else [],
 			# The Stock Entry purposes the user may create and read (permissions/stock_entry.py).
 			"stock_entry_purposes": _stock_entry_purposes() if allowed else {"create": [], "read": []},
+			# Whether the Finance Overview's company-wide money shows (api/finance_report).
+			"finance_overview": _finance_overview() if allowed else False,
 			"reason": reason,
 			"developer_mode": developer_mode,
 		}
@@ -103,6 +105,12 @@ def _permitted_report_routes():
 	from buildsuite_core.report_access import permitted_report_routes
 
 	return permitted_report_routes()
+
+
+def _finance_overview() -> bool:
+	from buildsuite_core.api.finance_report import reads_finance_overview
+
+	return reads_finance_overview()
 
 
 def _stock_entry_purposes() -> dict:

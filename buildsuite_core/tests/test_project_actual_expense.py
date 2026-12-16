@@ -74,8 +74,8 @@ class TestProjectActualExpense(BuildSuiteTestCase):
 class TestProjectFinanceReportAccess(BuildSuiteTestCase):
 	"""The Project Finance report endpoints check who may open the report, server-side, as the
 	profit and loss does (report_access.is_route_permitted). The receivables and the financial
-	position also feed the Finance Overview, so whoever reads an invoice, a supplier bill or a
-	payment keeps them."""
+	position also feed the Finance Overview, which is the Director's, the Accountant's and the
+	admins' only (client decision, 2026-12-16): a role that merely reads invoices does not get them."""
 
 	_ANCHORS = (
 		"BuildSuite Receivables and Payables",
@@ -131,16 +131,14 @@ class TestProjectFinanceReportAccess(BuildSuiteTestCase):
 		accountant = self._user("BuildSuite Accountant", "acc")
 		self.assertEqual(set(self._outcomes(accountant).values()), {True})
 
-	def test_a_finance_overview_reader_keeps_its_figures_but_not_the_cash_statement(self):
-		# The QS reads Sales Invoices (the Finance Overview), but holds none of these reports.
+	def test_an_invoice_reader_gets_no_company_wide_figures(self):
+		# The QS reads Sales Invoices, but neither holds these reports nor sees the Finance Overview.
 		qs = self._user("BuildSuite QS", "qs")
 		self.assertTrue(frappe.has_permission("Sales Invoice", "read", user=qs))
-		self.assertEqual(
-			self._outcomes(qs),
-			{
-				"receivables_and_payables": True,
-				"financial_position": True,
-				"cash_bank_accounts": False,
-				"cash_bank_statement": False,
-			},
-		)
+		self.assertEqual(set(self._outcomes(qs).values()), {False})
+
+	def test_the_director_sees_the_overview_figures(self):
+		director = self._user("BuildSuite Director", "dir")
+		outcomes = self._outcomes(director)
+		self.assertTrue(outcomes["receivables_and_payables"])
+		self.assertTrue(outcomes["financial_position"])

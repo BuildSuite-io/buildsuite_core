@@ -6293,3 +6293,4 @@ Updates the current Rate Master rate for each ticked row to the new value.,Rempl
 Affects future estimates only — existing BOQs keep their snapshot rates.,N'affecte que les futures estimations — les devis existants conservent leurs tarifs figés.
 Update rate master,Mettre à jour le référentiel de prix
 Update the Rate Master from the rates on this order,Mettre à jour le référentiel de prix avec les tarifs de cette commande
+"The Finance Overview is for the Director, the Accountant and the admins.","La vue d'ensemble financière est réservée au directeur, au comptable et aux administrateurs."
