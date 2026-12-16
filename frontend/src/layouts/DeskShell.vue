@@ -19,7 +19,7 @@ import { navItemsList, navGroupTitle } from "@/sdk/registry";
 import { canOpenRoute } from "@/router/access";
 import { searchPlaces, decorateRecord, decorateDoctype } from "@/data/search";
 import { commandPalette } from "@/data/searchApi";
-import { BUILDSUITE_APPS } from "@/data/apps";
+import { buildsuiteApps } from "@/data/apps";
 
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +31,8 @@ const store = useDataStore();
 const session = useSessionStore();
 const { userName } = useUserNames();
 const { canRead } = usePermissions();
+// The other BuildSuite apps installed on this site (boot), for the app switcher.
+const otherApps = buildsuiteApps();
 
 // Command palette (⌘K). Two kinds of answer — PLACES (a doctype's list or a
 // report, permission-gated client-side) and RECORDS (the documents themselves,
@@ -375,19 +377,21 @@ const navGroups = computed(() =>
 					</div>
 					<!-- App switcher (prototype S327/S328): the other BuildSuite apps as a grid of
 					     icon + name, description on hover. Each is its own page (e.g. /field), so a
-					     tile is a full-page link, not a route in this SPA. -->
+					     tile is a full-page link, not a route in this SPA. Installed apps declare
+					     them (buildsuite_apps hook); with none, there is nothing to switch to. -->
 					<div
+						v-if="otherApps.length"
 						class="px-3 pt-2 pb-1.5 text-[10px] uppercase tracking-wider text-ink-400 font-semibold"
 					>
 						{{ __("Switch to") }}
 					</div>
-					<div class="grid grid-cols-3 gap-1 px-2">
+					<div v-if="otherApps.length" class="grid grid-cols-3 gap-1 px-2">
 						<a
-							v-for="a in BUILDSUITE_APPS"
-							:key="a.id"
-							:href="a.href"
+							v-for="a in otherApps"
+							:key="a.name"
+							:href="a.route"
 							class="flex flex-col items-center gap-1.5 px-1 py-2.5 rounded-lg hover:bg-ink-50"
-							:title="__(a.desc)"
+							:title="a.description ? __(a.description) : a.title"
 							@click="closeAppMenu"
 						>
 							<span
@@ -407,11 +411,14 @@ const navGroups = computed(() =>
 							</span>
 							<span
 								class="text-[11px] leading-tight text-center text-ink-700 truncate w-full"
-								>{{ a.name }}</span
+								>{{ a.title }}</span
 							>
 						</a>
 					</div>
-					<div class="border-t border-ink-100 mt-2 pt-1"></div>
+					<div
+						class="border-t border-ink-100 pt-1"
+						:class="otherApps.length ? 'mt-2' : ''"
+					></div>
 					<button
 						type="button"
 						class="w-full text-start flex items-center gap-2 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"

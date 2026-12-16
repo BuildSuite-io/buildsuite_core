@@ -1,6 +1,6 @@
 # Arabic translation (machine draft)
 
-`buildsuite_core/translations/ar.csv` holds the Arabic strings for BuildSuite Core: the SPA (`/core`), the Field app (`/field`) and the server messages.
+`buildsuite_core/translations/ar.csv` holds the Arabic strings for BuildSuite Core: the SPA (`/core`) and the server messages. The Field app (`/field`) is part of BuildSuite Pro, which carries its own rows (`buildsuite_pro/translations/ar.csv`).
 
 > **Status: machine draft. It needs review by a native Arabic speaker before customers see it.**
 > It was translated from the English source strings in one pass and checked by a script, not by a person.

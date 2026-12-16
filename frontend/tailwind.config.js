@@ -2,7 +2,6 @@
 export default {
 	content: [
 		"./index.html",
-		"./field.html",
 		"./src/**/*.{vue,js,ts,jsx,tsx}",
 		// frappe-ui's TextEditor (RichTextEditor.vue) is imported from source, so Tailwind must scan
 		// it too — otherwise its utility classes (e.g. the colour-picker's grid-cols-6 + text-red-600
