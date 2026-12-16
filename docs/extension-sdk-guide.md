@@ -29,6 +29,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Put a component beside one field | `sdk.slots.add("form.<DocType>.before.field.<name>" \| ".after.field.<name>", Component)` |
 | Put a message under a field when saving | `throw new sdk.FieldErrors({ <name>: "message" })` in `beforeSave` |
 | Add a settings page | hook `buildsuite_settings_pages` (a Single DocType) |
+| List your app (its own page) in the app switcher | hook `buildsuite_apps`: `[{ name, title, description, route, icon?, has_permission? }]` (`buildsuite_core/sdk/apps.py`) |
 | Add an item to the side panel (1.7) | `sdk.nav.add({ key, label, icon?, to, order?, group?, badge?, when? })` |
 | Rename a side panel group (1.7) | `sdk.nav.setGroupTitle("main", "Park")` |
 | Add an app-wide component (floating button, side panel) (1.7) | `sdk.slots.add("shell.overlay", Component)` |

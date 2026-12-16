@@ -7,6 +7,7 @@ Import from `buildsuite_core.sdk`, not from Core's internals. Everything exporte
 versioned with SDK_VERSION; anything else may change without notice. See
 docs/extension-sdk-plan.md."""
 
+from buildsuite_core.sdk.apps import get_apps
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.sdk.customisations import get_customisations
 from buildsuite_core.sdk.extensions import SDK_VERSION, get_extension_entries
@@ -17,6 +18,7 @@ __all__ = [
 	"SDK_VERSION",
 	"apply_custom_fields",
 	"custom_field_values",
+	"get_apps",
 	"get_customisations",
 	"get_extension_entries",
 	"get_settings_pages",
