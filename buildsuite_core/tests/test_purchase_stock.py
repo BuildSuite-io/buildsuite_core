@@ -203,15 +203,60 @@ class TestPurchaseStockProjectField(BuildSuiteTestCase):
 
 
 class TestRateMasterConfirmEndpoint(BuildSuiteTestCase):
+	def _submitted_po(self, rate_master, rate, project=None):
+		"""A submitted PO with one line, for an item linked to `rate_master`, at `rate`."""
+		item = frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": f"UAT-ITEM-{self._n}-{frappe.generate_hash(length=4)}",
+				"item_name": "UAT Stock Item",
+				"item_group": frappe.db.get_value("Item Group", {}, "name"),
+				"stock_uom": "Nos",
+				"is_stock_item": 1,
+				"custom_rate_master": rate_master,
+			}
+		).insert(ignore_permissions=True)
+		supplier = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"UAT Supplier {self._n}",
+				"supplier_group": frappe.db.get_value("Supplier Group", {}, "name"),
+				"supplier_type": "Company",
+			}
+		).insert(ignore_permissions=True)
+		due = add_days(nowdate(), 7)
+		po = frappe.get_doc(
+			{
+				"doctype": "Purchase Order",
+				"supplier": supplier.name,
+				"company": self.company,
+				"project": project or self._make_project(company=self.company).name,
+				"schedule_date": due,
+				"items": [
+					{
+						"item_code": item.name,
+						"qty": 1,
+						"rate": rate,
+						"schedule_date": due,
+						"warehouse": frappe.db.get_value(
+							"Warehouse", {"is_group": 0, "company": self.company}, "name"
+						),
+					}
+				],
+			}
+		).insert(ignore_permissions=True)
+		po.submit()
+		return po
+
 	def test_rate_confirm_writes_rate_and_history_log(self):
 		# BUY-025 — confirming a rate update via the PO-submit endpoint writes
 		# the new current_rate AND appends a "Purchase-driven" history row
 		# (distinct from a plain manual edit's "Manual revision" reason).
 		rm = self._make_rate_master(rate=100)
+		po = self._submitted_po(rm.name, 150)
 		changed = rm_api.update_rates_from_po(
-			purchase_order="PO-UAT-TEST",
+			purchase_order=po.name,
 			updates=[{"rate_master": rm.name, "new_rate": 150}],
-			supplier="UAT Supplier X",
 		)
 		self.assertEqual(changed, [rm.name])
 		rm.reload()
@@ -219,7 +264,8 @@ class TestRateMasterConfirmEndpoint(BuildSuiteTestCase):
 		self.assertEqual(rm.previous_rate, 100)
 		new_row = rm.rate_history[-1]
 		self.assertEqual(new_row.reason, "Purchase-driven")
-		self.assertEqual(new_row.purchase_order, "PO-UAT-TEST")
+		self.assertEqual(new_row.purchase_order, po.name)
+		self.assertEqual(new_row.supplier, po.supplier)
 
 	def test_estimate_snapshots_unaffected_by_rate_confirm(self):
 		# BUY-031 — confirming a rate change through this specific endpoint
@@ -257,8 +303,9 @@ class TestRateMasterConfirmEndpoint(BuildSuiteTestCase):
 		).insert(ignore_permissions=True)
 		self.assertEqual(si.rate, 500)
 
+		po = self._submitted_po(rm.name, 900, project=p.name)
 		rm_api.update_rates_from_po(
-			purchase_order="PO-UAT-TEST-2", updates=[{"rate_master": rm.name, "new_rate": 900}]
+			purchase_order=po.name, updates=[{"rate_master": rm.name, "new_rate": 900}]
 		)
 		si.reload()
 		self.assertEqual(si.rate, 500)  # snapshot unaffected by the later rate confirm

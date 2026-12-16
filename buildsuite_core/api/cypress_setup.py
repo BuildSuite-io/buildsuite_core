@@ -682,7 +682,9 @@ RATE_SUBMITTED_PO = 130
 @frappe.whitelist()
 def ensure_cypress_po_rate_update():
 	"""A Rate Master at 100, an item linked to it, and two Purchase Orders on their own project
-	with that item: a DRAFT at 120 and a SUBMITTED one at 130 (po_rate_update.cy.js).
+	with that item: a DRAFT at 120 and a SUBMITTED one at 130 (po_rate_update.cy.js). The Cypress
+	QS (who reads only their projects' orders) and Procurement Officer (who submits the draft) are
+	put on the project's team.
 
 	Every call puts the Rate Master back to 100 (a spec confirming an update moves it), and makes a
 	new draft once the last one was submitted. Returns {rate_master, item_code, base_rate, draft,
@@ -721,6 +723,13 @@ def ensure_cypress_po_rate_update():
 		)
 		out["item_code"] = item
 		project = _cypress_project(RATE_UPDATE_PROJECT)
+		# The QS reads the orders of their own projects only: put the Cypress QS on this one. A
+		# project with a team lets only its members take the order's team-scoped workflow steps,
+		# so the Cypress Procurement Officer, who submits the draft, goes on it too.
+		from buildsuite_core.utils.project import _ensure_team_member
+
+		for persona in ("qs", "procurement"):
+			_ensure_team_member(project, CYPRESS_USERS[persona][0])
 		frappe.db.commit()  # nosemgrep
 	except Exception:
 		frappe.db.rollback()

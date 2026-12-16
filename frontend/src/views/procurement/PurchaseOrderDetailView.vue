@@ -20,6 +20,8 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
 import PoHoldReasonModal from "@/components/procurement/PoHoldReasonModal.vue";
+import PoRateUpdateModal from "@/components/procurement/PoRateUpdateModal.vue";
+import { getPoRateUpdates, updateRatesFromPo } from "@/data/rateMasterApi";
 import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
@@ -56,6 +58,7 @@ async function load() {
 	try {
 		po.value = await getPurchaseOrder(props.id);
 		await refreshWorkflow(props.id);
+		fetchRateOffer();
 	} catch (err) {
 		showToast(err.message || __("Failed to load order"), "error");
 	} finally {
@@ -150,6 +153,51 @@ function onCreateBill() {
 	router.push(`/project-finance/supplier-bills/new?po=${encodeURIComponent(po.value.name)}`);
 }
 
+// "Update rate master?" after the order is submitted (plain Submit or a workflow step that
+// submits), and on demand from a submitted order (the PM / QS, who don't submit orders). The
+// server decides who sees it: get_po_rate_updates returns no rows to users who may not update
+// Rate Masters, and the step / button only appear when there is something to offer.
+const rateUpdate = ref({ open: false, rows: [], threshold: 5, busy: false });
+const rateOffer = ref(null);
+const canOfferRates = computed(
+	() => isSubmitted.value && !!rateOffer.value?.can_update && !!rateOffer.value.rows?.length
+);
+async function fetchRateOffer() {
+	rateOffer.value = null;
+	if (!isSubmitted.value) return;
+	try {
+		rateOffer.value = await getPoRateUpdates(po.value.name);
+	} catch {
+		/* optional: no offer, no button */
+	}
+}
+function openRateUpdates() {
+	if (!canOfferRates.value) return;
+	rateUpdate.value = {
+		open: true,
+		rows: rateOffer.value.rows,
+		threshold: rateOffer.value.threshold,
+		busy: false,
+	};
+}
+async function offerRateUpdates() {
+	await fetchRateOffer();
+	openRateUpdates();
+}
+async function onRateUpdateConfirm(updates) {
+	rateUpdate.value.busy = true;
+	try {
+		const changed = await updateRatesFromPo(po.value.name, updates);
+		rateUpdate.value.open = false;
+		showToast(__("Updated {0} Rate Master(s).", [(changed || []).length]));
+		await fetchRateOffer();
+	} catch (err) {
+		showToast(err.message || __("Could not update the rates."), "error");
+	} finally {
+		rateUpdate.value.busy = false;
+	}
+}
+
 async function onSubmit() {
 	const ok = await confirmDialog({
 		title: __("Submit {0}?", [po.value.name]),
@@ -164,6 +212,7 @@ async function onSubmit() {
 	try {
 		po.value = await submitPurchaseOrder(po.value.name);
 		showToast(__("Order submitted."));
+		await offerRateUpdates();
 	} catch (err) {
 		showToast(err.message || __("Submit failed"), "error");
 	} finally {
@@ -204,9 +253,11 @@ async function onWorkflowAction(t) {
 async function runWorkflowAction(action, reason) {
 	busy.value = true;
 	try {
+		const wasDraft = isDraft.value;
 		await applyWorkflowAction(po.value.name, action, reason);
 		pendingHoldAction.value = null;
 		await load();
+		if (wasDraft && isSubmitted.value) await offerRateUpdates();
 		showToast(__("{0} done.", [__(action)]));
 		return true;
 	} catch (err) {
@@ -385,6 +436,18 @@ const breadcrumbs = computed(() => [
 				@click="onReopen"
 			>
 				{{ __("Re-open") }}
+			</button>
+			<button
+				v-if="canOfferRates"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Update the Rate Master from the rates on this order')"
+				data-test="po-update-rate-master"
+				@click="openRateUpdates"
+			>
+				{{ __("Update rate master") }}
 			</button>
 			<button
 				v-if="!wfActive && isSubmitted && canSubmit('purchaseOrder')"
@@ -722,6 +785,15 @@ const breadcrumbs = computed(() => [
 			:busy="busy"
 			@close="onHoldClose"
 			@confirm="onHoldConfirm"
+		/>
+		<PoRateUpdateModal
+			:open="rateUpdate.open"
+			:po-id="po.name"
+			:rows="rateUpdate.rows"
+			:threshold="rateUpdate.threshold"
+			:busy="rateUpdate.busy"
+			@close="rateUpdate.open = false"
+			@confirm="onRateUpdateConfirm"
 		/>
 	</DeskPage>
 

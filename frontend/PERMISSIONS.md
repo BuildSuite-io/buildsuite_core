@@ -133,6 +133,28 @@ The one exception is a step the workflow gives the Director on a request not yet
 (Approve) of that request through, from its stored state to the state a Director transition of
 that action leads to. A plain edit or submit of a draft stays refused.
 
+### Rate Master updates from a Purchase Order (a controlled exception)
+
+The rate-update roles (`RATE_UPDATE_GOVERNANCE_ROLES` in `permissions/setup.py`: Director, PM,
+Estimator, QS, Procurement Officer, admins) update a Construction Rate Master's rate from a
+**submitted** Purchase Order, even those that are read-only on the Rate Master form (Procurement
+Officer, PM, QS). `api.rate_master.update_rates_from_po` checks the role, that the PO is real,
+submitted and readable by the user, that each Rate Master belongs to an item on one of its
+lines, and that each new rate equals that line's rate; only then is the save's permission check
+skipped, for that Rate Master alone, as the user (the rate history records them and the PO). The
+SPA and the Desk form show the step after Submit, and an **Update rate master** button on a
+submitted PO, only when `get_po_rate_updates` offers rows; there is no client-side role list. A
+user who cannot read the PO never gets the step.
+
+The QS reads Purchase Orders (read, report, export, print; never create, edit, submit or cancel)
+for this, on their own projects only: `permissions/purchase_order.py` narrows the list
+(`permission_query_conditions`) and each order (`has_permission`) to the projects whose team the
+QS is on, following their persona's **Project visibility** as the Project list does ("All projects
+until added to a team" by default). It applies only to a user whose Purchase Order read comes
+through the QS role alone; a user who also holds another role that reads orders keeps that role's
+access. In the SPA the QS gets the Purchase Orders list and the order page, read-only (`purchaseOrder`
+reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate master** button.
+
 ### Field personas (own records, read-only receipts and attendance)
 
 - **Material Request:** the Site Engineer and the Foreman send their requests for approval (the

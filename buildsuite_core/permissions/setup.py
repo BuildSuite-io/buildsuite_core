@@ -183,11 +183,17 @@ PURCHASE_ORDER_ROLE_PERMS = {
 	# they read it; they never raise or change one.
 	"BuildSuite Site Engineer": _READ,
 	"BuildSuite Foreman": _READ,
+	# The QS checks what was ordered and updates a Rate Master from a submitted order
+	# (api/rate_master.update_rates_from_po); read only, on their own projects
+	# (permissions/purchase_order.py).
+	"BuildSuite QS": _READ,
 }
 # The site team's added Purchase Order read, for existing sites (patches/grant_site_team_po_read).
 SITE_TEAM_PO_READ = {
 	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
 }
+# The QS's added Purchase Order read, for existing sites (patches/grant_qs_purchase_order_read).
+QS_PO_READ = {"BuildSuite QS": PURCHASE_ORDER_ROLE_PERMS["BuildSuite QS"]}
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
 # and the Procurement Officer ONLY. The admin and the Procurement Officer raise and send them; the
 # Director reads them (ISS-473). What competing suppliers quoted is narrower than a purchase order:
@@ -870,28 +876,45 @@ def grant_missing_delivery_permissions():
 	  link targets that a fresh install's mirror gives them (setup_child_table_read_access).
 	- Address and Contact read for every role that may create a Purchase Receipt
 	  (setup_receipt_party_permissions turns on select and read only)."""
-	doctype = "Purchase Order"
-	if frappe.db.exists("DocType", doctype):
-		_raise_missing_role_perms(doctype, SITE_TEAM_PO_READ, _SUBMIT_PTYPES)
-		roles = {
-			role
-			for role in SITE_TEAM_PO_READ
-			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
-		}
-		child_targets, link_targets = {}, {}
-		meta = frappe.get_meta(doctype)
-		for df in meta.get_table_fields():
-			if df.options:
-				child_targets.setdefault(df.options, set()).update(roles)
-		for df in meta.get_link_fields():
-			if df.options and df.options not in _READ_MIRROR_DENYLIST:
-				link_targets.setdefault(df.options, set()).update(roles)
-		_grant_mirror_read(child_targets)
-		_grant_link_select(link_targets)
-		frappe.clear_cache(doctype=doctype)
+	_grant_purchase_order_read(SITE_TEAM_PO_READ)
 	setup_receipt_party_permissions()
 	for party_doctype in RECEIPT_PARTY_DOCTYPES:
 		frappe.clear_cache(doctype=party_doctype)
+
+
+def grant_qs_purchase_order_read():
+	"""Existing sites: the QS reads Purchase Orders (QS_PO_READ), for the Rate Master update from a
+	submitted order. A QS with no rule gets the read one; a QS rule that only lets them pick an order
+	in a link field gains read, report, export and print (_raise_missing_role_perms). Then the read
+	on the order's child tables and the pick on its link targets that a fresh install's mirror gives
+	(setup_child_table_read_access). Nothing is lowered or removed and no other role is touched;
+	the matrix is not re-applied."""
+	_grant_purchase_order_read(QS_PO_READ)
+
+
+def _grant_purchase_order_read(role_perms):
+	"""For a PATCH: turn on these roles' Purchase Order rule where it is missing (never lowered),
+	then mirror read onto the order's child tables and pick onto its link targets for them."""
+	doctype = "Purchase Order"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	_raise_missing_role_perms(doctype, role_perms, _SUBMIT_PTYPES)
+	roles = {
+		role
+		for role in role_perms
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+	}
+	child_targets, link_targets = {}, {}
+	meta = frappe.get_meta(doctype)
+	for df in meta.get_table_fields():
+		if df.options:
+			child_targets.setdefault(df.options, set()).update(roles)
+	for df in meta.get_link_fields():
+		if df.options and df.options not in _READ_MIRROR_DENYLIST:
+			link_targets.setdefault(df.options, set()).update(roles)
+	_grant_mirror_read(child_targets)
+	_grant_link_select(link_targets)
+	frappe.clear_cache(doctype=doctype)
 
 
 def _raise_pick_only_rules(doctype, role_perms, ptypes):

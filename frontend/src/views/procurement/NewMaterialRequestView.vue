@@ -35,7 +35,7 @@ const canSaveForm = computed(() =>
 function emptyLine() {
 	return { item_code: "", description: "", qty: null, uom: "", rate: null, cost_code: null };
 }
-// Default the line's UOM (and description, when blank) from the Item master on pick — mirrors the
+// Default the line's UOM, rate (and description, when blank) from the Item master on pick — mirrors the
 // Supplier Bill direct-line behaviour so choosing an item never leaves UOM empty (get_item_details
 // returns the Item's stock_uom as `uom`).
 async function onPickItem(line) {
@@ -44,6 +44,8 @@ async function onPickItem(line) {
 		const d = await getSupplierBillItemDetails(line.item_code);
 		if (d.uom) line.uom = d.uom;
 		if (!line.description) line.description = d.description || "";
+		// get_item_details' buying rate (Item Price buying list, else last purchase rate)
+		if (Number(d.rate) > 0) line.rate = Number(d.rate);
 	} catch {
 		/* leave the row for manual entry */
 	}
