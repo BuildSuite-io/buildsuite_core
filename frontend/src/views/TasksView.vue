@@ -160,7 +160,7 @@ function onRowClick(row) {
 				status: 'task_status',
 				priority: 'priority',
 				project: 'project',
-				assignee: { field: '_assign', op: 'like', like: true },
+				assignee: { field: '_assign', op: 'like', like: 'json' },
 				taskType: 'type',
 			}"
 			cache-key="buildsuite-task-list-generic"

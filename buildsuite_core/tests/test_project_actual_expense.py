@@ -69,3 +69,78 @@ class TestProjectActualExpense(BuildSuiteTestCase):
 			flt(cost["total_actual"]), flt(project_actual_expense(self.project)["actual"]), places=2
 		)
 		self.assertGreater(cost["total_actual"], 0)
+
+
+class TestProjectFinanceReportAccess(BuildSuiteTestCase):
+	"""The Project Finance report endpoints check who may open the report, server-side, as the
+	profit and loss does (report_access.is_route_permitted). The receivables and the financial
+	position also feed the Finance Overview, so whoever reads an invoice, a supplier bill or a
+	payment keeps them."""
+
+	_ANCHORS = (
+		"BuildSuite Receivables and Payables",
+		"BuildSuite Financial Position",
+		"BuildSuite Cash and Bank Statement",
+	)
+
+	def setUp(self):
+		super().setUp()
+		missing = [r for r in self._ANCHORS if not frappe.db.exists("Report", r)]
+		if missing:
+			self.skipTest(f"report anchors not seeded: {missing}")
+
+	def _user(self, role, tag):
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"pf-{tag}-{self._n}@example.com",
+				"first_name": tag,
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		user.add_roles(role)
+		return user.name
+
+	def _outcomes(self, user):
+		from buildsuite_core.api import finance_report as api
+
+		calls = {
+			"receivables_and_payables": api.receivables_and_payables,
+			"financial_position": api.financial_position,
+			"cash_bank_accounts": api.cash_bank_accounts,
+			"cash_bank_statement": api.cash_bank_statement,
+		}
+		out = {}
+		frappe.set_user(user)
+		try:
+			for name, call in calls.items():
+				try:
+					call()
+					out[name] = True
+				except frappe.PermissionError:
+					out[name] = False
+		finally:
+			frappe.set_user("Administrator")
+		return out
+
+	def test_a_role_with_no_finance_access_is_refused(self):
+		engineer = self._user("BuildSuite Site Engineer", "se")
+		self.assertEqual(set(self._outcomes(engineer).values()), {False})
+
+	def test_the_report_roles_open_them(self):
+		accountant = self._user("BuildSuite Accountant", "acc")
+		self.assertEqual(set(self._outcomes(accountant).values()), {True})
+
+	def test_a_finance_overview_reader_keeps_its_figures_but_not_the_cash_statement(self):
+		# The QS reads Sales Invoices (the Finance Overview), but holds none of these reports.
+		qs = self._user("BuildSuite QS", "qs")
+		self.assertTrue(frappe.has_permission("Sales Invoice", "read", user=qs))
+		self.assertEqual(
+			self._outcomes(qs),
+			{
+				"receivables_and_payables": True,
+				"financial_position": True,
+				"cash_bank_accounts": False,
+				"cash_bank_statement": False,
+			},
+		)

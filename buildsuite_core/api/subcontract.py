@@ -413,7 +413,17 @@ def subcontract_actual_by_cost_code(project: str):
 
 @frappe.whitelist()
 def get_project_cost_codes(project: str):
-	"""BOQ groups + items for a project, as pickable cost codes for SOV lines.
+	"""BOQ groups + items for a project, as pickable cost codes for SOV lines, for anyone who may
+	read the project (the cost-code pickers on every form that codes a line to the estimate)."""
+	if not project:
+		return []
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	return project_cost_codes(project)
+
+
+def project_cost_codes(project):
+	"""The project's cost codes, with no permission check: for server-side validation of a
+	document being saved (a code must be on the estimate), which reads no data back to the user.
 
 	Only APPROVED BOQs count — a Work Order must not be costed against a draft/submitted
 	(unapproved) BOQ line."""

@@ -246,9 +246,9 @@ def _project_code(p):
 
 
 def _codes_for(project):
-	from buildsuite_core.api.subcontract import get_project_cost_codes
+	from buildsuite_core.api.subcontract import project_cost_codes
 
-	return get_project_cost_codes(project) or []
+	return project_cost_codes(project) or []
 
 
 def find_cost_code(value, options):

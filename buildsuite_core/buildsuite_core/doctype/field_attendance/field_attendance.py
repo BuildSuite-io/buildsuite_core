@@ -247,9 +247,9 @@ class FieldAttendance(Document):
 		if not coded:
 			return
 
-		from buildsuite_core.api.subcontract import get_project_cost_codes
+		from buildsuite_core.api.subcontract import project_cost_codes
 
-		codes = get_project_cost_codes(self.project)
+		codes = project_cost_codes(self.project)
 		for obj in coded:
 			_apply_cost_code(obj, codes, _("Row {0}").format(obj.idx) if obj is not self else _("Header"))
 		for row in self.employee_list:

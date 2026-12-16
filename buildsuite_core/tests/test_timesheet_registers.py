@@ -59,7 +59,7 @@ class TestTimesheetRegisters(BuildSuiteTestCase):
 		)
 
 	def _timesheet(self, rows, submit=True, **kw):
-		with patch("buildsuite_core.api.subcontract.get_project_cost_codes", return_value=CODES):
+		with patch("buildsuite_core.api.subcontract.project_cost_codes", return_value=CODES):
 			return api.save_timesheet(
 				employee=kw.pop("employee", self.worker),
 				date=kw.pop("date", self.day),

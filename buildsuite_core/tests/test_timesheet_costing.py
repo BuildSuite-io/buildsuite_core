@@ -133,7 +133,7 @@ class TestTimesheetCosting(BuildSuiteTestCase):
 			.insert(ignore_permissions=True)
 			.name
 		)
-		with patch("buildsuite_core.api.subcontract.get_project_cost_codes", return_value=CODES):
+		with patch("buildsuite_core.api.subcontract.project_cost_codes", return_value=CODES):
 			code = {"type": "item", "group_code": "B", "item_code": "B.04", "label": "B.04 · Wardrobes"}
 			ts = self._save([{"project": self.project, "hours": 4, "cost_code": code}])
 			self.assertEqual(ts["rows"][0]["cost_code"]["item_code"], "B.04")
@@ -145,7 +145,7 @@ class TestTimesheetCosting(BuildSuiteTestCase):
 			self.assertIsNone(api.get_timesheet(ts["name"])["rows"][0]["cost_code"])
 
 	def test_a_code_not_on_the_estimate_is_refused(self):
-		with patch("buildsuite_core.api.subcontract.get_project_cost_codes", return_value=CODES):
+		with patch("buildsuite_core.api.subcontract.project_cost_codes", return_value=CODES):
 			bad = {"type": "item", "group_code": "Z", "item_code": "Z.99", "label": "Z.99 · Nope"}
 			with self.assertRaisesRegex(frappe.ValidationError, "not on the estimate"):
 				self._save([{"project": self.project, "hours": 4, "cost_code": bad}])

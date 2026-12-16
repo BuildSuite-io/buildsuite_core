@@ -23,6 +23,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, fmt_money, formatdate, getdate, nowdate
 
+from buildsuite_core.utils.task import assigned_to_filter
+
 OWNER = {"admin", "bsa", "director"}
 OFFICE = OWNER | {"pm", "qs"}
 SITE = {"site-engineer", "foreman", "store-keeper"}
@@ -92,7 +94,7 @@ def _project_names(names):
 
 def _my_task_filters(user):
 	return {
-		"_assign": ["like", f"%{user}%"],
+		"_assign": assigned_to_filter(user),
 		"task_status": ["!=", "Completed"],
 		"is_template": 0,
 		"project": ["is", "set"],
@@ -417,7 +419,7 @@ def _ahead(role, user, start, end):
 	if role in SITE or role in OFFICE:
 		filters = {"task_status": ["!=", "Completed"], "is_template": 0, "exp_end_date": between}
 		if role in SITE:
-			filters["_assign"] = ["like", f"%{user}%"]
+			filters["_assign"] = assigned_to_filter(user)
 		tasks = _list(
 			"Task",
 			filters=filters,
@@ -705,9 +707,9 @@ def get_my_work(horizon: str = "today") -> dict:
 	else:
 		n, m = len(ahead_month), len(close)
 		if m:
-			headline = (_("{0} coming up, ").format(_things(n)) if n else "") + _("{0} to close out").format(
-				_things(m)
-			)
+			headline = (_("{0} coming up,").format(_things(n)) + " " if n else "") + _(
+				"{0} to close out"
+			).format(_things(m))
 		else:
 			headline = (
 				_("{0} coming up this month").format(_things(n)) if n else _("Nothing is due this month")

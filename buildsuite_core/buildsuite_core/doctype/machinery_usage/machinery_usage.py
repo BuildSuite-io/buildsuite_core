@@ -58,7 +58,7 @@ class MachineryUsage(Document):
 		"""The cost code is a BOQ group or line from the project's approved estimate. A coded
 		log posts quantity x rate + fuel to the BOQ Actual (see api.boq_actuals); an uncoded
 		one does not, and says so."""
-		from buildsuite_core.api.subcontract import get_project_cost_codes
+		from buildsuite_core.api.subcontract import project_cost_codes
 
 		if not (self.cost_code_group or self.cost_code_item):
 			self.cost_code_type = self.cost_code_group = self.cost_code_item = self.cost_code_label = ""
@@ -74,7 +74,7 @@ class MachineryUsage(Document):
 			frappe.throw(_("Select a project before choosing a cost code."))
 
 		is_item = bool(self.cost_code_item)
-		for c in get_project_cost_codes(self.project):
+		for c in project_cost_codes(self.project):
 			if is_item and c["type"] == "Item" and c["item_code"] == self.cost_code_item:
 				break
 			if not is_item and c["type"] == "Group" and c["group_code"] == self.cost_code_group:
