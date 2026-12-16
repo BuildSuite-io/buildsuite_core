@@ -435,13 +435,14 @@ def _cypress_item(item_code, item_name, is_stock_item=0, **extra):
 	return frappe.get_doc(values).insert(ignore_permissions=True).name
 
 
-def _po_with_item(project, item_code, docstatus, extra_filters=None):
-	"""The newest Purchase Order on `project` in `docstatus` with a line for `item_code`."""
-	parents = frappe.get_all(
-		"Purchase Order Item",
-		filters={"item_code": item_code, "parenttype": "Purchase Order"},
-		pluck="parent",
-	)
+def _po_with_item(project, item_code, docstatus, extra_filters=None, rate=None):
+	"""The newest Purchase Order on `project` in `docstatus` with a line for `item_code` (at
+	`rate`, when given: a spec that submits a draft must not get that order back as "the
+	submitted one" at the other rate)."""
+	line_filters = {"item_code": item_code, "parenttype": "Purchase Order"}
+	if rate is not None:
+		line_filters["rate"] = rate
+	parents = frappe.get_all("Purchase Order Item", filters=line_filters, pluck="parent")
 	if not parents:
 		return None
 	return frappe.db.get_value(
@@ -737,7 +738,7 @@ def ensure_cypress_po_rate_update():
 
 	# Each order on its own, so a site that refuses to submit still gets the draft.
 	try:
-		out["draft"] = _po_with_item(project, item, 0) or _new_po(
+		out["draft"] = _po_with_item(project, item, 0, rate=RATE_DRAFT_PO) or _new_po(
 			project, [{"item_code": item, "qty": 2, "rate": RATE_DRAFT_PO}]
 		)
 		frappe.db.commit()  # nosemgrep
@@ -745,7 +746,11 @@ def ensure_cypress_po_rate_update():
 		frappe.db.rollback()
 	try:
 		out["submitted"] = _po_with_item(
-			project, item, 1, {"status": ["not in", ["On Hold", "Closed"]]}
+			project,
+			item,
+			1,
+			{"status": ["not in", ["On Hold", "Closed"]]},
+			rate=RATE_SUBMITTED_PO,
 		) or _new_po(project, [{"item_code": item, "qty": 2, "rate": RATE_SUBMITTED_PO}], submit=True)
 		frappe.db.commit()  # nosemgrep
 	except Exception:

@@ -88,6 +88,12 @@ describe("Quantity Surveyor: no profit and loss, but Stock", () => {
 			}
 		);
 		cy.visitApp("/home");
+		cy.dt("nav-group-workspaces").should("exist");
+		// The Workspaces group starts collapsed (its items aren't rendered): open it first.
+		cy.get("body").then(($body) => {
+			const $toggle = $body.find('[data-test="nav-group-toggle-workspaces"]');
+			if ($toggle.attr("aria-expanded") === "false") cy.wrap($toggle).click();
+		});
 		cy.dt("nav-item-stock").should("be.visible").click();
 		cy.location("pathname").should("eq", appUrl("/stock"));
 	});
