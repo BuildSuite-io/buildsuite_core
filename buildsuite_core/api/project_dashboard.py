@@ -298,7 +298,9 @@ def get_project_dashboard(project: str | None = None):
 	committed = _sum("Subcontractor Work Order", {**proj_in, "docstatus": 1}, "total_value")
 	billed = _sum("Subcontractor Bill", {**proj_in, "docstatus": 1}, "gross")
 	retention = _sum("Subcontractor Bill", {**proj_in, "docstatus": 1}, "retention_amount")
-	pos = frappe.get_all(
+	# Read as the person: the PM, QS and site team count their team projects' orders only
+	# (permissions/purchase_order), a sub-project they are not on included.
+	pos = frappe.get_list(
 		"Purchase Order",
 		filters={
 			**proj_in,
@@ -307,6 +309,7 @@ def get_project_dashboard(project: str | None = None):
 			"per_received": ["<", 100],
 		},
 		fields=["grand_total"],
+		limit_page_length=0,
 	)
 	commitments = {
 		"committed": committed,

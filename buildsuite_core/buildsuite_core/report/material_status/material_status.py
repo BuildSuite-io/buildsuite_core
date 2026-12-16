@@ -33,6 +33,9 @@ def execute(filters=None):
 	]
 	if not filters.get("project"):
 		return columns, []
+	# One project's orders, receipts and issues, read whole with SQL: only for someone who may read
+	# the project (a scoped PM or site team member is on its team, so sees all its orders).
+	frappe.has_permission("Project", "read", doc=filters.get("project"), throw=True)
 
 	# Late deliveries only / Not fully delivered — applied on the aggregated item.
 	having_extra = ""
@@ -64,7 +67,9 @@ def execute(filters=None):
 					AND se.project = %(project)s
 		) x
 		GROUP BY item_code
-		HAVING SUM(ordered) + SUM(received) + SUM(consumed) > 0 """ + having_extra + """
+		HAVING SUM(ordered) + SUM(received) + SUM(consumed) > 0 """
+		+ having_extra
+		+ """
 		ORDER BY item_code
 		""",
 		filters,

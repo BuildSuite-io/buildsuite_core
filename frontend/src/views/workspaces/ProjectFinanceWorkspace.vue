@@ -60,14 +60,10 @@ const recordTiles = computed(() =>
 		route: `/project-finance/${t.section}`,
 	}))
 );
-// The Financial Overview (company-wide cash & bank) and the Reports group are for
-// ledger-level finance personas — those who can read Invoices / Bills / Payments.
-// Site personas (Foreman / Site Engineer) still get their permitted tiles, but not
-// the company-wide overview.
-const hasLedgerFinance = computed(
-	() => canRead("salesInvoice") || canRead("supplierBill") || canRead("advance")
-);
-const showOverview = computed(() => hasLedgerFinance.value);
+// The Financial Overview (company-wide cash & bank, receivables, payables) is for the Director,
+// the Accountant and the admins (backend: finance_report.reads_finance_overview). Everyone else
+// still gets their permitted tiles, but not the company-wide money.
+const showOverview = computed(() => session.access?.financeOverview === true);
 
 // The Reports group follows the per-report backend permission (report_access anchors →
 // session.access.reportRoutes), NOT the coarse ledger-finance caps: a persona granted an

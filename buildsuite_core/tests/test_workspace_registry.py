@@ -81,7 +81,8 @@ class TestWorkspaceRegistry(_PersonaBase):
 	def test_independent_exclusions(self):
 		# Straight from the WORKSPACE_VISIBILITY sheet — hard "must not see" cases.
 		cases = {
-			"Estimator": {"exclude": {"sales", "procurement", "workforce", "equipment", "accounting"}},
+			# The Estimator sees Sales since the client decision of 2026-12-16.
+			"Estimator": {"exclude": {"procurement", "workforce", "equipment", "accounting"}},
 			"Procurement Officer": {"exclude": {"estimation"}},
 			"HR Manager": {"exclude": {"estimation", "subcontract", "equipment", "accounting"}},
 			"Foreman / Supervisor": {
@@ -98,8 +99,11 @@ class TestWorkspaceRegistry(_PersonaBase):
 		director = self._make_user("Director / Owner")
 		admin = self._make_user("System Manager (Admin)")
 		bsa = self._make_user("BuildSuite Administrator")
-		for email in (director, admin, bsa):
+		estimator = self._make_user("Estimator")
+		qs = self._make_user("Quantity Surveyor")
+		for email in (director, admin, bsa, estimator, qs):
 			self.assertIn("sales", self._visible(email))
+		self.assertNotIn("sales", self._visible(self._make_user("Project Manager")))
 
 	def test_access_hint_reflects_the_persona(self):
 		# The cosmetic hint returned per workspace matches the sheet for the persona.

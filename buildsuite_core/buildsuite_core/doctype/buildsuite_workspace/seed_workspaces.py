@@ -59,7 +59,15 @@ WORKSPACES = [
 		"icon": "📈",
 		"route": "/sales",
 		"description": "Customers, quotations, tenders, and payment terms.",
-		"visibility": {"director": "full", "admin": "full", "bsa": "full"},
+		# The Estimator and the QS price the work and manage leads and quotations (client decision,
+		# 2026-12-16); the PM is not on it.
+		"visibility": {
+			"director": "full",
+			"estimator": "full",
+			"qs": "full",
+			"admin": "full",
+			"bsa": "full",
+		},
 	},
 	{
 		"slug": "estimation",

@@ -27,6 +27,20 @@ def _scoped_projects(project):
 	return {project}
 
 
+def _po_projects(project):
+	"""_scoped_projects for the Purchase Order reports, narrowed to the projects whose orders the
+	user may see (permissions/purchase_order: the PM, QS and site team see their team projects'
+	orders only; these reports read with SQL / get_all, which the Purchase Order hooks don't reach).
+	None = no limit; an empty set = nothing."""
+	from buildsuite_core.permissions.purchase_order import scoped_projects
+
+	scope = _scoped_projects(project)
+	mine = scoped_projects()
+	if mine is None:
+		return scope
+	return set(mine) if scope is None else scope & set(mine)
+
+
 def _project_names(ids):
 	"""{project: project_name} for the given ids, in one query."""
 	ids = [i for i in set(ids) if i]
@@ -138,7 +152,9 @@ def delivery_followup(project: str | None = None):
 	"""Delivery follow-up — submitted Purchase Orders not fully received, with how much has
 	landed (per_received) and the value still due. The view sorts the chase list and flags the
 	overdue ones off `required_by`."""
-	scope = _scoped_projects(project)
+	scope = _po_projects(project)
+	if scope is not None and not scope:
+		return []
 	filters = {"docstatus": 1, "per_received": ["<", 100]}
 	if scope is not None:
 		filters["project"] = ["in", list(scope)]
@@ -244,6 +260,8 @@ def rate_check_rows(projects=None, company: str | None = None):
 	are counted as `unlinked` rather than silently dropped."""
 	where = "po.docstatus = 1"
 	params = []
+	if projects is not None and not projects:
+		return [], 0
 	if projects is not None:
 		where += " AND po.project IN %s"
 		params.append(tuple(projects))
@@ -311,7 +329,7 @@ def count_above_estimate(rows) -> int:
 @frappe.whitelist()
 def rate_check(project: str | None = None):
 	"""Purchase rate vs estimate — see rate_check_rows."""
-	rows, unlinked = rate_check_rows(_scoped_projects(project))
+	rows, unlinked = rate_check_rows(_po_projects(project))
 	return {"rows": rows, "unlinked": unlinked}
 
 
@@ -319,7 +337,9 @@ def rate_check(project: str | None = None):
 def purchase_register(project: str | None = None):
 	"""Purchase register — every purchase order line (order not cancelled): date, order,
 	supplier, item, quantity, rate and amount, so last-paid is one search away."""
-	scope = _scoped_projects(project)
+	scope = _po_projects(project)
+	if scope is not None and not scope:
+		return []
 	where = "po.docstatus < 2"
 	params = []
 	if scope is not None:

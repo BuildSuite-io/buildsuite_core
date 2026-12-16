@@ -524,7 +524,8 @@ def list_billable_purchase_orders(company: str | None = None):
 	"""Submitted Purchase Orders that still have something to bill (per_billed < 100) — the
 	'From Purchase Order' picker. A supplier bill raised against one pre-fills from its lines."""
 	company = company or default_company()
-	return frappe.get_all(
+	# Read as the person (frappe.get_list): the orders they may see.
+	return frappe.get_list(
 		"Purchase Order",
 		filters={
 			"docstatus": 1,
@@ -542,6 +543,7 @@ def list_billable_purchase_orders(company: str | None = None):
 			"per_billed",
 		],
 		order_by="transaction_date desc, name desc",
+		limit_page_length=0,
 	)
 
 

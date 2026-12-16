@@ -163,7 +163,7 @@ permission_query_conditions = {
 	"Scope Change Order": "buildsuite_core.permissions.sco.get_sco_permission_query",
 	# Stock Entry: each purpose (Material Issue / Transfer / Receipt) has its own readers.
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.get_stock_entry_permission_query",
-	# The QS reads purchase orders on their own projects only (their persona's project visibility).
+	# The PM, QS and site team read purchase orders on their own projects only (persona visibility).
 	"Purchase Order": "buildsuite_core.permissions.purchase_order.get_purchase_order_permission_query",
 	# Petty Cash Request + Expense Entry are scoped NATIVELY: `owner` is the beneficiary
 	# (utils/beneficiary_owner), so Role-Permission-Manager "Only If Creator" (if_owner) shows a
@@ -179,7 +179,7 @@ has_permission = {
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
 	# The Director's write / submit is for the workflow status steps of a submitted document only.
-	# The QS opens purchase orders on their own projects only.
+	# The PM, QS and site team open purchase orders on their own projects only.
 	"Purchase Order": [
 		"buildsuite_core.permissions.procurement_status.has_status_step_permission",
 		"buildsuite_core.permissions.purchase_order.has_purchase_order_permission",

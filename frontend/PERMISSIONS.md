@@ -150,9 +150,8 @@ The QS reads Purchase Orders (read, report, export, print; never create, edit, s
 for this, on their own projects only: `permissions/purchase_order.py` narrows the list
 (`permission_query_conditions`) and each order (`has_permission`) to the projects whose team the
 QS is on, following their persona's **Project visibility** as the Project list does ("All projects
-until added to a team" by default). It applies only to a user whose Purchase Order read comes
-through the QS role alone; a user who also holds another role that reads orders keeps that role's
-access. In the SPA the QS gets the Purchase Orders list and the order page, read-only (`purchaseOrder`
+until added to a team" by default). The same scoping now covers the PM and the site team (see
+"Purchase Orders follow the project team" below). In the SPA the QS gets the Purchase Orders list and the order page, read-only (`purchaseOrder`
 reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate master** button.
 
 ### Field personas (own records, read-only receipts and attendance)
@@ -182,6 +181,36 @@ reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate mas
   Site, the Stock Ledger and the Stock Dashboard (`report_access._STOCK_REPORT_ROLES`), with read
   on Stock Ledger Entry for the ledger. It still only reads Material Issues, and has no write on
   any stock doctype.
+
+### Client access decisions (2026-12-16)
+
+- **Purchase Orders follow the project team.** The PM, Site Engineer, Foreman, Store Keeper and QS
+  read Purchase Orders on their team projects only, following their persona's **Project
+  visibility** ("All projects", "All projects until added to a team", "Team projects only"), as the
+  Project list does: `permissions/purchase_order.py` (`permission_query_conditions` +
+  `has_permission`, deny-only). A user is scoped only when ALL of their Purchase Order read comes
+  from those roles; the Procurement Officer, Accountant, Director and the admins (or anyone who also
+  holds one of those roles) read every order. An order with no project is hidden from a scoped
+  user. Lists, pickers, the order page, print, Field deliveries and My Work read through
+  `frappe.get_list` / `check_permission`, so they follow it. Code that reads orders with SQL or
+  `get_all` narrows itself with `purchase_order.scoped_projects()`: the Purchase Register, Delivery
+  Follow-up and Purchase rate vs estimate reports and the procurement dashboard's "Above estimated
+  rate" count; the project dashboard's "on order", the progress report and the billable-orders
+  list read with `frappe.get_list`; the BOQ Committed figures, their drill-down and Material Status
+  read a whole project only for someone who may read that project (a scoped user is on its team).
+  No caps change in the SPA: `canRead('purchaseOrder')` still answers the doctype question.
+- **Finance Overview: Director, Accountant and admins only.** The overview's company-wide money
+  (cash and bank, receivables, payables, retention, net position) is
+  `api.finance_report.reads_finance_overview` (roles `FINANCE_OVERVIEW_ROLES`). The endpoints
+  (`receivables_and_payables`, `financial_position`) refuse anyone else unless they may open the
+  report itself (its anchor's roles, `report_access`). The boot payload carries
+  `finance_overview`; the SPA (`session.access.financeOverview`) hides the Project Finance
+  workspace's Overview tile and the `/project-finance/overview` panel for everyone else. Roles that
+  read invoices, bills or payments (QS, Estimator, Procurement Officer, Store Keeper, PM) keep
+  reading those documents.
+- **Sales workspace: + Estimator and QS.** They see the workspace (BuildSuite Workspace `sales`,
+  Visible To) and its Lost Quotations report ("Why we lose"); the PM is not added
+  (`permissions.setup.SALES_WORKSPACE_ROLES`, patch `sales_workspace_estimator_qs`).
 
 ---
 

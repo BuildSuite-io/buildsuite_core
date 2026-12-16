@@ -1510,6 +1510,28 @@ def setup_lead_permissions():
 	# tiles and the workspace registry they are checked against are seeded.
 
 
+# Who sees the Sales workspace besides the Director and the admins (client decision, 2026-12-16).
+SALES_WORKSPACE_ROLES = ("BuildSuite Estimator", "BuildSuite QS")
+
+
+def grant_sales_workspace_access():
+	"""Existing sites: the Estimator and the QS see the Sales workspace (added to its Visible To where
+	missing) and open its reports (Lost Quotations, the "Why we lose" tile: added to the report's
+	roles where missing). Nothing is lowered or removed and no other role is touched."""
+	workspace = "BuildSuite Workspace"
+	if frappe.db.exists(workspace, "sales"):
+		ws = frappe.get_doc(workspace, "sales")
+		have = {r.role for r in ws.roles}
+		missing = [
+			role for role in SALES_WORKSPACE_ROLES if role not in have and frappe.db.exists("Role", role)
+		]
+		for role in missing:
+			ws.append("roles", {"role": role, "access": "full"})
+		if missing:
+			ws.save(ignore_permissions=True)
+	_add_report_roles(SALES_REPORTS, SALES_WORKSPACE_ROLES)
+
+
 def grant_missing_sales_permissions():
 	"""Existing sites: add only the sales rules a site does not have yet (see
 	_grant_missing_role_perms). Nothing is reset, lowered or deleted."""
