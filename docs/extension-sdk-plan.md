@@ -64,7 +64,7 @@ code (phase 4, designed for now, built last).
 | Data and state | `data/adapters`, `composables/*` (usePermissions, useDocTypeList, useDoctypeMeta, useWorkflow, useAutosave, useFormErrors, useActiveCompany) |
 | Workspaces | backend registry (`api/workspace_setting.py`) and `store.workspaces` |
 | Report access | `report_access.py` anchors and `is_route_permitted` |
-| Seeding | create-if-missing seeds (`seed_workflows`, print formats), `utils/session.as_administrator` |
+| Seeding | create-if-missing seeds (`seed_workflows`, print formats) |
 | Permissions | DocPerm matrix (`setup.py`) and the frontend-derived permission payload |
 | Workflow | `api/workflow.py` and `useWorkflow` |
 
@@ -140,7 +140,7 @@ extension needs it. The original design: thin, documented wrappers with an expli
 - `register_report(name, roles, route)`: report anchor plus access, so a report appears in the right
   workspace for the right roles.
 - `register_workspace_tile(workspace, tile)`: server-side registration into the workspace registry.
-- `as_administrator()`, `default_company()`, `project_company(project)`.
+- `default_company()`, `project_company(project)`; dependency access through `permissions/project_scope.REGISTRY`.
 - `get_extension_entries()`: what boot returns.
 - `test` helpers: a base test class and persona login for the permission matrix.
 

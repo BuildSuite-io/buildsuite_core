@@ -13,7 +13,6 @@ from frappe.utils import flt, nowdate
 
 from buildsuite_core.utils.payment import check_can_record_advance
 from buildsuite_core.utils.project import default_company
-from buildsuite_core.utils.session import as_administrator
 
 SI = "Sales Invoice"
 PE = "Payment Entry"
@@ -370,19 +369,15 @@ def save_invoice(payload: str):
 			frappe.throw(_("Tax account {0} does not belong to company {1}.").format(t.account_head, company))
 
 	si.flags.ignore_permissions = True
-	# set_missing_values / validate pull the customer's party details (default Address, receivable
-	# Account, …). On older ERPNext, rendering the address_display enforces the CALLER's read
-	# permission on that Address, so a user restricted by a User Permission (Company / Customer /
-	# Address) fails with "no access to this document: Address - <name>", even though this is
-	# server-side plumbing on their behalf and the real rules (company, tax account) are enforced
-	# above. frappe.permissions.has_permission honours neither the global nor the doc-level ignore
-	# flag for that nested read — only Administrator — so build + save under an elevated context,
-	# then restore the real owner. Mirrors save_bill.
+	# set_missing_values / validate pull the customer's party details (default Address and Contact,
+	# receivable Account, ...). Rendering the address checks the person's own read on that Address,
+	# which Frappe clears for no ignore flag: whoever writes invoices reads Address and Contact,
+	# narrowed to the parties on their projects (permissions/project_scope), so the invoice is built
+	# and saved as the person. Mirrors save_bill, owner restore included.
 	actual_user = frappe.session.user
 	was_new = si.is_new()
-	with as_administrator():
-		si.set_missing_values()
-		si.save()
+	si.set_missing_values()
+	si.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
 		restore["owner"] = actual_user

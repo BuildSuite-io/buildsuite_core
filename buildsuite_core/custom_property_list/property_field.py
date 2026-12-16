@@ -12,6 +12,19 @@ def _email_service_options():
 	return "\n".join(options)
 
 
+# ERPNext doctypes whose `project` column the project scope registry filters on and ERPNext leaves
+# unindexed (Sales Invoice and the invoice item tables already index it).
+PROJECT_SCOPE_INDEXED_DOCTYPES = (
+	"Purchase Order",
+	"Purchase Order Item",
+	"Purchase Receipt",
+	"Purchase Receipt Item",
+	"Material Request",
+	"Material Request Item",
+	"Purchase Invoice",
+)
+
+
 def get_property_setters():
 	return [
 		# Team-scoped workflow notifications (utils.team_workflow_notifications) replace Frappe's own
@@ -534,6 +547,20 @@ def get_property_setters():
 			"value": _email_service_options(),
 			"property_type": "Text",
 		},
+		# The project scope registry (permissions/project_scope) narrows these lists by project: an
+		# index on each `project` lets a team-scoped list start from the user's projects instead of
+		# reading every row (install.ensure_project_scope_indexes adds the index itself).
+		*(
+			{
+				"doctype_or_field": "DocField",
+				"doctype": doctype,
+				"fieldname": "project",
+				"property": "search_index",
+				"value": "1",
+				"property_type": "Check",
+			}
+			for doctype in PROJECT_SCOPE_INDEXED_DOCTYPES
+		),
 		{
 			# A timesheet row is placed by its project and cost code, not a task. Task stays on the
 			# row, hidden, so rows made before cost codes keep it.

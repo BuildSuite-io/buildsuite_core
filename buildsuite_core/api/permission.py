@@ -137,12 +137,15 @@ def _resource_permissions() -> dict:
 	roles that are NOT ownership-limited.
 	"""
 	out = {}
+	roles = set(frappe.get_roles())
 	for key, doctype in RESOURCE_DOCTYPES.items():
 		if not frappe.db.exists("DocType", doctype):
 			# A Doctype absent on this site (e.g. an ERPNext module not installed) is simply
 			# "no access" rather than an error — keeps the payload shape stable.
 			out[key] = {c: False for c in _CAP_PTYPES}
-			out[key].update({"readScope": "none", "writeScope": "none", "deleteScope": "none"})
+			out[key].update(
+				{"readScope": "none", "writeScope": "none", "deleteScope": "none", "readLevels": []}
+			)
 			continue
 		# UI caps only (the SPA hides what would fail); every endpoint checks for itself.
 		# nosemgrep: unchecked-frappe-permission-call
@@ -161,6 +164,12 @@ def _resource_permissions() -> dict:
 		caps["deleteScope"] = _scope(perms, ifo, "delete")
 		caps["e"] = caps["writeScope"] != "none"
 		caps["d"] = caps["deleteScope"] != "none"
+		# The permission levels whose fields the user reads (0 = the doctype's ordinary fields). A
+		# field at a higher level (a work order's money, level 1) is left out of a screen for a user
+		# without that level, as Frappe leaves it out of the payload and refuses it in a list query.
+		caps["readLevels"] = sorted(
+			{p.permlevel for p in frappe.get_meta(doctype).get_permissions() if p.role in roles and p.read}
+		)
 		if doctype in STATUS_STEP_DOCTYPES and writes_only_as_director(doctype):
 			# The Director writes and submits these only to take their workflow status steps
 			# (permissions.procurement_status): no Edit or Submit for a draft.

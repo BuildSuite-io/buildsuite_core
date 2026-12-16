@@ -13,7 +13,6 @@ from frappe.utils import flt, nowdate
 
 from buildsuite_core.utils.payment import check_can_record_advance
 from buildsuite_core.utils.project import default_company
-from buildsuite_core.utils.session import as_administrator
 
 PI = "Purchase Invoice"
 PE = "Payment Entry"
@@ -813,24 +812,19 @@ def save_bill(payload: str):
 			frappe.throw(_("Tax account {0} does not belong to company {1}.").format(t.account_head, company))
 
 	pi.flags.ignore_permissions = True
-	# set_missing_values / validate pull the supplier's party details — its default billing
-	# Address, the payable/tax Accounts, etc. On older ERPNext, rendering the address_display
-	# enforces the CALLER's read permission on that Address, so a user restricted by a User
-	# Permission (Company / Supplier / Address) fails here with "no access to this document:
-	# Address - <name>", even though this is server-side plumbing building the bill on their
-	# behalf and the real rules (company, tax account) are enforced above. frappe.permissions
-	# .has_permission honours neither frappe.flags.ignore_permissions nor the doc-level flag for
-	# that nested read — only Administrator — so build + save under an elevated context, then
-	# restore the real owner (owner-based permissions still apply to the finished draft).
+	# set_missing_values / validate pull the supplier's party details (its default billing Address
+	# and Contact, the payable / tax Accounts). Rendering the address checks the person's own read on
+	# that Address, which Frappe clears for no ignore flag: whoever writes bills reads Address and
+	# Contact, narrowed to the parties on their projects (permissions/project_scope), so the bill is
+	# built and saved as the person. The owner / modified_by restore below stays as a safeguard.
 	actual_user = frappe.session.user
 	was_new = pi.is_new()
 	if header_tds:
 		pi.tax_withholding_category = tds_category
-	with as_administrator():
-		pi.set_missing_values()
-		# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
-		pi.apply_tds = 1 if apply_tds else 0
-		pi.save()
+	pi.set_missing_values()
+	# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
+	pi.apply_tds = 1 if apply_tds else 0
+	pi.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
 		restore["owner"] = actual_user

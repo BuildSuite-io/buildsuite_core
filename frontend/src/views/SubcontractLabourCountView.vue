@@ -22,7 +22,10 @@ import { showToast } from "@/utils/appToast";
 import { __ } from "@/utils/translate";
 
 const route = useRoute();
-const { canRead } = usePermissions();
+const { canRead, canReadLevel } = usePermissions();
+// "Not yet billed" is the man-days at the work orders' rates, permission level 1: the site team
+// read the count without it (the server sends it as null).
+const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
 
 const search = ref("");
 const BLANK = { project: "", subcontractor: "", from: "", to: "" };
@@ -73,14 +76,16 @@ const rows = computed(() => {
 });
 const total = (k) => rows.value.reduce((a, r) => a + (Number(r[k]) || 0), 0);
 
-const columns = [
+const columns = computed(() => [
 	{ key: "name", label: __("Subcontractor") },
 	{ key: "period_man_days", label: __("Man-days"), align: "right" },
-	{ key: "not_billed", label: __("Not yet billed"), align: "right" },
+	...(canReadRates.value
+		? [{ key: "not_billed", label: __("Not yet billed"), align: "right" }]
+		: []),
 	{ key: "billed", label: __("Billed"), align: "right" },
 	{ key: "paid", label: __("Paid"), align: "right" },
 	{ key: "outstanding", label: __("Still payable"), align: "right" },
-];
+]);
 
 // Drill-down and Create bill.
 const openSub = ref(null);
@@ -184,7 +189,7 @@ const breadcrumbs = [
 					{{ fmtQty(total("period_man_days")) }}
 				</div>
 			</div>
-			<div class="card p-4">
+			<div v-if="canReadRates" class="card p-4">
 				<div class="text-[11px] text-ink-500 uppercase tracking-wider font-medium">
 					{{ __("Not yet billed") }}
 				</div>

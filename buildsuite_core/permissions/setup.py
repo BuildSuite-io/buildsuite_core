@@ -1114,7 +1114,63 @@ SUBCONTRACT_WO_ROLE_PERMS = {
 	"BuildSuite Estimator": _READ,
 	"BuildSuite Site Engineer": _READ,
 	"BuildSuite Accountant": _READ,
+	# The Foreman files the subcontractors' daily headcount against their work orders, so reads
+	# them (on their own projects only: permissions/project_scope), as the Site Engineer does.
+	"BuildSuite Foreman": _READ,
 }
+# The Foreman's work-order read, for existing sites (patches/grant_scoped_dependency_access).
+SITE_TEAM_WORK_ORDER_READ = {"BuildSuite Foreman": SUBCONTRACT_WO_ROLE_PERMS["BuildSuite Foreman"]}
+
+# A work order's money (the line Rate and Amount, the order's Total Value) is permission level 1 on
+# the doctype (client decision, 2026-12-16): the site team (Site Engineer, Foreman) read the scope
+# and quantities only. Whoever raises or edits work orders reads and writes the money; the other
+# readers read it. Frappe then leaves those fields out of the form, frappe.get_list refuses them and
+# apply_fieldlevel_read_permissions blanks them, and the Subcontract endpoints send them as null
+# (utils.work_order_rates). A role not listed has no level-1 rule, so sees no rates.
+WORK_ORDER_RATE_PERMLEVEL = 1
+_RATE_READ = {"read": 1}
+_RATE_WRITE = {"read": 1, "write": 1}
+WORK_ORDER_RATE_ROLE_PERMS = {
+	**{role: _RATE_WRITE for role, perms in SUBCONTRACT_WO_ROLE_PERMS.items() if perms.get("write")},
+	**{role: _RATE_READ for role in ("BuildSuite Estimator", "BuildSuite Accountant")},
+	"System Manager": _RATE_WRITE,
+}
+WORK_ORDER_RATE_PTYPES = ("read", "write")
+
+
+def _level_rule(doctype, role, permlevel):
+	return frappe.db.get_value(
+		"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": permlevel, "if_owner": 0}, "name"
+	)
+
+
+def grant_work_order_rate_permissions():
+	"""The level-1 rules on Subcontractor Work Order (WORK_ORDER_RATE_ROLE_PERMS), turned on where
+	missing. Add-only and idempotent: a rule a site already has is raised, never lowered, and no
+	rule is removed, so it serves install, Restore Default Permissions and the patch alike."""
+	from frappe.permissions import add_permission, setup_custom_perms, update_permission_property
+
+	doctype = "Subcontractor Work Order"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	setup_custom_perms(doctype)
+	level = WORK_ORDER_RATE_PERMLEVEL
+	for role, perms in WORK_ORDER_RATE_ROLE_PERMS.items():
+		if not frappe.db.exists("Role", role):
+			continue
+		if not _level_rule(doctype, role, level):
+			add_permission(doctype, role, level)
+		rule = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": doctype, "role": role, "permlevel": level, "if_owner": 0},
+			list(WORK_ORDER_RATE_PTYPES),
+			as_dict=True,
+		)
+		for ptype in WORK_ORDER_RATE_PTYPES:
+			if perms.get(ptype) and not rule.get(ptype):
+				update_permission_property(doctype, role, level, ptype, 1, validate=False)
+	frappe.clear_cache(doctype=doctype)
+
 
 # Scope Change Order — role matrix (SCO is header-only + status-based, not submittable,
 # so Submit/Cancel don't apply; "full" = CRWD). PM/QS prepare + quantify, Director
@@ -1281,6 +1337,7 @@ def setup_subcontract_permissions():
 	# `select` on link targets, make Store Keeper's supplier read an explicit, authored grant.
 	_upgrade_role_perms("Supplier", {"BuildSuite Store Keeper": _READ}, _PTYPES)
 	_apply_role_perms("Subcontractor Work Order", SUBCONTRACT_WO_ROLE_PERMS, _SUBMIT_PTYPES)
+	grant_work_order_rate_permissions()  # the money fields (level 1): not the site team
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
@@ -1472,6 +1529,95 @@ LEAD_ROLE_PERMS = {
 	"BuildSuite QS": _FULL,
 	"BuildSuite PM": _READ,
 }
+
+
+# --- Dependency access narrowed by the project scope registry --------------------------------
+# These rights exist because another feature needs them, and permissions/project_scope narrows each
+# to the records that reach the user's projects (or a lead they may read, or what they created), so
+# a team-scoped user gets them for their own work only. Every row is listed in
+# docs/permission-exceptions.md.
+_PARTY_READ = {"select": 1, "read": 1}
+_PARTY_EDIT = {"select": 1, "read": 1, "write": 1, "create": 1}
+# Converting a won lead creates its Customer: the lead managers except the QS (a client decision,
+# 2026-12-16: the Estimator converts leads, the QS manages them but does not convert them).
+LEAD_CONVERTER_ROLES = tuple(
+	role for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL and role != "BuildSuite QS"
+)
+# Saving a supplier bill or a sales invoice renders the party's address and contact as the person.
+BILLING_PARTY_ROLES = tuple(
+	sorted(
+		{
+			role
+			for matrix in (PURCHASE_INVOICE_ROLE_PERMS, SALES_INVOICE_ROLE_PERMS)
+			for role, perms in matrix.items()
+			if perms.get("write")
+		}
+	)
+)
+
+
+def _scoped_dependency_perms():
+	"""doctype -> {role: perms}: the union of what each feature below needs.
+
+	- converting a lead (utils.lead.convert_lead_to_customer, ERPNext's own conversion): the lead
+	  converters create the Customer and link and mark the lead's Contact and Address;
+	- saving a bill or an invoice: read the party's Address and Contact.
+
+	(Editing a party saves its primary Contact through utils.party.upsert_primary_contact, part of
+	the party's record once the caller has checked write on the party: no Contact right here.)"""
+	out = {"Customer": {}, "Address": {}, "Contact": {}}
+
+	def add(doctype, roles, perms):
+		for role in roles:
+			current = out[doctype].setdefault(role, {})
+			for ptype, value in perms.items():
+				current[ptype] = max(current.get(ptype, 0), value)
+
+	add("Customer", LEAD_CONVERTER_ROLES, {"read": 1, "create": 1})
+	add("Address", LEAD_CONVERTER_ROLES, _PARTY_EDIT)
+	add("Contact", LEAD_CONVERTER_ROLES, _PARTY_EDIT)
+	add("Address", BILLING_PARTY_ROLES, _PARTY_READ)
+	add("Contact", BILLING_PARTY_ROLES, _PARTY_READ)
+	return out
+
+
+SCOPED_DEPENDENCY_PERMS = _scoped_dependency_perms()
+
+
+def setup_scoped_dependency_permissions():
+	"""Install: raise each role to the rights above, never lowering one (the roles' other rights on
+	Customer / Address / Contact come from the read mirror and the receipt grant)."""
+	for doctype, role_perms in SCOPED_DEPENDENCY_PERMS.items():
+		for role, perms in role_perms.items():
+			_upgrade_role_perms(doctype, {role: perms}, tuple(perms))
+
+
+def grant_missing_scoped_dependency_permissions():
+	"""Existing sites: the rights above and the Foreman's work-order read, turned on where missing
+	(a role with no rule gets one). Nothing is lowered or removed (_raise_missing_role_perms)."""
+	for doctype, role_perms in SCOPED_DEPENDENCY_PERMS.items():
+		ptypes = tuple(sorted({ptype for perms in role_perms.values() for ptype in perms}))
+		_raise_missing_role_perms(doctype, role_perms, ptypes)
+		frappe.clear_cache(doctype=doctype)
+	doctype = "Subcontractor Work Order"
+	if frappe.db.exists("DocType", doctype):
+		_raise_missing_role_perms(doctype, SITE_TEAM_WORK_ORDER_READ, _SUBMIT_PTYPES)
+		roles = {
+			role
+			for role in SITE_TEAM_WORK_ORDER_READ
+			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+		}
+		if roles:
+			meta = frappe.get_meta(doctype)
+			_grant_mirror_read({df.options: set(roles) for df in meta.get_table_fields() if df.options})
+			_grant_link_select(
+				{
+					df.options: set(roles)
+					for df in meta.get_link_fields()
+					if df.options and df.options not in _READ_MIRROR_DENYLIST
+				}
+			)
+		frappe.clear_cache(doctype=doctype)
 
 
 # Quotations to leads and customers: whoever manages leads raises, sends (submit), accepts and
@@ -1966,6 +2112,7 @@ def restore_role_permissions():
 	setup_lead_permissions()
 	setup_mobile_permissions()  # extra DocPerms for the companion mobile app (layered)
 	setup_receipt_party_permissions()  # Address + Contact read for whoever records a receipt
+	setup_scoped_dependency_permissions()  # lead conversion, bills / invoices, party contacts
 	# Mirror read to child tables of everything the BuildSuite roles can read (must run AFTER
 	# all the parent grants above are in place).
 	setup_child_table_read_access()

@@ -188,6 +188,25 @@ has_permission = {
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
 
+# The project scope registry (permissions/project_scope.REGISTRY): purchase orders, receipts,
+# requests, work orders, bills, invoices, suppliers, customers, addresses and contacts are narrowed
+# to what reaches the user's projects. One query hook and one has_permission hook per registered
+# doctype, added after any hook the doctype already has (both must pass).
+from buildsuite_core.permissions import project_scope as _project_scope
+
+
+def _with_hook(existing, hook):
+	if not existing:
+		return hook
+	return [*(existing if isinstance(existing, list) else [existing]), hook]
+
+
+for _doctype in _project_scope.SCOPED_DOCTYPES:
+	permission_query_conditions[_doctype] = _with_hook(
+		permission_query_conditions.get(_doctype), _project_scope.QUERY_HOOK
+	)
+	has_permission[_doctype] = _with_hook(has_permission.get(_doctype), _project_scope.HAS_PERMISSION_HOOK)
+
 # Extend (not replace) three controllers, Frappe v16's extend_doctype_class: the class is mixed in
 # ahead of the doctype's controller, so ERPNext's and other apps' (hrms overrides Project and
 # Employee) still apply and upstream fixes keep reaching them. Project: its record name honours the

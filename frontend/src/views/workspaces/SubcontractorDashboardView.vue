@@ -10,6 +10,7 @@ import { RouterLink } from "vue-router";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { useDataStore } from "@/stores";
 import { useProjectNames } from "@/composables/useProjectNames";
+import { usePermissions } from "@/composables/usePermissions";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { fmtDate, fmtINR, fmtCompactINR, LATN, LATN_DATE, numberLocale } from "@/utils/format";
@@ -27,6 +28,10 @@ const today = computed(() => {
 
 const { projectName } = useProjectNames();
 const store = useDataStore();
+// A work order's value is permission level 1: the site team read quantities only, so it is not
+// asked for (the list read would be refused) and no value or % billed shows for them.
+const { canReadLevel } = usePermissions();
+const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
 // Client-side company scope (this dashboard fetches all + counts client-side): filter to the
 // working company when awareness is on, else pass through (all companies).
 function scoped(rows) {
@@ -43,7 +48,7 @@ const wosRes = useDocTypeList("Subcontractor Work Order", {
 		"project",
 		"date",
 		"delivery_type",
-		"total_value",
+		...(canReadRates.value ? ["total_value"] : []),
 		// The WO has no `status` field — fetching it returned nothing, which left the panel empty.
 		// Status is derived from docstatus (Draft / Submitted / Cancelled), like the WO list view.
 		"docstatus",
@@ -174,7 +179,7 @@ function woPercent(wo) {
 						<div class="text-2xl font-semibold text-ink-900 tabular-nums">
 							{{ openWos.length }}
 						</div>
-						<div class="text-xs text-ink-500 tabular-nums">
+						<div v-if="canReadRates" class="text-xs text-ink-500 tabular-nums">
 							{{ fmtCompactINR(openWosValue) }}
 						</div>
 					</div>
@@ -277,9 +282,11 @@ function woPercent(wo) {
 								>
 									{{ wo.subcontractor_name || wo.name }}
 								</RouterLink>
-								<span class="text-xs tabular-nums text-ink-700">{{
-									fmtCompactINR(wo.total_value)
-								}}</span>
+								<span
+									v-if="canReadRates"
+									class="text-xs tabular-nums text-ink-700"
+									>{{ fmtCompactINR(wo.total_value) }}</span
+								>
 							</div>
 							<div
 								class="text-[11px] text-ink-500 mt-0.5 truncate flex items-center gap-1.5 flex-wrap"
@@ -292,8 +299,13 @@ function woPercent(wo) {
 								>
 							</div>
 							<div class="text-[11px] text-ink-500 mt-0.5">
-								<span class="text-ink-700 tabular-nums">{{ woPercent(wo) }}%</span>
-								{{ __("billed") }} ·
+								<template v-if="canReadRates">
+									<span class="text-ink-700 tabular-nums"
+										>{{ woPercent(wo) }}%</span
+									>
+									{{ __("billed") }} ·
+								</template>
+								<template v-else>{{ __("Billed") }}</template>
 								<span class="tabular-nums">{{
 									fmtCompactINR(woBilled(wo.name))
 								}}</span>

@@ -21,7 +21,7 @@ const toArr = (res) =>
 export function useInsightsData() {
 	const store = useDataStore();
 	const adapter = createDataAdapter(store);
-	const { canRead } = usePermissions();
+	const { canRead, canReadLevel } = usePermissions();
 	const { userName } = useUserNames(); // people by name, never by their email id
 
 	const can = {
@@ -179,7 +179,9 @@ export function useInsightsData() {
 			"project",
 			"date",
 			"delivery_type",
-			"total_value",
+			// A work order's value is permission level 1 (not the site team's): asking for it
+			// without that level would refuse the whole read.
+			...(canReadLevel("subcontractorWorkOrder", 1) ? ["total_value"] : []),
 		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,

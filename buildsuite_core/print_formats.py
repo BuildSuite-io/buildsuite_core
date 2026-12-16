@@ -217,9 +217,11 @@ _WO_HTML = """
     <div><div class="bs-label">{{ _("Retention") }}</div><div class="bold">{{ doc.retention_percent or 0 }}%</div></div>
   </div>
 
+  {# The money is permission level 1: the site team print the scope and quantities only. #}
+  {% set show_rates = doc.has_permlevel_access_to("total_value") %}
   <div class="bs-h2">{{ _("Schedule of values") }}</div>
   <table class="bs-lines bordered">
-    <thead><tr><th class="l" style="width:24px">#</th><th class="l">{{ _("Scope of work") }}</th><th class="l">{{ _("Cost code") }}</th><th class="r" style="width:56px">{{ _("Qty") }}</th><th class="l" style="width:56px">{{ _("UOM") }}</th><th class="r" style="width:90px">{{ _("Rate") }}</th><th class="r" style="width:110px">{{ _("Amount") }}</th></tr></thead>
+    <thead><tr><th class="l" style="width:24px">#</th><th class="l">{{ _("Scope of work") }}</th><th class="l">{{ _("Cost code") }}</th><th class="r" style="width:56px">{{ _("Qty") }}</th><th class="l" style="width:56px">{{ _("UOM") }}</th>{% if show_rates %}<th class="r" style="width:90px">{{ _("Rate") }}</th><th class="r" style="width:110px">{{ _("Amount") }}</th>{% endif %}</tr></thead>
     <tbody>
       {% for line in doc.lines %}
       <tr>
@@ -228,12 +230,12 @@ _WO_HTML = """
         <td class="muted">{{ line.cost_code_label or "—" }}</td>
         <td class="r nums">{{ line.qty }}</td>
         <td>{{ line.uom }}</td>
-        <td class="r nums">{{ line.get_formatted("rate") }}</td>
-        <td class="r nums bold">{{ line.get_formatted("amount") }}</td>
+        {% if show_rates %}<td class="r nums">{{ line.get_formatted("rate") }}</td>
+        <td class="r nums bold">{{ line.get_formatted("amount") }}</td>{% endif %}
       </tr>
       {% endfor %}
     </tbody>
-    <tfoot><tr><td colspan="6" class="r foot-label">{{ _("Total order value") }}</td><td class="r nums bold">{{ doc.get_formatted("total_value") }}</td></tr></tfoot>
+    {% if show_rates %}<tfoot><tr><td colspan="6" class="r foot-label">{{ _("Total order value") }}</td><td class="r nums bold">{{ doc.get_formatted("total_value") }}</td></tr></tfoot>{% endif %}
   </table>
 
   {% set currency = frappe.db.get_value("Company", doc.company, "default_currency") %}
@@ -247,11 +249,11 @@ _WO_HTML = """
         <li>{{ _("Retention of {0}% is withheld on each bill, released after completion and defect-liability sign-off.").format(doc.retention_percent or 0) }}</li>
       </ul>{% endif %}
     </div>
-    <div class="bs-wo-totals">
+    {% if show_rates %}<div class="bs-wo-totals">
       <div class="row"><span>{{ _("Total order value") }}</span><span class="nums">{{ doc.get_formatted("total_value") }}</span></div>
       <div class="row"><span>{{ _("Retention ({0}%)").format(doc.retention_percent or 0) }}</span><span class="nums due">&minus; {{ frappe.utils.fmt_money(retention, currency=currency) }}</span></div>
       <div class="row grand"><span>{{ _("Net of retention") }}</span><span class="nums">{{ frappe.utils.fmt_money((doc.total_value or 0) - retention, currency=currency) }}</span></div>
-    </div>
+    </div>{% endif %}
   </div>
 
   <div class="bs-sign">
