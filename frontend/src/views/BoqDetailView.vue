@@ -1892,6 +1892,7 @@ const breadcrumbs = computed(() => {
 									groupExpanded(g) ? __('Hide the items') : __('Show the items')
 								"
 								data-test="boq-group-toggle"
+								:data-code="g.code"
 								@click.stop="toggleGroup(g.id)"
 							>
 								<svg
@@ -1922,7 +1923,12 @@ const breadcrumbs = computed(() => {
 						>
 							{{ fmtCompactINR(groupTotals(g.id).planned) }}
 						</div>
-						<div class="px-3 py-2 text-end tabular-nums text-sm text-info-700">
+						<div
+							class="px-3 py-2 text-end tabular-nums text-sm text-info-700"
+							data-test="boq-group-committed"
+							:data-code="g.code"
+							:data-amount="groupCommitted(g)"
+						>
 							<button
 								v-if="groupCommitted(g)"
 								type="button"
@@ -2184,6 +2190,9 @@ const breadcrumbs = computed(() => {
 								</div>
 								<div
 									class="px-3 py-1.5 text-end tabular-nums text-sm text-info-700"
+									data-test="boq-item-committed"
+									:data-code="item.code"
+									:data-amount="itemCommitted(item)"
 								>
 									<button
 										v-if="itemCommitted(item)"
@@ -4077,6 +4086,7 @@ const breadcrumbs = computed(() => {
 		<div
 			v-if="committedDrill"
 			class="fixed inset-0 bg-ink-900/40 z-[60] flex items-start justify-center p-6 overflow-y-auto"
+			data-test="boq-committed-drill"
 			@click.self="closeCommittedDrill"
 		>
 			<div
@@ -4131,6 +4141,7 @@ const breadcrumbs = computed(() => {
 								v-for="e in committedDrill.entries"
 								:key="e.source_doctype + e.source_name + e.description"
 								class="border-b border-ink-100 last:border-0"
+								data-test="boq-committed-drill-row"
 							>
 								<td class="py-2 pe-2">
 									<button
