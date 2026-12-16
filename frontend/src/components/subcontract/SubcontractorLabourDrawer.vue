@@ -75,7 +75,7 @@ const emit = defineEmits(["close", "create-bill"]);
 								{{ fmtQty(row.period_man_days) }}
 							</div>
 						</div>
-						<div>
+						<div v-if="row.not_billed != null">
 							<div
 								class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 							>
@@ -159,7 +159,10 @@ const emit = defineEmits(["close", "create-bill"]);
 									<th class="text-end px-3 py-1.5 font-medium">
 										{{ __("Pending") }}
 									</th>
-									<th class="text-end px-3 py-1.5 font-medium">
+									<th
+										v-if="w.lines.some((l) => l.rate != null)"
+										class="text-end px-3 py-1.5 font-medium"
+									>
 										{{ __("Pending amount") }}
 									</th>
 								</tr>
@@ -172,9 +175,11 @@ const emit = defineEmits(["close", "create-bill"]);
 								>
 									<td class="px-3 py-2 text-ink-900">
 										{{ l.trade }}
-										<span class="block text-[10px] text-ink-400">{{
-											__("{0} / man-day", [fmtCurrency(l.rate)])
-										}}</span>
+										<span
+											v-if="l.rate != null"
+											class="block text-[10px] text-ink-400"
+											>{{ __("{0} / man-day", [fmtCurrency(l.rate)]) }}</span
+										>
 									</td>
 									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtQty(l.man_days) }}
@@ -195,6 +200,7 @@ const emit = defineEmits(["close", "create-bill"]);
 										{{ fmtQty(l.pending_qty) }}
 									</td>
 									<td
+										v-if="l.rate != null"
 										class="px-3 py-2 text-end tabular-nums"
 										:class="
 											l.pending_qty < 0 ? 'text-danger-700' : 'text-ink-900'

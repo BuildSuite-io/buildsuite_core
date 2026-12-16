@@ -292,7 +292,14 @@ class TestSubcontractorManpower(BuildSuiteTestCase):
 			frappe.set_user("Administrator")
 
 	def test_a_foreman_files_and_submits_from_the_form(self):
-		"""The site team can't read work orders, so the form's picks come from form_context."""
+		"""The form's picks come from form_context: the work orders the Foreman reads, those on the
+		projects whose team they are on (permissions/project_scope)."""
+		from buildsuite_core.permissions.setup import grant_missing_scoped_dependency_permissions
+
+		# The Foreman's work-order read (install matrix / patch), inside this test's transaction; the
+		# cached meta it changes is dropped again after the rollback.
+		self.addCleanup(frappe.clear_cache, doctype="Subcontractor Work Order")
+		grant_missing_scoped_dependency_permissions()
 		wo = self._work_order()
 		user = frappe.get_doc(
 			{
@@ -303,6 +310,9 @@ class TestSubcontractorManpower(BuildSuiteTestCase):
 			}
 		).insert(ignore_permissions=True)
 		user.add_roles("BuildSuite Foreman")
+		project = frappe.get_doc("Project", self.project)
+		project.append("custom_team_members", {"user": user.name})
+		project.save(ignore_permissions=True)
 		frappe.set_user(user.name)
 		try:
 			ctx = api.form_context()

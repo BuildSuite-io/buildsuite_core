@@ -355,6 +355,7 @@ PERSONA_CRUD_MATRIX = {
 		"Machinery Usage": "crw",  # raises and edits drafts; submitting is the Site Engineer / PM
 		"Project": "r",  # must read Project or the project-field selector is empty
 		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
+		"Subcontractor Work Order": "r",  # files the daily headcount against it (own projects only)
 	},
 	"Project Manager": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -412,6 +413,8 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		# Manages leads but does not convert them (client decision, 2026-12-16): no create.
+		"Customer": "r",
 		"Stock Entry": "r",  # reads Material Issues to reconcile against the BOQ (ISS-474)
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
@@ -451,6 +454,8 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Estimator": {
+		# Converts won leads into customers (client decision, 2026-12-16); edits none.
+		"Customer": "cr",
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "r",  # read-only
@@ -625,13 +630,46 @@ class TestPersonaCrudMatrix(_PersonaBase):
 	def test_accountant_matrix(self):
 		self._assert_persona_matrix("Accountant", PERSONA_CRUD_MATRIX["Accountant"])
 
-	def test_receipt_recorders_read_others_addresses_and_contacts(self):
+	def test_who_reads_and_writes_others_addresses_and_contacts(self):
 		"""Address and Contact can't sit in the matrix above: Frappe's own "All" rule lets anyone
 		create one and read their OWN, so a doctype-level check says yes for everyone. What matters
-		is reading an address or contact someone else made (ERPNext renders the supplier's and the
-		company's on a new receipt as the person): whoever may create a Purchase Receipt may, and
-		a persona who records no receipt may not."""
+		is reading (and changing) one someone else made. Readers: whoever records a receipt, writes a
+		bill or an invoice (the PM, for the supplier bills they raise), or converts leads. Writers:
+		the lead converters (their lead's address and contact on conversion; the QS manages leads
+		but does not convert them). The project scope registry then narrows each to the user's
+		projects; the records here reach the user's project (a supplier with an order on it) or are
+		the company's own, so only the DocPerm decides. (Whether the PM reads ANOTHER project's is
+		test_project_scope's.)"""
 		company = frappe.db.get_value("Company", {}, "name")
+		project = self._make_project(company=company).name
+		supplier = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"Matrix {frappe.generate_hash(length=6)}",
+				"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}, "name"),
+			}
+		).insert(ignore_permissions=True)
+		due = frappe.utils.add_days(frappe.utils.nowdate(), 7)
+		frappe.get_doc(
+			{
+				"doctype": "Purchase Order",
+				"supplier": supplier.name,
+				"company": company,
+				"project": project,
+				"schedule_date": due,
+				"items": [
+					{
+						"item_code": frappe.db.get_value("Item", {"is_stock_item": 1, "disabled": 0}, "name"),
+						"qty": 1,
+						"rate": 1,
+						"schedule_date": due,
+						"warehouse": frappe.db.get_value(
+							"Warehouse", {"is_group": 0, "company": company}, "name"
+						),
+					}
+				],
+			}
+		).insert(ignore_permissions=True, ignore_mandatory=True)
 		address = frappe.get_doc(
 			{
 				"doctype": "Address",
@@ -644,28 +682,37 @@ class TestPersonaCrudMatrix(_PersonaBase):
 			}
 		).insert(ignore_permissions=True)
 		contact = frappe.get_doc(
-			{"doctype": "Contact", "first_name": f"Matrix {frappe.generate_hash(length=6)}"}
+			{
+				"doctype": "Contact",
+				"first_name": f"Matrix {frappe.generate_hash(length=6)}",
+				"links": [{"link_doctype": "Supplier", "link_name": supplier.name}],
+			}
 		).insert(ignore_permissions=True)
 		readers = (
 			"Site Engineer",
 			"Foreman / Supervisor",
 			"Store Keeper",
 			"Procurement Officer",
+			"Estimator",
+			"Accountant",
+			"Project Manager",
 		)
-		# The PM only reads receipts since the field-persona fix (86de49d, an approved removal), so a
-		# new site gives the PM no read here, while a site set up before it keeps the read it had (the
-		# patch removed only the PM's receipt rights). Either is right until that read is decided, so
-		# the PM is checked for write only.
-		for persona in (*readers, "Project Manager", "Estimator"):
+		writers = {"Estimator"}
+		for persona in (*readers, "Quantity Surveyor", "HR Manager"):
 			email = self._make_user(persona)
+			team = frappe.get_doc("Project", project)
+			team.append("custom_team_members", {"user": email})
+			team.save(ignore_permissions=True)
 			for doc in (address, contact):
 				with self.subTest(persona=persona, doctype=doc.doctype):
-					if persona != "Project Manager":
-						self.assertEqual(
-							bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=email)),
-							persona in readers,
-						)
-					self.assertFalse(frappe.has_permission(doc.doctype, "write", doc=doc, user=email))
+					self.assertEqual(
+						bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=email)),
+						persona in readers,
+					)
+					self.assertEqual(
+						bool(frappe.has_permission(doc.doctype, "write", doc=doc, user=email)),
+						persona in writers,
+					)
 
 	# ERPNext transactional doctypes no construction persona should ever browse. The per-persona
 	# matrices above only police the ~dozen entities each one lists — they say nothing about the

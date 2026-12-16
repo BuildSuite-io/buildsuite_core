@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.work_order import can_read_rates
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils.amend import amended_copy
 
@@ -279,6 +280,10 @@ def get_wo_bill_context(work_order: str):
 			}
 		)
 	existing = frappe.get_all(BILL, filters={"work_order": work_order, "docstatus": ["<", 2]}, pluck="ra_no")
+	if not can_read_rates():
+		# The work order's money is null for a user without its level-1 read (permissions/work_order).
+		for line in lines:
+			line.update({"rate": None, "this_period_amount": None})
 	return {
 		"work_order": wo.name,
 		"subcontractor": wo.subcontractor,
@@ -290,7 +295,7 @@ def get_wo_bill_context(work_order: str):
 		# Work Order state is derived from docstatus (Phase 2 dropped the stored `status` field);
 		# reading wo.status raised AttributeError on migrated sites that never had that field.
 		"status": _wo_state(wo),
-		"total_value": wo.total_value,
+		"total_value": wo.total_value if can_read_rates() else None,
 		"next_ra_no": max([r for r in existing if r] or [0]) + 1,
 		# Draft bills on this WO: what they claim is left out of this bill's this-period qty.
 		"open_drafts": open_drafts,

@@ -160,6 +160,7 @@ class TestFieldRecordActions(_PersonaBase):
 			with self.subTest(persona=persona):
 				frappe.set_user("Administrator")
 				user = self._make_user(persona)
+				self._join_team(user)  # the project's site team reads its requests (project scope)
 				frappe.set_user(user)
 				mine = self._raise()
 				self.assertTrue(get_record_actions(MR, mine)["can_delete"])
