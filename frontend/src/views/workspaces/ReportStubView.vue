@@ -101,9 +101,9 @@ const breadcrumbs = computed(() => [
 				class="bg-ink-50 border border-ink-200 px-3 py-2 flex items-center gap-2 flex-wrap"
 				style="border-radius: 6px"
 			>
-				<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-					>{{ __("Filters") }}</span
-				>
+				<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+					__("Filters")
+				}}</span>
 				<span class="text-[11px] text-ink-400">·</span>
 				<span
 					class="text-[11px] bg-white border border-ink-200 px-2 py-0.5"
@@ -130,7 +130,7 @@ const breadcrumbs = computed(() => [
 							<th
 								v-for="c in report.columns"
 								:key="c"
-								class="text-left text-[11px] uppercase tracking-wider text-ink-500 font-medium px-3 py-2"
+								class="text-start text-[11px] uppercase tracking-wider text-ink-500 font-medium px-3 py-2"
 							>
 								{{ __(c) }}
 							</th>
@@ -158,7 +158,8 @@ const breadcrumbs = computed(() => [
 		<template v-else>
 			<div class="border border-ink-200 px-4 py-8 text-center" style="border-radius: 6px">
 				<div class="text-sm text-ink-700 mb-1">
-					{{ __("No report registered for slug") }} <span class="font-mono">{{ slug }}</span
+					{{ __("No report registered for slug") }}
+					<span class="font-mono">{{ slug }}</span
 					>.
 				</div>
 				<div class="text-[11px] text-ink-500">

@@ -460,7 +460,7 @@ async function removeRate() {
 					<button
 						type="button"
 						@click="cancel"
-						class="ml-auto text-ink-400 hover:text-ink-900"
+						class="ms-auto text-ink-400 hover:text-ink-900"
 						:aria-label="__('Close')"
 					>
 						✕
@@ -563,7 +563,7 @@ async function removeRate() {
 			@click="closeDrawer"
 		>
 			<div
-				class="w-96 h-full bg-white border-l border-ink-200 shadow-fp-lg flex flex-col"
+				class="w-96 h-full bg-white border-s border-ink-200 shadow-fp-lg flex flex-col"
 				@click.stop
 			>
 				<div
@@ -587,7 +587,7 @@ async function removeRate() {
 							<button
 								type="button"
 								@click="closeDrawer"
-								class="ml-auto text-ink-400 hover:text-ink-900"
+								class="ms-auto text-ink-400 hover:text-ink-900"
 								:aria-label="__('Close')"
 							>
 								✕
@@ -615,13 +615,13 @@ async function removeRate() {
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[10px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="px-3 py-1.5 text-right font-semibold">
+									<th class="px-3 py-1.5 text-end font-semibold">
 										{{ __("Rate") }}
 									</th>
-									<th class="px-3 py-1.5 text-left font-semibold">
+									<th class="px-3 py-1.5 text-start font-semibold">
 										{{ __("Effective") }}
 									</th>
-									<th class="px-3 py-1.5 text-left font-semibold">
+									<th class="px-3 py-1.5 text-start font-semibold">
 										{{ __("Source") }}
 									</th>
 									<th class="px-3 py-1.5"></th>
@@ -634,7 +634,7 @@ async function removeRate() {
 									class="border-b border-ink-100"
 								>
 									<td
-										class="px-3 py-1.5 text-right tabular-nums text-ink-900 font-medium"
+										class="px-3 py-1.5 text-end tabular-nums text-ink-900 font-medium"
 									>
 										{{ fmtINR(h.rate) }}
 									</td>
@@ -654,7 +654,7 @@ async function removeRate() {
 										</DeskLink>
 										<span v-else class="text-ink-600">{{ h.reason }}</span>
 									</td>
-									<td class="px-3 py-1.5 text-right">
+									<td class="px-3 py-1.5 text-end">
 										<FrappeUserBadge
 											:user-id="h.changedBy"
 											:show-name="false"

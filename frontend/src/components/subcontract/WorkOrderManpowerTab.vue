@@ -110,37 +110,37 @@ const STATUS_LABEL = { Draft: "Draft", Submitted: "Submitted", Cancelled: "Cance
 			<table class="w-full text-xs">
 				<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">
+						<th class="text-start px-3 py-2">
 							{{ data.man_day ? __("Line") : __("Trade") }}
 						</th>
-						<th class="text-right px-3 py-2">{{ __("Days on site") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Man-days recorded") }}</th>
-						<th class="text-right px-3 py-2">{{ __("In a Measurement Book") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Not yet measured") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Days on site") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Man-days recorded") }}</th>
+						<th class="text-end px-3 py-2">{{ __("In a Measurement Book") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Not yet measured") }}</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr v-for="s in data.summary" :key="s.key" class="border-t border-ink-100">
 						<td class="px-3 py-2 text-ink-900">
 							{{ s.label }}
-							<span v-if="!s.billable" class="ml-1 text-[10px] text-ink-400">{{
+							<span v-if="!s.billable" class="ms-1 text-[10px] text-ink-400">{{
 								__("info only")
 							}}</span>
 							<span v-if="s.billable" class="block text-[10px] text-ink-500">{{
 								__("{0} {1} awarded", [fmtQty(s.awarded), s.uom || ""])
 							}}</span>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ s.days }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtQty(s.man_days) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ s.billable ? fmtQty(s.in_mb) : "—" }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums"
+							class="px-3 py-2 text-end tabular-nums"
 							:class="
 								s.billable && s.not_in_mb
 									? 'text-warning-700 font-medium'
@@ -192,7 +192,7 @@ const STATUS_LABEL = { Draft: "Draft", Submitted: "Submitted", Cancelled: "Cance
 				</div>
 				<button
 					type="button"
-					class="desk-save-btn ml-auto"
+					class="desk-save-btn ms-auto"
 					:disabled="!data.proposal.length || busy"
 					:class="!data.proposal.length ? 'opacity-40 cursor-not-allowed' : ''"
 					@click="onMeasure"
@@ -220,11 +220,11 @@ const STATUS_LABEL = { Draft: "Draft", Submitted: "Submitted", Cancelled: "Cance
 			<table class="w-full text-xs">
 				<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Entry") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-						<th class="text-right px-3 py-2">{{ __("People") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Man-days") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Entry") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+						<th class="text-end px-3 py-2">{{ __("People") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Man-days") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -243,18 +243,18 @@ const STATUS_LABEL = { Draft: "Draft", Submitted: "Submitted", Cancelled: "Cance
 							{{ fmtDate(e.date)
 							}}<span
 								v-if="(e.shift || 'Day') !== 'Day'"
-								class="ml-1 text-[10px] text-ink-400"
+								class="ms-1 text-[10px] text-ink-400"
 								>{{ __(e.shift) }}</span
 							><span
 								v-if="e.filed_late"
-								class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
+								class="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
 								>{{ __("filed late") }}</span
 							>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ e.total_headcount || 0 }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 							{{ fmtQty(e.total_man_days) }}
 						</td>
 						<td class="px-3 py-2">

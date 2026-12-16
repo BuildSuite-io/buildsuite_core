@@ -90,7 +90,7 @@ async function send() {
 		<template #controls>
 			<label
 				v-if="rfq.suppliers.length"
-				class="flex items-center gap-2 text-xs text-ink-500 ml-4"
+				class="flex items-center gap-2 text-xs text-ink-500 ms-4"
 			>
 				{{ __("Addressed to") }}
 				<select

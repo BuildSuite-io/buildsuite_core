@@ -4,7 +4,7 @@
 
 @layer base {
   html, body {
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     color: #0F172A;
     background: #F8FAFC;
@@ -496,4 +496,40 @@ html.dark {
    available in Desk and at /flow. */
 flow-launcher {
 	display: none !important;
+}
+
+/* RTL: numbers, emails, phones, URLs and codes (font-mono inputs such as MAT-MR-2026-00012)
+   are typed and read left to right even in an Arabic UI. They keep LTR direction but align to
+   the start of the RTL field (the right edge), unless a field is explicitly centred. */
+[dir="rtl"] input[type="number"],
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="tel"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input.font-mono {
+  direction: ltr;
+  text-align: right;
+}
+[dir="rtl"] input[type="number"].text-center,
+[dir="rtl"] input[type="email"].text-center,
+[dir="rtl"] input[type="tel"].text-center,
+[dir="rtl"] input[type="url"].text-center,
+[dir="rtl"] input.font-mono.text-center {
+  text-align: center;
+}
+/* Inline codes and ids keep their own LTR order inside RTL sentences. */
+[dir="rtl"] code,
+[dir="rtl"] span.font-mono:not(.block) {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+/* A text arrow that means "next / go" (→) or "back" (←): mirrored when its text runs RTL.
+   :dir() follows the resolved direction, so arrows inside dir="ltr" islands (the schedule
+   timeline) stay as they are. */
+@layer components {
+  .bidi-arrow {
+    display: inline-block;
+  }
+  .bidi-arrow:dir(rtl) {
+    transform: scaleX(-1);
+  }
 }

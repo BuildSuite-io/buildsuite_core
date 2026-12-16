@@ -214,7 +214,7 @@ const breadcrumbs = [
 			<input
 				v-model="search"
 				type="search"
-				class="desk-input !w-64 ml-2"
+				class="desk-input !w-64 ms-2"
 				:placeholder="__('Search item groups…')"
 				:aria-label="__('Search item groups')"
 			/>
@@ -231,7 +231,7 @@ const breadcrumbs = [
 				>
 					<div class="px-3 py-2">{{ __("Item group") }}</div>
 					<div class="px-3 py-2">{{ __("Type") }}</div>
-					<div class="px-3 py-2 text-right">{{ __("Items") }}</div>
+					<div class="px-3 py-2 text-end">{{ __("Items") }}</div>
 					<div class="px-3 py-2"></div>
 				</div>
 
@@ -251,7 +251,7 @@ const breadcrumbs = [
 				>
 					<div
 						class="flex items-center gap-2 px-3 py-2 min-w-0"
-						:style="{ paddingLeft: `${12 + g.depth * 22}px` }"
+						:style="{ paddingInlineStart: `${12 + g.depth * 22}px` }"
 					>
 						<button
 							v-if="hasChildren(g)"
@@ -276,8 +276,8 @@ const breadcrumbs = [
 							@click.stop="toggle(g)"
 						>
 							<svg
-								class="w-3.5 h-3.5 transition-transform"
-								:class="{ 'rotate-90': isOpen(g) }"
+								class="w-3.5 h-3.5 transition-transform rtl:-scale-x-100"
+								:class="{ 'rotate-90 rtl:-rotate-90': isOpen(g) }"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -315,10 +315,10 @@ const breadcrumbs = [
 					<div class="px-3 py-2 text-xs text-ink-600">
 						{{ g.is_group ? __("Parent group") : __("Group") }}
 					</div>
-					<div class="px-3 py-2 text-right text-xs tabular-nums text-ink-700">
+					<div class="px-3 py-2 text-end text-xs tabular-nums text-ink-700">
 						{{ g.itemsUnder || "—" }}
 					</div>
-					<div class="px-3 py-2 text-right">
+					<div class="px-3 py-2 text-end">
 						<button
 							v-if="g.is_group && canCreate('itemGroup')"
 							type="button"

@@ -274,7 +274,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 					<div class="flex-1 min-w-0">
 						<button
 							type="button"
-							class="text-sm text-ink-900 hover:text-brand-700 hover:underline text-left truncate max-w-full block"
+							class="text-sm text-ink-900 hover:text-brand-700 hover:underline text-start truncate max-w-full block"
 							:title="f.file_name"
 							@click="openFile(f)"
 						>
@@ -360,7 +360,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 			<button
 				v-if="lightbox.items.length > 1"
 				type="button"
-				class="absolute left-3 sm:left-6 text-white/80 hover:text-white text-3xl p-2 disabled:opacity-30"
+				class="absolute start-3 sm:start-6 text-white/80 hover:text-white text-3xl p-2 disabled:opacity-30"
 				:disabled="lightbox.index === 0"
 				:title="__('Previous')"
 				@click.stop="prev"
@@ -444,7 +444,7 @@ onUnmounted(() => window.removeEventListener("keydown", onKey));
 			<button
 				v-if="lightbox.items.length > 1"
 				type="button"
-				class="absolute right-3 sm:right-6 text-white/80 hover:text-white text-3xl p-2 disabled:opacity-30"
+				class="absolute end-3 sm:end-6 text-white/80 hover:text-white text-3xl p-2 disabled:opacity-30"
 				:disabled="lightbox.index === lightbox.items.length - 1"
 				:title="__('Next')"
 				@click.stop="next"

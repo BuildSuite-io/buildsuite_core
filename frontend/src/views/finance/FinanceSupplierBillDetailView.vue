@@ -712,11 +712,11 @@ function formatFileSize(bytes) {
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-4 py-2">{{ __("Description") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Qty") }}</th>
-							<th class="text-left px-4 py-2">{{ __("UOM") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Rate") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Description") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Qty") }}</th>
+							<th class="text-start px-4 py-2">{{ __("UOM") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Rate") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -726,14 +726,14 @@ function formatFileSize(bytes) {
 							class="border-t border-ink-100"
 						>
 							<td class="px-4 py-2 text-ink-900">{{ l.description }}</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-600">
 								{{ l.qty }}
 							</td>
 							<td class="px-4 py-2 text-ink-600">{{ l.uom || "—" }}</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-600">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-600">
 								{{ fmtDoc(l.rate) }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums font-medium text-ink-900">
+							<td class="px-4 py-2 text-end tabular-nums font-medium text-ink-900">
 								{{ fmtDoc(l.amount) }}
 							</td>
 						</tr>
@@ -759,11 +759,11 @@ function formatFileSize(bytes) {
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-4 py-2 w-8">#</th>
-							<th class="text-left px-4 py-2">{{ __("Type") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Account Head") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Tax Rate") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Amount") }}</th>
+							<th class="text-start px-4 py-2 w-8">#</th>
+							<th class="text-start px-4 py-2">{{ __("Type") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Account Head") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Tax Rate") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -775,10 +775,10 @@ function formatFileSize(bytes) {
 							<td class="px-4 py-2 text-ink-500">{{ idx + 1 }}</td>
 							<td class="px-4 py-2 text-ink-700">{{ __(t.charge_type) }}</td>
 							<td class="px-4 py-2 text-ink-900">{{ t.account_head || "—" }}</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-700">
 								{{ t.rate }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums font-medium text-ink-900">
+							<td class="px-4 py-2 text-end tabular-nums font-medium text-ink-900">
 								{{ fmtDoc(t.tax_amount) }}
 							</td>
 						</tr>
@@ -792,12 +792,12 @@ function formatFileSize(bytes) {
 						<tr class="border-t border-ink-200 bg-ink-50">
 							<td
 								colspan="4"
-								class="px-4 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+								class="px-4 py-2 text-end text-[11px] font-semibold uppercase tracking-wider text-ink-700"
 							>
 								{{ __("Total taxes") }}
 							</td>
 							<td
-								class="px-4 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+								class="px-4 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 							>
 								{{ fmtDoc(waterfall.taxes) }}
 							</td>
@@ -1125,7 +1125,7 @@ function formatFileSize(bytes) {
 						{{ __("Attachments")
 						}}<span
 							v-if="attachments.length"
-							class="ml-1 text-ink-400 font-normal normal-case tracking-normal"
+							class="ms-1 text-ink-400 font-normal normal-case tracking-normal"
 							>· {{ attachments.length }}</span
 						>
 					</h3>
@@ -1195,7 +1195,7 @@ function formatFileSize(bytes) {
 								<button
 									v-if="att.file_url"
 									type="button"
-									class="text-sm font-medium text-ink-900 hover:text-brand-700 hover:underline truncate block max-w-full text-left"
+									class="text-sm font-medium text-ink-900 hover:text-brand-700 hover:underline truncate block max-w-full text-start"
 									:title="att.file_name"
 									@click="openPreview(att)"
 								>
@@ -1376,9 +1376,9 @@ function formatFileSize(bytes) {
 				</header>
 				<div class="px-4 py-4 space-y-3">
 					<div class="text-sm text-ink-700">
-						Pay <span class="font-medium">{{ bill.supplier_name }}</span> against
-						<span class="font-mono text-xs">{{ bill.name }}</span
-						>. Outstanding
+						{{ __("Pay") }} <span class="font-medium">{{ bill.supplier_name }}</span>
+						{{ __("against") }} <span class="font-mono text-xs">{{ bill.name }}</span
+						>{{ __(". Outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtDoc(payment.outstanding)
 						}}</span
@@ -1424,7 +1424,7 @@ function formatFileSize(bytes) {
 						class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"
 						@click="pay.open = false"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 					<button
 						type="button"
@@ -1464,13 +1464,17 @@ function formatFileSize(bytes) {
 				</header>
 				<div class="px-4 py-4 overflow-y-auto flex-1 space-y-3">
 					<div class="text-xs text-ink-600">
-						Unlinked advances paid to
+						{{ __("Unlinked advances paid to") }}
 						<span class="font-medium text-ink-900">{{ bill.supplier_name }}</span
-						>. Current outstanding
+						>{{ __(". Current outstanding") }}
 						<span class="font-semibold text-ink-900 tabular-nums">{{
 							fmtDoc(remainingOutstanding)
 						}}</span>
-						— the suggested allocation settles as much of it as each advance allows.
+						{{
+							__(
+								"— the suggested allocation settles as much of it as each advance allows."
+							)
+						}}
 					</div>
 					<div v-if="availableAdvances.length" class="space-y-2">
 						<div
@@ -1490,7 +1494,7 @@ function formatFileSize(bytes) {
 										>
 									</div>
 								</div>
-								<div class="text-right flex-shrink-0">
+								<div class="text-end flex-shrink-0">
 									<div class="text-xs text-ink-500">{{ __("Unallocated") }}</div>
 									<div class="text-sm font-semibold text-ink-900 tabular-nums">
 										{{ fmtDoc(a.unallocated) }}
@@ -1507,7 +1511,7 @@ function formatFileSize(bytes) {
 									type="number"
 									min="0"
 									:max="a.unallocated"
-									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+									class="flex-1 text-sm px-2.5 py-1.5 border border-ink-200 rounded-md text-end tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 								/>
 								<button
 									v-if="canCreate('advance')"

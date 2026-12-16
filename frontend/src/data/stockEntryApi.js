@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Wrapper over buildsuite_core.api.stock_entry: the Stock workspace's list of every movement and
 // the Material Transfer / Material Receipt form. The Material Issue form is materialConsumptionApi.
@@ -12,7 +13,7 @@ async function call(method, args, post = false) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

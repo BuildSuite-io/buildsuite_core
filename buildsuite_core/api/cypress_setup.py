@@ -360,3 +360,459 @@ def ensure_cypress_custom_persona(password: str = "Cypress-Suite-2026!"):
 		"roles": sorted(r.role for r in frappe.get_doc("User", CUSTOM_PERSONA_USER).roles),
 		"machinery_type": "Cypress Excavator",
 	}
+
+
+# --------------------------------------------------------------------------------------------- #
+# December fixes: fixtures for boq_item_committed, field_over_receipt, po_rate_update and
+# permission_gaps_ui. Each one is dev/test only, idempotent, reuses what an earlier call made, and
+# keeps to its own records (named "Cypress ..."), so it never edits demo data a site relies on.
+# --------------------------------------------------------------------------------------------- #
+
+
+def _dev_only(fn_name):
+	if not (frappe.conf.developer_mode or frappe.flags.in_test):
+		frappe.throw(frappe._("{0} is only available in developer / test mode").format(fn_name))
+
+
+def _default_company():
+	return frappe.db.get_single_value("Global Defaults", "default_company") or frappe.db.get_value(
+		"Company", {}, "name"
+	)
+
+
+def _cypress_project(project_name):
+	"""The fixture's own project (by name), created once in the default company."""
+	existing = frappe.db.get_value("Project", {"project_name": project_name}, "name")
+	if existing:
+		return existing
+	return (
+		frappe.get_doc({"doctype": "Project", "project_name": project_name, "company": _default_company()})
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
+def _cypress_supplier():
+	"""A plain (not subcontractor) supplier to order from."""
+	existing = frappe.db.get_value("Supplier", {"supplier_name": "Cypress Supplier"}, "name")
+	if existing:
+		return existing
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": "Cypress Supplier",
+				"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}, "name"),
+				"supplier_type": "Company",
+			}
+		)
+		.insert(ignore_permissions=True)
+		.name
+	)
+
+
+def _cypress_item(item_code, item_name, is_stock_item=0, **extra):
+	"""A purchase item the fixture owns. On a GST site it takes an HSN code from an existing item so
+	india_compliance doesn't block the order. `extra` fields are kept as given on every call."""
+	if frappe.db.exists("Item", item_code):
+		doc = frappe.get_doc("Item", item_code)
+		if any(doc.get(k) != v for k, v in extra.items()):
+			doc.update(extra)
+			doc.save(ignore_permissions=True)
+		return doc.name
+	values = {
+		"doctype": "Item",
+		"item_code": item_code,
+		"item_name": item_name,
+		"item_group": frappe.db.get_value("Item Group", {"is_group": 0}, "name"),
+		"stock_uom": "Nos",
+		"is_stock_item": is_stock_item,
+		"is_purchase_item": 1,
+		**extra,
+	}
+	if frappe.get_meta("Item").has_field("gst_hsn_code"):
+		values["gst_hsn_code"] = frappe.db.get_value("Item", {"gst_hsn_code": ["is", "set"]}, "gst_hsn_code")
+	return frappe.get_doc(values).insert(ignore_permissions=True).name
+
+
+def _po_with_item(project, item_code, docstatus, extra_filters=None):
+	"""The newest Purchase Order on `project` in `docstatus` with a line for `item_code`."""
+	parents = frappe.get_all(
+		"Purchase Order Item",
+		filters={"item_code": item_code, "parenttype": "Purchase Order"},
+		pluck="parent",
+	)
+	if not parents:
+		return None
+	return frappe.db.get_value(
+		"Purchase Order",
+		{"name": ["in", parents], "project": project, "docstatus": docstatus, **(extra_filters or {})},
+		"name",
+		order_by="creation desc",
+	)
+
+
+def _new_po(project, lines, submit=False):
+	"""A draft (or, with submit, a submitted) Purchase Order through the SPA's own save path."""
+	from frappe.utils import add_days, nowdate
+
+	from buildsuite_core.api.procurement_docs import save_purchase_order
+
+	out = save_purchase_order(
+		supplier=_cypress_supplier(),
+		project=project,
+		schedule_date=add_days(nowdate(), 7),
+		items=frappe.as_json(lines),
+		taxes=[],
+	)
+	if submit:
+		frappe.get_doc("Purchase Order", out["name"]).submit()
+	return out["name"]
+
+
+BOQ_COMMITTED_PROJECT = "Cypress BOQ Committed"
+BOQ_GROUP_CODE = "A"
+BOQ_ITEM_CODE = "A.5"
+
+
+@frappe.whitelist()
+def ensure_cypress_boq_committed():
+	"""An approved BOQ (group A, item A.5) on its own project, and ONE submitted Purchase Order with
+	a line coded to item A.5 and a line coded to group A only (boq_item_committed.cy.js).
+
+	Returns {boq, project, purchase_order, group_code, item_code, item_line: {item_name, amount},
+	group_line: {item_name, amount}}, the line amounts read off the order itself. None if it couldn't
+	provision (the spec skips). Dev/test only."""
+	_dev_only("ensure_cypress_boq_committed")
+	try:
+		project = _cypress_project(BOQ_COMMITTED_PROJECT)
+		boq = frappe.db.get_value("BOQ", {"project": project}, "name")
+		if not boq:
+			boq = (
+				frappe.get_doc(
+					{
+						"doctype": "BOQ",
+						"project": project,
+						"title": BOQ_COMMITTED_PROJECT,
+						"status": "Approved",
+						"approved_by": frappe.session.user,
+						"approved_date": frappe.utils.today(),
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		elif frappe.db.get_value("BOQ", boq, "status") != "Approved":
+			doc = frappe.get_doc("BOQ", boq)
+			doc.status = "Approved"
+			doc.save(ignore_permissions=True)
+
+		group = frappe.db.get_value("BOQ Group", {"boq": boq, "code": BOQ_GROUP_CODE}, "name")
+		if not group:
+			group = (
+				frappe.get_doc(
+					{
+						"doctype": "BOQ Group",
+						"boq": boq,
+						"code": BOQ_GROUP_CODE,
+						"group_name": "Cypress civil works",
+						"idx_order": 1,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		if not frappe.db.exists("BOQ Item", {"boq": boq, "code": BOQ_ITEM_CODE}):
+			frappe.get_doc(
+				{
+					"doctype": "BOQ Item",
+					"boq": boq,
+					"boq_group": group,
+					"code": BOQ_ITEM_CODE,
+					"description": "Cypress blockwork",
+					"unit": "Nos",
+					"planned_qty": 10,
+					"rate": 50,
+					"planned_amount": 500,
+				}
+			).insert(ignore_permissions=True)
+
+		on_item = _cypress_item("CYPRESS-BOQ-ITEM-CODED", "Cypress item-coded material")
+		on_group = _cypress_item("CYPRESS-BOQ-GROUP-CODED", "Cypress group-coded material")
+		po = _po_with_item(project, on_item, 1)
+		if not po:
+			po = _new_po(
+				project,
+				[
+					{
+						"item_code": on_item,
+						"qty": 3,
+						"rate": 100,
+						"cost_code": {
+							"type": "item",
+							"group_code": BOQ_GROUP_CODE,
+							"item_code": BOQ_ITEM_CODE,
+							"label": f"{BOQ_ITEM_CODE} · Cypress blockwork",
+						},
+					},
+					{
+						"item_code": on_group,
+						"qty": 1,
+						"rate": 40,
+						"cost_code": {
+							"type": "group",
+							"group_code": BOQ_GROUP_CODE,
+							"label": f"{BOQ_GROUP_CODE} · Cypress civil works",
+						},
+					},
+				],
+				submit=True,
+			)
+		lines = {
+			r.item_code: r
+			for r in frappe.get_all(
+				"Purchase Order Item",
+				filters={"parent": po},
+				fields=["item_code", "item_name", "amount"],
+			)
+		}
+		frappe.db.commit()  # nosemgrep
+		return {
+			"boq": boq,
+			"project": project,
+			"purchase_order": po,
+			"group_code": BOQ_GROUP_CODE,
+			"item_code": BOQ_ITEM_CODE,
+			"item_line": {"item_name": lines[on_item].item_name, "amount": lines[on_item].amount},
+			"group_line": {"item_name": lines[on_group].item_name, "amount": lines[on_group].amount},
+		}
+	except Exception:
+		frappe.db.rollback()
+		return None
+
+
+FIELD_RECEIPT_PROJECT = "Cypress Field Receipt"
+FIELD_RECEIPT_QTY = 10
+
+
+@frappe.whitelist()
+def ensure_cypress_field_receipt():
+	"""A submitted Purchase Order, nothing received yet, for 10 of a stock item and 10 of a
+	non-stock item on its own project (field_over_receipt.cy.js). The stock item carries no
+	allowance of its own, so Stock Settings' allowance applies (set it with
+	cypress_over_receipt_settings).
+
+	Returns {project, purchase_order, qty, stock_item: {item_code, item_name}, non_stock_item:
+	{...}}, or None if it couldn't provision (the spec skips). Dev/test only."""
+	_dev_only("ensure_cypress_field_receipt")
+	try:
+		project = _cypress_project(FIELD_RECEIPT_PROJECT)
+		stock = _cypress_item(
+			"CYPRESS-FIELD-STOCK", "Cypress stock cement", is_stock_item=1, over_delivery_receipt_allowance=0
+		)
+		service = _cypress_item("CYPRESS-FIELD-SERVICE", "Cypress site service", is_stock_item=0)
+		po = _po_with_item(
+			project,
+			stock,
+			1,
+			{"per_received": 0, "status": ["not in", ["On Hold", "Closed", "Completed"]]},
+		)
+		if not po:
+			po = _new_po(
+				project,
+				[
+					{"item_code": stock, "qty": FIELD_RECEIPT_QTY, "rate": 10},
+					{"item_code": service, "qty": FIELD_RECEIPT_QTY, "rate": 10},
+				],
+				submit=True,
+			)
+		frappe.db.commit()  # nosemgrep
+		return {
+			"project": project,
+			"purchase_order": po,
+			"qty": FIELD_RECEIPT_QTY,
+			"stock_item": {
+				"item_code": stock,
+				"item_name": frappe.db.get_value("Item", stock, "item_name"),
+			},
+			"non_stock_item": {
+				"item_code": service,
+				"item_name": frappe.db.get_value("Item", service, "item_name"),
+			},
+		}
+	except Exception:
+		frappe.db.rollback()
+		return None
+
+
+@frappe.whitelist()
+def cypress_over_receipt_settings(allowance: float = 0, role: str | None = None):
+	"""Set Stock Settings' over-receipt allowance (%) and over-receive role, and return the values
+	they had, so the spec puts them back in its `after`. Call it again with the returned values to
+	restore. Dev/test only."""
+	_dev_only("cypress_over_receipt_settings")
+	previous = {
+		"allowance": frappe.utils.flt(
+			frappe.db.get_single_value("Stock Settings", "over_delivery_receipt_allowance", cache=False)
+		),
+		"role": frappe.db.get_single_value(
+			"Stock Settings", "role_allowed_to_over_deliver_receive", cache=False
+		)
+		or "",
+	}
+	frappe.db.set_single_value(
+		"Stock Settings",
+		{
+			"over_delivery_receipt_allowance": frappe.utils.flt(allowance),
+			"role_allowed_to_over_deliver_receive": role or None,
+		},
+	)
+	frappe.clear_document_cache("Stock Settings", "Stock Settings")
+	frappe.db.commit()  # nosemgrep
+	return previous
+
+
+RATE_UPDATE_PROJECT = "Cypress Rate Update"
+RATE_MASTER_CODE = "CY-RATE-PO"
+RATE_BASE = 100
+RATE_DRAFT_PO = 120
+RATE_SUBMITTED_PO = 130
+
+
+@frappe.whitelist()
+def ensure_cypress_po_rate_update():
+	"""A Rate Master at 100, an item linked to it, and two Purchase Orders on their own project
+	with that item: a DRAFT at 120 and a SUBMITTED one at 130 (po_rate_update.cy.js).
+
+	Every call puts the Rate Master back to 100 (a spec confirming an update moves it), and makes a
+	new draft once the last one was submitted. Returns {rate_master, item_code, base_rate, draft,
+	draft_rate, submitted, submitted_rate}; a slot that couldn't be provisioned is None (the spec
+	skips that test). Dev/test only."""
+	_dev_only("ensure_cypress_po_rate_update")
+	out = {
+		"rate_master": None,
+		"item_code": None,
+		"base_rate": RATE_BASE,
+		"draft": None,
+		"draft_rate": RATE_DRAFT_PO,
+		"submitted": None,
+		"submitted_rate": RATE_SUBMITTED_PO,
+	}
+	try:
+		if frappe.db.exists("Construction Rate Master", RATE_MASTER_CODE):
+			rm = frappe.get_doc("Construction Rate Master", RATE_MASTER_CODE)
+			if frappe.utils.flt(rm.current_rate) != RATE_BASE:
+				rm.current_rate = RATE_BASE
+				rm.save(ignore_permissions=True)
+		else:
+			frappe.get_doc(
+				{
+					"doctype": "Construction Rate Master",
+					"rate_code": RATE_MASTER_CODE,
+					"rate_name": "Cypress PO rate",
+					"category": "Material",
+					"uom": "Nos",
+					"current_rate": RATE_BASE,
+				}
+			).insert(ignore_permissions=True)
+		out["rate_master"] = RATE_MASTER_CODE
+		item = _cypress_item(
+			"CYPRESS-RATE-ITEM", "Cypress rated material", custom_rate_master=RATE_MASTER_CODE
+		)
+		out["item_code"] = item
+		project = _cypress_project(RATE_UPDATE_PROJECT)
+		frappe.db.commit()  # nosemgrep
+	except Exception:
+		frappe.db.rollback()
+		return out
+
+	# Each order on its own, so a site that refuses to submit still gets the draft.
+	try:
+		out["draft"] = _po_with_item(project, item, 0) or _new_po(
+			project, [{"item_code": item, "qty": 2, "rate": RATE_DRAFT_PO}]
+		)
+		frappe.db.commit()  # nosemgrep
+	except Exception:
+		frappe.db.rollback()
+	try:
+		out["submitted"] = _po_with_item(
+			project, item, 1, {"status": ["not in", ["On Hold", "Closed"]]}
+		) or _new_po(project, [{"item_code": item, "qty": 2, "rate": RATE_SUBMITTED_PO}], submit=True)
+		frappe.db.commit()  # nosemgrep
+	except Exception:
+		frappe.db.rollback()
+	return out
+
+
+# A user who may create a Project but not a Customer (permission_gaps_ui.cy.js). No shipped persona
+# fits: every persona that creates projects also creates customers. So, as with the custom persona
+# above, a test-only role is configured the way a site admin would, touching only that role.
+PROJECT_CREATOR_ROLE = "Cypress Project Creator"
+PROJECT_CREATOR_PERSONA = "Cypress Project Creator"
+PROJECT_CREATOR_USER = "cypress-project-creator@buildsuite.test"
+PROJECT_CREATOR_DOCPERMS = {
+	"Project": {"read": 1, "write": 1, "create": 1, "report": 1},
+	# The new-project form's pickers.
+	"Customer": {"read": 1},
+	"Company": {"read": 1},
+	"Project Type": {"read": 1},
+	"Project Category": {"read": 1},
+}
+
+
+@frappe.whitelist()  # nosemgrep
+def ensure_cypress_project_creator(password: str = "Cypress-Suite-2026!"):
+	"""Idempotently configure the "Cypress Project Creator" role, persona and user: Project create
+	without Customer create. Returns {user, persona, roles}. Dev/test only."""
+	_dev_only("ensure_cypress_project_creator")
+	from frappe.permissions import add_permission, update_permission_property
+
+	if not frappe.db.exists("Role", PROJECT_CREATOR_ROLE):
+		frappe.get_doc({"doctype": "Role", "role_name": PROJECT_CREATOR_ROLE, "desk_access": 1}).insert(
+			ignore_permissions=True
+		)
+	for doctype, perms in PROJECT_CREATOR_DOCPERMS.items():
+		add_permission(doctype, PROJECT_CREATOR_ROLE, 0)
+		for ptype in ("read", "write", "create", "delete", "submit", "report", "export", "print"):
+			update_permission_property(
+				doctype, PROJECT_CREATOR_ROLE, 0, ptype, perms.get(ptype, 0), validate=False
+			)
+
+	if not frappe.db.exists("Persona", PROJECT_CREATOR_PERSONA):
+		frappe.get_doc(
+			{
+				"doctype": "Persona",
+				"persona_name": PROJECT_CREATOR_PERSONA,
+				"enabled": 1,
+				"roles": [{"role": PROJECT_CREATOR_ROLE}],
+			}
+		).insert(ignore_permissions=True)
+
+	if frappe.db.exists("User", PROJECT_CREATOR_USER):
+		user = frappe.get_doc("User", PROJECT_CREATOR_USER)
+		user.enabled = 1
+		user.persona = PROJECT_CREATOR_PERSONA
+	else:
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": PROJECT_CREATOR_USER,
+				"first_name": "Cypress",
+				"last_name": "Project Creator",
+				"enabled": 1,
+				"send_welcome_email": 0,
+				"persona": PROJECT_CREATOR_PERSONA,
+			}
+		)
+	user.new_password = password
+	user.flags.ignore_password_policy = True
+	user.save(ignore_permissions=True)
+
+	frappe.clear_cache()
+	# Dev-only helper also run via `bench execute`, which does not auto-commit.
+	frappe.db.commit()  # nosemgrep
+	return {
+		"user": PROJECT_CREATOR_USER,
+		"persona": PROJECT_CREATOR_PERSONA,
+		"roles": sorted(r.role for r in frappe.get_doc("User", PROJECT_CREATOR_USER).roles),
+	}

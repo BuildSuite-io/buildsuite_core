@@ -894,19 +894,26 @@ usePageTitle(() => task.value?.name);
 								/>
 							</div>
 							<span
-								class="text-2xl font-semibold text-ink-900 tabular-nums w-16 text-right"
+								class="text-2xl font-semibold text-ink-900 tabular-nums w-16 text-end"
 								>{{ task.progress }}%</span
 							>
 						</div>
 						<div class="text-[11px] text-ink-500 mt-3">
 							<template v-if="latestEntry">
-								Latest:
-								<DeskLink :to="`/progress-entries/${latestEntry.id}`"
-									>{{ latestEntry.progressPct }}% on
-									{{ fmtDate(latestEntry.entryDate) }}</DeskLink
-								>
-								by <UserAvatar :user-id="latestEntry.enteredBy" size="xs" /> ·
-								{{ entryCount }} {{ entryCount === 1 ? "entry" : "entries" }} total
+								{{ __("Latest:") }}
+								<DeskLink :to="`/progress-entries/${latestEntry.id}`">{{
+									__("{0}% on {1}", [
+										latestEntry.progressPct,
+										fmtDate(latestEntry.entryDate),
+									])
+								}}</DeskLink>
+								{{ __("by") }}
+								<UserAvatar :user-id="latestEntry.enteredBy" size="xs" />
+								{{
+									entryCount === 1
+										? __("· {0} entry total", [entryCount])
+										: __("· {0} entries total", [entryCount])
+								}}
 							</template>
 							<template v-else>
 								{{
@@ -1003,7 +1010,8 @@ usePageTitle(() => task.value?.name);
 						{{ __("Timeline") }}
 					</div>
 					<div class="text-sm text-ink-700">
-						{{ fmtDate(task.startDate) }} → {{ fmtDate(task.endDate) }}
+						{{ fmtDate(task.startDate) }} <span class="bidi-arrow">→</span>
+						{{ fmtDate(task.endDate) }}
 					</div>
 				</div>
 
@@ -1020,7 +1028,7 @@ usePageTitle(() => task.value?.name);
 									: '/schedule'
 							"
 							class="text-[10px] text-brand-700 hover:underline"
-							>{{ __("Open Gantt") }} →</RouterLink
+							>{{ __("Open Gantt") }} <span class="bidi-arrow">→</span></RouterLink
 						>
 					</div>
 
@@ -1153,7 +1161,8 @@ usePageTitle(() => task.value?.name);
 							v-if="entryCount > 3"
 							:to="{ path: '/progress-entries', query: { task: task.id } }"
 							class="text-[10px]"
-							>{{ __("View all {0}", [entryCount]) }} →</DeskLink
+							>{{ __("View all {0}", [entryCount]) }}
+							<span class="bidi-arrow">→</span></DeskLink
 						>
 					</div>
 					<ul v-if="recentEntries.length" class="space-y-1.5">
@@ -1209,7 +1218,7 @@ usePageTitle(() => task.value?.name);
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							:aria-label="__('Close')"
 							@click="cancelEdit"
 						>
@@ -1400,7 +1409,7 @@ usePageTitle(() => task.value?.name);
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 							:aria-label="__('Close')"
 							@click="cancelProgressEntry"
 						>

@@ -13,12 +13,18 @@ import { fmtDate } from "@/utils/format";
 
 const router = useRouter();
 
-const breadcrumbs = [
-	{ label: "BuildSuite Core", to: "/" },
-	{ label: "Notifications" },
-];
+const breadcrumbs = [{ label: "BuildSuite Core", to: "/" }, { label: "Notifications" }];
 
-const FIELDS = ["name", "subject", "type", "from_user", "document_type", "document_name", "read", "creation"];
+const FIELDS = [
+	"name",
+	"subject",
+	"type",
+	"from_user",
+	"document_type",
+	"document_name",
+	"read",
+	"creation",
+];
 
 const typeFilter = ref("");
 // read is a Check (0/1); DocTypeListView drops falsy filter values, so use string "0"/"1" — MariaDB
@@ -41,7 +47,7 @@ const columns = [
 
 <template>
 	<DeskPage
-		title="Notifications"
+		:title="__('Notifications')"
 		subtitle="Assignments, mentions, shares and alerts addressed to you."
 		:breadcrumbs="breadcrumbs"
 	>
@@ -57,22 +63,30 @@ const columns = [
 			search-placeholder="Search subject / reference"
 			empty-message="Nothing here yet. Assignments, mentions, shares and alerts land here."
 			initial-order-by="creation desc"
-			@row-click="(row) => router.push({ name: 'notification-detail', params: { id: row.name } })"
+			@row-click="
+				(row) => router.push({ name: 'notification-detail', params: { id: row.name } })
+			"
 		>
 			<template #filter-chips>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">Type</span>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Type")
+					}}</span>
 					<DeskSelect v-model="typeFilter" class="!w-40">
-						<option value="">Any</option>
-						<option v-for="t in NOTIFICATION_TYPES" :key="t.id" :value="t.id">{{ t.label }}</option>
+						<option value="">{{ __("Any") }}</option>
+						<option v-for="t in NOTIFICATION_TYPES" :key="t.id" :value="t.id">
+							{{ t.label }}
+						</option>
 					</DeskSelect>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">Status</span>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Status")
+					}}</span>
 					<DeskSelect v-model="readFilter" class="!w-32">
-						<option value="">Any</option>
-						<option value="0">Unread</option>
-						<option value="1">Read</option>
+						<option value="">{{ __("Any") }}</option>
+						<option value="0">{{ __("Unread") }}</option>
+						<option value="1">{{ __("Read") }}</option>
 					</DeskSelect>
 				</label>
 			</template>
@@ -86,7 +100,9 @@ const columns = [
 					>
 						<WorkspaceIcon :slug="notificationType(row.type).icon" :size="13" />
 					</span>
-					<span class="text-[11px] text-ink-600">{{ notificationType(row.type).label }}</span>
+					<span class="text-[11px] text-ink-600">{{
+						notificationType(row.type).label
+					}}</span>
 				</span>
 			</template>
 
@@ -94,11 +110,14 @@ const columns = [
 				<div class="text-ink-900" :class="row.read ? '' : 'font-semibold'">
 					<span
 						v-if="!row.read"
-						class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle mr-1.5"
-						title="Unread"
-					></span>{{ row.subject }}
+						class="inline-block w-1.5 h-1.5 rounded-full bg-brand-600 align-middle me-1.5"
+						:title="__('Unread')"
+					></span
+					>{{ row.subject }}
 				</div>
-				<div v-if="row.from_user" class="text-[10px] text-ink-500 mt-0.5">from {{ row.from_user }}</div>
+				<div v-if="row.from_user" class="text-[10px] text-ink-500 mt-0.5">
+					{{ __("from {0}", [row.from_user]) }}
+				</div>
 			</template>
 
 			<template #cell-document_type="{ row }">
@@ -113,9 +132,9 @@ const columns = [
 				<span
 					v-if="!row.read"
 					class="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700"
-					>Unread</span
+					>{{ __("Unread") }}</span
 				>
-				<span v-else class="text-[11px] text-ink-400">Read</span>
+				<span v-else class="text-[11px] text-ink-400">{{ __("Read") }}</span>
 			</template>
 
 			<template #cell-creation="{ row }">

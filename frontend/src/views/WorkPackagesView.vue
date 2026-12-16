@@ -166,13 +166,15 @@ function onRowClick(row) {
 							:style="`width:${row.progress || 0}%`"
 						></div>
 					</div>
-					<span class="text-xs tabular-nums w-8 text-right"
+					<span class="text-xs tabular-nums w-8 text-end"
 						>{{ Number(row.progress || 0) }}%</span
 					>
 				</div>
 			</template>
 			<template #empty>
-				<div class="text-sm text-ink-500">{{ __("No work packages match these filters.") }}</div>
+				<div class="text-sm text-ink-500">
+					{{ __("No work packages match these filters.") }}
+				</div>
 			</template>
 		</DocTypeListView>
 	</DeskPage>

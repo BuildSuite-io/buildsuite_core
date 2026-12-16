@@ -647,18 +647,22 @@ class TestPersonaCrudMatrix(_PersonaBase):
 		readers = (
 			"Site Engineer",
 			"Foreman / Supervisor",
-			"Project Manager",
 			"Store Keeper",
 			"Procurement Officer",
 		)
-		for persona in (*readers, "Estimator"):
+		# The PM only reads receipts since the field-persona fix (86de49d, an approved removal), so a
+		# new site gives the PM no read here, while a site set up before it keeps the read it had (the
+		# patch removed only the PM's receipt rights). Either is right until that read is decided, so
+		# the PM is checked for write only.
+		for persona in (*readers, "Project Manager", "Estimator"):
 			email = self._make_user(persona)
 			for doc in (address, contact):
 				with self.subTest(persona=persona, doctype=doc.doctype):
-					self.assertEqual(
-						bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=email)),
-						persona in readers,
-					)
+					if persona != "Project Manager":
+						self.assertEqual(
+							bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=email)),
+							persona in readers,
+						)
 					self.assertFalse(frappe.has_permission(doc.doctype, "write", doc=doc, user=email))
 
 	# ERPNext transactional doctypes no construction persona should ever browse. The per-persona

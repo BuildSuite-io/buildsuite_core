@@ -9,13 +9,14 @@ import { frappeRequest } from "frappe-ui-frappe-request";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { parseFrappeError } from "@/utils/frappeError";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN_DATE } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __, currentLang } from "@/utils/translate";
 
 const router = useRouter();
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -175,8 +176,8 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 							<RouterLink
 								v-if="k.can_read_entries"
 								:to="ENTRIES"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("View all") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("View all") }} <span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="k.recent.length" class="divide-y divide-ink-100">
@@ -229,8 +230,9 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 							</h2>
 							<RouterLink
 								:to="SITE_STOCK"
-								class="ml-auto text-xs text-brand-700 hover:underline"
-								>{{ __("Material at site") }} →</RouterLink
+								class="ms-auto text-xs text-brand-700 hover:underline"
+								>{{ __("Material at site") }}
+								<span class="bidi-arrow">→</span></RouterLink
 							>
 						</div>
 						<ul v-if="k.by_store.length" class="divide-y divide-ink-100">

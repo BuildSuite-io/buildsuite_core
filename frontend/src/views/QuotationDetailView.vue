@@ -453,16 +453,16 @@ const breadcrumbs = computed(() => [
 						<tr
 							class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 						>
-							<th class="text-left font-medium px-3 py-2 w-24">
+							<th class="text-start font-medium px-3 py-2 w-24">
 								{{ __("Source") }}
 							</th>
-							<th class="text-left font-medium px-3 py-2">
+							<th class="text-start font-medium px-3 py-2">
 								{{ __("Description") }}
 							</th>
-							<th class="text-left font-medium px-3 py-2 w-28">{{ __("Unit") }}</th>
-							<th class="text-right font-medium px-3 py-2 w-28">{{ __("Qty") }}</th>
-							<th class="text-right font-medium px-3 py-2 w-32">{{ __("Rate") }}</th>
-							<th v-if="hasMargin" class="text-right font-medium px-3 py-2 w-32">
+							<th class="text-start font-medium px-3 py-2 w-28">{{ __("Unit") }}</th>
+							<th class="text-end font-medium px-3 py-2 w-28">{{ __("Qty") }}</th>
+							<th class="text-end font-medium px-3 py-2 w-32">{{ __("Rate") }}</th>
+							<th v-if="hasMargin" class="text-end font-medium px-3 py-2 w-32">
 								{{ __("Sell rate") }}
 								<span
 									class="block normal-case tracking-normal text-[10px] text-ink-400 font-normal"
@@ -470,7 +470,7 @@ const breadcrumbs = computed(() => [
 									+{{ marginPct }}% {{ __("margin") }}
 								</span>
 							</th>
-							<th class="text-right font-medium px-3 py-2 w-36">
+							<th class="text-end font-medium px-3 py-2 w-36">
 								{{ __("Amount") }}
 							</th>
 						</tr>
@@ -495,19 +495,19 @@ const breadcrumbs = computed(() => [
 								</div>
 							</td>
 							<td class="px-3 py-2 text-ink-700">{{ l.uom }}</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ l.qty }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtCurrency(lineCost(l), doc.currency) }}
 							</td>
 							<td
 								v-if="hasMargin"
-								class="px-3 py-2 text-right tabular-nums text-ink-600"
+								class="px-3 py-2 text-end tabular-nums text-ink-600"
 							>
 								{{ fmtCurrency(l.rate, doc.currency) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtCurrency(l.amount, doc.currency) }}
 							</td>
 						</tr>
@@ -523,12 +523,12 @@ const breadcrumbs = computed(() => [
 						<tr v-if="lines.length" class="border-t-2 border-ink-200 bg-ink-50">
 							<td
 								:colspan="cols - 1"
-								class="px-3 py-2 text-right text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
+								class="px-3 py-2 text-end text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
 							>
 								{{ __("Price before tax") }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+								class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 							>
 								{{ fmtCurrency(doc.net_total, doc.currency) }}
 							</td>
@@ -536,7 +536,7 @@ const breadcrumbs = computed(() => [
 						<tr v-if="lines.length && hasMargin">
 							<td
 								:colspan="cols"
-								class="px-3 pb-3 pt-1 text-right text-[10px] uppercase tracking-wider text-ink-500"
+								class="px-3 pb-3 pt-1 text-end text-[10px] uppercase tracking-wider text-ink-500"
 							>
 								{{ __("of which cost") }} {{ fmtCurrency(cost, doc.currency) }} ·
 								{{ __("margin") }} {{ fmtCurrency(margin, doc.currency) }}

@@ -414,13 +414,16 @@ const breadcrumbs = [
 						class="md:col-span-2 text-xs text-ink-500 bg-ink-50 border border-ink-200 px-3 py-2"
 						style="border-radius: 2px"
 					>
-						Selected task
-						<strong class="text-ink-800">{{ selectedTask.name }}</strong> is currently
-						at
+						{{ __("Selected task") }}
+						<strong class="text-ink-800">{{ selectedTask.name }}</strong>
+						{{ __("is currently at") }}
 						<strong class="text-ink-800 tabular-nums"
 							>{{ selectedTask.progress }}% · {{ selectedTask.status }}</strong
-						>. The Cumulative progress % you enter below will become the task's new
-						state on save.
+						>{{
+							__(
+								". The Cumulative progress % you enter below will become the task's new state on save."
+							)
+						}}
 					</div>
 				</DeskSection>
 

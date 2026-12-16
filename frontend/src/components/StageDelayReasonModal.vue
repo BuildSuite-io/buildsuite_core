@@ -14,6 +14,7 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
+import { __ } from "@/utils/translate";
 
 const REASON_PRESETS = [
 	"Payment delay",
@@ -126,7 +127,7 @@ async function save() {
 		emit("saved", payload?.message || null);
 		close();
 	} catch (err) {
-		errors.value = { reason: err.message || "Could not save the delay reason." };
+		errors.value = { reason: err.message || __("Could not save the delay reason.") };
 	} finally {
 		saving.value = false;
 	}
@@ -154,17 +155,18 @@ async function save() {
 							{{ isGate ? "Record delay reason" : "Add delay reason" }}
 						</h2>
 						<p class="text-[11px] text-ink-500 mt-0.5 truncate">
-							<template v-if="isGate"
-								>This stage appears to be delayed. Record the reason before opening
-								Stage Review.</template
-							>
+							<template v-if="isGate">{{
+								__(
+									"This stage appears to be delayed. Record the reason before opening Stage Review."
+								)
+							}}</template>
 							<template v-else>{{ stageName }}</template>
 						</p>
 					</div>
 					<button
 						type="button"
-						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3 dark:text-ink-400 dark:hover:text-ink-200"
-						aria-label="Close"
+						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
+						:aria-label="__('Close')"
 						@click="cancel"
 					>
 						×
@@ -172,43 +174,46 @@ async function save() {
 				</header>
 
 				<div class="p-5 overflow-y-auto flex-1">
-					<DeskSection id="why-is-this-stage-delayed" title="Why is this stage delayed?">
+					<DeskSection
+						id="why-is-this-stage-delayed"
+						:title="__('Why is this stage delayed?')"
+					>
 						<DeskField
-							label="Reason"
+							:label="__('Reason')"
 							required
 							:error="errors.reason"
 							hint="Pick a common reason or choose Custom to enter your own."
 						>
 							<DeskSelect v-model="form.reasonSelect">
-								<option value="">— Select reason —</option>
+								<option value="">{{ __("— Select reason —") }}</option>
 								<option v-for="r in REASON_PRESETS" :key="r" :value="r">
 									{{ r }}
 								</option>
 								<option disabled>──────────</option>
-								<option :value="CUSTOM_SENTINEL">Custom…</option>
+								<option :value="CUSTOM_SENTINEL">{{ __("Custom…") }}</option>
 							</DeskSelect>
 							<DeskInput
 								v-if="isCustomReason"
 								v-model="form.reasonCustom"
 								class="mt-2"
-								placeholder="Describe the delay"
+								:placeholder="__('Describe the delay')"
 							/>
 						</DeskField>
 						<DeskField
-							label="Responsible party"
+							:label="__('Responsible party')"
 							required
 							:error="errors.responsibleParty"
 							hint="Who is accountable for this delay — own team, subcontractor, client, etc."
 						>
 							<DeskSelect v-model="form.responsibleParty">
-								<option value="">— Select —</option>
+								<option value="">{{ __("— Select —") }}</option>
 								<option v-for="p in RESPONSIBLE_PARTIES" :key="p" :value="p">
 									{{ p }}
 								</option>
 							</DeskSelect>
 						</DeskField>
 						<DeskField
-							label="No. of days delayed"
+							:label="__('No. of days delayed')"
 							:error="errors.daysDelayed"
 							hint="Optional — leave blank for ongoing delays where duration is not yet known."
 						>
@@ -221,13 +226,13 @@ async function save() {
 							/>
 						</DeskField>
 						<DeskField
-							label="Additional notes"
+							:label="__('Additional notes')"
 							hint="Optional context — what happened, what's the plan, by when."
 						>
 							<DeskTextarea
 								v-model="form.note"
 								:rows="3"
-								placeholder="Optional context"
+								:placeholder="__('Optional context')"
 							/>
 						</DeskField>
 					</DeskSection>
@@ -244,7 +249,7 @@ async function save() {
 						:disabled="saving"
 						@click="cancel"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 					<button type="button" class="desk-save-btn" :disabled="saving" @click="save">
 						{{ saving ? "Saving…" : "Save reason" }}

@@ -257,23 +257,23 @@ const btn = "text-xs px-2.5 py-1 border font-medium";
 			<table class="w-full text-xs">
 				<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Trade") }}</th>
-						<th class="text-right px-3 py-2">{{ __("People") }}</th>
-						<th class="text-right px-3 py-2">{{ __("OT hours") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Man-days") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Bills against") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Measurement Book") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Trade") }}</th>
+						<th class="text-end px-3 py-2">{{ __("People") }}</th>
+						<th class="text-end px-3 py-2">{{ __("OT hours") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Man-days") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Bills against") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Measurement Book") }}</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr v-for="r in e.rows" :key="r.name" class="border-t border-ink-100">
 						<td class="px-3 py-2 text-ink-900">{{ r.trade }}</td>
-						<td class="px-3 py-2 text-right tabular-nums">{{ r.headcount }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-600">
+						<td class="px-3 py-2 text-end tabular-nums">{{ r.headcount }}</td>
+						<td class="px-3 py-2 text-end tabular-nums text-ink-600">
 							{{ r.overtime_hours || "—" }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums font-medium text-ink-900">
+						<td class="px-3 py-2 text-end tabular-nums font-medium text-ink-900">
 							{{ fmtQty(rowManDays(r, fullDay)) }}
 						</td>
 						<td class="px-3 py-2">
@@ -310,7 +310,7 @@ const btn = "text-xs px-2.5 py-1 border font-medium";
 			}}
 		</p>
 		<div v-if="e.remarks" class="mt-4 text-xs text-ink-700">
-			<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mr-2">{{
+			<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium me-2">{{
 				__("Remarks")
 			}}</span
 			>{{ e.remarks }}

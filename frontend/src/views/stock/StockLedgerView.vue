@@ -14,7 +14,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { parseFrappeError } from "@/utils/frappeError";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const route = useRoute();
@@ -79,7 +79,7 @@ const placeName = computed(() =>
 		: label(options.value.projects, project.value)
 );
 const itemName = computed(() => label(options.value.items, item.value));
-const num = (n) => (n ? Number(n).toLocaleString("en-IN") : "");
+const num = (n) => (n ? Number(n).toLocaleString(numberLocale("INR"), LATN) : "");
 const anyFilter = computed(
 	() => !!(project.value || warehouse.value || item.value || purpose.value)
 );
@@ -166,7 +166,7 @@ const breadcrumbs = [
 				>
 					{{ __("Clear filters") }}
 				</button>
-				<span class="text-xs text-ink-500 pb-2 ml-auto tabular-nums">{{
+				<span class="text-xs text-ink-500 pb-2 ms-auto tabular-nums">{{
 					all === 1
 						? __("{0} of {1} movement", [total, all])
 						: __("{0} of {1} movements", [total, all])
@@ -187,17 +187,17 @@ const breadcrumbs = [
 						<tr
 							class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 						>
-							<th class="text-left font-medium px-3 py-2 whitespace-nowrap">
+							<th class="text-start font-medium px-3 py-2 whitespace-nowrap">
 								{{ __("Date") }}
 							</th>
-							<th class="text-left font-medium px-3 py-2">{{ __("Warehouse") }}</th>
-							<th class="text-left font-medium px-3 py-2">{{ __("Item") }}</th>
-							<th class="text-left font-medium px-3 py-2">{{ __("Purpose") }}</th>
-							<th class="text-right font-medium px-3 py-2">{{ __("In") }}</th>
-							<th class="text-right font-medium px-3 py-2">{{ __("Out") }}</th>
-							<th class="text-right font-medium px-3 py-2">{{ __("Balance") }}</th>
-							<th class="text-left font-medium px-3 py-2">{{ __("Unit") }}</th>
-							<th class="text-left font-medium px-3 py-2">{{ __("Document") }}</th>
+							<th class="text-start font-medium px-3 py-2">{{ __("Warehouse") }}</th>
+							<th class="text-start font-medium px-3 py-2">{{ __("Item") }}</th>
+							<th class="text-start font-medium px-3 py-2">{{ __("Purpose") }}</th>
+							<th class="text-end font-medium px-3 py-2">{{ __("In") }}</th>
+							<th class="text-end font-medium px-3 py-2">{{ __("Out") }}</th>
+							<th class="text-end font-medium px-3 py-2">{{ __("Balance") }}</th>
+							<th class="text-start font-medium px-3 py-2">{{ __("Unit") }}</th>
+							<th class="text-start font-medium px-3 py-2">{{ __("Document") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -214,17 +214,17 @@ const breadcrumbs = [
 							<td class="px-3 py-2 text-xs text-ink-700 whitespace-nowrap">
 								{{ __(r.purpose) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-success-700">
+							<td class="px-3 py-2 text-end tabular-nums text-success-700">
 								{{ num(r.in_qty) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-danger-700">
+							<td class="px-3 py-2 text-end tabular-nums text-danger-700">
 								{{ num(r.out_qty) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums font-medium"
+								class="px-3 py-2 text-end tabular-nums font-medium"
 								:class="r.balance < 0 ? 'text-danger-700' : 'text-ink-900'"
 							>
-								{{ Number(r.balance).toLocaleString("en-IN") }}
+								{{ Number(r.balance).toLocaleString(numberLocale("INR"), LATN) }}
 							</td>
 							<td class="px-3 py-2 text-xs text-ink-500">{{ r.uom }}</td>
 							<td class="px-3 py-2 whitespace-nowrap">
@@ -242,10 +242,10 @@ const breadcrumbs = [
 							<td class="px-3 py-2 text-ink-700" colspan="4">
 								{{ __("Total for {0} in {1}", [itemName, placeName]) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ num(totals.in_qty) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ num(totals.out_qty) }}
 							</td>
 							<td colspan="3"></td>
@@ -272,7 +272,7 @@ const breadcrumbs = [
 					:disabled="page <= 1"
 					@click="goPage(page - 1)"
 				>
-					← {{ __("Newer") }}
+					<span class="bidi-arrow">←</span> {{ __("Newer") }}
 				</button>
 				<span class="tabular-nums">{{ __("Page {0} of {1}", [page, pages]) }}</span>
 				<button
@@ -281,7 +281,7 @@ const breadcrumbs = [
 					:disabled="page >= pages"
 					@click="goPage(page + 1)"
 				>
-					{{ __("Older") }} →
+					{{ __("Older") }} <span class="bidi-arrow">→</span>
 				</button>
 			</div>
 

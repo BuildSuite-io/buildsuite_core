@@ -2,6 +2,8 @@
 // (buildsuite_core/utils/date_bounds.py). Gives instant feedback before a save;
 // the server remains authoritative. Each function returns a clear error message
 // string, or "" when the dates are valid. Blank boundaries are skipped.
+import { __ } from "./translate";
+import { dateLocale, LATN_DATE } from "./format";
 
 function toDate(v) {
 	if (!v) return null;
@@ -12,7 +14,12 @@ function toDate(v) {
 function fmt(v) {
 	const d = toDate(v);
 	if (!d) return "";
-	return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+	return d.toLocaleDateString(dateLocale(), {
+		...LATN_DATE,
+		day: "2-digit",
+		month: "short",
+		year: "numeric",
+	});
 }
 
 // End date may not precede start date on the same record.
@@ -20,7 +27,10 @@ export function endBeforeStartError(start, end) {
 	const s = toDate(start);
 	const e = toDate(end);
 	if (s && e && e < s) {
-		return `End date (${fmt(end)}) can't be earlier than the start date (${fmt(start)}).`;
+		return __("End date ({0}) can't be earlier than the start date ({1}).", [
+			fmt(end),
+			fmt(start),
+		]);
 	}
 	return "";
 }
@@ -34,19 +44,25 @@ export function outOfParentBoundsError(
 	parentEnd,
 	parentLabel = "project"
 ) {
+	// Callers pass an English noun ("project", "parent project", ...); translate it for the message.
+	const label = __(parentLabel);
 	const s = toDate(start);
 	const e = toDate(end);
 	const ps = toDate(parentStart);
 	const pe = toDate(parentEnd);
 	if (s && ps && s < ps) {
-		return `Start date (${fmt(start)}) can't be before the ${parentLabel} start date (${fmt(
-			parentStart
-		)}).`;
+		return __("Start date ({0}) can't be before the {1} start date ({2}).", [
+			fmt(start),
+			label,
+			fmt(parentStart),
+		]);
 	}
 	if (e && pe && e > pe) {
-		return `End date (${fmt(end)}) can't be after the ${parentLabel} end date (${fmt(
-			parentEnd
-		)}).`;
+		return __("End date ({0}) can't be after the {1} end date ({2}).", [
+			fmt(end),
+			label,
+			fmt(parentEnd),
+		]);
 	}
 	return "";
 }

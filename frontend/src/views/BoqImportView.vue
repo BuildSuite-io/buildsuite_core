@@ -352,7 +352,7 @@ const breadcrumbs = computed(() => [
 		>
 			{{ __("Only a Draft BOQ can take imported lines. This one is {0}.", [boq.status]) }}
 			<DeskLink :to="`/boq/${boqId}`">{{ __("Back to the BOQ") }}</DeskLink
-			>, and make a revision to change it.
+			>{{ __(", and make a revision to change it.") }}
 		</div>
 
 		<template v-else>
@@ -859,7 +859,7 @@ const breadcrumbs = computed(() => [
 							<table class="w-full text-sm min-w-[900px]">
 								<thead class="bg-ink-50 border-b border-ink-200">
 									<tr
-										class="text-[11px] uppercase tracking-wider text-ink-500 text-left"
+										class="text-[11px] uppercase tracking-wider text-ink-500 text-start"
 									>
 										<th class="px-3 py-2 font-medium w-14">{{ __("Row") }}</th>
 										<th class="px-3 py-2 font-medium w-24">
@@ -868,14 +868,14 @@ const breadcrumbs = computed(() => [
 										<th class="px-3 py-2 font-medium">
 											{{ __("Description") }}
 										</th>
-										<th class="px-3 py-2 font-medium text-right w-20">
+										<th class="px-3 py-2 font-medium text-end w-20">
 											{{ __("Qty") }}
 										</th>
 										<th class="px-3 py-2 font-medium">{{ __("Unit") }}</th>
-										<th class="px-3 py-2 font-medium text-right w-28">
+										<th class="px-3 py-2 font-medium text-end w-28">
 											{{ __("Rate") }}
 										</th>
-										<th class="px-3 py-2 font-medium text-right w-32">
+										<th class="px-3 py-2 font-medium text-end w-32">
 											{{ __("Amount") }}
 										</th>
 										<th class="px-3 py-2 font-medium">{{ __("Notes") }}</th>
@@ -894,7 +894,7 @@ const breadcrumbs = computed(() => [
 										<td colspan="6" class="p-0">
 											<button
 												type="button"
-												class="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ink-100"
+												class="w-full flex items-center gap-2 px-3 py-2 text-start hover:bg-ink-100"
 												:aria-expanded="isOpen(g.key)"
 												:data-group="g.name"
 												@click="toggleGroup(g.key)"
@@ -908,8 +908,12 @@ const breadcrumbs = computed(() => [
 													stroke-width="2"
 													stroke-linecap="round"
 													stroke-linejoin="round"
-													class="text-ink-500 flex-shrink-0 transition-transform"
-													:class="isOpen(g.key) ? 'rotate-90' : ''"
+													class="text-ink-500 flex-shrink-0 transition-transform rtl:-scale-x-100"
+													:class="
+														isOpen(g.key)
+															? 'rotate-90 rtl:-rotate-90'
+															: ''
+													"
 												>
 													<path d="m9 18 6-6-6-6" />
 												</svg>
@@ -954,7 +958,7 @@ const breadcrumbs = computed(() => [
 											</button>
 										</td>
 										<td
-											class="px-3 py-2 text-right tabular-nums font-semibold text-ink-900 whitespace-nowrap"
+											class="px-3 py-2 text-end tabular-nums font-semibold text-ink-900 whitespace-nowrap"
 										>
 											{{ fmtINR(g.amount) }}
 										</td>
@@ -981,7 +985,7 @@ const breadcrumbs = computed(() => [
 										<td class="px-3 py-2 text-ink-900">
 											{{ it.description }}
 										</td>
-										<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+										<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 											{{ it.qty }}
 										</td>
 										<td
@@ -996,10 +1000,10 @@ const breadcrumbs = computed(() => [
 										>
 											{{ resolvedUnit(it).text }}
 										</td>
-										<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+										<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 											{{ fmtINR(it.rate) }}
 										</td>
-										<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+										<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 											{{ fmtINR(it.amount) }}
 										</td>
 										<td class="px-3 py-2 text-[11px] text-ink-600">

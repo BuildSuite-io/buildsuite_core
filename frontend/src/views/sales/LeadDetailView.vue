@@ -284,7 +284,7 @@ const secondaryBtn =
 					{{ t.label }}
 					<span
 						v-if="t.id === 'notes' && notes.length"
-						class="ml-1 text-xs tabular-nums text-ink-500"
+						class="ms-1 text-xs tabular-nums text-ink-500"
 						>{{ notes.length }}</span
 					>
 				</button>

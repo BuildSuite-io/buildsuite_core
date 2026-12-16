@@ -407,19 +407,19 @@ const breadcrumbs = computed(() => [
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2 min-w-[140px]">
+								<th class="text-start px-3 py-2 min-w-[140px]">
 									{{ __("Trade") }}
 								</th>
-								<th class="text-right px-3 py-2 w-24">{{ __("People") }}</th>
-								<th class="text-right px-3 py-2 w-24">{{ __("OT hours") }}</th>
+								<th class="text-end px-3 py-2 w-24">{{ __("People") }}</th>
+								<th class="text-end px-3 py-2 w-24">{{ __("OT hours") }}</th>
 								<th class="text-center px-2 py-2 w-16">{{ __("Billable") }}</th>
-								<th class="text-left px-3 py-2 min-w-[160px]">
+								<th class="text-start px-3 py-2 min-w-[160px]">
 									{{ __("Work order line") }}
 								</th>
-								<th class="text-left px-3 py-2 min-w-[160px]">
+								<th class="text-start px-3 py-2 min-w-[160px]">
 									{{ __("Cost code") }}
 								</th>
-								<th class="text-right px-3 py-2 w-20">{{ __("Man-days") }}</th>
+								<th class="text-end px-3 py-2 w-20">{{ __("Man-days") }}</th>
 								<th class="w-8"></th>
 							</tr>
 						</thead>
@@ -444,7 +444,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="1"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td class="px-3 py-1">
@@ -453,7 +453,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="0.5"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										:title="
 											__('Total overtime hours for the people on this row')
 										"
@@ -492,7 +492,7 @@ const breadcrumbs = computed(() => [
 										@update:model-value="(cc) => setCostCode(r, cc)"
 									/>
 								</td>
-								<td class="px-3 py-1 text-right tabular-nums text-ink-900">
+								<td class="px-3 py-1 text-end tabular-nums text-ink-900">
 									{{ fmtQty(rowManDays(r, fullDay)) }}
 								</td>
 								<td class="px-2 py-1 text-center">
@@ -520,13 +520,13 @@ const breadcrumbs = computed(() => [
 									{{ __("Total") }}
 								</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums font-semibold text-ink-900"
+									class="px-3 py-2 text-end tabular-nums font-semibold text-ink-900"
 								>
 									{{ totalPeople }}
 								</td>
 								<td colspan="4"></td>
 								<td
-									class="px-3 py-2 text-right tabular-nums font-semibold text-ink-900"
+									class="px-3 py-2 text-end tabular-nums font-semibold text-ink-900"
 								>
 									{{ fmtQty(totalManDays) }}
 								</td>

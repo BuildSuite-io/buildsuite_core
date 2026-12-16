@@ -14,6 +14,7 @@ import { useDataStore } from "@/stores";
 import { __, currentLang } from "@/utils/translate";
 import ReviewDetail from "@/components/review/ReviewDetail.vue";
 import ReviewList from "@/components/review/ReviewList.vue";
+import { LATN_DATE } from "@/utils/format";
 
 const store = useDataStore();
 const route = useRoute();
@@ -157,6 +158,7 @@ async function approvePicked() {
 }
 
 const today = new Date().toLocaleDateString(currentLang() || undefined, {
+	...LATN_DATE,
 	day: "numeric",
 	month: "short",
 	year: "numeric",
@@ -219,7 +221,7 @@ const emptyText = computed(
 				class="flex flex-col min-h-0"
 				:class="
 					selectedKey
-						? 'hidden lg:flex lg:w-[440px] lg:shrink-0 lg:border-r border-ink-100'
+						? 'hidden lg:flex lg:w-[440px] lg:shrink-0 lg:border-e border-ink-100'
 						: 'w-full'
 				"
 			>

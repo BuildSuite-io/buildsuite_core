@@ -190,7 +190,9 @@ function addToTable() {
 				<header
 					class="px-5 py-3 border-b border-ink-200 flex items-center justify-between"
 				>
-					<h2 class="text-sm font-semibold text-ink-900">{{ __("Bulk Select Employees") }}</h2>
+					<h2 class="text-sm font-semibold text-ink-900">
+						{{ __("Bulk Select Employees") }}
+					</h2>
 					<button
 						type="button"
 						class="text-ink-500 hover:text-ink-900 text-lg leading-none"
@@ -295,7 +297,7 @@ function addToTable() {
 									<!-- allocated to this project (these sort first) -->
 									<span
 										v-if="existingSet.has(e.value)"
-										class="ml-1.5 text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-500"
+										class="ms-1.5 text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-500"
 										style="border-radius: 9999px"
 									>
 										{{ __("On sheet") }}
@@ -319,7 +321,9 @@ function addToTable() {
 				<footer
 					class="px-5 py-3 border-t border-ink-200 flex items-center justify-between gap-2"
 				>
-					<span class="text-[11px] text-ink-500">{{ __("{0} selected", [checked.size]) }}</span>
+					<span class="text-[11px] text-ink-500">{{
+						__("{0} selected", [checked.size])
+					}}</span>
 					<button
 						type="button"
 						class="text-xs px-3 py-1.5 bg-ink-900 text-white hover:bg-ink-800 rounded-md font-medium"

@@ -26,17 +26,17 @@ const skipLink = computed(() => {
 				<LogoIcon :size="28" />
 				<span class="font-semibold text-ink-900">BuildSuite</span>
 				<span
-					class="ml-2 text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-600 rounded font-medium tracking-wide"
-					>PROTOTYPE</span
+					class="ms-2 text-[10px] px-1.5 py-0.5 bg-ink-100 text-ink-600 rounded font-medium tracking-wide"
+					>{{ __("PROTOTYPE") }}</span
 				>
 			</RouterLink>
-			<div class="ml-auto flex items-center gap-4">
+			<div class="ms-auto flex items-center gap-4">
 				<RouterLink
 					:to="skipLink"
 					class="text-xs text-ink-500 hover:text-ink-900 hidden sm:inline-flex items-center gap-1"
 				>
-					Browse all workspaces
-					<span aria-hidden="true">→</span>
+					{{ __("Browse all workspaces") }}
+					<span class="bidi-arrow" aria-hidden="true">→</span>
 				</RouterLink>
 				<RoleSwitcher />
 			</div>

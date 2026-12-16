@@ -9,12 +9,14 @@ import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const { canRead } = usePermissions();
 
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -74,7 +76,7 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>

@@ -20,20 +20,6 @@ function frappeBackend() {
 	return "http://localhost:8000";
 }
 
-// BuildSuite Field (/field) is the build's second page (field.html). On the dev server, /field and
-// every path under it get that page, as Frappe serves www/field.html in production.
-function fieldDevPage() {
-	return {
-		name: "buildsuite-field-dev-page",
-		configureServer(server) {
-			server.middlewares.use((req, _res, next) => {
-				if (/^\/field(\/[^.]*)?(\?.*)?$/.test(req.url || "")) req.url = "/field.html";
-				next();
-			});
-		},
-	};
-}
-
 export default defineConfig(({ command }) => ({
 	base: command === "build" ? "/assets/buildsuite_core/frontend/" : "/",
 	// __FRAPPE_DEV_HOST__ — the dev-only Frappe backend URL (from the bench config),
@@ -52,7 +38,6 @@ export default defineConfig(({ command }) => ({
 			buildConfig: false,
 		}),
 		vue(),
-		fieldDevPage(),
 	],
 	resolve: {
 		alias: [
@@ -121,13 +106,10 @@ export default defineConfig(({ command }) => ({
 		emptyOutDir: true,
 		manifest: "manifest.json",
 		sourcemap: true,
+		// www/core.py reads the page's entry from the build manifest. BuildSuite Field (/field) is
+		// built by BuildSuite Pro from these sources (its frontend/vite.field.config.mjs).
 		rollupOptions: {
-			// Two pages: the full app (/core) and BuildSuite Field (/field). www/core.py and
-			// www/field.py each read their entry from the build manifest.
-			input: {
-				index: path.resolve(__dirname, "index.html"),
-				field: path.resolve(__dirname, "field.html"),
-			},
+			input: { index: path.resolve(__dirname, "index.html") },
 		},
 	},
 	server: {

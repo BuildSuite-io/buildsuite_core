@@ -76,7 +76,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import StageTaskPicker from "@/components/StageTaskPicker.vue";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, isArabicUi, dateLocale, LATN_DATE } from "@/utils/format";
 import { toDateInputValue } from "@/utils/dateInput";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 
@@ -522,7 +522,7 @@ function activityGlyphCls(type) {
 function activityWhen(at) {
 	if (!at) return "";
 	const d = new Date(String(at).replace(" ", "T"));
-	return isNaN(d) ? at : d.toLocaleString();
+	return isNaN(d) ? at : d.toLocaleString(isArabicUi() ? dateLocale() : undefined, LATN_DATE);
 }
 
 const activityEntries = ref([]);
@@ -1004,9 +1004,9 @@ usePageTitle(() => stage.value?.stageName);
 					<span class="text-success-700 font-medium">{{
 						stageTaskStats.completed
 					}}</span>
-					done ·
+					{{ __("done ·") }}
 					<span class="text-info-700 font-medium">{{ stageTaskStats.inProgress }}</span>
-					in progress
+					{{ __("in progress") }}
 				</div>
 			</div>
 			<div
@@ -1154,7 +1154,7 @@ usePageTitle(() => stage.value?.stageName);
 						<div class="px-3 py-1.5">{{ __("Task") }}</div>
 						<div class="px-3 py-1.5">{{ __("Planned Start") }}</div>
 						<div class="px-3 py-1.5">{{ __("Planned End") }}</div>
-						<div class="px-3 py-1.5 text-right">{{ __("Planned Progress (%)") }}</div>
+						<div class="px-3 py-1.5 text-end">{{ __("Planned Progress (%)") }}</div>
 						<div class="px-3 py-1.5">{{ __("Status") }}</div>
 					</div>
 					<div
@@ -1188,7 +1188,7 @@ usePageTitle(() => stage.value?.stageName);
 									min="0"
 									max="100"
 									step="1"
-									class="!text-xs !text-right !py-1"
+									class="!text-xs !text-end !py-1"
 									:disabled="tasksLocked || !canEditPerm('stagePlanning')"
 									@update:model-value="onPlannedQtyChange(row, $event)"
 								/>
@@ -1283,7 +1283,7 @@ usePageTitle(() => stage.value?.stageName);
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3 dark:text-ink-400 dark:hover:text-ink-200"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
 							:aria-label="__('Close')"
 							@click="cancelEdit"
 						>
@@ -1373,14 +1373,19 @@ usePageTitle(() => stage.value?.stageName);
 
 						<DeskSection id="tasks" :title="__('Tasks')">
 							<div class="md:col-span-2 text-xs text-ink-500">
-								{{ (stage.stagePlanningTasks || []).length }} task{{
-									(stage.stagePlanningTasks || []).length === 1 ? "" : "s"
+								{{
+									(stage.stagePlanningTasks || []).length === 1
+										? __("{0} task linked · manage via the", [
+												(stage.stagePlanningTasks || []).length,
+										  ])
+										: __("{0} tasks linked · manage via the", [
+												(stage.stagePlanningTasks || []).length,
+										  ])
 								}}
-								linked · manage via the
-								<span class="font-medium text-ink-700 dark:text-ink-300"
-									>Add/Remove Tasks</span
-								>
-								button on the page.
+								<span class="font-medium text-ink-700 dark:text-ink-300">{{
+									__("Add/Remove Tasks")
+								}}</span>
+								{{ __("button on the page.") }}
 							</div>
 						</DeskSection>
 					</div>
@@ -1451,7 +1456,7 @@ usePageTitle(() => stage.value?.stageName);
 						</div>
 						<button
 							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3 dark:text-ink-400 dark:hover:text-ink-200"
+							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
 							:aria-label="__('Close')"
 							@click="showRejectModal = false"
 						>
@@ -1547,6 +1552,8 @@ usePageTitle(() => stage.value?.stageName);
 
 	<div v-else class="px-6 py-20 text-center text-sm text-ink-400">
 		{{ __("Stage not found") }} ·
-		<RouterLink to="/stage-plannings" class="desk-link">{{ __("Back to list") }} →</RouterLink>
+		<RouterLink to="/stage-plannings" class="desk-link"
+			>{{ __("Back to list") }} <span class="bidi-arrow">→</span></RouterLink
+		>
 	</div>
 </template>

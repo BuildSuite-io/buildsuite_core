@@ -6,7 +6,13 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from buildsuite_core.sdk import SDK_VERSION, get_extension_entries, get_settings_pages, seed_if_missing
+from buildsuite_core.sdk import (
+	SDK_VERSION,
+	get_apps,
+	get_extension_entries,
+	get_settings_pages,
+	seed_if_missing,
+)
 
 _REAL_GET_HOOKS = frappe.get_hooks
 
@@ -131,3 +137,78 @@ class TestSettingsPages(IntegrationTestCase):
 		if "buildsuite_demo_extension" not in frappe.get_installed_apps():
 			self.skipTest("demo extension not installed")
 		self.assertIn("Demo Extension Settings", [p["doctype"] for p in get_settings_pages()])
+
+
+# A has_permission for the tests below; the hook names it by dotted path.
+def _always():
+	return True
+
+
+def _never():
+	return False
+
+
+def _broken():
+	raise RuntimeError("boom")
+
+
+_HERE = "buildsuite_core.tests.test_sdk_extensions"
+
+
+class TestApps(IntegrationTestCase):
+	"""Other BuildSuite apps (buildsuite_apps hook) for the app switcher: only the ones the person
+	may open, each once, and nothing when no installed app declares one."""
+
+	def test_an_app_is_listed_with_its_fields(self):
+		hook = {
+			"name": "field",
+			"title": "Field",
+			"description": "d",
+			"route": "/field",
+			"icon": "hard-hat",
+			"has_permission": f"{_HERE}._always",
+		}
+		with _patched("buildsuite_apps", [hook]):
+			self.assertEqual(
+				get_apps(),
+				[
+					{
+						"name": "field",
+						"title": "Field",
+						"description": "d",
+						"route": "/field",
+						"icon": "hard-hat",
+					}
+				],
+			)
+
+	def test_an_app_the_person_may_not_open_is_hidden(self):
+		apps = [
+			{"name": "no", "route": "/no", "has_permission": f"{_HERE}._never"},
+			{"name": "err", "route": "/err", "has_permission": f"{_HERE}._broken"},
+			{"name": "open", "route": "/open"},
+		]
+		with _patched("buildsuite_apps", apps), patch("frappe.log_error"):
+			self.assertEqual([a["name"] for a in get_apps()], ["open"])
+
+	def test_malformed_and_duplicate_entries_are_dropped(self):
+		apps = [
+			"nope",
+			{"name": "x"},
+			{"route": "/y"},
+			{"name": "z", "route": "z"},
+			{"name": "a", "route": "/a"},
+		]
+		apps.append({"name": "a", "route": "/other"})
+		with _patched("buildsuite_apps", apps):
+			self.assertEqual([(a["name"], a["route"], a["title"]) for a in get_apps()], [("a", "/a", "a")])
+
+	def test_with_no_app_declared_there_is_nothing_to_switch_to(self):
+		with _patched("buildsuite_apps", []):
+			self.assertEqual(get_apps(), [])
+
+	def test_core_itself_declares_no_other_app(self):
+		"""BuildSuite Field moved to BuildSuite Pro: Core no longer lists it (or serves /field)."""
+		self.assertFalse(frappe.get_hooks("buildsuite_apps", app_name="buildsuite_core"))
+		tiles = frappe.get_hooks("add_to_apps_screen", app_name="buildsuite_core")
+		self.assertNotIn("buildsuite_field", [t.get("name") for t in tiles])

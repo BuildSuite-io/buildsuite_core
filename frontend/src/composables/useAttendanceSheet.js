@@ -4,6 +4,7 @@
 
 import { computed, ref, watch } from "vue";
 import { getRoster } from "@/data/fieldAttendanceApi";
+import { __ } from "@/utils/translate";
 
 export function useAttendanceSheet(getForm) {
 	const form = computed(getForm);
@@ -106,7 +107,7 @@ export function useAttendanceSheet(getForm) {
 				projectRoster.value = rows;
 			} catch (err) {
 				if (token !== rosterToken) return;
-				rosterError.value = err.message || "Could not load the project roster.";
+				rosterError.value = err.message || __("Could not load the project roster.");
 			}
 		},
 		{ immediate: true }

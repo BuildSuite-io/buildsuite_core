@@ -202,7 +202,7 @@ const breadcrumbs = [
 				<template v-if="newOpen">
 					<div class="fixed inset-0 z-30" @click="newOpen = false"></div>
 					<div
-						class="absolute right-0 mt-1 w-72 bg-white border border-ink-200 shadow-lg z-40 py-1"
+						class="absolute end-0 mt-1 w-72 bg-white border border-ink-200 shadow-lg z-40 py-1"
 						style="border-radius: 8px"
 						role="menu"
 					>
@@ -306,7 +306,7 @@ const breadcrumbs = [
 				<span class="block min-w-[150px] text-xs text-ink-700">
 					<template v-if="row.purpose === 'Material Transfer'">
 						{{ place(row.from_place, row.from_warehouse) }}
-						<span class="text-ink-400">→</span>
+						<span class="bidi-arrow text-ink-400">→</span>
 						{{ place(row.to_place, row.to_warehouse) }}
 					</template>
 					<template v-else-if="row.purpose === 'Material Receipt'">

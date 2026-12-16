@@ -219,24 +219,30 @@ onMounted(() => {
 
 				<DeskSection :title="__('{0} reports', [activeLabel])" :cols="1">
 					<p class="text-sm text-ink-500 -mt-1">
-						Tiles render in the {{ activeLabel }} workspace in the order below. Set a
-						<strong>Report</strong> (its Desk route is used) <em>or</em> a
-						<strong>Route</strong> (an in-app path like
-						<code>/subcontractor-work-orders</code>, or a Desk URL like
-						<code>/app/query-report/Stock Balance</code>). Route overrides Report.
+						{{
+							__("Tiles render in the {0} workspace in the order below. Set a", [
+								activeLabel,
+							])
+						}}
+						<strong>{{ __("Report") }}</strong> {{ __("(its Desk route is used)") }}
+						<em>{{ __("or") }}</em> a <strong>{{ __("Route") }}</strong>
+						{{ __("(an in-app path like") }} <code>/subcontractor-work-orders</code
+						>{{ __(", or a Desk URL like") }}
+						<code>/app/query-report/Stock Balance</code
+						>{{ __("). Route overrides Report.") }}
 					</p>
 					<div class="overflow-x-auto">
 						<table class="w-full text-sm">
 							<thead>
-								<tr class="text-left text-ink-500 border-b border-ink-100">
-									<th class="py-1.5 pr-2 font-medium w-8">#</th>
-									<th class="py-1.5 pr-2 font-medium w-44">{{ __("Label") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-52">
+								<tr class="text-start text-ink-500 border-b border-ink-100">
+									<th class="py-1.5 pe-2 font-medium w-8">#</th>
+									<th class="py-1.5 pe-2 font-medium w-44">{{ __("Label") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-52">
 										{{ __("Report") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-52">{{ __("Route") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-28">{{ __("Icon") }}</th>
-									<th class="py-1.5 pr-2 font-medium">
+									<th class="py-1.5 pe-2 font-medium w-52">{{ __("Route") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-28">{{ __("Icon") }}</th>
+									<th class="py-1.5 pe-2 font-medium">
 										{{ __("Description") }}
 									</th>
 									<th class="w-20"></th>
@@ -248,16 +254,16 @@ onMounted(() => {
 									:key="i"
 									class="border-b border-ink-50 align-top"
 								>
-									<td class="py-1 pr-2 text-ink-400 tabular-nums pt-2.5">
+									<td class="py-1 pe-2 text-ink-400 tabular-nums pt-2.5">
 										{{ i + 1 }}
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="r.label"
 											:placeholder="__('Tile title')"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskLinkPicker
 											v-model="r.report"
 											doctype="Report"
@@ -268,16 +274,16 @@ onMounted(() => {
 											:page-length="20"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="r.route"
 											:placeholder="__('/path or /app/…')"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="r.icon" placeholder="file-text" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="r.description"
 											:placeholder="__('Short description')"
@@ -326,21 +332,25 @@ onMounted(() => {
 
 				<DeskSection :title="__('{0} records', [activeLabel])" :cols="1">
 					<p class="text-sm text-ink-500 -mt-1">
-						DocType tiles render in the {{ activeLabel }} workspace's
-						<strong>Records</strong> group. Each opens the generic list + add/edit form
-						for that DocType (columns and filters come from the DocType's own fields).
+						{{ __("DocType tiles render in the {0} workspace's", [activeLabel]) }}
+						<strong>{{ __("Records") }}</strong>
+						{{
+							__(
+								"group. Each opens the generic list + add/edit form for that DocType (columns and filters come from the DocType's own fields)."
+							)
+						}}
 					</p>
 					<div class="overflow-x-auto">
 						<table class="w-full text-sm">
 							<thead>
-								<tr class="text-left text-ink-500 border-b border-ink-100">
-									<th class="py-1.5 pr-2 font-medium w-8">#</th>
-									<th class="py-1.5 pr-2 font-medium w-44">{{ __("Label") }}</th>
-									<th class="py-1.5 pr-2 font-medium w-52">
+								<tr class="text-start text-ink-500 border-b border-ink-100">
+									<th class="py-1.5 pe-2 font-medium w-8">#</th>
+									<th class="py-1.5 pe-2 font-medium w-44">{{ __("Label") }}</th>
+									<th class="py-1.5 pe-2 font-medium w-52">
 										{{ __("DocType") }}
 									</th>
-									<th class="py-1.5 pr-2 font-medium w-28">{{ __("Icon") }}</th>
-									<th class="py-1.5 pr-2 font-medium">
+									<th class="py-1.5 pe-2 font-medium w-28">{{ __("Icon") }}</th>
+									<th class="py-1.5 pe-2 font-medium">
 										{{ __("Description") }}
 									</th>
 									<th class="w-20"></th>
@@ -352,16 +362,16 @@ onMounted(() => {
 									:key="i"
 									class="border-b border-ink-50 align-top"
 								>
-									<td class="py-1 pr-2 text-ink-400 tabular-nums pt-2.5">
+									<td class="py-1 pe-2 text-ink-400 tabular-nums pt-2.5">
 										{{ i + 1 }}
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="r.label"
 											:placeholder="__('Tile title (defaults to DocType)')"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskLinkPicker
 											v-model="r.doctype"
 											doctype="DocType"
@@ -371,10 +381,10 @@ onMounted(() => {
 											:page-length="20"
 										/>
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput v-model="r.icon" placeholder="file-text" />
 									</td>
-									<td class="py-1 pr-2">
+									<td class="py-1 pe-2">
 										<DeskInput
 											v-model="r.description"
 											:placeholder="__('Short description')"

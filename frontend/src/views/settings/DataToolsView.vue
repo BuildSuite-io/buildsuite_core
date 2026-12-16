@@ -17,7 +17,7 @@ async function resetData() {
 	const ok = await confirmDialog({
 		title: __("Reset all data"),
 		message: __(
-			"Reset all data to initial seed values?\n\nAny projects, tasks, SCOs, attachments, and stage plannings you created will be lost. Role and active-company preferences are preserved (they live under separate localStorage keys).",
+			"Reset all data to initial seed values?\n\nAny projects, tasks, SCOs, attachments, and stage plannings you created will be lost. Role and active-company preferences are preserved (they live under separate localStorage keys)."
 		),
 		confirmLabel: __("Reset"),
 		destructive: true,
@@ -84,24 +84,29 @@ const breadcrumbs = [
 					style="border-radius: 2px"
 				>
 					<p class="mb-2">
-						All domain data lives in your browser's
+						{{ __("All domain data lives in your browser's") }}
 						<code
 							class="bg-ink-50 px-1 py-0.5 border border-ink-200"
 							style="border-radius: 2px"
 							>localStorage</code
 						>
-						— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and
-						stage plannings persist across reloads in <em>this browser only</em>.
+						{{
+							__(
+								"— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and stage plannings persist across reloads in"
+							)
+						}}
+						<em>{{ __("this browser only") }}</em
+						>.
 					</p>
 					<p class="mb-2">{{ __("Three independent keys:") }}</p>
-					<ul class="space-y-1 ml-4 list-disc">
+					<ul class="space-y-1 ms-4 list-disc">
 						<li>
 							<code
 								class="bg-ink-50 px-1 py-0.5 border border-ink-200"
 								style="border-radius: 2px"
 								>buildsuite:data:v1</code
 							>
-							— full domain payload (rehydrated by store.hydrate()).
+							{{ __("— full domain payload (rehydrated by store.hydrate()).") }}
 						</li>
 						<li>
 							<code
@@ -109,7 +114,11 @@ const breadcrumbs = [
 								style="border-radius: 2px"
 								>buildsuite:role</code
 							>
-							— active role (separate so resetAll() preserves UI preference).
+							{{
+								__(
+									"— active role (separate so resetAll() preserves UI preference)."
+								)
+							}}
 						</li>
 						<li>
 							<code
@@ -117,18 +126,21 @@ const breadcrumbs = [
 								style="border-radius: 2px"
 								>buildsuite:company</code
 							>
-							— active company (same independent-persistence pattern).
+							{{ __("— active company (same independent-persistence pattern).") }}
 						</li>
 					</ul>
 					<p class="mt-2 text-ink-500 italic">
-						Attachment file bytes live as
+						{{ __("Attachment file bytes live as") }}
 						<code
 							class="bg-ink-50 px-1 py-0.5 border border-ink-200"
 							style="border-radius: 2px"
 							>blob:</code
 						>
-						URLs in the renderer process — session-only, lost on tab close (per §13.3
-						items 13 + 26).
+						{{
+							__(
+								"URLs in the renderer process — session-only, lost on tab close (per §13.3 items 13 + 26)."
+							)
+						}}
 					</p>
 				</div>
 			</section>
@@ -142,7 +154,7 @@ const breadcrumbs = [
 					<p class="text-xs text-ink-600 mb-3">
 						{{
 							__(
-								"Download the full payload as JSON — useful for sharing a snapshot with the dev team or attaching to a bug report. Includes every slice from saveToStorage plus the active role + company.",
+								"Download the full payload as JSON — useful for sharing a snapshot with the dev team or attaching to a bug report. Includes every slice from saveToStorage plus the active role + company."
 							)
 						}}
 					</p>
@@ -164,15 +176,17 @@ const breadcrumbs = [
 				<hr class="border-0 border-t border-ink-200 mt-1 mb-3" />
 				<div class="bg-white border border-ink-200 px-4 py-3" style="border-radius: 2px">
 					<p class="text-xs text-ink-600 mb-3">
-						Wipe
+						{{ __("Wipe") }}
 						<code
 							class="bg-ink-50 px-1 py-0.5 border border-ink-200"
 							style="border-radius: 2px"
 							>buildsuite:data:v1</code
 						>
-						and re-hydrate from seed. Role / active-company preferences survive
-						(separate keys). Useful when seed data has been updated and you want to
-						pick up the new shape.
+						{{
+							__(
+								"and re-hydrate from seed. Role / active-company preferences survive (separate keys). Useful when seed data has been updated and you want to pick up the new shape."
+							)
+						}}
 					</p>
 					<button
 						type="button"

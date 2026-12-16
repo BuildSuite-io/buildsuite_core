@@ -12,7 +12,7 @@ import UserAvatar from "@/components/UserAvatar.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { useActiveCompany } from "@/composables/useActiveCompany";
-import { fmtCompactINR, fmtDate } from "@/utils/format";
+import { fmtCompactINR, fmtDate, LATN_DATE } from "@/utils/format";
 import { shownProjectStatus } from "@/utils/projectStatus";
 import { __, currentLang } from "@/utils/translate";
 
@@ -22,6 +22,7 @@ const error = ref("");
 const scope = ref(""); // "" = portfolio, else a project id
 
 const todayLabel = new Date().toLocaleDateString(currentLang(), {
+	...LATN_DATE,
 	weekday: "long",
 	day: "2-digit",
 	month: "short",
@@ -251,8 +252,8 @@ function schedule(r) {
 					>
 						<span>{{ __("Project") }}</span>
 						<span>{{ __("Progress vs plan") }}</span>
-						<span class="text-right">{{ __("Work done / value") }}</span>
-						<span class="text-right">{{ __("Schedule") }}</span>
+						<span class="text-end">{{ __("Work done / value") }}</span>
+						<span class="text-end">{{ __("Schedule") }}</span>
 					</div>
 
 					<div class="divide-y divide-ink-100">
@@ -291,7 +292,10 @@ function schedule(r) {
 									></div>
 									<span
 										class="absolute top-0 bottom-0 w-0.5 stage-progress-tick"
-										:style="`left:${Math.min(99.5, r.expected)}%`"
+										:style="`inset-inline-start:${Math.min(
+											99.5,
+											r.expected
+										)}%`"
 										:title="`${__('Expected')} ${r.expected}% ${__(
 											'by today'
 										)}`"
@@ -307,7 +311,7 @@ function schedule(r) {
 								</div>
 							</div>
 
-							<div class="text-right">
+							<div class="text-end">
 								<template v-if="r.has_boq">
 									<div
 										class="text-sm text-ink-900 tabular-nums whitespace-nowrap"
@@ -328,7 +332,7 @@ function schedule(r) {
 								</template>
 							</div>
 
-							<div class="text-right">
+							<div class="text-end">
 								<div
 									class="text-sm tabular-nums whitespace-nowrap"
 									:class="schedule(r).tone"
@@ -663,7 +667,7 @@ function schedule(r) {
 									{{ a.context }}
 								</div>
 							</div>
-							<span class="text-brand-600 text-sm flex-shrink-0">→</span>
+							<span class="bidi-arrow text-brand-600 text-sm flex-shrink-0">→</span>
 						</RouterLink>
 						<div v-if="!attention.length" class="px-4 py-10 text-center">
 							<div class="text-sm text-ink-700">

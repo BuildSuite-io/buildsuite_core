@@ -184,7 +184,7 @@ const breadcrumbs = [
 
 				<template #cell-name="{ row }">
 					<span class="text-ink-900 font-medium">{{ row.name }}</span>
-					<span v-if="row.trade" class="ml-1.5 text-[10px] text-ink-400">{{
+					<span v-if="row.trade" class="ms-1.5 text-[10px] text-ink-400">{{
 						row.trade
 					}}</span>
 				</template>

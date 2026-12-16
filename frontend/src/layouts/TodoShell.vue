@@ -54,7 +54,7 @@ const profileRole = computed(() => {
 				:title="__('Back to desk')"
 			>
 				<svg
-					class="w-4 h-4 shrink-0"
+					class="w-4 h-4 shrink-0 rtl:-scale-x-100"
 					fill="none"
 					stroke="currentColor"
 					viewBox="0 0 24 24"
@@ -78,7 +78,7 @@ const profileRole = computed(() => {
 				}}</span>
 			</RouterLink>
 
-			<div class="ml-auto flex items-center gap-1 sm:gap-2">
+			<div class="ms-auto flex items-center gap-1 sm:gap-2">
 				<!-- Theme toggle — sun in dark mode, moon in light mode. -->
 				<button
 					type="button"
@@ -131,7 +131,7 @@ const profileRole = computed(() => {
 				<!-- Whose list this is, in words rather than a tooltip. -->
 				<div
 					v-if="profileUser"
-					class="hidden md:flex items-center gap-2 pl-2 ml-1 border-l border-ink-200"
+					class="hidden md:flex items-center gap-2 ps-2 ms-1 border-s border-ink-200"
 				>
 					<UserAvatar :user-id="profileUser" size="sm" />
 					<span class="leading-tight min-w-0">

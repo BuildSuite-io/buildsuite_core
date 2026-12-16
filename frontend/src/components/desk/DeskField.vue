@@ -81,7 +81,7 @@ watch(
 			:context="form.context"
 		/>
 		<label v-if="label" :for="forId" class="block text-[11px] font-medium text-ink-700 mb-1">
-			{{ label }}<span v-if="isRequired" style="color: #d32f2f" class="ml-0.5">*</span>
+			{{ label }}<span v-if="isRequired" style="color: #d32f2f" class="ms-0.5">*</span>
 		</label>
 		<div v-if="rule.readOnly" inert aria-disabled="true" class="opacity-70">
 			<slot />

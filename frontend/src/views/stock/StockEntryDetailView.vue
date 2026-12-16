@@ -364,7 +364,7 @@ const dangerBtn =
 		</div>
 
 		<p v-if="rec.remarks" class="mb-4 text-sm text-ink-700">
-			<span class="text-[10px] uppercase tracking-wider text-ink-500 mr-2">{{
+			<span class="text-[10px] uppercase tracking-wider text-ink-500 me-2">{{
 				__("Remarks")
 			}}</span
 			>{{ rec.remarks }}
@@ -375,7 +375,7 @@ const dangerBtn =
 				class="grid grid-cols-[1fr_140px_120px] gap-2 bg-ink-50 border-b border-ink-200 px-4 py-2 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 			>
 				<span>{{ __("Item") }}</span>
-				<span class="text-right">{{ __("Quantity") }}</span>
+				<span class="text-end">{{ __("Quantity") }}</span>
 				<span>{{ __("UOM") }}</span>
 			</div>
 			<div
@@ -392,7 +392,7 @@ const dangerBtn =
 						)
 					}}</span>
 				</span>
-				<span class="text-right tabular-nums font-medium text-ink-900">{{ it.qty }}</span>
+				<span class="text-end tabular-nums font-medium text-ink-900">{{ it.qty }}</span>
 				<span class="text-ink-500 text-xs pt-0.5">{{ it.uom || "—" }}</span>
 			</div>
 		</section>

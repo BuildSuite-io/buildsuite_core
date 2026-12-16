@@ -199,14 +199,14 @@ const breadcrumbs = [
 						<tr
 							class="bg-ink-50 border-b border-ink-200 text-[10px] uppercase tracking-wider text-ink-500"
 						>
-							<th class="text-left px-3 py-2" style="min-width: 220px">
+							<th class="text-start px-3 py-2" style="min-width: 220px">
 								{{ __("Item") }}
 							</th>
-							<th class="text-right px-3 py-2 whitespace-nowrap">{{ __("Qty") }}</th>
+							<th class="text-end px-3 py-2 whitespace-nowrap">{{ __("Qty") }}</th>
 							<th
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="text-right px-3 py-2 align-top normal-case tracking-normal"
+								class="text-end px-3 py-2 align-top normal-case tracking-normal"
 								style="min-width: 160px"
 							>
 								<DeskLink
@@ -230,7 +230,7 @@ const breadcrumbs = [
 									class="!text-[10px] mt-0.5 inline-block"
 								/>
 							</th>
-							<th class="text-right px-3 py-2 whitespace-nowrap">
+							<th class="text-end px-3 py-2 whitespace-nowrap">
 								{{ __("Spread") }}
 							</th>
 						</tr>
@@ -251,14 +251,14 @@ const breadcrumbs = [
 								>
 							</td>
 							<td
-								class="px-3 py-2.5 text-right tabular-nums text-ink-700 whitespace-nowrap"
+								class="px-3 py-2.5 text-end tabular-nums text-ink-700 whitespace-nowrap"
 							>
 								{{ r.qty }} <span class="text-ink-500">{{ r.uom }}</span>
 							</td>
 							<td
 								v-for="(c, i) in r.cells"
 								:key="i"
-								class="px-3 py-2.5 text-right"
+								class="px-3 py-2.5 text-end"
 								:class="isLowest(r, c) && several ? 'bg-success-50' : ''"
 							>
 								<template v-if="c">
@@ -273,7 +273,7 @@ const breadcrumbs = [
 									>
 									<span
 										v-if="isLowest(r, c) && several"
-										class="ml-1 text-[10px] text-success-700"
+										class="ms-1 text-[10px] text-success-700"
 										data-test="sqc-lowest"
 										>{{ __("Lowest") }}</span
 									>
@@ -293,7 +293,7 @@ const breadcrumbs = [
 								<span v-else class="text-ink-400">{{ __("Not quoted") }}</span>
 							</td>
 							<td
-								class="px-3 py-2.5 text-right tabular-nums text-ink-600 whitespace-nowrap"
+								class="px-3 py-2.5 text-end tabular-nums text-ink-600 whitespace-nowrap"
 							>
 								{{ spread(r) ? spread(r).toFixed(1) + "%" : "—" }}
 							</td>
@@ -303,14 +303,14 @@ const breadcrumbs = [
 						<tr class="border-t-2 border-ink-200">
 							<td
 								colspan="2"
-								class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+								class="px-3 py-2 text-end text-[11px] font-semibold uppercase tracking-wider text-ink-700"
 							>
 								{{ __("Net total") }}
 							</td>
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-2 text-right tabular-nums font-semibold"
+								class="px-3 py-2 text-end tabular-nums font-semibold"
 								:class="
 									t.quotation === cmp.best_quotation && several
 										? 'text-success-700'
@@ -328,16 +328,13 @@ const breadcrumbs = [
 							<td></td>
 						</tr>
 						<tr>
-							<td
-								colspan="2"
-								class="px-3 py-1.5 text-right text-[11px] text-ink-600"
-							>
+							<td colspan="2" class="px-3 py-1.5 text-end text-[11px] text-ink-600">
 								{{ __("Taxes") }}
 							</td>
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-1.5 text-right tabular-nums text-ink-700"
+								class="px-3 py-1.5 text-end tabular-nums text-ink-700"
 							>
 								{{ fmtINR(t.tax) }}
 							</td>
@@ -346,46 +343,40 @@ const breadcrumbs = [
 						<tr class="bg-ink-50">
 							<td
 								colspan="2"
-								class="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-wider text-ink-700"
+								class="px-3 py-2 text-end text-[11px] font-semibold uppercase tracking-wider text-ink-700"
 							>
 								{{ __("Grand total") }}
 							</td>
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-2 text-right tabular-nums font-semibold text-ink-900"
+								class="px-3 py-2 text-end tabular-nums font-semibold text-ink-900"
 							>
 								{{ fmtINR(t.grand_total) }}
 							</td>
 							<td></td>
 						</tr>
 						<tr>
-							<td
-								colspan="2"
-								class="px-3 py-1.5 text-right text-[11px] text-ink-600"
-							>
+							<td colspan="2" class="px-3 py-1.5 text-end text-[11px] text-ink-600">
 								{{ __("Lowest on") }}
 							</td>
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-1.5 text-right text-ink-700"
+								class="px-3 py-1.5 text-end text-ink-700"
 							>
 								{{ __("{0} of {1} items", [t.lowest_on, cmp.rows.length]) }}
 							</td>
 							<td></td>
 						</tr>
 						<tr v-if="cmp.totals.some((t) => t.payment_terms)">
-							<td
-								colspan="2"
-								class="px-3 py-1.5 text-right text-[11px] text-ink-600"
-							>
+							<td colspan="2" class="px-3 py-1.5 text-end text-[11px] text-ink-600">
 								{{ __("Payment terms") }}
 							</td>
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-1.5 text-right text-ink-700"
+								class="px-3 py-1.5 text-end text-ink-700"
 							>
 								{{ t.payment_terms || "—" }}
 							</td>
@@ -396,7 +387,7 @@ const breadcrumbs = [
 							<td
 								v-for="t in cmp.totals"
 								:key="t.quotation"
-								class="px-3 py-2 text-right"
+								class="px-3 py-2 text-end"
 							>
 								<button
 									type="button"

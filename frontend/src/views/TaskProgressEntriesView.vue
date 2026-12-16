@@ -282,7 +282,7 @@ function onRowClick(row) {
 							:style="`width:${Number(row.cumulative_progress) || 0}%`"
 						></div>
 					</div>
-					<span class="text-xs tabular-nums w-8 text-right font-medium"
+					<span class="text-xs tabular-nums w-8 text-end font-medium"
 						>{{ Number(row.cumulative_progress) || 0 }}%</span
 					>
 				</div>
@@ -297,7 +297,7 @@ function onRowClick(row) {
 			</template>
 			<template #cell-weather="{ row }">
 				<span v-if="row.weather" class="text-xs">
-					<span class="mr-1">{{ WEATHER_ICON[row.weather] || "" }}</span
+					<span class="me-1">{{ WEATHER_ICON[row.weather] || "" }}</span
 					>{{ __(row.weather) }}
 				</span>
 				<span v-else class="text-[10px] text-ink-300">—</span>
@@ -327,7 +327,7 @@ function onRowClick(row) {
 						v-if="canCreate('taskProgressEntry')"
 						to="/progress-entries/new"
 						class="desk-link"
-						>{{ __("File a new entry") }} →</RouterLink
+						>{{ __("File a new entry") }} <span class="bidi-arrow">→</span></RouterLink
 					>
 				</div>
 			</template>

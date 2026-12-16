@@ -42,6 +42,18 @@ onBeforeUnmount(() => clearTimeout(timer));
 		transform: translateX(250%);
 	}
 }
+/* RTL: the bar sweeps from the right edge to the left. */
+.route-progress-bar:dir(rtl) {
+	animation-name: route-progress-rtl;
+}
+@keyframes route-progress-rtl {
+	from {
+		transform: translateX(100%);
+	}
+	to {
+		transform: translateX(-250%);
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.route-progress-bar {
 		width: 100%;

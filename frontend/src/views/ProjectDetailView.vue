@@ -5,7 +5,7 @@ import { usePageTitle } from "@/composables/usePageTitle";
 // pre-rebuild version. Only markup and styling change.
 
 import { ref, computed, watch, nextTick } from "vue";
-import { __ } from "@/utils/translate";
+import { __, flowArrow } from "@/utils/translate";
 import { getFullDayHours } from "@/data/companyApi";
 import { parseFullDayHours, FULL_DAY_HOURS_RULE } from "@/utils/fullDay";
 import AccessDenied from "@/components/AccessDenied.vue";
@@ -1312,7 +1312,7 @@ usePageTitle(() => project.value?.name);
 				<div v-if="menuOpen" class="fixed inset-0 z-30" @click="menuOpen = false"></div>
 				<div
 					v-if="menuOpen"
-					class="absolute right-0 top-full mt-1 w-44 bg-white border border-ink-200 shadow-fp-lg z-40 py-1"
+					class="absolute end-0 top-full mt-1 w-44 bg-white border border-ink-200 shadow-fp-lg z-40 py-1"
 					style="border-radius: 8px"
 					role="menu"
 				>
@@ -1320,7 +1320,7 @@ usePageTitle(() => project.value?.name);
 						v-if="canEdit('project')"
 						type="button"
 						role="menuitem"
-						class="w-full text-left px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
+						class="w-full text-start px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
 						@click="
 							menuOpen = false;
 							openImportTemplate();
@@ -1332,7 +1332,7 @@ usePageTitle(() => project.value?.name);
 						v-if="canEdit('project')"
 						type="button"
 						role="menuitem"
-						class="w-full text-left px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
+						class="w-full text-start px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
 						@click="
 							menuOpen = false;
 							openTabSettings();
@@ -1348,7 +1348,7 @@ usePageTitle(() => project.value?.name);
 						v-if="canDelete('project')"
 						type="button"
 						role="menuitem"
-						class="w-full text-left px-3 py-1.5 text-xs text-danger-700 hover:bg-danger-50"
+						class="w-full text-start px-3 py-1.5 text-xs text-danger-700 hover:bg-danger-50"
 						@click="
 							menuOpen = false;
 							deleteProject();
@@ -1366,7 +1366,7 @@ usePageTitle(() => project.value?.name);
 			<button
 				v-if="project.parentId"
 				type="button"
-				class="mb-3 w-full flex items-center gap-2 px-3 py-2 bg-brand-50 border border-brand-200 rounded-lg text-left hover:bg-brand-100 transition-colors group"
+				class="mb-3 w-full flex items-center gap-2 px-3 py-2 bg-brand-50 border border-brand-200 rounded-lg text-start hover:bg-brand-100 transition-colors group"
 				@click="router.push(`/projects/${project.parentId}`)"
 			>
 				<svg
@@ -1391,7 +1391,7 @@ usePageTitle(() => project.value?.name);
 					size="xs"
 					class="flex-shrink-0"
 				/>
-				<span class="ml-auto text-brand-700 text-xs flex-shrink-0">{{
+				<span class="ms-auto text-brand-700 text-xs flex-shrink-0">{{
 					__("Open parent →")
 				}}</span>
 			</button>
@@ -1412,7 +1412,7 @@ usePageTitle(() => project.value?.name);
 					@click="selectTab(t.id)"
 				>
 					{{ t.label
-					}}<span v-if="t.count !== null" class="ml-1 text-ink-400 tabular-nums"
+					}}<span v-if="t.count !== null" class="ms-1 text-ink-400 tabular-nums"
 						>({{ t.count }})</span
 					>
 				</button>
@@ -1446,7 +1446,7 @@ usePageTitle(() => project.value?.name);
 					<button
 						v-if="canCreate('project')"
 						type="button"
-						class="desk-save-btn ml-auto"
+						class="desk-save-btn ms-auto"
 						@click="addSubproject"
 					>
 						{{ __("+ New Subproject") }}
@@ -1490,7 +1490,7 @@ usePageTitle(() => project.value?.name);
 									:style="`width:${row.progress}%`"
 								></div>
 							</div>
-							<span class="text-xs tabular-nums w-8 text-right"
+							<span class="text-xs tabular-nums w-8 text-end"
 								>{{ row.progress }}%</span
 							>
 						</div>
@@ -1521,7 +1521,7 @@ usePageTitle(() => project.value?.name);
 					<RouterLink
 						v-if="canCreate('workPackage')"
 						:to="{ name: 'wp-new', query: { projectId: project.id } }"
-						class="desk-save-btn ml-auto"
+						class="desk-save-btn ms-auto"
 						>{{ __("+ Add Work Package") }}</RouterLink
 					>
 				</div>
@@ -1570,14 +1570,15 @@ usePageTitle(() => project.value?.name);
 									:style="`width:${row.progress}%`"
 								></div>
 							</div>
-							<span class="text-xs tabular-nums w-8 text-right"
+							<span class="text-xs tabular-nums w-8 text-end"
 								>{{ row.progress }}%</span
 							>
 						</div>
 					</template>
 					<template #cell-timeline="{ row }">
 						<span class="text-xs text-ink-500 whitespace-nowrap"
-							>{{ fmtDate(row.startDate) }} → {{ fmtDate(row.endDate) }}</span
+							>{{ fmtDate(row.startDate) }} <span class="bidi-arrow">→</span>
+							{{ fmtDate(row.endDate) }}</span
 						>
 					</template>
 					<template #empty>
@@ -1600,7 +1601,7 @@ usePageTitle(() => project.value?.name);
 					<RouterLink
 						v-if="canCreate('task')"
 						:to="{ name: 'task-new', query: { projectId: project.id } }"
-						class="desk-save-btn ml-auto"
+						class="desk-save-btn ms-auto"
 						>{{ __("+ Add Task") }}</RouterLink
 					>
 				</div>
@@ -1694,7 +1695,7 @@ usePageTitle(() => project.value?.name);
 									:style="`width:${row.progress}%`"
 								></div>
 							</div>
-							<span class="text-xs tabular-nums w-8 text-right"
+							<span class="text-xs tabular-nums w-8 text-end"
 								>{{ row.progress }}%</span
 							>
 						</div>
@@ -1845,7 +1846,7 @@ usePageTitle(() => project.value?.name);
 									{{
 										__("Will seed {0} stages —", [templateSummary.stage_count])
 									}}
-									{{ templateSummary.stage_names.join(" → ") }}.
+									{{ templateSummary.stage_names.join(` ${flowArrow()} `) }}.
 								</div>
 							</div>
 							<div v-else class="flex items-center gap-2 flex-wrap">
@@ -1890,7 +1891,7 @@ usePageTitle(() => project.value?.name);
 					</span>
 					<RouterLink
 						to="/boq"
-						class="text-xs text-ink-600 hover:text-ink-900 px-2 py-1 border border-ink-200 bg-white ml-auto"
+						class="text-xs text-ink-600 hover:text-ink-900 px-2 py-1 border border-ink-200 bg-white ms-auto"
 						style="border-radius: 2px"
 						>{{ __("Open BOQ module →") }}</RouterLink
 					>
@@ -2036,12 +2037,12 @@ usePageTitle(() => project.value?.name);
           <div class="flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-ink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="getWorkspaceIconPath('message-circle')" />
             <span>Comments — <span class="font-medium text-ink-700">0</span></span>
-            <span class="text-ink-400 italic ml-1">stub</span>
+            <span class="text-ink-400 italic ms-1">stub</span>
           </div>
           <div class="flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-ink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="getWorkspaceIconPath('paperclip')" />
             <span>Attachments — <span class="font-medium text-ink-700">0</span></span>
-            <span class="text-ink-400 italic ml-1">stub</span>
+            <span class="text-ink-400 italic ms-1">stub</span>
           </div>
           <div class="flex items-center gap-1.5">
             <svg class="w-3.5 h-3.5 text-ink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" v-html="getWorkspaceIconPath('users')" />
@@ -2259,7 +2260,7 @@ usePageTitle(() => project.value?.name);
 										]"
 										:key="opt.k"
 										type="button"
-										class="text-[11px] px-2 py-1 whitespace-nowrap border-l border-ink-200 first:border-l-0"
+										class="text-[11px] px-2 py-1 whitespace-nowrap border-s border-ink-200 first:border-s-0"
 										:class="
 											tabChoices[t.id] === opt.k
 												? 'bg-brand-600 text-white'

@@ -25,7 +25,7 @@ import DeskLink from "@/components/desk/DeskLink.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import WorkOrderManpowerTab from "@/components/subcontract/WorkOrderManpowerTab.vue";
 import { getWorkOrderManpower } from "@/data/subcontractorManpowerApi";
-import { fmtDate, fmtINR } from "@/utils/format";
+import { fmtDate, fmtINR, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
@@ -422,7 +422,7 @@ const tabs = computed(() => [
 				@click="tab = t.id"
 			>
 				{{ t.label
-				}}<span v-if="t.count != null" class="ml-1 text-ink-400">({{ t.count }})</span>
+				}}<span v-if="t.count != null" class="ms-1 text-ink-400">({{ t.count }})</span>
 			</button>
 		</div>
 
@@ -442,15 +442,15 @@ const tabs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 820px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Scope") }}</th>
-						<th class="text-left px-3 py-2">{{ __("Cost code") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Line value") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Measured to date") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Billed") }}</th>
-						<th class="text-right px-3 py-2">{{ __("% Complete") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Scope") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Line value") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Measured to date") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Billed") }}</th>
+						<th class="text-end px-3 py-2">{{ __("% Complete") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -479,30 +479,31 @@ const tabs = computed(() => [
 							>
 							<span v-else class="text-ink-300">—</span>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ line.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ line.uom || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ fmtINR(line.rate) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtINR(line.amount) }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-info-700 font-medium"
+							class="px-3 py-2 text-end tabular-nums text-info-700 font-medium"
 							:title="
 								lineMeasured(line.name) > line.qty
 									? __('Exceeds awarded qty — flag for variation')
 									: __('Sum across certified Measurement Books for this line')
 							"
 						>
-							{{ lineMeasured(line.name).toLocaleString("en-IN") }} {{ line.uom }}
+							{{ lineMeasured(line.name).toLocaleString(numberLocale("INR"), LATN) }}
+							{{ line.uom }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ fmtINR(lineBilled(line.name)) }}
 						</td>
-						<td class="px-3 py-2 text-right">
+						<td class="px-3 py-2 text-end">
 							<div class="flex items-center justify-end gap-2">
 								<div class="w-16 h-1.5 bg-ink-100 rounded">
 									<div
@@ -518,7 +519,7 @@ const tabs = computed(() => [
 									></div>
 								</div>
 								<span
-									class="text-[11px] tabular-nums w-12 text-right"
+									class="text-[11px] tabular-nums w-12 text-end"
 									:class="
 										linePct(line) > 100
 											? 'text-danger-700 font-semibold'
@@ -541,21 +542,21 @@ const tabs = computed(() => [
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="5"
-							class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+							class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 						>
 							{{ __("WO total") }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 						>
 							{{ fmtINR(wo.total_value) }}
 						</td>
 						<td></td>
-						<td class="px-3 py-2 text-right tabular-nums text-sm text-ink-900">
+						<td class="px-3 py-2 text-end tabular-nums text-sm text-ink-900">
 							{{ fmtINR(sovBilled) }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm"
+							class="px-3 py-2 text-end tabular-nums text-sm"
 							:class="
 								sovPct > 100 ? 'text-danger-700 font-semibold' : 'text-ink-700'
 							"
@@ -589,11 +590,11 @@ const tabs = computed(() => [
 				<table class="w-full text-xs" style="min-width: 520px">
 					<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2">{{ __("MB") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Entries") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Measured") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+							<th class="text-start px-3 py-2">{{ __("MB") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Entries") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Measured") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -609,11 +610,16 @@ const tabs = computed(() => [
 								}}</DeskLink>
 							</td>
 							<td class="px-3 py-2 text-ink-500">{{ fmtDate(mb.date) }}</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ mb.entries_count }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
-								{{ Number(mb.measured_total || 0).toLocaleString("en-IN") }}
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
+								{{
+									Number(mb.measured_total || 0).toLocaleString(
+										numberLocale("INR"),
+										LATN
+									)
+								}}
 							</td>
 							<td class="px-3 py-2">
 								<StatusBadge :status="mb.status" size="xs" />
@@ -656,11 +662,11 @@ const tabs = computed(() => [
 				<table class="w-full text-xs" style="min-width: 520px">
 					<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2">{{ __("Bill") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Gross") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Net payable") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Bill") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Gross") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Net payable") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -676,10 +682,10 @@ const tabs = computed(() => [
 								}}</DeskLink>
 							</td>
 							<td class="px-3 py-2 text-ink-500">{{ fmtDate(b.date) }}</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ fmtINR(b.gross) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 								{{ fmtINR(b.net_payable) }}
 							</td>
 							<td class="px-3 py-2"><StatusBadge :status="b.status" size="xs" /></td>

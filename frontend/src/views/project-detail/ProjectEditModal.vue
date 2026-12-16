@@ -64,7 +64,7 @@ function onCustomerCreated(name) {
 					</div>
 					<button
 						type="button"
-						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 						:aria-label="__('Close')"
 						@click="emit('close')"
 					>

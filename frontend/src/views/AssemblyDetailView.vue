@@ -332,12 +332,12 @@ async function removeComponent(index) {
 					style="grid-template-columns: minmax(260px, 1fr) 110px 60px 110px 110px 60px"
 				>
 					<div class="px-3 py-1.5">{{ __("Resource") }}</div>
-					<div class="px-3 py-1.5 text-right whitespace-nowrap">
+					<div class="px-3 py-1.5 text-end whitespace-nowrap">
 						{{ __("Coefficient") }}
 					</div>
 					<div class="px-3 py-1.5">{{ __("Unit") }}</div>
-					<div class="px-3 py-1.5 text-right whitespace-nowrap">{{ __("Rate") }}</div>
-					<div class="px-3 py-1.5 text-right whitespace-nowrap">{{ __("Amount") }}</div>
+					<div class="px-3 py-1.5 text-end whitespace-nowrap">{{ __("Rate") }}</div>
+					<div class="px-3 py-1.5 text-end whitespace-nowrap">{{ __("Amount") }}</div>
 					<div class="px-3 py-1.5"></div>
 				</div>
 
@@ -367,15 +367,13 @@ async function removeComponent(index) {
 						/>
 					</div>
 					<div class="px-3 py-2 text-xs text-ink-700">{{ row.uom || "—" }}</div>
-					<div class="px-3 py-2 text-right text-sm tabular-nums text-ink-700">
+					<div class="px-3 py-2 text-end text-sm tabular-nums text-ink-700">
 						{{ fmtINR(row.rate) }}
 					</div>
-					<div
-						class="px-3 py-2 text-right text-sm font-medium tabular-nums text-ink-900"
-					>
+					<div class="px-3 py-2 text-end text-sm font-medium tabular-nums text-ink-900">
 						{{ fmtINR(row.amount) }}
 					</div>
-					<div class="px-2 py-1 text-right">
+					<div class="px-2 py-1 text-end">
 						<button
 							v-if="canEdit('assembly')"
 							type="button"
@@ -428,12 +426,10 @@ async function removeComponent(index) {
 					<div class="px-3 py-2 text-xs text-ink-700">
 						{{ newRowResource?.uom || "—" }}
 					</div>
-					<div class="px-3 py-2 text-right text-sm tabular-nums text-ink-700">
+					<div class="px-3 py-2 text-end text-sm tabular-nums text-ink-700">
 						{{ newRowResource ? fmtINR(newRowResource.current_rate) : __("— auto —") }}
 					</div>
-					<div
-						class="px-3 py-2 text-right text-sm font-medium tabular-nums text-ink-900"
-					>
+					<div class="px-3 py-2 text-end text-sm font-medium tabular-nums text-ink-900">
 						{{ newRowResource ? fmtINR(newRowAmount) : __("— auto —") }}
 					</div>
 					<div class="px-2 py-2 flex items-center gap-1 justify-end">
@@ -462,12 +458,12 @@ async function removeComponent(index) {
 					style="grid-template-columns: minmax(260px, 1fr) 110px 60px 110px 110px 60px"
 				>
 					<div
-						class="px-3 py-2 text-right text-[11px] uppercase tracking-wider text-ink-500 font-medium"
+						class="px-3 py-2 text-end text-[11px] uppercase tracking-wider text-ink-500 font-medium"
 						style="grid-column: 1 / span 4"
 					>
 						{{ __("Rate / unit (Assembly)") }}
 					</div>
-					<div class="px-3 py-2 text-right font-semibold text-ink-900 tabular-nums">
+					<div class="px-3 py-2 text-end font-semibold text-ink-900 tabular-nums">
 						{{ fmtINR(doc.rate_per_unit) }}
 					</div>
 					<div></div>

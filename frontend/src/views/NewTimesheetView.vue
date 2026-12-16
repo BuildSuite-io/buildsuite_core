@@ -341,16 +341,16 @@ onMounted(async () => {
 					<table class="w-full text-xs" style="min-width: 1040px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-2 py-2 w-8">#</th>
-								<th class="text-left px-2 py-2 w-56">{{ __("Project") }}</th>
-								<th class="text-left px-2 py-2 w-64">{{ __("Cost code") }}</th>
-								<th class="text-right px-2 py-2 w-20">{{ __("Hours") }}</th>
+								<th class="text-start px-2 py-2 w-8">#</th>
+								<th class="text-start px-2 py-2 w-56">{{ __("Project") }}</th>
+								<th class="text-start px-2 py-2 w-64">{{ __("Cost code") }}</th>
+								<th class="text-end px-2 py-2 w-20">{{ __("Hours") }}</th>
 								<th class="text-center px-2 py-2 w-12">{{ __("OT") }}</th>
-								<th class="text-left px-2 py-2" style="min-width: 200px">
+								<th class="text-start px-2 py-2" style="min-width: 200px">
 									{{ __("Description") }}
 								</th>
-								<th class="text-right px-2 py-2 w-24">{{ __("Rate / hr") }}</th>
-								<th class="text-right px-2 py-2 w-24">{{ __("Amount") }}</th>
+								<th class="text-end px-2 py-2 w-24">{{ __("Rate / hr") }}</th>
+								<th class="text-end px-2 py-2 w-24">{{ __("Amount") }}</th>
 								<th class="w-8"></th>
 							</tr>
 						</thead>
@@ -392,7 +392,7 @@ onMounted(async () => {
 										min="0"
 										max="24"
 										step="0.25"
-										class="desk-input !text-xs text-right tabular-nums"
+										class="desk-input !text-xs text-end tabular-nums"
 										:aria-label="`${__('Hours')}, ${__('row')} ${i + 1}`"
 									/>
 								</td>
@@ -413,10 +413,10 @@ onMounted(async () => {
 										:aria-label="`${__('Description')}, ${__('row')} ${i + 1}`"
 									/>
 								</td>
-								<td class="px-2 py-2 text-right tabular-nums text-ink-600">
+								<td class="px-2 py-2 text-end tabular-nums text-ink-600">
 									{{ info ? fmtINR(rate(r)) : "—" }}
 								</td>
-								<td class="px-2 py-2 text-right tabular-nums text-ink-900">
+								<td class="px-2 py-2 text-end tabular-nums text-ink-900">
 									{{ info ? fmtINR(amount(r)) : "—" }}
 								</td>
 								<td class="px-1 py-2 text-center">
@@ -443,7 +443,7 @@ onMounted(async () => {
 									</button>
 								</td>
 								<td
-									class="px-2 py-2 text-right tabular-nums font-semibold"
+									class="px-2 py-2 text-end tabular-nums font-semibold"
 									:class="totals.hours > 24 ? 'text-danger-700' : 'text-ink-900'"
 								>
 									{{ totals.hours }}
@@ -453,11 +453,11 @@ onMounted(async () => {
 								>
 									{{ totals.ot ? totals.ot + " OT" : "" }}
 								</td>
-								<td colspan="2" class="px-2 py-2 text-right text-ink-500">
+								<td colspan="2" class="px-2 py-2 text-end text-ink-500">
 									{{ __("Labour cost") }}
 								</td>
 								<td
-									class="px-2 py-2 text-right tabular-nums font-semibold text-ink-900"
+									class="px-2 py-2 text-end tabular-nums font-semibold text-ink-900"
 								>
 									{{ fmtINR(totals.cost) }}
 								</td>
@@ -485,7 +485,7 @@ onMounted(async () => {
 				<div class="text-xs font-semibold text-danger-700 mb-1">
 					{{ __("Not saved yet:") }}
 				</div>
-				<ul class="list-disc pl-5 text-xs text-danger-700 space-y-0.5">
+				<ul class="list-disc ps-5 text-xs text-danger-700 space-y-0.5">
 					<li v-for="(e, i) in saveErrors.length ? saveErrors : issues" :key="i">
 						{{ e }}
 					</li>

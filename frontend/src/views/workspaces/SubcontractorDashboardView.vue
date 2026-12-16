@@ -12,12 +12,13 @@ import { useDataStore } from "@/stores";
 import { useProjectNames } from "@/composables/useProjectNames";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { fmtDate, fmtINR, fmtCompactINR } from "@/utils/format";
+import { fmtDate, fmtINR, fmtCompactINR, LATN, LATN_DATE, numberLocale } from "@/utils/format";
 import { __, currentLang } from "@/utils/translate";
 
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
@@ -261,7 +262,7 @@ function woPercent(wo) {
 						</h2>
 						<RouterLink
 							to="/subcontractor-work-orders"
-							class="ml-auto text-xs text-brand-700 hover:underline"
+							class="ms-auto text-xs text-brand-700 hover:underline"
 							>{{ __("View all →") }}</RouterLink
 						>
 					</div>
@@ -328,7 +329,7 @@ function woPercent(wo) {
 						</h2>
 						<RouterLink
 							to="/subcontractor-bills"
-							class="ml-auto text-xs text-brand-700 hover:underline"
+							class="ms-auto text-xs text-brand-700 hover:underline"
 							>{{ __("View all →") }}</RouterLink
 						>
 					</div>
@@ -391,7 +392,7 @@ function woPercent(wo) {
 					</h2>
 					<RouterLink
 						to="/measurement-books"
-						class="ml-auto text-xs text-brand-700 hover:underline"
+						class="ms-auto text-xs text-brand-700 hover:underline"
 						>{{ __("View all →") }}</RouterLink
 					>
 				</div>
@@ -425,7 +426,12 @@ function woPercent(wo) {
 						<div
 							class="text-sm font-semibold text-info-700 tabular-nums whitespace-nowrap"
 						>
-							{{ Number(mb.measured_total || 0).toLocaleString("en-IN") }}
+							{{
+								Number(mb.measured_total || 0).toLocaleString(
+									numberLocale("INR"),
+									LATN
+								)
+							}}
 						</div>
 					</li>
 				</ul>

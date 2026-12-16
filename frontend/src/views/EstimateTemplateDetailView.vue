@@ -568,9 +568,9 @@ async function removeRow(name) {
 					>
 						<div class="px-3 py-1.5">{{ __("Item source") }}</div>
 						<div class="px-2 py-1.5">{{ __("Unit") }}</div>
-						<div class="px-2 py-1.5 text-right">{{ __("Qty") }}</div>
-						<div class="px-2 py-1.5 text-right">{{ __("Rate") }}</div>
-						<div class="px-2 py-1.5 text-right">{{ __("Amount") }}</div>
+						<div class="px-2 py-1.5 text-end">{{ __("Qty") }}</div>
+						<div class="px-2 py-1.5 text-end">{{ __("Rate") }}</div>
+						<div class="px-2 py-1.5 text-end">{{ __("Amount") }}</div>
 						<div class="px-2 py-1.5">{{ __("Cost head") }}</div>
 						<div class="px-2 py-1.5"></div>
 					</div>
@@ -611,7 +611,7 @@ async function removeRow(name) {
 								</div>
 								<div v-else class="text-sm font-semibold text-ink-900">
 									{{ group.name }}
-									<span class="ml-2 text-[11px] text-ink-500 font-normal"
+									<span class="ms-2 text-[11px] text-ink-500 font-normal"
 										>·
 										{{
 											group.count === 1
@@ -621,19 +621,19 @@ async function removeRow(name) {
 									>
 									<span
 										v-if="!group.real"
-										class="ml-2 text-[10px] text-warning-700 font-normal italic"
+										class="ms-2 text-[10px] text-warning-700 font-normal italic"
 										>{{ __("unassigned") }}</span
 									>
 								</div>
 							</div>
 							<div
-								class="px-2 py-2 text-right text-[11px] uppercase tracking-wider text-ink-500 font-medium"
+								class="px-2 py-2 text-end text-[11px] uppercase tracking-wider text-ink-500 font-medium"
 								style="grid-column: 5 / span 1"
 							>
 								{{ __("Subtotal") }}
 							</div>
 							<div
-								class="px-2 py-2 text-right tabular-nums font-semibold text-ink-900"
+								class="px-2 py-2 text-end tabular-nums font-semibold text-ink-900"
 								style="grid-column: 6 / span 1"
 							>
 								{{ fmtINR(group.subtotal) }}
@@ -740,11 +740,11 @@ async function removeRow(name) {
 										"
 									/>
 								</div>
-								<div class="px-2 py-1.5 text-right tabular-nums text-ink-700">
+								<div class="px-2 py-1.5 text-end tabular-nums text-ink-700">
 									{{ fmtINR(row.rate) }}
 								</div>
 								<div
-									class="px-2 py-1.5 text-right tabular-nums font-medium text-ink-900"
+									class="px-2 py-1.5 text-end tabular-nums font-medium text-ink-900"
 								>
 									{{ fmtINR(row.amount) }}
 								</div>
@@ -762,7 +762,7 @@ async function removeRow(name) {
 										</option>
 									</DeskSelect>
 								</div>
-								<div class="px-2 py-1 text-right">
+								<div class="px-2 py-1 text-end">
 									<button
 										v-if="canEdit('estimateTemplate')"
 										type="button"
@@ -811,11 +811,11 @@ async function removeRow(name) {
 											:step="0.01"
 										/>
 									</div>
-									<div class="px-2 py-2 text-right text-[11px] text-ink-500">
+									<div class="px-2 py-2 text-end text-[11px] text-ink-500">
 										{{ newRowSource ? fmtINR(newRowSource.rate) : __("auto") }}
 									</div>
 									<div
-										class="px-2 py-2 text-right text-[11px] tabular-nums"
+										class="px-2 py-2 text-end text-[11px] tabular-nums"
 										:class="
 											newRowSource
 												? 'text-ink-900 font-medium'
@@ -882,13 +882,13 @@ async function removeRow(name) {
 							{{ __("Estimated total") }}
 						</div>
 						<div
-							class="px-2 py-2 text-right text-[11px] uppercase tracking-wider text-ink-500 font-medium"
+							class="px-2 py-2 text-end text-[11px] uppercase tracking-wider text-ink-500 font-medium"
 							style="grid-column: 5 / span 1"
 						>
 							{{ __("Grand total") }}
 						</div>
 						<div
-							class="px-2 py-2 text-right tabular-nums font-semibold text-ink-900 text-sm"
+							class="px-2 py-2 text-end tabular-nums font-semibold text-ink-900 text-sm"
 							style="grid-column: 6 / span 1"
 						>
 							{{ fmtINR(estimatedTotal) }}

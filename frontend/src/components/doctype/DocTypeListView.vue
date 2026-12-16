@@ -3,11 +3,12 @@ import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 import { watchDebounced } from "@vueuse/core";
 import { frappeRequest } from "frappe-ui-frappe-request";
+import { __ } from "@/utils/translate";
 import DeskList from "@/components/desk/DeskList.vue";
 import DeskFilterChip from "@/components/desk/DeskFilterChip.vue";
 import DeskFilterEditor from "@/components/desk/DeskFilterEditor.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN } from "@/utils/format";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { activeCompanyFilter } from "@/composables/useActiveCompany";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
@@ -700,7 +701,7 @@ function formatValue(row, fieldname, column = null) {
 		fieldtype === "Percent"
 	) {
 		const number = Number(value);
-		return Number.isFinite(number) ? number.toLocaleString() : value;
+		return Number.isFinite(number) ? number.toLocaleString(undefined, LATN) : value;
 	}
 
 	return value;
@@ -821,14 +822,18 @@ const pagerShown = computed(
 );
 const listCountText = computed(() => {
 	if (!props.paginated) {
-		return `${filteredRows.value.length} of ${resource.data?.length ?? 0}`;
+		return __("{0} of {1}", [filteredRows.value.length, resource.data?.length ?? 0]);
 	}
 
-	if (!filteredRows.value.length) return "0 records";
+	if (!filteredRows.value.length) return __("0 records");
 	if (totalCount.value != null) {
-		return `${backendRangeStart.value}-${backendRangeEnd.value} of ${totalCount.value} records`;
+		return __("{0}-{1} of {2} records", [
+			backendRangeStart.value,
+			backendRangeEnd.value,
+			totalCount.value,
+		]);
 	}
-	return `${backendRangeStart.value}-${backendRangeEnd.value} records`;
+	return __("{0}-{1} records", [backendRangeStart.value, backendRangeEnd.value]);
 });
 
 function onPageChange(page) {
@@ -850,16 +855,16 @@ function onPageSizeChange(value) {
 <template>
 	<div class="relative">
 		<div v-if="metaError" class="mb-2 text-xs text-danger-600">
-			Failed to load {{ doctype }} metadata.
+			{{ __("Failed to load {0} metadata.", [doctype]) }}
 		</div>
 		<div v-if="listError" class="mb-2 text-xs text-danger-600">
-			Couldn't load this list. Please adjust your filters or try again.
+			{{ __("Couldn't load this list. Please adjust your filters or try again.") }}
 		</div>
 
 		<!-- Dynamic filter editor (Frappe-style field/condition/value builder) -->
 		<template v-if="filterEditorOpen">
 			<div class="fixed inset-0 z-30" @click="filterEditorOpen = false"></div>
-			<div class="absolute left-0 top-12 z-40">
+			<div class="absolute start-0 top-12 z-40">
 				<DeskFilterEditor
 					:fields="filterableFields"
 					:initial="editingFilterIndex >= 0 ? dynamicFilters[editingFilterIndex] : null"
@@ -924,7 +929,7 @@ function onPageSizeChange(value) {
 					v-for="(f, i) in dynamicFilters"
 					:key="i"
 					class="cursor-pointer"
-					title="Click to edit"
+					:title="__('Click to edit')"
 					@click="editFilter(i)"
 				>
 					<DeskFilterChip :label="chipLabel(f)" @remove="removeFilter(i)" />
@@ -935,7 +940,7 @@ function onPageSizeChange(value) {
 					class="text-[11px] text-ink-500 hover:text-ink-800 px-1"
 					@click="clearFilters"
 				>
-					Clear
+					{{ __("Clear") }}
 				</button>
 			</template>
 
@@ -981,7 +986,7 @@ function onPageSizeChange(value) {
 								:style="`width:${progressValue(slotProps.row, column)}%`"
 							></div>
 						</div>
-						<span class="text-xs text-ink-700 tabular-nums w-8 text-right">{{
+						<span class="text-xs text-ink-700 tabular-nums w-8 text-end">{{
 							renderPresetText(slotProps.row, column)
 						}}</span>
 					</div>
@@ -1012,7 +1017,7 @@ function onPageSizeChange(value) {
 						/>
 					</div>
 
-					<span v-else>{{ formatValue(slotProps.row, column.key, column) }}</span>
+					<bdi v-else>{{ formatValue(slotProps.row, column.key, column) }}</bdi>
 				</slot>
 			</template>
 

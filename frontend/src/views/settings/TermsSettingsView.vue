@@ -217,7 +217,7 @@ const breadcrumbs = [
 					v-for="cat in categories"
 					:key="cat"
 					type="button"
-					class="w-full text-left px-3 py-2 mb-1 border transition-colors"
+					class="w-full text-start px-3 py-2 mb-1 border transition-colors"
 					style="border-radius: 6px"
 					:class="
 						activeCat === cat
@@ -245,7 +245,7 @@ const breadcrumbs = [
 						class="!w-72"
 						:placeholder="__('Search name or wording…')"
 					/>
-					<span class="text-xs text-ink-500 ml-auto"
+					<span class="text-xs text-ink-500 ms-auto"
 						>{{ rows.length }} {{ __("of") }} {{ countFor(activeCat) }}</span
 					>
 				</div>
@@ -416,6 +416,6 @@ const breadcrumbs = [
 .terms-body :deep(td) {
 	border: 1px solid var(--ink-200, #e5e7eb);
 	padding: 0.35rem 0.5rem;
-	text-align: left;
+	text-align: start;
 }
 </style>

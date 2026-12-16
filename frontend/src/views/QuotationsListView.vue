@@ -228,7 +228,7 @@ const columns = [
 			class="mb-3 flex flex-wrap items-center gap-1.5 text-xs"
 			data-lost-stats
 		>
-			<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mr-1">{{
+			<span class="text-[10px] uppercase tracking-wider text-ink-500 font-medium me-1">{{
 				__("Why we lose")
 			}}</span>
 			<button
@@ -368,7 +368,7 @@ const columns = [
 				<span>{{ row.customer_name || row.party_name || "—" }}</span>
 				<span
 					v-if="row.quotation_to === 'Lead'"
-					class="ml-1.5 text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-info-50 text-info-700 align-middle"
+					class="ms-1.5 text-[9px] uppercase tracking-wider font-semibold px-1.5 py-0.5 bg-info-50 text-info-700 align-middle"
 					style="border-radius: 4px"
 					>{{ __("Lead") }}</span
 				>
