@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
+from buildsuite_core.utils.payment import check_can_record_advance
 from buildsuite_core.utils.project import default_company
 from buildsuite_core.utils.session import as_administrator
 
@@ -526,6 +527,7 @@ def record_advance(
 
 	if not customer:
 		frappe.throw(_("Customer is required."))
+	check_can_record_advance("Customer", customer)
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an amount greater than zero."))
@@ -557,7 +559,6 @@ def record_advance(
 	pe.reference_no = reference_no or "Advance"
 	pe.reference_date = date or nowdate()
 	pe.custom_is_bs_advance = 1  # durable marker — a fully-consumed advance must never read as a receipt
-	pe.flags.ignore_permissions = True
 	pe.set_missing_values()
 	pe.insert()
 	pe.submit()

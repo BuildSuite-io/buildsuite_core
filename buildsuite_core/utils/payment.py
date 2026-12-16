@@ -10,6 +10,7 @@ one place, instead of per-endpoint patches.
 """
 
 import frappe
+from frappe import _
 from frappe.utils import nowdate
 
 
@@ -28,3 +29,14 @@ def default_bank_reference(doc, method=None):
 		doc.reference_no = doc.name or "Payment"
 	if not doc.reference_date:
 		doc.reference_date = doc.posting_date or nowdate()
+
+
+def check_can_record_advance(party_type: str, party: str) -> None:
+	"""Refuse an on-account advance unless the user may create AND submit a Payment Entry and
+	may read the party. Same rule the SPA uses to show "Record advance" (Payment Entry create),
+	enforced on the server so a direct API call cannot post money the user's role cannot."""
+	if not (
+		frappe.has_permission("Payment Entry", "create") and frappe.has_permission("Payment Entry", "submit")
+	):
+		frappe.throw(_("You are not permitted to record advances."), frappe.PermissionError)
+	frappe.has_permission(party_type, "read", doc=party, throw=True)
