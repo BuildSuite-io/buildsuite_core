@@ -9,6 +9,7 @@ from frappe.utils import add_days, nowdate
 
 from buildsuite_core.api import rate_master as rm_api
 from buildsuite_core.tests.base import BuildSuiteTestCase
+from buildsuite_core.utils.project import _ensure_team_member
 
 
 class TestRateMasterUpdateFromPo(BuildSuiteTestCase):
@@ -135,17 +136,47 @@ class TestRateMasterUpdateFromPo(BuildSuiteTestCase):
 		self.assertEqual(frappe.db.get_value("Construction Rate Master", rm.name, "current_rate"), 100)
 
 	def test_caller_without_po_read_is_refused(self):
-		# QS holds a rate-update role but has no read on Purchase Order in the role matrix.
+		# The QS holds a rate-update role and reads Purchase Orders on their own projects only: a QS
+		# on another project's team cannot read this order, so cannot update rates from it.
 		rm = self._make_rate_master(rate=100)
 		item = self._item(rate_master=rm.name)
 		po = self._po([(item.name, 150)])
-		frappe.set_user(self._make_persona_user("Quantity Surveyor", "qs"))
+		user = self._make_persona_user("Quantity Surveyor", "qs")
+		self._n = frappe.generate_hash(length=6)  # another project
+		_ensure_team_member(self._make_project(company=self.company).name, user)
+		frappe.set_user(user)
 		try:
+			self.assertFalse(frappe.has_permission("Purchase Order", "read", doc=po.name))
+			self.assertNotIn(po.name, frappe.get_list("Purchase Order", pluck="name", limit_page_length=0))
 			with self.assertRaises(frappe.PermissionError):
 				self._update(po.name, rm.name, 150)
 		finally:
 			frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Construction Rate Master", rm.name, "current_rate"), 100)
+
+	def test_qs_updates_rates_from_a_po_they_read(self):
+		# The QS reads (never writes) the orders of their projects and updates a Rate Master linked to
+		# an item on a submitted one, as themselves.
+		rm = self._make_rate_master(rate=100)
+		item = self._item(rate_master=rm.name)
+		po = self._po([(item.name, 140)])
+		user = self._make_persona_user("Quantity Surveyor", "qs")
+		_ensure_team_member(po.project, user)
+		frappe.set_user(user)
+		try:
+			self.assertTrue(frappe.has_permission("Purchase Order", "read", doc=po.name))
+			self.assertIn(po.name, frappe.get_list("Purchase Order", pluck="name", limit_page_length=0))
+			for ptype in ("write", "create", "submit", "cancel", "delete"):
+				self.assertFalse(frappe.has_permission("Purchase Order", ptype, doc=po.name), ptype)
+			self.assertTrue(rm_api.get_po_rate_updates(po.name)["rows"])
+			self.assertEqual(self._update(po.name, rm.name, 140), [rm.name])
+		finally:
+			frappe.set_user("Administrator")
+		rm.reload()
+		self.assertEqual(rm.current_rate, 140)
+		row = rm.rate_history[-1]
+		self.assertEqual(row.changed_by, user)
+		self.assertEqual(row.purchase_order, po.name)
 
 	# --- applied updates --------------------------------------------------
 	def test_valid_update_records_history_with_the_po(self):

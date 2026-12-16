@@ -144,7 +144,16 @@ lines, and that each new rate equals that line's rate; only then is the save's p
 skipped, for that Rate Master alone, as the user (the rate history records them and the PO). The
 SPA and the Desk form show the step after Submit, and an **Update rate master** button on a
 submitted PO, only when `get_po_rate_updates` offers rows; there is no client-side role list. A
-user who cannot read the PO (QS, by the matrix) never gets the step.
+user who cannot read the PO never gets the step.
+
+The QS reads Purchase Orders (read, report, export, print; never create, edit, submit or cancel)
+for this, on their own projects only: `permissions/purchase_order.py` narrows the list
+(`permission_query_conditions`) and each order (`has_permission`) to the projects whose team the
+QS is on, following their persona's **Project visibility** as the Project list does ("All projects
+until added to a team" by default). It applies only to a user whose Purchase Order read comes
+through the QS role alone; a user who also holds another role that reads orders keeps that role's
+access. In the SPA the QS gets the Purchase Orders list and the order page, read-only (`purchaseOrder`
+reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate master** button.
 
 ### Field personas (own records, read-only receipts and attendance)
 

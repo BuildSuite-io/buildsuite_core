@@ -5,13 +5,15 @@
 //   Procurement Officer: submitting a draft PO whose line rate differs from the item's Rate Master
 //     opens the modal; its row shows the % change; confirming sets the Rate Master to the PO rate.
 //   PM: on a submitted PO with a difference, the "Update rate master" button opens the same modal.
+//   QS: reads the order (on their own project's team) with no Edit / Submit / Cancel, and gets the
+//     same button; confirming sets the Rate Master to the PO rate.
 //   Foreman: no button (the server offers no rows to someone who may not update rates).
 //
 // Fixture (idempotent, its own project "Cypress Rate Update"; called before EVERY test):
 //   buildsuite_core.api.cypress_setup.ensure_cypress_po_rate_update
 //   -> Rate Master CY-RATE-PO put back to 100, an item linked to it, a DRAFT PO at 120 (a new one
-//      once the last was submitted) and a SUBMITTED PO at 130. A slot it couldn't provision is
-//      null and that test skips.
+//      once the last was submitted) and a SUBMITTED PO at 130, and the Cypress QS and Procurement
+//      Officer on the project's team. A slot it couldn't provision is null and that test skips.
 // Persona users: buildsuite_core.api.cypress_setup.ensure_cypress_users
 //
 // The Purchase Order Approval workflow ships active, so "Submit" on a draft is normally its
@@ -107,6 +109,30 @@ describe("Purchase Order: update the Rate Master from the order's rates", () => 
 		rateMasterRate(fx.rate_master).should("eq", fx.base_rate);
 	});
 
+	it("QS: reads the submitted order without changing it, and updates the Rate Master from it", function () {
+		if (!fx?.submitted) this.skip();
+		cy.loginAs("qs");
+		cy.visitApp(`/procurement/purchase-orders/${encodeURIComponent(fx.submitted)}`);
+		cy.dt("page-title").should("be.visible");
+
+		// Read only: none of the order's own actions.
+		cy.dt("po-update-rate-master").should("be.visible");
+		cy.dt("page-actions").within(() => {
+			cy.contains("button", /^\s*(Edit|Submit|Cancel|Delete|Amend)\s*$/).should("not.exist");
+		});
+
+		cy.dt("po-update-rate-master").click();
+		expectModalRow(fx, fx.submitted_rate);
+		cy.dt("po-rate-update-modal").within(() => {
+			cy.dt("po-rate-update-row").find("input[type=checkbox]").should("be.checked");
+			cy.dt("po-rate-update-confirm").should("not.be.disabled").click();
+		});
+		cy.dt("po-rate-update-modal").should("not.exist");
+		cy.contains("Updated 1 Rate Master(s).").should("be.visible");
+		cy.loginAs("admin");
+		rateMasterRate(fx.rate_master).should("eq", fx.submitted_rate);
+	});
+
 	it("Foreman: no 'Update rate master' button", function () {
 		if (!fx?.submitted) this.skip();
 		cy.loginAs("foreman");
@@ -125,7 +151,8 @@ describe("Purchase Order: update the Rate Master from the order's rates", () => 
 				expect(status, "refused").to.be.oneOf([403, 417]);
 			}
 
-			cy.intercept("GET", "**/api/method/*get_po_rate_updates*").as("rateOffer");
+			// Any method: the SPA posts its API calls.
+			cy.intercept("**/api/method/*get_po_rate_updates*").as("rateOffer");
 			cy.visitApp(`/procurement/purchase-orders/${encodeURIComponent(fx.submitted)}`);
 			if (readable) {
 				// Wait for the order and its rate offer before checking the button is absent.

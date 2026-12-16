@@ -427,6 +427,8 @@ PERSONA_CRUD_MATRIX = {
 		"Lead": "crwd",  # Sales > Leads — manages them (converting needs Customer create: no)
 		"GL Entry": "",  # no General Ledger / profit and loss (2026-12-15)
 		"Stock Ledger Entry": "r",  # the Stock Ledger report on the Stock workspace (2026-12-15)
+		# Read only, on their own projects: checks orders and updates a Rate Master from one.
+		"Purchase Order": "r",
 	},
 	"Site Engineer": {
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
