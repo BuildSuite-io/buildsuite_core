@@ -27,9 +27,10 @@ function insert(token, doctype, doc) {
 
 // A project (start .. end) with one Activity task per [subject, start, end].
 function seedProject(start, end, tasks = []) {
+	const title = `Cypress Schedule ${Date.now()}`;
 	return withCsrf((token) =>
 		insert(token, "Project", {
-			project_name: `Cypress Schedule ${Date.now()}`,
+			project_name: title,
 			expected_start_date: start,
 			expected_end_date: end,
 		}).then((project) => {
@@ -43,7 +44,7 @@ function seedProject(start, end, tasks = []) {
 					exp_end_date: e,
 				}).then((name) => (names[subject] = name))
 			);
-			return cy.wrap(null).then(() => ({ project, names }));
+			return cy.wrap(null).then(() => ({ project, title, names }));
 		})
 	);
 }
@@ -133,5 +134,41 @@ describe("Schedule (Gantt)", () => {
 			cy.get("@saveRevision.all").should("have.length", 0);
 			cy.contains("No saved revisions yet").should("be.visible");
 		});
+	});
+
+	// Switching project while the first one's schedule is still loading: the late response must
+	// not replace the schedule of the project now picked.
+	it("A slow load of the previous project doesn't overwrite the one picked since", () => {
+		seedProject("2026-12-01", "2026-12-31", [["Alpha task", "2026-12-02", "2026-12-09"]]).then(
+			({ project: first }) => {
+				seedProject("2026-12-01", "2026-12-31", [
+					["Beta task", "2026-12-03", "2026-12-10"],
+				]).then(({ title: second }) => {
+					cy.intercept(
+						{
+							method: "GET",
+							url: "**/*get_project_schedule*",
+							query: { project: first },
+						},
+						(req) => req.on("response", (res) => res.setDelay(4000))
+					).as("firstLoad");
+					cy.visitApp(`/schedule?project=${first}`);
+					cy.get(".rounded-t-lg .desk-link-picker button", { timeout: 60000 })
+						.first()
+						.click();
+					cy.get(".desk-link-picker-popover")
+						.should("be.visible")
+						.within(() => cy.get("input").first().type(second));
+					cy.get(".desk-link-picker-popover")
+						.contains('[role="option"], li', second)
+						.click();
+					cy.contains("Beta task").should("be.visible");
+					cy.wait("@firstLoad");
+					cy.wait(500);
+					cy.contains("Beta task").should("be.visible");
+					cy.contains("Alpha task").should("not.exist");
+				});
+			}
+		);
 	});
 });

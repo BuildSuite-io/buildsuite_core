@@ -154,19 +154,25 @@ function buildDeps(list) {
 	}
 	return out;
 }
+// Each load takes a number; a response that comes back after a newer load started (the project
+// was switched while it was in flight) is dropped, so it can't overwrite the newer schedule.
+let loadSeq = 0;
 async function loadSchedule() {
+	const seq = ++loadSeq;
 	if (!selectedProject.value) {
 		allTasks.value = [];
 		allDeps.value = [];
 		wpData.value = [];
 		stageData.value = [];
 		projectMeta.value = null;
+		loading.value = false;
 		refreshSnapshots();
 		return;
 	}
 	loading.value = true;
 	try {
 		const res = await getProjectSchedule(selectedProject.value);
+		if (seq !== loadSeq) return;
 		const list = res?.tasks || [];
 		allTasks.value = list.map(mapTask);
 		allDeps.value = buildDeps(list);
@@ -179,6 +185,7 @@ async function loadSchedule() {
 		};
 		recomputeLocalConflicts();
 	} catch (err) {
+		if (seq !== loadSeq) return;
 		flashError(parseFrappeError(err).summary || __("Failed to load the schedule."));
 		allTasks.value = [];
 		allDeps.value = [];
@@ -186,9 +193,11 @@ async function loadSchedule() {
 		stageData.value = [];
 		projectMeta.value = null;
 	} finally {
-		loading.value = false;
-		nextTick(jumpToToday);
-		refreshSnapshots();
+		if (seq === loadSeq) {
+			loading.value = false;
+			nextTick(jumpToToday);
+			refreshSnapshots();
+		}
 	}
 }
 // Keep the selected project in the URL (?project=) so the schedule is bookmarkable

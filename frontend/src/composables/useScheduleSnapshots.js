@@ -31,8 +31,10 @@ export function useScheduleSnapshots({
 			revisions.value = [];
 			return;
 		}
+		const project = selectedProject.value;
 		try {
-			const all = await listSnapshots(selectedProject.value);
+			const all = await listSnapshots(project);
+			if (project !== selectedProject.value) return; // switched project meanwhile
 			undoSnaps.value = all.filter((s) => s.kind === "Undo");
 			revisions.value = all.filter((s) => s.kind === "Revision");
 		} catch {
