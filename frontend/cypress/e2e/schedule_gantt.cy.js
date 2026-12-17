@@ -118,4 +118,20 @@ describe("Schedule (Gantt)", () => {
 				.should("contain", "OVERDUE");
 		});
 	});
+
+	// The Revisions menu hides Save from a user who can't edit any task on the schedule (here: a
+	// project with no tasks); Enter in the name field must not save either.
+	it("Enter in the revision name doesn't save when Save is hidden", () => {
+		seedProject("2026-12-01", "2026-12-31").then(({ project }) => {
+			cy.intercept("POST", "**/*save_revision*").as("saveRevision");
+			openSchedule(project);
+			cy.contains("button", "Revisions").click();
+			cy.get('input[aria-label="Revision name"]').should("be.visible");
+			cy.contains("button", /^Save$/).should("not.exist");
+			cy.get('input[aria-label="Revision name"]').type("Baseline{enter}");
+			cy.wait(1000);
+			cy.get("@saveRevision.all").should("have.length", 0);
+			cy.contains("No saved revisions yet").should("be.visible");
+		});
+	});
 });

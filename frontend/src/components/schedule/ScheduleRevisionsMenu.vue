@@ -17,7 +17,10 @@ const newRevisionLabel = computed({
 	get: () => props.label,
 	set: (v) => emit("update:label", v),
 });
+// Enter in the name field saves only when the Save button would: it is hidden for a user who
+// can't edit the schedule and disabled while a snapshot call runs.
 function onSaveRevision() {
+	if (!props.canEditAny || props.snapBusy) return;
 	emit("save");
 }
 function onRestoreRevision(snap) {
