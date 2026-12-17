@@ -19,6 +19,9 @@ difference is an explicit option, not a silent change.
 | Committed per group code / per item code | `utils/cost_position.committed_by_code(project)`, `committed_by_item(project)` |
 | Actual per group and item code | `utils/cost_position.actual_by_code(project)` |
 | Budget, committed, actual and available for one code | `utils/cost_position.code_balance(project, code)` |
+| How much of a resource the estimate allows / has been consumed on a BOQ line | `utils/cost_position.allowed_qty(...)`, `consumed_qty(...)` |
+| The rate the estimate froze for a resource on a BOQ line | `utils/cost_position.frozen_rate(...)` |
+| Who approves going over the estimate | `utils/cost_position.approval_route(...)` (nobody yet) |
 | Role names and role groups | `permissions/roles.py` (to be added) |
 
 ## `utils/cost_code.py`: cost-code values
@@ -103,6 +106,22 @@ string. These are unchecked reads; the whitelisted wrappers keep their own check
 - `code_balance(project, code)`: `{budget, committed, actual, available}` for a group code, with
   `available = budget - actual` (the cost report's variance rule). Committed is reported, not
   deducted: a commitment becomes actual when it is billed or consumed.
+
+For one resource (a Construction Rate Master) on one BOQ line (its code), as the approved estimate
+states it today. Nothing calls these yet; they are the shared base for later quantity and rate
+checks.
+
+- `allowed_qty(project, boq_item, rate_master)`: the sum of the line's sub-items' Total Qty
+  (`BOQ Sub Item.qty`) for that rate master on the Approved BOQ with the highest revision. The
+  Total Qty is written when an assembly is exploded (coefficient x driving quantity); a resource
+  added on its own stores none, so it counts 0.
+- `consumed_qty(project, boq_item, rate_master, exclude=None)`: the stock quantity (`transfer_qty`)
+  of items linked to that rate master on the project's submitted Material Issues coded to the line,
+  the documents the BOQ Actual's material rail counts. `exclude` leaves one Stock Entry out.
+- `frozen_rate(project, boq_item, rate_master)`: the sub-item's `rate`, snapshotted from the Rate
+  Master when the sub-item was saved, on the same Approved BOQ; `None` if there is none.
+- `approval_route(doc, kind, excess_value)`: `None`. Going over the estimate needs no extra
+  approval today; a later rule plugs in here.
 
 Not here, on purpose: the project dashboard's "committed" (work order totals of the project and its
 sub-projects, open POs' grand totals), `api/procurement_report.consumption_by_cost_code` (list price,

@@ -12,6 +12,9 @@
                               and per item;
   code_balance(project, code) budget, committed, actual and available for one group code.
 
+For one resource (a Construction Rate Master) on one BOQ line, as the approved estimate states it
+today: allowed_qty, consumed_qty, frozen_rate, and approval_route for going over (nobody yet).
+
 Every figure is for the one project (no sub-projects, no dates) and keyed by the stored code string.
 These are unchecked reads: the whitelisted wrappers (api.subcontract.committed_by_cost_code,
 committed_by_cost_item, api.boq_actuals.get_actuals_summary, api.cost_report) keep their own checks.
@@ -24,7 +27,7 @@ measures, not other copies of these."""
 import frappe
 from frappe.utils import flt
 
-from buildsuite_core.utils.boq_lookup import approved_boqs
+from buildsuite_core.utils.boq_lookup import approved_boq, approved_boqs
 
 WORK_ORDER = "Subcontractor Work Order"
 PURCHASE_ORDER = "Purchase Order"
@@ -199,3 +202,96 @@ def code_balance(project, code) -> dict:
 	committed = flt(committed_by_code(project).get(code, 0))
 	actual = flt((actual_by_code(project)["by_group"].get(code) or {}).get("actual", 0))
 	return {"budget": budget, "committed": committed, "actual": actual, "available": budget - actual}
+
+
+# ---------------------------------------------------------------------------------------------
+# Quantity, rate and approval helpers for one resource on one BOQ line. They state today's
+# meaning only; nothing calls them yet.
+# ---------------------------------------------------------------------------------------------
+
+
+def _approved_lines(project, boq_item) -> list:
+	"""Names of the BOQ Item rows with code `boq_item` on the project's Approved BOQ with the highest
+	revision ([] when there is none)."""
+	boq = approved_boq(project)
+	if not boq or not boq_item:
+		return []
+	return frappe.get_all("BOQ Item", filters={"boq": boq, "code": boq_item}, pluck="name")
+
+
+def allowed_qty(project, boq_item, rate_master) -> float:
+	"""How much of a resource (a Construction Rate Master) the approved estimate allows on one BOQ
+	line: the sum of the Total Qty (BOQ Sub Item.qty) of the line's sub-items for that rate master,
+	on the project's Approved BOQ with the highest revision (boq_lookup.approved_boq). boq_item is the
+	line's code, which is stable across revisions.
+
+	The Total Qty is what the BOQ stores today: coefficient x driving quantity, written when an
+	assembly is exploded onto the line; a resource added to a line on its own stores none (0). It is
+	not recomputed when the line's planned quantity changes. 0 when there is no Approved BOQ, no such
+	line or no such resource on it."""
+	lines = _approved_lines(project, boq_item)
+	if not lines or not rate_master:
+		return 0.0
+	qtys = frappe.get_all(
+		"BOQ Sub Item", filters={"boq_item": ["in", lines], "rate_master": rate_master}, pluck="qty"
+	)
+	return flt(sum(flt(q) for q in qtys))
+
+
+def consumed_qty(project, boq_item, rate_master, exclude=None) -> float:
+	"""How much of a resource has been consumed on one BOQ line: the stock quantity (Stock Entry
+	Detail.transfer_qty, in the item's stock unit) of the items linked to that rate master
+	(Item.custom_rate_master) on the project's submitted Material Issues whose header is coded to
+	that line (custom_cost_code_item = boq_item, type Group or Item). These are the documents the BOQ
+	Actual's material rail counts today (api.boq_actuals._material_entries); a draft or cancelled
+	issue does not count. exclude: a Stock Entry name to leave out (the one being checked)."""
+	if not (project and boq_item and rate_master):
+		return 0.0
+	from frappe.query_builder.functions import Sum
+
+	entry = frappe.qb.DocType("Stock Entry")
+	detail = frappe.qb.DocType("Stock Entry Detail")
+	item = frappe.qb.DocType("Item")
+	query = (
+		frappe.qb.from_(detail)
+		.join(entry)
+		.on(entry.name == detail.parent)
+		.join(item)
+		.on(item.name == detail.item_code)
+		.select(Sum(detail.transfer_qty))
+		.where(detail.parenttype == "Stock Entry")
+		.where(entry.project == project)
+		.where(entry.docstatus == 1)
+		.where(entry.purpose == "Material Issue")
+		.where(entry.custom_cost_code_type.isin(["Group", "Item"]))
+		.where(entry.custom_cost_code_item == boq_item)
+		.where(item.custom_rate_master == rate_master)
+	)
+	if exclude:
+		query = query.where(entry.name != exclude)
+	return flt(query.run()[0][0])
+
+
+def frozen_rate(project, boq_item, rate_master):
+	"""The rate the approved estimate holds for a resource on one BOQ line: BOQ Sub Item.rate, the
+	Rate Master's rate snapshotted when the sub-item was saved, on the project's Approved BOQ with
+	the highest revision. A later change to the Rate Master does not move it. None when the approved
+	estimate has no such sub-item; with several, the first created."""
+	lines = _approved_lines(project, boq_item)
+	if not lines or not rate_master:
+		return None
+	rates = frappe.get_all(
+		"BOQ Sub Item",
+		filters={"boq_item": ["in", lines], "rate_master": rate_master},
+		pluck="rate",
+		order_by="creation asc",
+		limit=1,
+	)
+	return flt(rates[0]) if rates else None
+
+
+def approval_route(doc, kind, excess_value):
+	"""Who must approve a document that goes past the approved estimate (kind: "quantity" or "rate";
+	excess_value: the money over the estimate). Today nobody: going over needs no extra approval, so
+	this returns None. It is the one place a later approval rule plugs into."""
+	return None
