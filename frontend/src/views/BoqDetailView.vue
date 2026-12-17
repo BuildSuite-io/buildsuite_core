@@ -823,6 +823,7 @@ const breadcrumbs = computed(() => {
 				@expand-all="expandAll"
 				@collapse-all="collapseAll"
 				@add-group="openAddGroup"
+				@revision="openRevisionModal"
 			/>
 
 			<BoqTree
