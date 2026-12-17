@@ -35,11 +35,10 @@ from buildsuite_core.api.procurement_docs import (
 	_default_warehouse,
 	_guard_workflow,
 	_mr_project,
-	_po_cost_code_fields,
-	_po_cost_code_obj,
 	_project_name,
 	_state,
 )
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.party import primary_contact, upsert_primary_contact
 
@@ -96,7 +95,7 @@ def _line_base(row, project, default_wh):
 		"warehouse": default_wh,
 		"material_request": row.get("material_request") or None,
 		"material_request_item": row.get("material_request_item") or None,
-		**_po_cost_code_fields(row.get("cost_code")),
+		**cost_code.to_fields(row.get("cost_code"), "custom_"),
 	}
 
 
@@ -207,7 +206,7 @@ def _serialize_rfq(doc):
 				"description": _line_description(it),
 				"qty": flt(it.qty),
 				"uom": it.uom,
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"material_request": it.material_request,
 				"material_request_item": it.material_request_item,
 			}
@@ -272,7 +271,7 @@ def get_mr_for_rfq(material_request: str):
 			"description": _line_description(it),
 			"qty": flt(it.qty),
 			"uom": it.uom,
-			"cost_code": _po_cost_code_obj(it),
+			"cost_code": cost_code.from_fields(it, "custom_"),
 			"material_request": doc.name,
 			"material_request_item": it.name,
 		}
@@ -806,7 +805,7 @@ def _serialize_sq(doc):
 				"lead_time_days": it.lead_time_days if it.lead_time_days else None,
 				# Quantity already on purchase orders, in the quotation's unit (submitted only).
 				"ordered_qty": flt(it.qty) - remaining[it.name] if it.name in remaining else 0,
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"request_for_quotation": it.request_for_quotation,
 				"request_for_quotation_item": it.request_for_quotation_item,
 				"material_request": it.material_request,
@@ -888,7 +887,7 @@ def get_rfq_for_sq(request_for_quotation: str):
 				"uom": it.uom,
 				"rate": None,
 				"lead_time_days": None,
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"request_for_quotation": doc.name,
 				"request_for_quotation_item": it.name,
 				"material_request": it.material_request,
@@ -1132,7 +1131,7 @@ def get_sq_for_po(supplier_quotation: str):
 				"qty": remaining,
 				"uom": it.uom,
 				"rate": flt(it.rate),
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"material_request": it.material_request,
 				"material_request_item": it.material_request_item,
 				"supplier_quotation": doc.name,

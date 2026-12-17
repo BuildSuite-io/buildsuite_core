@@ -15,13 +15,12 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, flt, getdate
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.daily_hours import check_timesheet_day
 from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.timesheet import (
-	cost_code_fields,
 	existing_timesheet_for_day,
 	field_employee_wages,
-	row_cost_code,
 )
 
 TIMESHEET = "Timesheet"
@@ -49,7 +48,7 @@ def _serialize(doc) -> dict:
 				"name": r.name,
 				"project": r.project,
 				"project_name": _project_name(r.project),
-				"cost_code": row_cost_code(r),
+				"cost_code": cost_code.from_fields(r, "custom_"),
 				"hours": flt(r.hours),
 				"is_overtime": int(bool(r.is_overtime)),
 				"description": r.description or "",
@@ -121,7 +120,7 @@ def _build_rows(date, rows):
 				"project": r.get("project"),
 				"is_overtime": 1 if r.get("is_overtime") else 0,
 				"description": r.get("description") or "",
-				**cost_code_fields(r.get("cost_code")),
+				**cost_code.to_fields(r.get("cost_code"), "custom_"),
 			}
 		)
 		cursor = add_to_date(cursor, hours=hours, as_string=True)

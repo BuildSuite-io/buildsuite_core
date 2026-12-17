@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate
 
+from buildsuite_core.utils.cost_code import clear as _clear_cost_code
+from buildsuite_core.utils.cost_code import copy as _cost_code_values
 from buildsuite_core.utils.daily_hours import validate_attendance_hours
 from buildsuite_core.utils.full_day import get_full_day_hours, regular_hours_for
 from buildsuite_core.utils.project import anchor_company_to_project
@@ -64,14 +66,6 @@ def uncoded_wage(doc):
 	"""Wages on rows with no cost code. Their registers are created but do not post to the
 	BOQ Actual, so the user is told how much that is."""
 	return sum(row_wage(r) for r in doc.employee_list if not (r.cost_code_group or r.cost_code_item))
-
-
-COST_CODE_FIELDS = ("cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
-
-
-def _clear_cost_code(obj):
-	for f in COST_CODE_FIELDS:
-		obj.set(f, "")
 
 
 def _apply_cost_code(obj, codes, where):
@@ -544,10 +538,6 @@ def cancel_registers(doc_name):
 			reg = frappe.get_doc(doctype, name)
 			reg.flags.ignore_permissions = True
 			reg.cancel()
-
-
-def _cost_code_values(row):
-	return {f: (row.get(f) if row else "") or "" for f in COST_CODE_FIELDS}
 
 
 def create_labour_attendance(

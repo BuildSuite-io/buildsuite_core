@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils import petty_cash as pc
 
 DOCTYPE = "Expense Entry"
@@ -21,19 +22,6 @@ DOCTYPE = "Expense Entry"
 def _current_employee(user=None):
 	"""The active Employee linked to the (given or session) user, or None."""
 	return pc.employee_for_user(user or frappe.session.user)
-
-
-def _cost_code_fields(cost_code):
-	"""Flatten the picker's cost-code object → the four stored line fields (same shape as
-	subcontractor lines). Accepts the {type, group_code, item_code, label} object or None."""
-	if not cost_code or not isinstance(cost_code, dict):
-		return {"cost_code_type": "", "cost_code_group": "", "cost_code_item": "", "cost_code_label": ""}
-	return {
-		"cost_code_type": "Item" if cost_code.get("type") == "item" else "Group",
-		"cost_code_group": cost_code.get("group_code") or "",
-		"cost_code_item": cost_code.get("item_code") or "",
-		"cost_code_label": cost_code.get("label") or "",
-	}
 
 
 def _can_submit():
@@ -258,16 +246,7 @@ def get_expense(name: str):
 			{
 				"expense_account": r.expense_account,
 				# Reconstruct the cost-code object the picker binds to (see subcontract lines).
-				"cost_code": (
-					{
-						"type": (r.cost_code_type or "").lower(),
-						"group_code": r.cost_code_group or "",
-						"item_code": r.cost_code_item or None,
-						"label": r.cost_code_label or "",
-					}
-					if r.cost_code_label
-					else None
-				),
+				"cost_code": cost_code.from_fields(r),
 				"description": r.description,
 				"amount": r.amount,
 				"attachment": r.attachment,
@@ -369,7 +348,7 @@ def save_expense(payload: str):
 				"employee": employee,
 				"payment_account": account,
 				"expense_account": r.get("expense_account"),
-				**_cost_code_fields(r.get("cost_code")),
+				**cost_code.to_fields(r.get("cost_code")),
 				"project": r.get("project") or project,
 				"amount": flt(r.get("amount")),
 				"description": r.get("description"),

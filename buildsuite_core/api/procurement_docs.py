@@ -18,6 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import escape_html, flt, getdate, nowdate, strip_html_tags
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.procurement_workflow import HOLD_REASON_PREFIX, governs_status
 from buildsuite_core.utils.project import default_company
@@ -91,7 +92,7 @@ def _serialize_mr(doc):
 				"amount": flt(it.qty) * flt(it.rate),
 				"project": it.project,
 				"ordered_qty": flt(it.ordered_qty),
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 			}
 			for it in doc.items
 		],
@@ -265,7 +266,7 @@ def save_material_request(
 				"schedule_date": row.get("schedule_date") or schedule_date or nowdate(),
 				"warehouse": default_wh,
 				"project": project,
-				**_po_cost_code_fields(row.get("cost_code")),
+				**cost_code.to_fields(row.get("cost_code"), "custom_"),
 			},
 		)
 	if not doc.get("items"):
@@ -324,38 +325,6 @@ def delete_material_request(name: str):
 # ==========================================================================
 # Purchase Order
 # ==========================================================================
-
-
-def _po_cost_code_fields(cost_code):
-	"""Flatten the picker's cost-code object → the four custom_cost_code_* line fields on
-	Purchase Order Item (an ERPNext child, so the fields carry the custom_ prefix). Mirrors
-	expense_entry._cost_code_fields; accepts {type, group_code, item_code, label} or None."""
-	if not cost_code or not isinstance(cost_code, dict):
-		return {
-			"custom_cost_code_type": "",
-			"custom_cost_code_group": "",
-			"custom_cost_code_item": "",
-			"custom_cost_code_label": "",
-		}
-	return {
-		"custom_cost_code_type": "Item" if cost_code.get("type") == "item" else "Group",
-		"custom_cost_code_group": cost_code.get("group_code") or "",
-		"custom_cost_code_item": cost_code.get("item_code") or "",
-		"custom_cost_code_label": cost_code.get("label") or "",
-	}
-
-
-def _po_cost_code_obj(it):
-	"""Rebuild the picker object from a line's stored custom_cost_code_* fields (inverse of
-	_po_cost_code_fields), or None when the line commits against no cost code."""
-	if not it.get("custom_cost_code_label"):
-		return None
-	return {
-		"type": (it.get("custom_cost_code_type") or "").lower(),
-		"group_code": it.get("custom_cost_code_group") or "",
-		"item_code": it.get("custom_cost_code_item") or None,
-		"label": it.get("custom_cost_code_label") or "",
-	}
 
 
 def _site_contact(user):
@@ -423,7 +392,7 @@ def _serialize_po(doc):
 				"received_qty": flt(it.received_qty),
 				"warehouse": it.warehouse,
 				"project": it.project,
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"material_request": it.material_request,
 				"material_request_item": it.material_request_item,
 				"supplier_quotation": it.supplier_quotation,
@@ -609,7 +578,7 @@ def get_mr_for_po(material_request: str):
 				"qty": remaining,
 				"uom": it.uom,
 				"rate": flt(it.rate),
-				"cost_code": _po_cost_code_obj(it),
+				"cost_code": cost_code.from_fields(it, "custom_"),
 				"material_request_item": it.name,
 			}
 		)
@@ -714,7 +683,7 @@ def save_purchase_order(
 				# ordered from a quotation through this link (ERPNext keeps no such total).
 				"supplier_quotation": row.get("supplier_quotation") or None,
 				"supplier_quotation_item": row.get("supplier_quotation_item") or None,
-				**_po_cost_code_fields(row.get("cost_code")),
+				**cost_code.to_fields(row.get("cost_code"), "custom_"),
 			},
 		)
 	if not doc.get("items"):
