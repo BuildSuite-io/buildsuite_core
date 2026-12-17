@@ -245,6 +245,12 @@ would fail.
     `nextItemCode` → `{group}.NN`), computed client-side so the backend always receives a code.
   - **Tree search** filters the tree to matching paths (code / description / unit / rate-master),
     auto-expands them, and highlights matches.
+  - **Split into parts:** the page keeps the data load, the workflow actions and which dialog is
+    open; the sections live in `frontend/src/components/boq/` (`BoqKpiStrip`, `BoqTreeToolbar`,
+    `BoqTree` + `BoqTreeItemRows`, `BoqActionMenu`, one component per dialog, and the
+    `BoqActualsDrill` / `BoqCommittedDrill` drill-downs). The tree lookups, expand state and
+    search are `composables/useBoqTree.js`; the Committed / Actual figures and the drill-down
+    loads are `composables/useBoqCosts.js`.
 
 Data seam: `createDataAdapter(store)` → `remoteDataAdapter` (real Frappe via `frappe.client.*`)
 by default; `VITE_DATA_MODE=local` uses the Pinia seed. See `frontend/DEVELOPER_GUIDE.md`.
