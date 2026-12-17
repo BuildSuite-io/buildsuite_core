@@ -824,28 +824,11 @@ def po_committed_by_cost_code(project: str):
 	Feeds the BOQ 'Committed' column alongside subcontractor work orders — a submitted PO is
 	money committed to a supplier against that BOQ group. Only submitted (docstatus 1) orders
 	count; drafts and cancelled orders are excluded. POs are single company currency
-	(conversion 1), so the line `amount` is already in company currency."""
-	if not project:
-		return {}
-	pos = frappe.get_all(
-		PURCHASE_ORDER,
-		filters={"project": project, "docstatus": 1},
-		pluck="name",
-	)
-	if not pos:
-		return {}
-	rows = frappe.get_all(
-		"Purchase Order Item",
-		filters={"parent": ["in", pos]},
-		fields=["custom_cost_code_group", "amount"],
-	)
-	out = {}
-	for r in rows:
-		code = r.custom_cost_code_group or ""
-		if not code:
-			continue
-		out[code] = out.get(code, 0) + (r.amount or 0)
-	return out
+	(conversion 1), so the line `amount` is already in company currency. See
+	utils.cost_position.po_committed_by_code."""
+	from buildsuite_core.utils.cost_position import po_committed_by_code
+
+	return po_committed_by_code(project)
 
 
 @frappe.whitelist()

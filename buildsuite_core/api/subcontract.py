@@ -20,6 +20,7 @@ from buildsuite_core.permissions.work_order import (
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
+from buildsuite_core.utils.cost_position import committed_by_code, committed_by_item
 
 # docstatus → the label the Vue screens show. There is no "Closed" state anymore.
 _WO_STATE = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
@@ -251,30 +252,7 @@ def committed_by_cost_code(project: str):
 	# The project's commitments are read whole (get_all) for whoever may read the project: its team
 	# sees all of its orders (permissions/purchase_order), so the figure is theirs.
 	frappe.has_permission("Project", "read", doc=project, throw=True)
-	out = {}
-	wos = frappe.get_all(
-		WORK_ORDER,
-		filters={"project": project, "docstatus": 1},
-		pluck="name",
-	)
-	if wos:
-		rows = frappe.get_all(
-			"Subcontractor Work Order Line",
-			filters={"parent": ["in", wos]},
-			fields=["cost_code_group", "amount"],
-		)
-		for r in rows:
-			code = r.cost_code_group or ""
-			if not code:
-				continue
-			out[code] = out.get(code, 0) + (r.amount or 0)
-
-	# Purchase Orders commit against the same BOQ groups (S384); fold their submitted lines in.
-	from buildsuite_core.api.procurement_docs import po_committed_by_cost_code
-
-	for code, amount in (po_committed_by_cost_code(project) or {}).items():
-		out[code] = out.get(code, 0) + amount
-	return out
+	return committed_by_code(project)
 
 
 @frappe.whitelist()
@@ -286,25 +264,7 @@ def committed_by_cost_item(project: str):
 	if not project:
 		return {}
 	frappe.has_permission("Project", "read", doc=project, throw=True)
-	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
-
-	out = {}
-	sources = (
-		(WORK_ORDER, "Subcontractor Work Order Line", "cost_code_item"),
-		(PURCHASE_ORDER, "Purchase Order Item", "custom_cost_code_item"),
-	)
-	for parent_doctype, line_doctype, item_field in sources:
-		parents = frappe.get_all(parent_doctype, filters={"project": project, "docstatus": 1}, pluck="name")
-		if not parents:
-			continue
-		for r in frappe.get_all(
-			line_doctype,
-			filters={"parent": ["in", parents], item_field: ["is", "set"]},
-			fields=[item_field, "amount"],
-		):
-			code = r.get(item_field)
-			out[code] = out.get(code, 0) + flt(r.amount)
-	return out
+	return committed_by_item(project)
 
 
 @frappe.whitelist()
