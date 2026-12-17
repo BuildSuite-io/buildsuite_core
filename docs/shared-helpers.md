@@ -15,6 +15,10 @@ difference is an explicit option, not a silent change.
 | Check a stored code is on the approved estimate | `utils/cost_code.validate(project, obj, where, ...)` |
 | Every Approved BOQ of a project | `utils/boq_lookup.approved_boqs(project)` |
 | The Approved BOQ with the highest revision, or its planned amount | `utils/boq_lookup.approved_boq(project)`, `approved_boq_amount(project)` |
+| Planned per BOQ group code | `utils/cost_position.budget_by_code(project)` |
+| Committed per group code / per item code | `utils/cost_position.committed_by_code(project)`, `committed_by_item(project)` |
+| Actual per group and item code | `utils/cost_position.actual_by_code(project)` |
+| Budget, committed, actual and available for one code | `utils/cost_position.code_balance(project, code)` |
 | Role names and role groups | `permissions/roles.py` (to be added) |
 
 ## `utils/cost_code.py`: cost-code values
@@ -77,6 +81,34 @@ in `api/boq` (the prior baseline, the attach blocker).
 
 All reads in these modules are unchecked. The whitelisted endpoints that use them check
 permission first.
+
+## `utils/cost_position.py`: cost position by code
+
+Every figure is for one project (no sub-projects, no date filter) and keyed by the stored code
+string. These are unchecked reads; the whitelisted wrappers keep their own checks:
+`api/subcontract.committed_by_cost_code` and `committed_by_cost_item` (Project read),
+`api/procurement_docs.po_committed_by_cost_code`, `api/boq_actuals.get_actuals_summary` and
+`api/cost_report.cost_vs_budget_by_cost_code` now call these and return the same results.
+
+- `budget_by_code(project, boqs=None)`: `{code: {name, planned, heads}}`, planned = sum of BOQ Item
+  `planned_amount` (before margin and tax) over every Approved BOQ. Groups with a blank code are
+  left out.
+- `committed_by_code(project)`: submitted Subcontractor Work Order line `amount` plus
+  `po_committed_by_code(project)` (submitted Purchase Order line `amount`, transaction currency,
+  before tax, any PO status), per group code. Lines with no group are left out.
+- `committed_by_item(project)`: the same two sources per item code; group-only lines stay out.
+- `actual_by_code(project)`: the actuals log (`api/boq_actuals` rails: material issues, subcontractor
+  bills, expenses, journal entries, machinery, labour) as `{by_group, by_item, total}`. An item-coded
+  line counts on its item and its group.
+- `code_balance(project, code)`: `{budget, committed, actual, available}` for a group code, with
+  `available = budget - actual` (the cost report's variance rule). Committed is reported, not
+  deducted: a commitment becomes actual when it is billed or consumed.
+
+Not here, on purpose: the project dashboard's "committed" (work order totals of the project and its
+sub-projects, open POs' grand totals), `api/procurement_report.consumption_by_cost_code` (list price,
+keyed by label, every Material Issue type), the labour cost summary's code buckets, the committed
+drill-down `api/subcontract.committed_for_code` (lines, not totals) and
+`api/subcontract.subcontract_actual_by_cost_code` (no caller in the app; kept as it is).
 
 ## `permissions/roles.py`: role names
 

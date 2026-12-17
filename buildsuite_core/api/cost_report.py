@@ -26,6 +26,7 @@ from frappe.utils import flt
 
 from buildsuite_core.api import boq_actuals, subcontract
 from buildsuite_core.utils.boq_lookup import approved_boqs
+from buildsuite_core.utils.cost_position import budget_by_code
 
 
 @frappe.whitelist()
@@ -47,55 +48,29 @@ def cost_vs_budget_by_cost_code(project: str):
 	committed = subcontract.committed_by_cost_code(project) or {}
 	actual_by_group = (boq_actuals.get_actuals_summary(project) or {}).get("by_group", {})
 
+	# Planned by group code (utils.cost_position.budget_by_code). Codes are stable across BOQ
+	# revisions, so combining is correct if two Approved revisions share one — and Committed/Actual
+	# already key on the code.
 	rows = []
-	if boqs:
-		groups = frappe.get_all(
-			"BOQ Group",
-			filters={"boq": ["in", boqs]},
-			fields=["name", "code", "group_name"],
+	for code, b in budget_by_code(project, boqs).items():
+		planned = b["planned"]
+		cost_type = max(b["heads"], key=b["heads"].get) if b["heads"] else "Unclassified"
+		committed_amt = flt(committed.get(code, 0))
+		actual_amt = flt((actual_by_group.get(code) or {}).get("actual", 0))
+		variance = actual_amt - planned
+		rows.append(
+			{
+				"key": code,
+				"code": code,
+				"name": b["name"],
+				"costType": cost_type,
+				"planned": planned,
+				"committed": committed_amt,
+				"actual": actual_amt,
+				"variance": variance,
+				"variancePct": (variance / planned * 100) if planned else 0,
+			}
 		)
-		items = frappe.get_all(
-			"BOQ Item",
-			filters={"boq": ["in", boqs]},
-			fields=["boq_group", "planned_amount", "cost_head"],
-		)
-		items_by_group = {}
-		for it in items:
-			items_by_group.setdefault(it.boq_group, []).append(it)
-
-		# Aggregate Planned by group code. Codes are stable across BOQ revisions, so combining is
-		# correct if two Approved revisions share one — and Committed/Actual already key on the code.
-		agg = {}  # code -> {name, planned, heads{cost_head: planned}}
-		for g in groups:
-			code = g.code or ""
-			if not code:
-				continue
-			bucket = agg.setdefault(code, {"name": g.group_name, "planned": 0.0, "heads": {}})
-			for it in items_by_group.get(g.name, []):
-				amt = flt(it.planned_amount)
-				bucket["planned"] += amt
-				if it.cost_head:
-					bucket["heads"][it.cost_head] = bucket["heads"].get(it.cost_head, 0) + amt
-
-		for code, b in agg.items():
-			planned = b["planned"]
-			cost_type = max(b["heads"], key=b["heads"].get) if b["heads"] else "Unclassified"
-			committed_amt = flt(committed.get(code, 0))
-			actual_amt = flt((actual_by_group.get(code) or {}).get("actual", 0))
-			variance = actual_amt - planned
-			rows.append(
-				{
-					"key": code,
-					"code": code,
-					"name": b["name"],
-					"costType": cost_type,
-					"planned": planned,
-					"committed": committed_amt,
-					"actual": actual_amt,
-					"variance": variance,
-					"variancePct": (variance / planned * 100) if planned else 0,
-				}
-			)
 
 	rows.sort(key=lambda r: r["code"])
 	return {"project": project, "boq": boqs[0] if boqs else None, "rows": rows}
