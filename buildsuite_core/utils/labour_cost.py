@@ -12,6 +12,8 @@ already in the registers, so a second read counts the same hours twice."""
 import frappe
 from frappe.utils import flt, getdate
 
+from buildsuite_core.utils import cost_code
+
 LABOUR = "Labour Attendance Register"
 OVERTIME = "Overtime Attendance Register"
 
@@ -71,10 +73,10 @@ def _rows(doctype: str, filters: dict) -> list[dict]:
 			reg.cost_code_group,
 			reg.cost_code_item,
 			reg.cost_code_label,
-			fa.cost_code_type.as_("fa_type"),
-			fa.cost_code_group.as_("fa_group"),
-			fa.cost_code_item.as_("fa_item"),
-			fa.cost_code_label.as_("fa_label"),
+			fa.cost_code_type.as_("fa_cost_code_type"),
+			fa.cost_code_group.as_("fa_cost_code_group"),
+			fa.cost_code_item.as_("fa_cost_code_item"),
+			fa.cost_code_label.as_("fa_cost_code_label"),
 		)
 		.where(reg.docstatus == 1)
 		# Posted through its own source: a submitted timesheet, else a submitted attendance sheet.
@@ -137,7 +139,8 @@ def _rows(doctype: str, filters: dict) -> list[dict]:
 				"field_attendance": r.field_attendance,
 				"timesheet": r.timesheet,
 				"description": r.description,
-				"cost_code": _cost_code(r),
+				# The row's own cost code, else its parent sheet's (the header code).
+				"cost_code": cost_code.from_fields(r, coded_by="codes", fallback_prefix="fa_"),
 				"regular_hours": regular,
 				"full_day_hours": full_day,
 				"man_days": regular / full_day if full_day else 0.0,
@@ -147,22 +150,6 @@ def _rows(doctype: str, filters: dict) -> list[dict]:
 			}
 		)
 	return out
-
-
-def _cost_code(r) -> dict | None:
-	"""The row's own cost code, else its parent sheet's (the header code)."""
-	for t, g, i, label in (
-		(r.cost_code_type, r.cost_code_group, r.cost_code_item, r.cost_code_label),
-		(r.fa_type, r.fa_group, r.fa_item, r.fa_label),
-	):
-		if g or i:
-			return {
-				"type": (t or "").lower(),
-				"group_code": g or "",
-				"item_code": i or None,
-				"label": label or "",
-			}
-	return None
 
 
 def cost_of(row: dict) -> float:

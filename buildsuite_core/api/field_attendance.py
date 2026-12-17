@@ -19,13 +19,13 @@ from buildsuite_core.buildsuite_core.doctype.field_attendance.field_attendance i
 	uncoded_wage,
 )
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 
 FIELD_ATTENDANCE = "Field Attendance"
 
 # The only columns read off each employee row — the client can't inject rates.
-_COST_CODE_FIELDS = ("cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
-_ROW_FIELDS = ("employee", "status", "overtime_hours", "comments", *_COST_CODE_FIELDS)
+_ROW_FIELDS = ("employee", "status", "overtime_hours", "comments", *cost_code.FIELDS)
 
 
 def _parse_rows(payload) -> list:
@@ -51,7 +51,7 @@ def _serialize(doc) -> dict:
 		"labour_cost": sheet_labour_cost(doc),
 		# Wages on uncoded rows: their registers exist but they do not post to the BOQ Actual.
 		"unposted_cost": uncoded_wage(doc),
-		**{f: doc.get(f) or "" for f in _COST_CODE_FIELDS},
+		**cost_code.copy(doc),
 		"overtime_hours": doc.overtime_hours,
 		"comments": doc.comments,
 		"docstatus": doc.docstatus,
@@ -71,7 +71,7 @@ def _serialize(doc) -> dict:
 				"comments": row.comments,
 				"labour_rate": row.labour_rate,
 				"overtime_rate": row.overtime_rate,
-				**{f: row.get(f) or "" for f in _COST_CODE_FIELDS},
+				**cost_code.copy(row),
 			}
 			for row in doc.employee_list
 		],

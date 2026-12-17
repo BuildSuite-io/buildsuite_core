@@ -20,6 +20,7 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, nowdate
 
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.consumption_account import apply_consumption_account
 from buildsuite_core.utils.list_filters import parse_list_filters
@@ -343,11 +344,7 @@ def _apply_cost_code(doc, payload) -> None:
 	"""Flatten the picker's selection. The group is kept even for an item pick,
 	so cost rolls up either way."""
 	cc = frappe.parse_json(payload) if payload else None
-	cc = cc if isinstance(cc, dict) else {}
-	doc.custom_cost_code_type = ("Item" if cc.get("type") == "item" else "Group") if cc else ""
-	doc.custom_cost_code_group = cc.get("group_code") or ""
-	doc.custom_cost_code_item = cc.get("item_code") or ""
-	doc.custom_cost_code_label = cc.get("label") or ""
+	doc.update(cost_code.to_fields(cc if isinstance(cc, dict) else None, "custom_"))
 
 
 def _attach_items(rows: list) -> None:

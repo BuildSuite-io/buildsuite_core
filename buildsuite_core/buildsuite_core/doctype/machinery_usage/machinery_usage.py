@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.project import anchor_company_to_project, assert_same_company
 
 
@@ -52,7 +53,7 @@ class MachineryUsage(Document):
 		before = self.get_doc_before_save()
 		if before and before.project != self.project and self.has_value_changed("project"):
 			if not self.has_value_changed("cost_code_group") and not self.has_value_changed("cost_code_item"):
-				self.cost_code_type = self.cost_code_group = self.cost_code_item = self.cost_code_label = ""
+				cost_code.clear(self)
 
 	def validate_cost_code(self):
 		"""The cost code is a BOQ group or line from the project's approved estimate. A coded
@@ -61,7 +62,7 @@ class MachineryUsage(Document):
 		from buildsuite_core.api.subcontract import project_cost_codes
 
 		if not (self.cost_code_group or self.cost_code_item):
-			self.cost_code_type = self.cost_code_group = self.cost_code_item = self.cost_code_label = ""
+			cost_code.clear(self)
 			if self.project:
 				frappe.msgprint(
 					_("This log has no cost code, so its cost is not posted to the BOQ Actual."),

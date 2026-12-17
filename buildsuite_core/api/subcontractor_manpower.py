@@ -20,6 +20,7 @@ from buildsuite_core.buildsuite_core.doctype.subcontractor_manpower_entry.subcon
 )
 from buildsuite_core.permissions.work_order import WORK_ORDER_LINE, blank_rates, can_read_rates
 from buildsuite_core.report_access import is_route_permitted
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.subcon_manpower import (
 	BILL,
@@ -60,10 +61,7 @@ _ROW_FIELDS = (
 	"overtime_hours",
 	"billable",
 	"work_order_line",
-	"cost_code_type",
-	"cost_code_group",
-	"cost_code_item",
-	"cost_code_label",
+	*cost_code.FIELDS,
 )
 
 

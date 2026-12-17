@@ -14,6 +14,7 @@ from frappe.utils import flt
 
 from buildsuite_core.permissions.work_order import can_read_rates
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 
 BILL = "Subcontractor Bill"
@@ -378,9 +379,8 @@ def save_bill(payload: str):
 					"scope": (row.get("scope") or "").strip(),
 					# Persist the full cost code (type + group + item), not just the label —
 					# the BOQ actuals log joins on cost_code_group / cost_code_item.
-					"cost_code_type": row.get("cost_code_type") or "",
-					"cost_code_group": row.get("cost_code_group") or "",
-					"cost_code_item": row.get("cost_code_item") or "",
+					**cost_code.copy(row),
+					# A legacy client sends the label alone, as `cost_code`.
 					"cost_code_label": row.get("cost_code_label") or row.get("cost_code") or "",
 					"this_period_amount": amount,
 				},

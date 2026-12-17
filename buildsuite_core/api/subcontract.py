@@ -18,6 +18,7 @@ from buildsuite_core.permissions.work_order import (
 	can_read_rates,
 )
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 
 # docstatus → the label the Vue screens show. There is no "Closed" state anymore.
@@ -31,10 +32,7 @@ def _wo_state(doc):
 _LINE_FIELDS = (
 	"scope",
 	"trade",
-	"cost_code_type",
-	"cost_code_group",
-	"cost_code_item",
-	"cost_code_label",
+	*cost_code.FIELDS,
 	"uom",
 	"qty",
 	"rate",
@@ -493,10 +491,7 @@ MEASUREMENT_BOOK = "Measurement Book"
 _MB_ENTRY_FIELDS = (
 	"description",
 	"work_order_line",
-	"cost_code_type",
-	"cost_code_group",
-	"cost_code_item",
-	"cost_code_label",
+	*cost_code.FIELDS,
 	"uom",
 	"nos",
 	"length",
