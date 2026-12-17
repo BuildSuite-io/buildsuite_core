@@ -47,6 +47,19 @@ New dependency access = a registry path here + a row in docs/permission-exceptio
 
 import frappe
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	BUILDSUITE_ADMINISTRATOR,
+	COMPANY_WIDE_DOCUMENT_ROLES,
+	DIRECTOR,
+	FOREMAN,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	SITE_ENGINEER,
+	STORE_KEEPER,
+)
+
 PROJECT = "Project"
 HIDDEN = "hidden"
 VISIBLE = "visible"
@@ -60,27 +73,22 @@ HAS_PERMISSION_HOOK = "buildsuite_core.permissions.project_scope.scope_has_permi
 # Estimator's Customer create, to convert a lead) stays scoped.
 MAINTAINER_ROLES = {
 	"Supplier": (
-		"BuildSuite Administrator",
-		"BuildSuite Director",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Accountant",
+		BUILDSUITE_ADMINISTRATOR,
+		DIRECTOR,
+		PROCUREMENT_OFFICER,
+		ACCOUNTANT,
 	),
 	"Customer": (
-		"BuildSuite Administrator",
-		"BuildSuite Director",
-		"BuildSuite Accountant",
+		BUILDSUITE_ADMINISTRATOR,
+		DIRECTOR,
+		ACCOUNTANT,
 	),
 }
 
 # Procurement and finance documents the company-wide roles see whole, whatever their persona's
 # project visibility: the Procurement Officer runs every order, receipt and request, the Accountant
 # every bill and invoice, the Director and the admins everything. Others follow their projects.
-_COMPANY_WIDE = (
-	"BuildSuite Administrator",
-	"BuildSuite Director",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Accountant",
-)
+_COMPANY_WIDE = COMPANY_WIDE_DOCUMENT_ROLES
 COMPANY_WIDE_ROLES = {
 	doctype: _COMPANY_WIDE
 	for doctype in (
@@ -100,13 +108,13 @@ COMPANY_WIDE_ROLES = {
 # edit them), and the PM opens a project for any customer.
 PICKER_ROLES = {
 	"Supplier": (
-		"BuildSuite Site Engineer",
-		"BuildSuite Foreman",
-		"BuildSuite Store Keeper",
-		"BuildSuite PM",
-		"BuildSuite QS",
+		SITE_ENGINEER,
+		FOREMAN,
+		STORE_KEEPER,
+		PM,
+		QS,
 	),
-	"Customer": ("BuildSuite PM",),
+	"Customer": (PM,),
 }
 
 # A record the user raised stays theirs to see (a request raised before they left the team).

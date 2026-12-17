@@ -16,16 +16,12 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
+from buildsuite_core.permissions.roles import FINANCE_MANAGE_ROLES
 from buildsuite_core.utils.petty_cash import get_petty_cash_account
 from buildsuite_core.utils.project import default_company
 
 # Roles allowed to manage the finance-account master (mirrors the admin-only setting tile).
-_MANAGE_ROLES = {
-	"System Manager",
-	"BuildSuite Administrator",
-	"BuildSuite Director",
-	"BuildSuite Accountant",
-}
+_MANAGE_ROLES = FINANCE_MANAGE_ROLES
 # type -> (root_type, account_type, parent group hint) for creating a new ledger account.
 _TYPE_MAP = {
 	"Bank": ("Asset", "Bank", "Bank Accounts"),

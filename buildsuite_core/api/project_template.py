@@ -16,8 +16,7 @@ from frappe import _
 from buildsuite_core.buildsuite_core.doctype.project_category.seed_project_templates import (
 	_template_task,
 )
-
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 
 
 def _require_admin():

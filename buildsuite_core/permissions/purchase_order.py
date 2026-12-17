@@ -23,19 +23,12 @@ its own query with `scoped_projects` (frappe.get_all and SQL do not see the hook
 import frappe
 
 from buildsuite_core.permissions.project import _is_project_member, _is_scoped
+from buildsuite_core.permissions.roles import PO_SCOPED_ROLES
 
 PURCHASE_ORDER = "Purchase Order"
 
 # The roles whose Purchase Order read follows the user's projects.
-SCOPED_ROLES = frozenset(
-	{
-		"BuildSuite PM",
-		"BuildSuite Site Engineer",
-		"BuildSuite Foreman",
-		"BuildSuite Store Keeper",
-		"BuildSuite QS",
-	}
-)
+SCOPED_ROLES = PO_SCOPED_ROLES
 
 
 def reads_only_through_scoped_roles(user: str | None = None) -> bool:

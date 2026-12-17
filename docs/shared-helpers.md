@@ -22,7 +22,8 @@ difference is an explicit option, not a silent change.
 | How much of a resource the estimate allows / has been consumed on a BOQ line | `utils/cost_position.allowed_qty(...)`, `consumed_qty(...)` |
 | The rate the estimate froze for a resource on a BOQ line | `utils/cost_position.frozen_rate(...)` |
 | Who approves going over the estimate | `utils/cost_position.approval_route(...)` (nobody yet) |
-| Role names and role groups | `permissions/roles.py` (to be added) |
+| A role name in Python | `permissions/roles.py` constant (`PM`, `SYSTEM_MANAGER`, ...) |
+| A set of roles a check or a grant uses | `permissions/roles.py` group (`ADMIN_ROLES`, `LEADERSHIP_ROLES`, ...) |
 
 ## `utils/cost_code.py`: cost-code values
 
@@ -131,4 +132,75 @@ drill-down `api/subcontract.committed_for_code` (lines, not totals) and
 
 ## `permissions/roles.py`: role names
 
-To be added: one constant per existing role and one named set per existing role group.
+Every role name the Python code uses, and every named group of roles. Import the name you need
+(`from buildsuite_core.permissions.roles import PM, ADMIN_ROLES`); don't import the module as
+`roles`, a common local variable name. Fixtures, JSON, patches' own literals and the frontend keep
+their strings.
+
+**Roles.** `ACCOUNTANT`, `BUILDSUITE_ADMINISTRATOR`, `DIRECTOR`, `ESTIMATOR`, `FOREMAN`,
+`HR_MANAGER`, `PM`, `PROCUREMENT_OFFICER`, `QS`, `SITE_ENGINEER`, `STORE_KEEPER`, `PROJECT_USER`
+(the no-DocPerm marker, `setup.WORKFLOW_EDITOR_ROLE`), `SYSTEM_MANAGER`; Frappe's `ADMINISTRATOR`,
+`ALL`, `GUEST` (for role checks only: where `"Administrator"` or `"Guest"` is the *user*, the code
+keeps the user name); ERPNext's `STOCK_MANAGER`, `STOCK_USER`, `MANUFACTURING_MANAGER`,
+`MANUFACTURING_USER`. `"Project Manager"`, `"Site Engineer"` and `"HR Manager"` in the persona
+seeds are persona names, not roles.
+
+**Groups.** Each keeps the type and order its callers had. A group read with `&` against
+`frappe.get_roles()` is a set; one placed into DocPerm rows, workflow rows or messages is a tuple
+or list in a fixed order. Two groups with the same members but a different type or order are
+separate names, so neither caller changes.
+
+| You need | Use | Type |
+|---|---|---|
+| The admin gate (settings, users, personas, templates, workspaces, Project Settings, full-day hours) | `ADMIN_ROLES` | set |
+| The admins every report anchor also gets | `REPORT_ADMIN_ROLES` (`report_access._ADMIN_ROLES`) | tuple: BSA, SM |
+| Who sees every project and every to-do | `OVERSIGHT_ROLES` (`project.EXEMPT_ROLES`, `todo._CAN_SEE_ALL`) | set |
+| Who takes the plain Hold / Close / Stop steps | `PLAIN_STATUS_ROLES` (same members as `OVERSIGHT_ROLES`) | tuple |
+| Who always sees every project / roles a persona change never strips | `ALWAYS_ALL_ROLES` / `PROTECTED_ROLES` | set |
+| Full write on Task, Task Progress Entry, Stage Planning | `LEADERSHIP_ROLES` | set |
+| Who approves a BOQ or an SCO | `BOQ_APPROVE_ROLES` (same members as `LEADERSHIP_ROLES`) | tuple |
+| The Stage Planning workflow transitions | `STAGE_FULL_ROLES` (same members) | list |
+| Site Engineer + Foreman: own-scope, team-only projects, site-confined expenses | `SITE_TEAM_ROLES` | set |
+| Own-scope on an SCO (Site Engineer only) / who sees every SCO | `SCO_OWN_SCOPE_ROLES` / `SCO_BROADER_ROLES` | set |
+| Project visibility that follows the persona (no persona) | `FLIP_ROLES` | set |
+| Purchase Order read narrowed to the user's projects | `PO_SCOPED_ROLES` | frozenset |
+| Who disburses petty cash and approves expenses | `PETTY_CASH_DISBURSE_ROLES` | tuple |
+| Who manages finance accounts / reads the finance overview | `FINANCE_MANAGE_ROLES` / `FINANCE_OVERVIEW_ROLES` (same members) | set / frozenset |
+| Expenses never site-confined | `UNRESTRICTED_EXPENSE_ROLES` | set |
+| Project Finance reports, Accounting Dimension read, the PM + QS finance removal | `PF_REPORT_ROLES`, `ACCOUNTING_DIMENSION_READ_ROLES`, `PM_QS_FINANCE_ROLES` | tuple |
+| Estimation writers, UOM read, Rate Master update from a PO, Sales workspace, Terms library | `ESTIMATION_ROLES`, `UOM_READ_ROLES`, `RATE_UPDATE_GOVERNANCE_ROLES`, `SALES_WORKSPACE_ROLES`, `TERMS_FULL_ROLES` | tuple |
+| Item Group and Warehouse owners / Stock Entry owners | `STOCK_OWNER_ROLES` / `STOCK_ENTRY_OWNER_ROLES` (same members, another order) | tuple |
+| Every Stock Entry purpose (ERPNext stock roles) | `STOCK_UNRESTRICTED_ROLES` | set |
+| The stock reports | `STOCK_REPORT_ROLES` (one object: `setup` finds those anchors with `is`) | tuple |
+| Procurement and finance documents seen company-wide | `COMPANY_WIDE_DOCUMENT_ROLES` | tuple |
+| The old opt-in Purchase Order Approval's roles (a patch reads them) | `LEGACY_PURCHASE_ORDER_ROLES` | list |
+| Subcontract, Measurement Book, Subcontractor Bill / Work Order | `SUBCONTRACT_FULL_ROLES`, `SUBCONTRACT_READ_ROLES`, `MB_FULL_ROLES`, `BILL_FULL_ROLES` | tuple |
+| Mobile app: Field Attendance creators / every persona but the BSA | `MOBILE_FIELD_ATT_ROLES` / `MOBILE_ALL_ROLES` | tuple |
+
+The old module names still work and are the same objects: `api.*.ADMIN_ROLES`,
+`report_access._ADMIN_ROLES`, `setup.BOQ_APPROVE_ROLES`, `setup._STAGE_FULL_ROLES`,
+`stage_planning.FULL_WRITE_ROLES`, `sco.OWN_SCOPE_ROLES` and so on. Patches import
+`default_workflows.LEGACY_PURCHASE_ORDER_ROLES`, `report_access._ADMIN_ROLES` and
+`setup.BUILDSUITE_ROLES`; keep those importable.
+
+**Same name, different members (kept apart).** `OWN_SCOPE_ROLES`: in `permissions/sco` it is the
+Site Engineer only (`SCO_OWN_SCOPE_ROLES`); in `permissions/stage_planning` and
+`permissions/task_progress_entry` it is the Site Engineer and the Foreman (`SITE_TEAM_ROLES`).
+`_ADMIN_ROLES`: in `report_access` a tuple (`REPORT_ADMIN_ROLES`), in `api/project_settings` a set
+(`ADMIN_ROLES`), and in `api/home` the persona slugs `("admin", "bsa")`, not roles.
+
+**Not here, on purpose.**
+
+- `api/home._ADMIN_ROLES` and `api/my_work`'s `OWNER` / `OFFICE` / `SITE` hold persona slugs
+  (`Persona.slug`, from the user's persona), not roles. A user's slug and roles can differ (a PM
+  persona with System Manager, a BSA with no persona), so they stay as they are.
+- The permission maps (`*_ROLE_PERMS`, `_REPORT_ANCHORS`, `_FILE_REPORT_ROLES`,
+  `default_workflows._WORKFLOW_ROLES`, `project_scope.MAINTAINER_ROLES` / `PICKER_ROLES`,
+  `stock_entry.STOCK_ENTRY_PURPOSE_ROLES`, `seed_workspaces.PERSONA_ROLE`) stay beside the code
+  that applies them; they spell their roles with these constants.
+- Groups derived from a map stay beside it: `setup.BUILDSUITE_ROLES` (the keys of
+  `PROJECT_ROLE_PERMS`), `setup.LEAD_CONVERTER_ROLES`, `setup.BILLING_PARTY_ROLES`,
+  `utils/employee_permissions.ROSTER_ROLES`, and `api/permission.ALLOWED_ROLES`
+  (`SYSTEM_MANAGER` plus `BUILDSUITE_ROLES`).
+- `"Administrator"` and `"Guest"` where they are user names (`user == "Administrator"`,
+  `api/users.SYSTEM_ACCOUNTS`).

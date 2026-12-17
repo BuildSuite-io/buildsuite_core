@@ -11,6 +11,7 @@ from frappe import _
 from frappe.query_builder.functions import Sum
 from frappe.utils import flt
 
+from buildsuite_core.permissions.roles import FINANCE_OVERVIEW_ROLES
 from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils.project import default_company
 
@@ -23,15 +24,8 @@ CASHBANK_ROUTE = "/project-finance/report/cashbank"
 # the financial position too: the company-wide money is for the Director, the Accountant and the
 # admins only (client decision, 2026-12-16). A role that merely reads invoices, bills or payments
 # (QS, Estimator, Procurement Officer, Store Keeper, PM, ...) keeps reading those documents, not
-# these totals; the reports themselves stay with their anchors' roles (report_access).
-FINANCE_OVERVIEW_ROLES = frozenset(
-	{
-		"BuildSuite Director",
-		"BuildSuite Accountant",
-		"BuildSuite Administrator",
-		"System Manager",
-	}
-)
+# these totals (FINANCE_OVERVIEW_ROLES); the reports themselves stay with their anchors' roles
+# (report_access).
 
 
 def reads_finance_overview(user: str | None = None) -> bool:

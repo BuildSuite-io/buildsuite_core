@@ -3,11 +3,12 @@ from frappe import _
 
 from buildsuite_core.permissions.procurement_status import writes_only_as_director
 from buildsuite_core.permissions.resource_map import RESOURCE_DOCTYPES
+from buildsuite_core.permissions.roles import SYSTEM_MANAGER
 from buildsuite_core.permissions.setup import BUILDSUITE_ROLES, STATUS_STEP_DOCTYPES
 
 # Roles permitted to open the BuildSuite Core app. System Manager is always allowed;
 # the BuildSuite personas are sourced from the permission seed to avoid drift.
-ALLOWED_ROLES = {"System Manager", *BUILDSUITE_ROLES}
+ALLOWED_ROLES = {SYSTEM_MANAGER, *BUILDSUITE_ROLES}
 
 
 def has_app_permission() -> bool:

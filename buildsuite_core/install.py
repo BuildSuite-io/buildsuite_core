@@ -8,6 +8,7 @@ from buildsuite_core.custom_property_list.property_field import (
 	PROJECT_SCOPE_INDEXED_DOCTYPES,
 	get_property_setters,
 )
+from buildsuite_core.permissions.roles import BUILDSUITE_ADMINISTRATOR, SYSTEM_MANAGER
 
 # Default DocPerms are applied by permissions.setup.setup_record_permissions — invoked on
 # demand via the Restore Default Permissions admin action (api.role_permissions), NOT on migrate.
@@ -377,7 +378,7 @@ def ensure_full_day_permissions():
 	may read or edit it. Idempotent."""
 	from frappe.permissions import add_permission, update_permission_property
 
-	for role in ("System Manager", "BuildSuite Administrator"):
+	for role in (SYSTEM_MANAGER, BUILDSUITE_ADMINISTRATOR):
 		if not frappe.db.exists("Role", role):
 			continue
 		add_permission("Company", role, 1)

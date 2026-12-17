@@ -20,6 +20,7 @@ from urllib.parse import quote
 import frappe
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
+from buildsuite_core.permissions.roles import SYSTEM_MANAGER
 from buildsuite_core.utils.project import default_company
 from buildsuite_core.utils.task import assigned_to_filter
 
@@ -125,7 +126,7 @@ def _resolve_role(user):
 	if role:
 		return role
 	roles = set(frappe.get_roles(user))
-	if user == "Administrator" or "System Manager" in roles:
+	if user == "Administrator" or SYSTEM_MANAGER in roles:
 		return "admin"
 	return "site-engineer"
 

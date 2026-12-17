@@ -14,6 +14,8 @@ Overview is always shown and is never a toggle."""
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.roles import ADMIN_ROLES
+
 SETTINGS = "Project Settings"
 CHILD = "Project Tab Visibility"
 
@@ -30,7 +32,7 @@ PROJECT_TABS = (
 	("team", "Team"),
 )
 _LABELS = dict(PROJECT_TABS)
-_ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
+_ADMIN_ROLES = ADMIN_ROLES
 
 
 def _require_admin():
