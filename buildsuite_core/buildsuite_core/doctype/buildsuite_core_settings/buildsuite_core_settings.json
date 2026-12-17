@@ -7,6 +7,8 @@
   "project_section",
   "project_naming",
   "rate_master_update_threshold",
+  "review_rate_tolerance",
+  "review_scope_change_share",
   "subcontract_section",
   "default_subcontractor_expense_account",
   "finance_section",
@@ -36,6 +38,20 @@
    "fieldname": "rate_master_update_threshold",
    "fieldtype": "Percent",
    "label": "Rate Master Update Threshold (%)"
+  },
+  {
+   "default": "5.0",
+   "description": "In Review, a material request line priced more than this over its Rate Master is flagged.",
+   "fieldname": "review_rate_tolerance",
+   "fieldtype": "Percent",
+   "label": "Review Rate Tolerance (%)"
+  },
+  {
+   "default": "5.0",
+   "description": "In Review, a scope change order adding more than this share to the approved estimate is flagged.",
+   "fieldname": "review_scope_change_share",
+   "fieldtype": "Percent",
+   "label": "Review Scope Change Share (%)"
   },
   {
    "fieldname": "subcontract_section",
@@ -96,7 +112,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-14 10:00:00.000000",
+ "modified": "2026-12-17 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Core Settings",

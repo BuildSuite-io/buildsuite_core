@@ -54,10 +54,24 @@ COUNT_TTL = 60  # seconds the badge count is cached per person
 SENT_BACK = PREFIX
 
 # Thresholds the checks use (the prototype's; one place to change them).
+# The rate tolerance and the scope-change share are BuildSuite Core Settings (review_threshold).
 URGENT_DAYS = 2  # a material request needed within this many days is urgent
-RATE_TOLERANCE = 0.05  # a line priced more than 5% over the Rate Master is flagged
-SCO_IMPACT_SHARE = 0.05  # a scope change adding more than 5% to the approved estimate is flagged
 EXPENSE_LARGE = 25000  # an expense at or above this is flagged
+
+
+def review_threshold(fieldname: str) -> float:
+	"""A Review threshold from BuildSuite Core Settings as a fraction (5% -> 0.05); 5% if unset.
+
+	fieldname: review_rate_tolerance (a material request line priced more than this over the
+	Rate Master is flagged) or review_scope_change_share (a scope change adding more than this
+	share to the approved estimate is flagged).
+	"""
+	pct = 0
+	# Until the site migrates the field doesn't exist yet: keep the 5% the checks always used.
+	if frappe.get_meta("BuildSuite Core Settings").has_field(fieldname):
+		pct = flt(frappe.db.get_single_value("BuildSuite Core Settings", fieldname))
+	return (pct or 5.0) / 100
+
 
 SPEC = {
 	"mr": {
@@ -539,9 +553,10 @@ def _mr_checks(doc, lines):
 		if masters
 		else {}
 	)
+	tolerance = review_threshold("review_rate_tolerance")
 	for l in lines:
 		ref = flt(rates.get(item_masters.get(l["item_code"])))
-		if ref and l["rate"] > ref * (1 + RATE_TOLERANCE):
+		if ref and l["rate"] > ref * (1 + tolerance):
 			checks.append(
 				_check(
 					False,
@@ -651,11 +666,12 @@ def _sco_checks(row):
 	if planned:
 		share = flt(row.impact) / flt(planned)
 		pct = round(share * 100, 1)
+		limit = review_threshold("review_scope_change_share")
 		checks.append(
 			_check(
-				share <= SCO_IMPACT_SHARE,
+				share <= limit,
 				_("Adds {0}% to the approved estimate ({1})").format(pct, _money(planned, row.company))
-				if share > SCO_IMPACT_SHARE
+				if share > limit
 				else _("Adds {0}% to the approved estimate").format(pct),
 			)
 		)
