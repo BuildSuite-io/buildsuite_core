@@ -170,6 +170,57 @@ class TestTaskProgressEntry(BuildSuiteTestCase):
 			self._file_tpe(t.name, 0)
 		self.assertEqual(frappe.db.count("Task Progress Entry", {"task": t.name}), 0)
 
+	def test_blocked_day_at_current_progress_allowed(self):
+		# A day lost to a blocker is logged at the task's current progress, unchanged.
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		self._file_tpe(t.name, 40)
+		tpe = self._file_tpe(t.name, 40, blocker=1, blocker_detail="Crane broke down")
+		self.assertTrue(tpe.name)
+		self.assertEqual(frappe.db.count("Task Progress Entry", {"task": t.name}), 2)
+		t.reload()
+		self.assertEqual(t.progress, 40)
+		self.assertEqual(t.task_status, "In Progress")
+
+	def test_blocked_first_day_at_zero_allowed(self):
+		# A blocked first day records 0% and leaves the task Yet To Start.
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		tpe = self._file_tpe(t.name, 0, blocker=1, blocker_detail="Site access refused")
+		self.assertTrue(tpe.name)
+		t.reload()
+		self.assertEqual(t.progress, 0)
+		self.assertEqual(t.task_status, "Yet To Start")
+
+	def test_blocked_entry_cannot_lower_progress(self):
+		# The blocker exemption allows "no change", never a drop.
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		self._file_tpe(t.name, 50)
+		with self.assertRaises(frappe.ValidationError):
+			self._file_tpe(t.name, 40, blocker=1, blocker_detail="Rain")
+		with self.assertRaises(frappe.ValidationError):
+			self._file_tpe(t.name, 0, blocker=1, blocker_detail="Rain")
+		self.assertEqual(frappe.db.count("Task Progress Entry", {"task": t.name}), 1)
+		t.reload()
+		self.assertEqual(t.progress, 50)
+
+	def test_unblocked_entry_rules_unchanged(self):
+		# Without the blocker flag, 0% and a repeat of the current value are still rejected.
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		with self.assertRaises(frappe.ValidationError):
+			self._file_tpe(t.name, 0)
+		self._file_tpe(t.name, 30)
+		with self.assertRaises(frappe.ValidationError):
+			self._file_tpe(t.name, 30)
+		with self.assertRaises(frappe.ValidationError):
+			self._file_tpe(t.name, 20)
+		self._file_tpe(t.name, 45)
+		t.reload()
+		self.assertEqual(t.progress, 45)
+		self.assertEqual(t.task_status, "In Progress")
+
 	def test_tpe_noop_edit_rejected(self):
 		# Opening an entry and saving with nothing changed is blocked (no duplicate).
 		p = self._make_project(company=self.company)

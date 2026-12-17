@@ -1942,6 +1942,7 @@ Progress entry not found.,لم يُعثر على قيد الإنجاز.
 Progress entry updated,تم تحديث قيد الإنجاز
 Progress must be between 0 and 100,يجب أن يكون الإنجاز بين 0 و100
 Progress must increase — enter a value above the current {0}%. Entries are cumulative.,يجب أن يزداد الإنجاز — أدخل قيمة أعلى من {0}% الحالية. القيود تراكمية.
+A blocked day can't lower progress — enter the current {0}% or more.,لا يمكن ليوم فيه عائق أن يخفّض الإنجاز — أدخل {0}% الحالية أو أكثر.
 Project is required,المشروع مطلوب
 Project · WP,المشروع · حزمة العمل
 "Project, task & date",المشروع والمهمة والتاريخ

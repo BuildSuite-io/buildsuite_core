@@ -159,10 +159,13 @@ class TaskProgressEntry(Document):
 		# progress than the task already has. So an entry can't be 0%, can't repeat the
 		# current value (a no-op duplicate), can't go backwards, and can't exceed 100%.
 		# Reject (throw) so nothing is persisted, rather than logging a dead row.
+		# Exception: a blocked day (blocker set) may record the current progress unchanged,
+		# including 0% on a task with no progress yet, so a day lost to a blocker can be
+		# logged. It still can't go below the current progress.
 		value = flt(self.cumulative_progress or 0)
 		if value > 100:
 			frappe.throw(_("Cumulative progress can't exceed 100%."))
-		if value <= 0:
+		if value <= 0 and not self.blocker:
 			frappe.throw(_("A progress entry can't be 0% — record the progress actually made."))
 
 		# Floor = highest cumulative already recorded on the task by any OTHER entry
@@ -178,14 +181,14 @@ class TaskProgressEntry(Document):
 			default=0,
 		)
 		label = floor if floor % 1 else int(floor)
-		if abs(value - floor) < 0.001:
+		if abs(value - floor) < 0.001 and not self.blocker:
 			frappe.throw(
 				_(
 					"No changes made — {0}% is already the task's current progress. "
 					"A progress entry has to increase it."
 				).format(label)
 			)
-		if value < floor:
+		if value < floor and not (self.blocker and abs(value - floor) < 0.001):
 			frappe.throw(
 				_(
 					"Progress can't go backwards — {0}% is below the task's current progress ({1}%). "
@@ -220,7 +223,8 @@ class TaskProgressEntry(Document):
 		# status value and throws on save.
 		if task.progress >= 100:
 			task.task_status = "Completed"
-		elif task.task_status in (None, "", "Yet To Start"):
+		elif task.task_status in (None, "", "Yet To Start") and not (self.blocker and task.progress <= 0):
+			# A blocked day at 0% records no work, so the task stays Yet To Start.
 			task.task_status = "In Progress"
 		task.save(ignore_permissions=True)
 

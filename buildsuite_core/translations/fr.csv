@@ -1942,6 +1942,7 @@ Progress entry not found.,Saisie d’avancement introuvable.
 Progress entry updated,Saisie d’avancement mise à jour
 Progress must be between 0 and 100,L’avancement doit être compris entre 0 et 100
 Progress must increase — enter a value above the current {0}%. Entries are cumulative.,L’avancement doit augmenter — saisissez une valeur supérieure aux {0} % actuels. Les saisies sont cumulatives.
+A blocked day can't lower progress — enter the current {0}% or more.,Un jour bloqué ne peut pas faire baisser l’avancement — saisissez les {0} % actuels ou plus.
 Project is required,Le projet est obligatoire
 Project · WP,Projet · lot
 "Project, task & date","Projet, tâche et date"
