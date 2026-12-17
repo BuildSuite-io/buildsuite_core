@@ -8,6 +8,8 @@ beyond DocPerm, it only declines to object.
 
 import frappe
 
+from buildsuite_core.permissions.roles import ALWAYS_ALL_ROLES, FLIP_ROLES, OVERSIGHT_ROLES, SITE_TEAM_ROLES
+
 # Persona.project_visibility — how much of the project tree a persona's users see. Set per persona
 # (Settings > Personas, or the Persona form in the desk), so a site can scope a persona differently
 # without a code change.
@@ -15,33 +17,16 @@ ALL_PROJECTS = "All projects"  # every project their role permissions allow
 UNTIL_TEAMED = "All projects until added to a team"  # then only the projects whose team they're on
 TEAM_ONLY = "Team projects only"  # only the projects whose team they're on
 
-# System Manager is the platform administrator: never scoped, whatever their persona says.
-ALWAYS_ALL_ROLES = {"System Manager"}
+# System Manager is the platform administrator: never scoped, whatever their persona says
+# (ALWAYS_ALL_ROLES).
 
 # --------------------------------------------------------------------------------------------- #
 # The role-based rule this replaced. Still used, but only for a user who has NO persona (one who
 # predates personas, or was given BuildSuite roles by hand) and to seed each existing custom
 # persona's setting from its roles when the field arrived (patches/set_persona_project_visibility).
 # --------------------------------------------------------------------------------------------- #
-EXEMPT_ROLES = {
-	"BuildSuite Director",
-	"System Manager",
-	"BuildSuite Administrator",
-}
-FLIP_ROLES = {
-	"BuildSuite PM",
-	"BuildSuite HR Manager",
-	"BuildSuite Estimator",
-	"BuildSuite QS",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Store Keeper",
-	"BuildSuite Accountant",
-}
-
-TEAM_ONLY_ROLES = {
-	"BuildSuite Site Engineer",
-	"BuildSuite Foreman",
-}
+EXEMPT_ROLES = OVERSIGHT_ROLES
+TEAM_ONLY_ROLES = SITE_TEAM_ROLES
 
 
 def visibility_from_roles(roles):

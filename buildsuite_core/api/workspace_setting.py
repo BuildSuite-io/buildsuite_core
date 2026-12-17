@@ -19,9 +19,9 @@ import frappe
 from frappe import _
 
 from buildsuite_core.permissions.resource_map import route_doctype
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 from buildsuite_core.utils.amend import amended_copy
 
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 SETTINGS = "Workspace Setting"
 
 # The live BuildSuite workspaces that expose a configurable Reports group.

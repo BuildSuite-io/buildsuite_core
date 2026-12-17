@@ -14,12 +14,14 @@ import frappe
 from frappe import _
 from frappe.utils import strip_html
 
+from buildsuite_core.permissions.roles import OVERSIGHT_ROLES
+
 DOCTYPE = "ToDo"
 _STATUSES = ("Open", "In Progress", "Closed", "Cancelled")
 _STATUS_OPTIONS = "Open\nIn Progress\nClosed\nCancelled"
 _PRIORITIES = ("High", "Medium", "Low")
 # Roles that see every to-do (mirrors the prototype's TODO_ADMIN_ROLES: director/admin/bsa).
-_CAN_SEE_ALL = {"System Manager", "BuildSuite Administrator", "BuildSuite Director"}
+_CAN_SEE_ALL = OVERSIGHT_ROLES
 # reference_type -> the field to show as the record's label (fallback: its name).
 _REF_TITLE = {
 	"Project": "project_name",

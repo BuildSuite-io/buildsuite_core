@@ -10,21 +10,14 @@ approve (approval is gated to BOQ_APPROVE_ROLES in api/sco.py). Foreman / Store 
 
 import frappe
 
+from buildsuite_core.permissions.roles import SCO_BROADER_ROLES, SCO_OWN_SCOPE_ROLES
+
 # Roles restricted to their own change orders.
-OWN_SCOPE_ROLES = {"BuildSuite Site Engineer"}
+OWN_SCOPE_ROLES = SCO_OWN_SCOPE_ROLES
 
 # Roles that grant the broader "see everything" access; a user holding any of these
 # is NOT own-scoped even if they also hold an own-scope role.
-_BROADER_ROLES = {
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite QS",
-	"BuildSuite Administrator",
-	"System Manager",
-	"BuildSuite Estimator",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Accountant",
-}
+_BROADER_ROLES = SCO_BROADER_ROLES
 
 
 def _is_own_scoped(user):

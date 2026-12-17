@@ -13,7 +13,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
+from buildsuite_core.permissions.roles import ADMIN_ROLES, SYSTEM_MANAGER
+
 SYSTEM_ACCOUNTS = ["Administrator", "Guest"]
 
 
@@ -61,7 +62,7 @@ def get_hidden_user_names():
 	unaffected — this only feeds the SPA's pickers."""
 	hidden = set(SYSTEM_ACCOUNTS)
 	sysman = frappe.get_all(
-		"Has Role", filters={"role": "System Manager", "parenttype": "User"}, pluck="parent"
+		"Has Role", filters={"role": SYSTEM_MANAGER, "parenttype": "User"}, pluck="parent"
 	)
 	if sysman:
 		with_persona = set(

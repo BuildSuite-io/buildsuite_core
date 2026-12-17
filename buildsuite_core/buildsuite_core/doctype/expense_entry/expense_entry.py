@@ -9,20 +9,15 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from buildsuite_core.permissions.roles import SITE_TEAM_ROLES, UNRESTRICTED_EXPENSE_ROLES
 from buildsuite_core.utils.petty_cash import employee_for_user
 
 # M3 (Project Finance): a site role may record spend only against petty cash, and only
 # with themselves as the holder — "site roles are confined to their own money". Accounts
 # and the admin tier may record against any holder / any account (corrections, back-dated
 # entries), so holding any of those roles lifts the confinement.
-_SITE_CONFINED_ROLES = {"BuildSuite Site Engineer", "BuildSuite Foreman"}
-_UNRESTRICTED_EXPENSE_ROLES = {
-	"BuildSuite Accountant",
-	"BuildSuite Director",
-	"BuildSuite Administrator",
-	"System Manager",
-	"Administrator",
-}
+_SITE_CONFINED_ROLES = SITE_TEAM_ROLES
+_UNRESTRICTED_EXPENSE_ROLES = UNRESTRICTED_EXPENSE_ROLES
 
 
 class ExpenseEntry(Document):
@@ -281,7 +276,9 @@ def get_petty_cash_account(company, throw=True):
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_petty_cash_account_query(doctype: str, txt: str, searchfield: str, start: str, page_len: str, filters: str):
+def get_petty_cash_account_query(
+	doctype: str, txt: str, searchfield: str, start: str, page_len: str, filters: str
+):
 	"""Return only the petty cash account for the given company."""
 	company = (filters or {}).get("company")
 	if not company:
@@ -310,7 +307,9 @@ def get_petty_cash_account_query(doctype: str, txt: str, searchfield: str, start
 
 @frappe.whitelist()
 @frappe.validate_and_sanitize_search_inputs
-def get_employee_for_petty_cash_user(doctype: str, txt: str, searchfield: str, start: str, page_len: str, filters: str):
+def get_employee_for_petty_cash_user(
+	doctype: str, txt: str, searchfield: str, start: str, page_len: str, filters: str
+):
 	"""Return only the employee record linked to the logged-in Petty Cash user."""
 	user = (filters or {}).get("user")
 	if not user:

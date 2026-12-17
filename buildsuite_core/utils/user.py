@@ -28,14 +28,14 @@ deleted.
 
 import frappe
 
+from buildsuite_core.permissions.roles import PROTECTED_ROLES
 from buildsuite_core.permissions.setup import WORKFLOW_EDITOR_ROLE
 
 # Frappe-internal roles this hook must never revoke on a persona switch. System Manager is
 # deliberately NOT here: the "System Manager (Admin)" persona grants it, so leaving that persona
 # must be able to strip it — like any other persona-granted role. A System Manager role added
 # MANUALLY on top of a field persona still survives (only the previous persona's own grants are
-# ever eligible for stripping), so this set only needs Frappe's own housekeeping roles.
-PROTECTED_ROLES = {"Administrator", "All", "Guest"}
+# ever eligible for stripping), so PROTECTED_ROLES only needs Frappe's own housekeeping roles.
 
 
 def _persona_roles(persona):

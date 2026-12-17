@@ -11,14 +11,10 @@ Planning Approval workflow (see setup_stage_planning_workflow), not DocPerm.
 import frappe
 
 from buildsuite_core.permissions.project import _is_project_member, _is_scoped
+from buildsuite_core.permissions.roles import LEADERSHIP_ROLES, SITE_TEAM_ROLES
 
-FULL_WRITE_ROLES = {
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Administrator",
-	"System Manager",
-}
-OWN_SCOPE_ROLES = {"BuildSuite Site Engineer", "BuildSuite Foreman"}
+FULL_WRITE_ROLES = LEADERSHIP_ROLES
+OWN_SCOPE_ROLES = SITE_TEAM_ROLES
 
 # Workflow states in which an own-scope creator may still edit/delete their stage.
 _EDITABLE_STATES = {None, "", "Draft", "Rejected"}

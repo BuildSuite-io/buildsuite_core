@@ -15,15 +15,11 @@ Creator = Frappe's built-in `owner`. Assignee = Frappe-native assignment (`_assi
 import frappe
 
 from buildsuite_core.permissions.project import _is_project_member, _is_scoped
+from buildsuite_core.permissions.roles import FOREMAN, LEADERSHIP_ROLES, SITE_ENGINEER
 
 # Roles with unrestricted write/create/delete within their visible projects —
 # no own-scope restriction applies to them.
-FULL_TASK_WRITE_ROLES = {
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Administrator",
-	"System Manager",
-}
+FULL_TASK_WRITE_ROLES = LEADERSHIP_ROLES
 
 
 def _is_assignee(doc, user):
@@ -40,9 +36,9 @@ def _can_modify_task(doc, user):
 	roles = set(frappe.get_roles(user))
 	if roles & FULL_TASK_WRITE_ROLES:
 		return True
-	if "BuildSuite Site Engineer" in roles and doc.owner == user:
+	if SITE_ENGINEER in roles and doc.owner == user:
 		return True
-	if "BuildSuite Foreman" in roles and (doc.owner == user or _is_assignee(doc, user)):
+	if FOREMAN in roles and (doc.owner == user or _is_assignee(doc, user)):
 		return True
 	return False
 

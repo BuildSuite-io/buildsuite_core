@@ -23,6 +23,21 @@ runs them). Seeded create-if-missing so an admin's later role edits survive migr
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	DIRECTOR,
+	ESTIMATOR,
+	FOREMAN,
+	HR_MANAGER,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	REPORT_ADMIN_ROLES,
+	SITE_ENGINEER,
+	STOCK_REPORT_ROLES,
+	STORE_KEEPER,
+)
+
 # Anchor Report records are namespaced so they never collide with an ERPNext/standard report of
 # the same title (e.g. ERPNext ships a "Purchase Register" Script Report with its own roles). The
 # name is backend-only — tiles and the Vue views keep their clean labels.
@@ -31,19 +46,11 @@ _REPORT_PREFIX = "BuildSuite "
 _ANCHOR_MODULE = "BuildSuite Core"
 
 # Every report also grants these, so admins always see everything.
-_ADMIN_ROLES = ("BuildSuite Administrator", "System Manager")
+_ADMIN_ROLES = REPORT_ADMIN_ROLES
 
 # The stock reports are quantities, so the people who read the stock balance (prototype S481). The
 # QS reads them too, to check the material at site against the BOQ.
-_STOCK_REPORT_ROLES = (
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite QS",
-	"BuildSuite Site Engineer",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Store Keeper",
-	"BuildSuite Accountant",
-)
+_STOCK_REPORT_ROLES = STOCK_REPORT_ROLES
 
 # (report_name, ref_doctype, spa_route, roles) — the SPA route is the custom Vue view the tile
 # opens; ref_doctype anchors the Report to its primary subject. Roles are persona roles only; the
@@ -55,31 +62,31 @@ _REPORT_ANCHORS = (
 		"Profit and Loss",
 		"GL Entry",
 		"/project-finance/report/pnl",
-		("BuildSuite Director", "BuildSuite Accountant"),
+		(DIRECTOR, ACCOUNTANT),
 	),
 	(
 		"Receivables and Payables",
 		"Sales Invoice",
 		"/project-finance/report/aged",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+		(DIRECTOR, PM, ACCOUNTANT),
 	),
 	(
 		"Financial Position",
 		"Account",
 		"/project-finance/report/position",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+		(DIRECTOR, PM, ACCOUNTANT),
 	),
 	(
 		"Expense Summary",
 		"Expense Entry",
 		"/project-finance/report/expenses",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+		(DIRECTOR, PM, ACCOUNTANT),
 	),
 	(
 		"Cash and Bank Statement",
 		"Account",
 		"/project-finance/report/cashbank",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+		(DIRECTOR, PM, ACCOUNTANT),
 	),
 	# Petty Cash is visible to every persona (matrix).
 	(
@@ -87,16 +94,16 @@ _REPORT_ANCHORS = (
 		"Petty Cash Request",
 		"/project-finance/report/petty",
 		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite Estimator",
-			"BuildSuite QS",
-			"BuildSuite Site Engineer",
-			"BuildSuite Foreman",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Store Keeper",
-			"BuildSuite Accountant",
-			"BuildSuite HR Manager",
+			DIRECTOR,
+			PM,
+			ESTIMATOR,
+			QS,
+			SITE_ENGINEER,
+			FOREMAN,
+			PROCUREMENT_OFFICER,
+			STORE_KEEPER,
+			ACCOUNTANT,
+			HR_MANAGER,
 		),
 	),
 	# --- Procurement ---
@@ -105,11 +112,11 @@ _REPORT_ANCHORS = (
 		"Material Request",
 		"/procurement/report/requests-to-order",
 		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite Site Engineer",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Store Keeper",
+			DIRECTOR,
+			PM,
+			SITE_ENGINEER,
+			PROCUREMENT_OFFICER,
+			STORE_KEEPER,
 		),
 	),
 	(
@@ -117,11 +124,11 @@ _REPORT_ANCHORS = (
 		"Purchase Order",
 		"/procurement/report/delivery-followup",
 		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite Site Engineer",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Store Keeper",
+			DIRECTOR,
+			PM,
+			SITE_ENGINEER,
+			PROCUREMENT_OFFICER,
+			STORE_KEEPER,
 		),
 	),
 	(
@@ -135,12 +142,12 @@ _REPORT_ANCHORS = (
 		"Purchase Order",
 		"/procurement/report/rate-check",
 		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite Estimator",
-			"BuildSuite QS",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Accountant",
+			DIRECTOR,
+			PM,
+			ESTIMATOR,
+			QS,
+			PROCUREMENT_OFFICER,
+			ACCOUNTANT,
 		),
 	),
 	# As the documents it reads (permissions.setup.RFQ_ROLE_PERMS): the Director and the
@@ -149,19 +156,19 @@ _REPORT_ANCHORS = (
 		"Supplier Quotation Comparison",
 		"Supplier Quotation",
 		"/procurement/supplier-quotation-comparison",
-		("BuildSuite Director", "BuildSuite Procurement Officer"),
+		(DIRECTOR, PROCUREMENT_OFFICER),
 	),
 	(
 		"Purchase Register",
 		"Purchase Order",
 		"/procurement/report/purchase-register",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Procurement Officer", "BuildSuite Accountant"),
+		(DIRECTOR, PM, PROCUREMENT_OFFICER, ACCOUNTANT),
 	),
 	(
 		"Consumption by Cost Code",
 		"Stock Entry",
 		"/procurement/report/consumption-by-cost-code",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Procurement Officer", "BuildSuite Accountant"),
+		(DIRECTOR, PM, PROCUREMENT_OFFICER, ACCOUNTANT),
 	),
 	# --- Stock ---
 	("Stock Ledger", "Stock Ledger Entry", "/stock/report/stock-ledger", _STOCK_REPORT_ROLES),
@@ -171,26 +178,26 @@ _REPORT_ANCHORS = (
 		"Labour Attendance Register",
 		"Field Attendance",
 		"/labour-attendance",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant", "BuildSuite HR Manager"),
+		(DIRECTOR, PM, ACCOUNTANT, HR_MANAGER),
 	),
 	(
 		"Overtime Attendance Register",
 		"Field Attendance",
 		"/overtime-attendance",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant", "BuildSuite HR Manager"),
+		(DIRECTOR, PM, ACCOUNTANT, HR_MANAGER),
 	),
 	(
 		"Site Attendance Summary",
 		"Field Attendance",
 		"/workforce/attendance-summary",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant", "BuildSuite HR Manager"),
+		(DIRECTOR, PM, ACCOUNTANT, HR_MANAGER),
 	),
 	# Same roles as Site Attendance Summary: both read the labour registers.
 	(
 		"Labour Cost Summary",
 		"Field Attendance",
 		"/workforce/labour-cost-summary",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant", "BuildSuite HR Manager"),
+		(DIRECTOR, PM, ACCOUNTANT, HR_MANAGER),
 	),
 	# --- Subcontract ---
 	# The daily manpower count, in money: worth, billed, not yet billed, paid, still payable.
@@ -199,12 +206,12 @@ _REPORT_ANCHORS = (
 		"Subcontractor Manpower Entry",
 		"/subcontract/report/labour-count",
 		(
-			"BuildSuite Director",
-			"BuildSuite PM",
-			"BuildSuite QS",
-			"BuildSuite Site Engineer",
-			"BuildSuite Procurement Officer",
-			"BuildSuite Accountant",
+			DIRECTOR,
+			PM,
+			QS,
+			SITE_ENGINEER,
+			PROCUREMENT_OFFICER,
+			ACCOUNTANT,
 		),
 	),
 	# --- Site Execution ---
@@ -212,7 +219,7 @@ _REPORT_ANCHORS = (
 		"Delay Analysis",
 		"Stage Planning",
 		"/reports/delay-analysis",
-		("BuildSuite Director", "BuildSuite PM", "BuildSuite QS", "BuildSuite Site Engineer"),
+		(DIRECTOR, PM, QS, SITE_ENGINEER),
 	),
 )
 
@@ -221,46 +228,46 @@ _REPORT_ANCHORS = (
 # one-time re-baseline patch can reset EXISTING sites in the same pass as the anchors.
 _FILE_REPORT_ROLES = {
 	"Subcontractor Work Order Register": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Site Engineer",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Accountant",
+		DIRECTOR,
+		PM,
+		QS,
+		SITE_ENGINEER,
+		PROCUREMENT_OFFICER,
+		ACCOUNTANT,
 	),
 	"Measurement Book Register": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Site Engineer",
+		DIRECTOR,
+		PM,
+		QS,
+		SITE_ENGINEER,
 	),
 	"Subcontractor Bill Register": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Accountant",
+		DIRECTOR,
+		PM,
+		QS,
+		PROCUREMENT_OFFICER,
+		ACCOUNTANT,
 	),
 	"Client Bill Register": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Accountant",
+		DIRECTOR,
+		PM,
+		QS,
+		ACCOUNTANT,
 	),
 	"Subcontractor Ledger": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Accountant",
+		DIRECTOR,
+		PM,
+		PROCUREMENT_OFFICER,
+		ACCOUNTANT,
 	),
-	"Cost Code Variance": ("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
-	"Billing and Collection": ("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
-	"Subcontractor Position": ("BuildSuite Director", "BuildSuite PM", "BuildSuite Accountant"),
+	"Cost Code Variance": (DIRECTOR, PM, ACCOUNTANT),
+	"Billing and Collection": (DIRECTOR, PM, ACCOUNTANT),
+	"Subcontractor Position": (DIRECTOR, PM, ACCOUNTANT),
 	"Material Status": (
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite Site Engineer",
-		"BuildSuite Foreman",
+		DIRECTOR,
+		PM,
+		SITE_ENGINEER,
+		FOREMAN,
 	),
 }
 

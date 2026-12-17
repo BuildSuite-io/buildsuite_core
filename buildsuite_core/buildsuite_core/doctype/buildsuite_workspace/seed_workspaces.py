@@ -13,20 +13,35 @@ on every migrate/patch.
 
 import frappe
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	BUILDSUITE_ADMINISTRATOR,
+	DIRECTOR,
+	ESTIMATOR,
+	FOREMAN,
+	HR_MANAGER,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	SITE_ENGINEER,
+	STORE_KEEPER,
+	SYSTEM_MANAGER,
+)
+
 # Persona id (roles.js / seed_personas slug) -> the single role it manages.
 PERSONA_ROLE = {
-	"director": "BuildSuite Director",
-	"pm": "BuildSuite PM",
-	"estimator": "BuildSuite Estimator",
-	"qs": "BuildSuite QS",
-	"site-engineer": "BuildSuite Site Engineer",
-	"foreman": "BuildSuite Foreman",
-	"procurement": "BuildSuite Procurement Officer",
-	"store-keeper": "BuildSuite Store Keeper",
-	"accountant": "BuildSuite Accountant",
-	"hr-manager": "BuildSuite HR Manager",
-	"admin": "System Manager",
-	"bsa": "BuildSuite Administrator",
+	"director": DIRECTOR,
+	"pm": PM,
+	"estimator": ESTIMATOR,
+	"qs": QS,
+	"site-engineer": SITE_ENGINEER,
+	"foreman": FOREMAN,
+	"procurement": PROCUREMENT_OFFICER,
+	"store-keeper": STORE_KEEPER,
+	"accountant": ACCOUNTANT,
+	"hr-manager": HR_MANAGER,
+	"admin": SYSTEM_MANAGER,
+	"bsa": BUILDSUITE_ADMINISTRATOR,
 }
 
 # Canonical workspaces, in sidebar order (list index -> sort_order), as in the prototype: Sales
