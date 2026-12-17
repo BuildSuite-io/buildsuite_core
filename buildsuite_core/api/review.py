@@ -631,11 +631,9 @@ def _stage_checks(doc):
 
 
 def _approved_boq_amount(project):
-	if not project:
-		return None
-	return frappe.db.get_value(
-		"BOQ", {"project": project, "status": "Approved"}, "planned_amount", order_by="revision desc"
-	)
+	from buildsuite_core.utils.boq_lookup import approved_boq_amount
+
+	return approved_boq_amount(project)
 
 
 def _sco_checks(row):

@@ -11,7 +11,7 @@ overview. Per BOQ cost code, grouped by cost type, it reconciles three figures c
                 bills, overheads) via boq_actuals.get_actuals_summary. Cost is recognised at
                 consumption, not purchase, so this never double-counts a PO.
 
-Variance = Actual − Planned (over budget is positive), mirroring the report prototype; Committed
+Variance = Actual - Planned (over budget is positive), mirroring the report prototype; Committed
 is shown alongside but is deliberately NOT folded into Variance. A code's cost type is its group's
 dominant BOQ Item.cost_head (by planned amount), so rows group by the same vocabulary Planned is
 expressed in — sidestepping the Planned/Actual cost-head vocabulary mismatch.
@@ -25,6 +25,7 @@ import frappe
 from frappe.utils import flt
 
 from buildsuite_core.api import boq_actuals, subcontract
+from buildsuite_core.utils.boq_lookup import approved_boqs
 
 
 @frappe.whitelist()
@@ -39,7 +40,7 @@ def cost_vs_budget_by_cost_code(project: str):
 		return {"project": project, "boq": None, "rows": []}
 
 	# Only Approved BOQs are authoritative for costing (mirrors get_project_cost_codes).
-	boqs = frappe.get_all("BOQ", filters={"project": project, "status": "Approved"}, pluck="name")
+	boqs = approved_boqs(project)
 
 	# Committed + Actual are project-scoped and keyed by the group cost-code string, so Planned is
 	# aggregated by that same string below — the three maps line up on the group code.

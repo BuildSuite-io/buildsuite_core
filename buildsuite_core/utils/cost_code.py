@@ -18,6 +18,8 @@ project's approved estimate (validate), used by Timesheet, Machinery Usage and F
 import frappe
 from frappe import _
 
+from buildsuite_core.utils.boq_lookup import approved_boqs
+
 FIELDS = ("cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
 
 
@@ -93,7 +95,7 @@ def project_codes(project) -> list:
 	"<code> · <first 50 characters of the description>". Two Approved BOQs list their codes twice."""
 	if not project:
 		return []
-	boqs = frappe.get_all("BOQ", filters={"project": project, "status": "Approved"}, pluck="name")
+	boqs = approved_boqs(project)
 	if not boqs:
 		return []
 
