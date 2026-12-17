@@ -482,14 +482,7 @@ export function useScheduleTimeline({
 		if (!dateRange.value) return [];
 		const out = [];
 		const cursor = new Date(dateRange.value.minMs);
-		const stride =
-			viewMode.value === "day"
-				? 1
-				: viewMode.value === "week"
-				? 7
-				: viewMode.value === "month"
-				? 30
-				: 90;
+		const stride = viewMode.value === "day" ? 1 : 7;
 		while (cursor.getTime() < dateRange.value.maxMs) {
 			let label = "";
 			if (viewMode.value === "day") label = String(cursor.getDate());
@@ -498,7 +491,13 @@ export function useScheduleTimeline({
 				label = cursor.toLocaleDateString(dateLocale(), { ...LATN_DATE, month: "short" });
 			else label = `Q${Math.floor(cursor.getMonth() / 3) + 1}`;
 			out.push({ label, x: dateToX(msToISO(cursor.getTime())) });
-			cursor.setDate(cursor.getDate() + stride);
+			// Month and quarter ticks step by calendar month from the range start (always the 1st):
+			// a 30 / 90-day stride drifts off the month starts, so a month was labelled twice or
+			// skipped (and a quarter repeated).
+			if (viewMode.value === "month") cursor.setMonth(cursor.getMonth() + 1);
+			else if (viewMode.value === "quarter")
+				cursor.setMonth(cursor.getMonth() - (cursor.getMonth() % 3) + 3);
+			else cursor.setDate(cursor.getDate() + stride);
 		}
 		return out;
 	});
