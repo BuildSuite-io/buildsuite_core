@@ -216,7 +216,7 @@ watch(
 // Live validation — surface the monotonic error the moment the value drops
 // below the floor (or out of range), instead of waiting for submit.
 watch(
-	() => [form.progressPct, progressFloor.value],
+	() => [form.progressPct, progressFloor.value, form.blockerFlag],
 	() => {
 		const raw = form.progressPct;
 		if (raw === "" || raw === null) {
@@ -229,6 +229,19 @@ watch(
 				...errors.value,
 				progressPct: __("Progress must be between 0 and 100"),
 			};
+		} else if (form.blockerFlag) {
+			// A blocked day may keep the current progress (even 0%), never lower it.
+			if (pct < progressFloor.value) {
+				errors.value = {
+					...errors.value,
+					progressPct: __(
+						"A blocked day can't lower progress — enter the current {0}% or more.",
+						[progressFloor.value]
+					),
+				};
+			} else {
+				clearError("progressPct");
+			}
 		} else if (pct <= 0) {
 			errors.value = {
 				...errors.value,
@@ -247,6 +260,17 @@ watch(
 		} else {
 			clearError("progressPct");
 		}
+	}
+);
+
+// Ticking Blocker defaults the entry to the task's current progress (a blocked day
+// usually adds none); a value already above it is kept.
+watch(
+	() => form.blockerFlag,
+	(on) => {
+		const pct = Number(form.progressPct);
+		if (on && (form.progressPct === "" || Number.isNaN(pct) || pct < progressFloor.value))
+			form.progressPct = progressFloor.value;
 	}
 );
 
@@ -269,6 +293,12 @@ function validate() {
 	const pct = Number(form.progressPct);
 	if (Number.isNaN(pct) || pct > 100) {
 		e.progressPct = __("Progress must be between 0 and 100");
+	} else if (form.blockerFlag) {
+		if (pct < progressFloor.value)
+			e.progressPct = __(
+				"A blocked day can't lower progress — enter the current {0}% or more.",
+				[progressFloor.value]
+			);
 	} else if (pct <= 0) {
 		e.progressPct = __("A progress entry can't be 0% — record the progress actually made.");
 	} else if (pct <= progressFloor.value) {

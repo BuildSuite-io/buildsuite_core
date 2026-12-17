@@ -543,6 +543,18 @@ function resetProgressForm() {
 	clearPendingAttachments();
 }
 
+// Ticking Blocker defaults the entry to the task's current progress (a blocked day
+// usually adds none); a value already above it is kept.
+watch(
+	() => progressForm.blockerFlag,
+	(on) => {
+		const floor = Number(task.value?.progress) || 0;
+		const pct = Number(progressForm.progressPct);
+		if (on && (progressForm.progressPct === "" || Number.isNaN(pct) || pct < floor))
+			progressForm.progressPct = floor;
+	}
+);
+
 function fileProgressEntry() {
 	if (!task.value) return;
 	resetProgressForm();
@@ -558,6 +570,13 @@ function validateProgressEntry() {
 	const floor = Number(task.value?.progress) || 0;
 	if (Number.isNaN(pct) || pct > 100) {
 		e.progressPct = __("Progress must be between 0 and 100");
+	} else if (progressForm.blockerFlag) {
+		// A blocked day may keep the current progress (even 0%), never lower it.
+		if (pct < floor)
+			e.progressPct = __(
+				"A blocked day can't lower progress — enter the current {0}% or more.",
+				[floor]
+			);
 	} else if (pct <= 0) {
 		e.progressPct = __("A progress entry can't be 0% — record the progress actually made.");
 	} else if (pct <= floor) {
