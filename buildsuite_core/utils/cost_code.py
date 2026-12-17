@@ -10,7 +10,13 @@ Request Item, RFQ / Supplier Quotation Item, Stock Entry, Journal Entry Account,
 
 The SPA and the API speak the picker object {type: "group" | "item", group_code, item_code, label}
 (CostCodePicker.vue). These helpers are the one place that turns one into the other. They keep the
-differences the readers have always had, through explicit options (see from_fields)."""
+differences the readers have always had, through explicit options (see from_fields).
+
+It also holds the project's valid codes (project_codes) and the check that a stored code is on the
+project's approved estimate (validate), used by Timesheet, Machinery Usage and Field Attendance."""
+
+import frappe
+from frappe import _
 
 FIELDS = ("cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
 
@@ -74,3 +80,109 @@ def clear(obj, prefix: str = "") -> None:
 	"""Blank the four fields on a document or a row."""
 	for f in fields(prefix):
 		obj.set(f, "")
+
+
+def project_codes(project) -> list:
+	"""The project's cost codes, with no permission check: for server-side validation of a
+	document being saved (a code must be on the estimate), which reads no data back to the user.
+	The whitelisted reader is api.subcontract.get_project_cost_codes (Project read).
+
+	Every group then every item of every APPROVED BOQ of the project (a draft or submitted BOQ is
+	not costed against): [{type: "Group" | "Item", group_code, item_code, label}], groups sorted by
+	code with item_code "", items by code. Labels are "<code> · <group name>" and
+	"<code> · <first 50 characters of the description>". Two Approved BOQs list their codes twice."""
+	if not project:
+		return []
+	boqs = frappe.get_all("BOQ", filters={"project": project, "status": "Approved"}, pluck="name")
+	if not boqs:
+		return []
+
+	# group name by (boq, code) so items can show their group.
+	groups = frappe.get_all("BOQ Group", filters={"boq": ["in", boqs]}, fields=["name", "code", "group_name"])
+	group_code_by_name = {g.name: g.code for g in groups}
+
+	out = []
+	for g in sorted(groups, key=lambda g: g.code or ""):
+		out.append(
+			{
+				"type": "Group",
+				"group_code": g.code,
+				"item_code": "",
+				"label": f"{g.code} · {g.group_name}",
+			}
+		)
+	items = frappe.get_all(
+		"BOQ Item",
+		filters={"boq": ["in", boqs]},
+		fields=["code", "description", "boq_group"],
+		order_by="code asc",
+	)
+	for it in items:
+		desc = (it.description or "")[:50]
+		out.append(
+			{
+				"type": "Item",
+				"group_code": group_code_by_name.get(it.boq_group, ""),
+				"item_code": it.code,
+				"label": f"{it.code} · {desc}",
+			}
+		)
+	return out
+
+
+def find(codes: list, group_code, item_code) -> dict | None:
+	"""The entry of `codes` (from project_codes) a stored code matches, or None. A code with an item
+	is matched against the items by item code alone (its group is not checked); a code without one
+	against the groups by group code. The stored type plays no part."""
+	is_item = bool(item_code)
+	for c in codes:
+		if is_item and c["type"] == "Item" and c["item_code"] == item_code:
+			return c
+		if not is_item and c["type"] == "Group" and c["group_code"] == group_code:
+			return c
+	return None
+
+
+def validate(
+	project,
+	obj,
+	where=None,
+	*,
+	prefix: str = "",
+	codes: list | None = None,
+	error=None,
+	none_as_blank: bool = False,
+) -> dict:
+	"""Check that the code stored on `obj` (a coded document or row, fields read with `prefix`) is
+	on the approved estimate of `project`, and rewrite its four fields from the estimate: the type
+	from whether it has an item, the group and label from the estimate's entry, the item "" for a
+	group. A wrong group sent with a valid item is corrected, never refused. Returns the entry.
+
+	The caller decides everything around the check, as each doctype always has: whether an uncoded
+	or project-less object gets here, the project-change rule, and whether submit checks again.
+
+	codes: the project's codes when the caller already has them (else read with project_codes).
+	error: a callable given the code (item, else group) and returning the message to throw; without
+	one the message is "<where>: cost code <code> is not in the approved estimate of this project."
+	none_as_blank: write a blank estimate value as "" rather than as read (the Timesheet's rule)."""
+	group, item = obj.get(f"{prefix}cost_code_group"), obj.get(f"{prefix}cost_code_item")
+	if codes is None:
+		codes = project_codes(project)
+	match = find(codes, group, item)
+	if not match:
+		code = item or group
+		frappe.throw(
+			error(code)
+			if error
+			else _("{0}: cost code {1} is not in the approved estimate of this project.").format(where, code)
+		)
+	is_item = bool(item)
+	values = {
+		"cost_code_type": "Item" if is_item else "Group",
+		"cost_code_group": match["group_code"],
+		"cost_code_item": match["item_code"] if is_item else "",
+		"cost_code_label": match["label"],
+	}
+	for f, v in values.items():
+		obj.set(prefix + f, (v or "") if none_as_blank else v)
+	return match
