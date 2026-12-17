@@ -59,8 +59,6 @@ class MachineryUsage(Document):
 		"""The cost code is a BOQ group or line from the project's approved estimate. A coded
 		log posts quantity x rate + fuel to the BOQ Actual (see api.boq_actuals); an uncoded
 		one does not, and says so."""
-		from buildsuite_core.api.subcontract import project_cost_codes
-
 		if not (self.cost_code_group or self.cost_code_item):
 			cost_code.clear(self)
 			if self.project:
@@ -74,22 +72,13 @@ class MachineryUsage(Document):
 		if not self.project:
 			frappe.throw(_("Select a project before choosing a cost code."))
 
-		is_item = bool(self.cost_code_item)
-		for c in project_cost_codes(self.project):
-			if is_item and c["type"] == "Item" and c["item_code"] == self.cost_code_item:
-				break
-			if not is_item and c["type"] == "Group" and c["group_code"] == self.cost_code_group:
-				break
-		else:
-			frappe.throw(
-				_("Cost code {0} is not in the approved estimate of project {1}.").format(
-					self.cost_code_item or self.cost_code_group, self.project
-				)
-			)
-		self.cost_code_type = "Item" if is_item else "Group"
-		self.cost_code_group = c["group_code"]
-		self.cost_code_item = c["item_code"] if is_item else ""
-		self.cost_code_label = c["label"]
+		cost_code.validate(
+			self.project,
+			self,
+			error=lambda code: _("Cost code {0} is not in the approved estimate of project {1}.").format(
+				code, self.project
+			),
+		)
 
 	def validate_machine_active(self):
 		machine = frappe.db.get_value("Machinery", self.machine, ["status", "machinery_name"], as_dict=True)

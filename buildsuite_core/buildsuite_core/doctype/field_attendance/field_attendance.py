@@ -68,31 +68,6 @@ def uncoded_wage(doc):
 	return sum(row_wage(r) for r in doc.employee_list if not (r.cost_code_group or r.cost_code_item))
 
 
-def _apply_cost_code(obj, codes, where):
-	"""Check a header or row cost code against the project's estimate and fill in its
-	type and label. An empty code stays empty (uncoded)."""
-	if not (obj.cost_code_group or obj.cost_code_item):
-		_clear_cost_code(obj)
-		return
-
-	is_item = bool(obj.cost_code_item)
-	for c in codes:
-		if is_item and c["type"] == "Item" and c["item_code"] == obj.cost_code_item:
-			break
-		if not is_item and c["type"] == "Group" and c["group_code"] == obj.cost_code_group:
-			break
-	else:
-		frappe.throw(
-			_("{0}: cost code {1} is not in the approved estimate of this project.").format(
-				where, obj.cost_code_item or obj.cost_code_group
-			)
-		)
-	obj.cost_code_type = "Item" if is_item else "Group"
-	obj.cost_code_group = c["group_code"]
-	obj.cost_code_item = c["item_code"] if is_item else ""
-	obj.cost_code_label = c["label"]
-
-
 class FieldAttendance(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
@@ -241,11 +216,16 @@ class FieldAttendance(Document):
 		if not coded:
 			return
 
-		from buildsuite_core.api.subcontract import project_cost_codes
+		from buildsuite_core.utils.cost_code import project_codes, validate
 
-		codes = project_cost_codes(self.project)
+		codes = project_codes(self.project)
 		for obj in coded:
-			_apply_cost_code(obj, codes, _("Row {0}").format(obj.idx) if obj is not self else _("Header"))
+			validate(
+				self.project,
+				obj,
+				_("Row {0}").format(obj.idx) if obj is not self else _("Header"),
+				codes=codes,
+			)
 		for row in self.employee_list:
 			if not (row.cost_code_group or row.cost_code_item):
 				_clear_cost_code(row)

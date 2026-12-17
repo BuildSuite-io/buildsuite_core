@@ -113,24 +113,16 @@ def _check_cost_codes(doc):
 			from buildsuite_core.api.subcontract import project_cost_codes
 
 			codes_cache[row.project] = project_cost_codes(row.project)
-		match = _find_code(row, codes_cache[row.project])
-		if not match:
-			frappe.throw(
-				_("Row {0}: cost code {1} is not on the estimate of {2}.").format(
-					row.idx, row.custom_cost_code_item or row.custom_cost_code_group, row.project
-				)
-			)
-		row.update(cost_code.to_fields({**match, "type": match["type"].lower()}, "custom_"))
-
-
-def _find_code(row, codes):
-	is_item = bool(row.custom_cost_code_item)
-	for c in codes:
-		if is_item and c["type"] == "Item" and c["item_code"] == row.custom_cost_code_item:
-			return c
-		if not is_item and c["type"] == "Group" and c["group_code"] == row.custom_cost_code_group:
-			return c
-	return None
+		cost_code.validate(
+			row.project,
+			row,
+			prefix="custom_",
+			codes=codes_cache[row.project],
+			none_as_blank=True,
+			error=lambda code: _("Row {0}: cost code {1} is not on the estimate of {2}.").format(
+				row.idx, code, row.project
+			),
+		)
 
 
 # ---------------------------------------------------------------------------

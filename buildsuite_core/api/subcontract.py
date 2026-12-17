@@ -440,44 +440,8 @@ def project_cost_codes(project):
 	document being saved (a code must be on the estimate), which reads no data back to the user.
 
 	Only APPROVED BOQs count — a Work Order must not be costed against a draft/submitted
-	(unapproved) BOQ line."""
-	if not project:
-		return []
-	boqs = frappe.get_all("BOQ", filters={"project": project, "status": "Approved"}, pluck="name")
-	if not boqs:
-		return []
-
-	# group name by (boq, code) so items can show their group.
-	groups = frappe.get_all("BOQ Group", filters={"boq": ["in", boqs]}, fields=["name", "code", "group_name"])
-	group_code_by_name = {g.name: g.code for g in groups}
-
-	out = []
-	for g in sorted(groups, key=lambda g: g.code or ""):
-		out.append(
-			{
-				"type": "Group",
-				"group_code": g.code,
-				"item_code": "",
-				"label": f"{g.code} · {g.group_name}",
-			}
-		)
-	items = frappe.get_all(
-		"BOQ Item",
-		filters={"boq": ["in", boqs]},
-		fields=["code", "description", "boq_group"],
-		order_by="code asc",
-	)
-	for it in items:
-		desc = (it.description or "")[:50]
-		out.append(
-			{
-				"type": "Item",
-				"group_code": group_code_by_name.get(it.boq_group, ""),
-				"item_code": it.code,
-				"label": f"{it.code} · {desc}",
-			}
-		)
-	return out
+	(unapproved) BOQ line. See utils.cost_code.project_codes."""
+	return cost_code.project_codes(project)
 
 
 # ---------------------------------------------------------------------------
