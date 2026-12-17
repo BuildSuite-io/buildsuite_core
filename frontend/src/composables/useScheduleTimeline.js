@@ -56,7 +56,7 @@ export const day = (d) => (d ? String(d).slice(0, 10) : null);
 // === Type / status helpers ===========================================
 function isOverdueTask(t) {
 	if (!t || t.status === "Completed" || !t.endDate) return false;
-	return t.endDate < new Date().toISOString().slice(0, 10);
+	return t.endDate < msToISO(Date.now()); // local date (toISOString is UTC: a day off near midnight)
 }
 function isUndatedTask(t) {
 	if (t.task_type === "Milestone") return !t.endDate;
@@ -204,7 +204,7 @@ export function useScheduleTimeline({
 	const effectiveBodyHeight = computed(
 		() => Math.max(timelineHeight.value, MIN_BODY_HEIGHT) + SCROLLBAR_CLEARANCE
 	);
-	const todayX = computed(() => dateToX(new Date().toISOString().slice(0, 10)));
+	const todayX = computed(() => dateToX(msToISO(Date.now()))); // local date, as isOverdueTask
 
 	// S164 — project boundary band: dashed markers at project start/end + a soft
 	// in-bounds tint + a header pill. Hidden when the project lacks either date.

@@ -95,4 +95,27 @@ describe("Schedule (Gantt)", () => {
 			});
 		});
 	});
+
+	// Today is the local date, not the UTC one: half an hour after local midnight the marker sits on
+	// the new day and a task due the day before is overdue. (East of UTC the UTC date is still the
+	// day before at that time; in a UTC timezone the check passes either way.)
+	it("Today marker and overdue use the local date", () => {
+		seedProject("2026-12-01", "2026-12-31", [
+			["Due yesterday", "2026-12-10", "2026-12-17"],
+			["Starts today", "2026-12-18", "2026-12-24"],
+		]).then(({ project, names }) => {
+			cy.clock(new Date(2026, 11, 18, 0, 30).getTime(), ["Date"]);
+			openSchedule(project);
+			cy.get(`[data-bar-task-id="${names["Starts today"]}"]`)
+				.invoke("css", "left")
+				.then((left) => {
+					cy.get("div.w-px.bg-danger-500\\/60.pointer-events-none")
+						.invoke("css", "left")
+						.should("equal", left);
+				});
+			cy.get(`[data-bar-task-id="${names["Due yesterday"]}"]`)
+				.invoke("attr", "title")
+				.should("contain", "OVERDUE");
+		});
+	});
 });
