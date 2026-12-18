@@ -6,6 +6,7 @@ import { RouterLink } from "vue-router";
 import { usePermissions } from "@/composables/usePermissions";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
@@ -31,6 +32,9 @@ const today = computed(() => {
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Workforce") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.workforce.top -->
+			<WorkspaceSlot workspace="workforce" position="top" />
 
 			<!-- Dashboard CTA tile -->
 			<RouterLink
@@ -75,6 +79,8 @@ const today = computed(() => {
 			<WorkspaceRecordsSection workspace="workforce" class="mt-8" />
 
 			<WorkspaceReportsSection workspace="workforce" />
+
+			<WorkspaceSlot workspace="workforce" position="bottom" />
 		</div>
 	</div>
 </template>

@@ -29,6 +29,7 @@ import { __, currentLang } from "@/utils/translate";
 import { useDataStore } from "@/stores";
 import UserAvatar from "@/components/UserAvatar.vue";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
@@ -64,6 +65,9 @@ const showProjectDashboard = computed(
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Site Execution") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.site-execution.top -->
+			<WorkspaceSlot workspace="site-execution" position="top" />
 
 			<!-- Admin hint banner — hidden by default; only an admin / System Manager (who can
 			     reconfigure) sees it. Configure opens the Workspace Setting page. -->
@@ -157,6 +161,8 @@ const showProjectDashboard = computed(
 			<!-- Reports group — configured in Workspace Setting; shared component owns its
            own fetch + loading skeleton. -->
 			<WorkspaceReportsSection workspace="site-execution" />
+
+			<WorkspaceSlot workspace="site-execution" position="bottom" />
 		</div>
 	</div>
 </template>

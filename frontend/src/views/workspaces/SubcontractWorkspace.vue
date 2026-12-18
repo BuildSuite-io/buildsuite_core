@@ -9,6 +9,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
@@ -33,6 +34,9 @@ const today = computed(() => {
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Subcontractors") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.subcontract.top -->
+			<WorkspaceSlot workspace="subcontract" position="top" />
 
 			<!-- Subcontractor Dashboard CTA tile -->
 			<RouterLink
@@ -89,6 +93,8 @@ const today = computed(() => {
 			<WorkspaceRecordsSection workspace="subcontract" />
 
 			<WorkspaceReportsSection workspace="subcontract" />
+
+			<WorkspaceSlot workspace="subcontract" position="bottom" />
 		</div>
 	</div>
 </template>

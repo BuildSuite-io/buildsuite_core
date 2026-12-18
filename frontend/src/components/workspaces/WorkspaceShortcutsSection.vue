@@ -10,6 +10,9 @@
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import ExtensionSlot from "@/components/ExtensionSlot.vue";
+import { workspaceSlotContext } from "@/components/workspaces/workspaceSlotContext";
+import { slotsFor } from "@/sdk/registry";
 import TileGridSkeleton from "@/components/workspaces/TileGridSkeleton.vue";
 import { getWorkspaceShortcuts } from "@/data/workspaceSettingApi";
 import { useDataStore } from "@/stores";
@@ -41,6 +44,15 @@ onMounted(async () => {
 	}
 });
 
+// Slot "workspace.<slug>.shortcuts.after": after the shortcut groups, with the workspace's slot
+// props plus `shortcuts`, the tiles this user sees (SDK 1.10).
+const afterSlot = computed(() => `workspace.${props.workspace}.shortcuts.after`);
+const hasAfter = computed(() => slotsFor(afterSlot.value).length > 0);
+const slotContext = computed(() => ({
+	...workspaceSlotContext(store, props.workspace),
+	shortcuts: shortcuts.value,
+}));
+
 const main = computed(() => shortcuts.value.filter((s) => !s.section));
 // Headed groups, in the order their first tile comes.
 const sections = computed(() => {
@@ -56,60 +68,74 @@ const sections = computed(() => {
 </script>
 
 <template>
-	<div v-if="!loaded">
-		<TileGridSkeleton :count="skeletonCount" />
-	</div>
-	<div v-else-if="shortcuts.length" data-test="workspace-shortcuts" :data-workspace="workspace">
-		<template v-if="main.length">
-			<template v-if="heading">
-				<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2">
-					{{ heading }}
-				</h2>
-				<div class="border-t border-ink-200 mb-3"></div>
+	<div v-if="!loaded || shortcuts.length || emptyText || hasAfter">
+		<div v-if="!loaded">
+			<TileGridSkeleton :count="skeletonCount" />
+		</div>
+		<div
+			v-else-if="shortcuts.length"
+			data-test="workspace-shortcuts"
+			:data-workspace="workspace"
+		>
+			<template v-if="main.length">
+				<template v-if="heading">
+					<h2
+						class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2"
+					>
+						{{ heading }}
+					</h2>
+					<div class="border-t border-ink-200 mb-3"></div>
+				</template>
+				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+					<WorkspaceShortcut
+						v-for="(sc, i) in main"
+						:key="`m-${i}-${sc.label}`"
+						:icon="sc.icon"
+						:label="sc.label"
+						:description="sc.description"
+						:to="sc.external ? null : sc.route"
+						:href="sc.external ? sc.route : null"
+						:external="sc.external"
+					/>
+				</div>
 			</template>
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="(sc, i) in main"
-					:key="`m-${i}-${sc.label}`"
-					:icon="sc.icon"
-					:label="sc.label"
-					:description="sc.description"
-					:to="sc.external ? null : sc.route"
-					:href="sc.external ? sc.route : null"
-					:external="sc.external"
-				/>
-			</div>
-		</template>
-		<div v-for="group in sections" :key="group.title" class="mt-8">
-			<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2">
-				{{ __(group.title) }}
-			</h2>
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="(sc, i) in group.tiles"
-					:key="`s-${i}-${sc.label}`"
-					:icon="sc.icon"
-					:label="sc.label"
-					:description="sc.description"
-					:to="sc.external ? null : sc.route"
-					:href="sc.external ? sc.route : null"
-					:external="sc.external"
-				/>
+			<div v-for="group in sections" :key="group.title" class="mt-8">
+				<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2">
+					{{ __(group.title) }}
+				</h2>
+				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+					<WorkspaceShortcut
+						v-for="(sc, i) in group.tiles"
+						:key="`s-${i}-${sc.label}`"
+						:icon="sc.icon"
+						:label="sc.label"
+						:description="sc.description"
+						:to="sc.external ? null : sc.route"
+						:href="sc.external ? sc.route : null"
+						:external="sc.external"
+					/>
+				</div>
 			</div>
 		</div>
-	</div>
-	<div
-		v-else-if="emptyText"
-		class="bg-white border border-ink-200 px-4 py-6 text-center"
-		style="border-radius: 8px"
-	>
-		<div class="text-sm text-ink-500 mb-1">{{ emptyText }}</div>
-		<RouterLink
-			v-if="store.isAdmin"
-			to="/settings/workspaces"
-			class="text-xs text-brand-700 hover:underline"
+		<div
+			v-else-if="emptyText"
+			class="bg-white border border-ink-200 px-4 py-6 text-center"
+			style="border-radius: 8px"
 		>
-			{{ __("Configure shortcuts") }} <span class="bidi-arrow">→</span>
-		</RouterLink>
+			<div class="text-sm text-ink-500 mb-1">{{ emptyText }}</div>
+			<RouterLink
+				v-if="store.isAdmin"
+				to="/settings/workspaces"
+				class="text-xs text-brand-700 hover:underline"
+			>
+				{{ __("Configure shortcuts") }} <span class="bidi-arrow">→</span>
+			</RouterLink>
+		</div>
+		<ExtensionSlot
+			v-if="loaded"
+			:name="afterSlot"
+			:context="slotContext"
+			wrapper-class="mt-5"
+		/>
 	</div>
 </template>
