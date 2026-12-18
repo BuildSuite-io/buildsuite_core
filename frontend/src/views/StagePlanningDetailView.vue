@@ -8,7 +8,7 @@ import { usePageTitle } from "@/composables/usePageTitle";
 import { ref, computed, watch } from "vue";
 import { __ } from "@/utils/translate";
 import AccessDenied from "@/components/AccessDenied.vue";
-import { isPermissionDenied } from "@/utils/frappeError";
+import { isPermissionDenied, serverErrorMessage } from "@/utils/frappeError";
 import { useRouter, useRoute, RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
 import { useSessionStore } from "@/stores/session";
@@ -309,6 +309,17 @@ function onConfirmAction() {
 	return applyWorkflowAction(wf.action);
 }
 
+// The message a failed workflow / reject / revise call shows: the one the server raised
+// ("Not a valid Workflow Action"), not the raw "frappe.exceptions.X: ..." exception line.
+function failureMessage(data, response) {
+	return (
+		serverErrorMessage(data?._server_messages) ||
+		data?.exception ||
+		data?.exc_type ||
+		`HTTP ${response.status}`
+	);
+}
+
 async function applyWorkflowAction(action) {
 	if (!stage.value) return;
 	workflowActing.value = action;
@@ -328,7 +339,7 @@ async function applyWorkflowAction(action) {
 		});
 		if (!response.ok) {
 			const data = await response.json().catch(() => ({}));
-			throw new Error(data?.exception || data?.exc_type || `HTTP ${response.status}`);
+			throw new Error(failureMessage(data, response));
 		}
 		await stageResource.value?.reload?.();
 		await fetchActivity();
@@ -361,7 +372,7 @@ async function reviseRejectedStage() {
 		);
 		const data = await response.json().catch(() => ({}));
 		if (!response.ok) {
-			throw new Error(data?.exception || data?.exc_type || `HTTP ${response.status}`);
+			throw new Error(failureMessage(data, response));
 		}
 		const newName = data?.message?.name;
 		showToast(__("Stage revised — editing the new draft"));
@@ -428,7 +439,7 @@ async function confirmReject() {
 		);
 		if (!response.ok) {
 			const data = await response.json().catch(() => ({}));
-			throw new Error(data?.exception || data?.exc_type || `HTTP ${response.status}`);
+			throw new Error(failureMessage(data, response));
 		}
 		showRejectModal.value = false;
 		await stageResource.value?.reload?.();

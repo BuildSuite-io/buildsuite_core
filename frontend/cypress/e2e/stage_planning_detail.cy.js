@@ -148,4 +148,34 @@ describe("Stage Planning detail", () => {
 					.should("contain", "can't be before the project start date");
 			});
 	});
+
+	// A refused transition shows the server's message, not the raw exception line.
+	it("shows the server's message when a workflow action fails", () => {
+		openStage("pm", stageDoc());
+		cy.intercept(
+			{ method: "POST", pathname: "/api/method/frappe.model.workflow.apply_workflow" },
+			{
+				statusCode: 417,
+				body: {
+					exc_type: "WorkflowTransitionError",
+					exception:
+						"frappe.model.workflow.WorkflowTransitionError: Not a valid Workflow Action",
+					_server_messages: JSON.stringify([
+						JSON.stringify({
+							message: "Not a valid Workflow Action",
+							raise_exception: 1,
+						}),
+					]),
+				},
+			}
+		);
+		cy.dt("page-actions").contains("button", "Submit for Approval").click();
+		cy.confirmAccept();
+		// The toast reads the message alone (it disappears after a few seconds, so check its text
+		// rather than wait for the exception line to be gone).
+		cy.contains("span", "Not a valid Workflow Action").should(
+			"have.text",
+			"Not a valid Workflow Action"
+		);
+	});
 });
