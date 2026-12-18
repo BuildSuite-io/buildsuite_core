@@ -72,7 +72,13 @@ async function seedFromTemplate() {
 
 // Visual-only stage status derivation. Same logic as StagePlanningsView; kept
 // inline here to avoid an extra import for one helper. NO Stage Review aggregation.
-const TODAY_STR = new Date().toISOString().slice(0, 10);
+// Today's LOCAL date (toISOString is the UTC date: a day behind after local midnight east of UTC).
+const NOW = new Date();
+const TODAY_STR = [
+	NOW.getFullYear(),
+	String(NOW.getMonth() + 1).padStart(2, "0"),
+	String(NOW.getDate()).padStart(2, "0"),
+].join("-");
 function stageStatus(s) {
 	if (!s.planned_start && !s.planned_end) return "Not Started";
 	if (s.planned_start && TODAY_STR < s.planned_start) return "Not Started";

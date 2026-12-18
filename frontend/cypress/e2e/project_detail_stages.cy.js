@@ -123,4 +123,27 @@ describe("Project page: Stage Planning tab", () => {
 		cy.contains("No template is configured for category Commercial.").should("be.visible");
 		cy.contains("frappe.exceptions").should("not.exist");
 	});
+
+	it("a stage's status reads the local date", () => {
+		// Half an hour after local midnight on the stage's first day it is In Progress. The UTC date
+		// is still the day before east of UTC, which read it as Not Started.
+		asAdmin((headers) =>
+			cy.request({
+				method: "POST",
+				url: "/api/resource/Stage Planning",
+				headers,
+				body: {
+					project,
+					stage_name: "ProjectDetail local date",
+					planned_start: "2026-06-10",
+					planned_end: "2026-06-20",
+				},
+			})
+		);
+		cy.clock(new Date(2026, 5, 10, 0, 30).getTime(), ["Date"]);
+		cy.visitApp(`/projects/${encodeURIComponent(project)}#stage-planning`);
+		cy.contains("tr", "ProjectDetail local date", { timeout: 30000 })
+			.should("contain.text", "In Progress")
+			.and("not.contain.text", "Not Started");
+	});
 });
