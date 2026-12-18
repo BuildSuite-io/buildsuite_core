@@ -336,3 +336,22 @@ class TestWorkflowSettings(_BOQBase):
 		with self.assertRaises(frappe.ValidationError):
 			api.explode_item(it.name)
 		self.assertEqual(frappe.db.count("BOQ Sub Item", {"boq_item": it.name}), 0)
+
+
+def record_roll_up(item_name):
+	CALLS.append(("rolled_up", item_name, frappe.db.get_value("BOQ Item", item_name, "rate")))
+
+
+class TestItemRolledUpHook(_BOQBase):
+	def test_hook_runs_after_the_item_is_updated(self):
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		with hooked(buildsuite_boq_item_rolled_up=[f"{__name__}.record_roll_up"]):
+			self._sub_item(b.name, it.name, self._make_rate_master(rate=30).name)  # 2 x 30
+		self.assertEqual(CALLS, [("rolled_up", it.name, 60)])
+
+	def test_no_hook_no_call(self):
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		self._sub_item(b.name, it.name, self._make_rate_master(rate=30).name)
+		self.assertEqual(CALLS, [])

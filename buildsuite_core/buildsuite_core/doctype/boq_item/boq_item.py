@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
+from buildsuite_core.sdk.hooks import call_hooks
 
 _QUANTITY_SOURCES = ("Manual", "Assembly", "Template", "Takeoff")
 
@@ -39,6 +40,10 @@ def roll_up_item_rate(item_name, recompute=True):
 		},
 		update_modified=True,
 	)
+	# Extension point: the item's rate and amounts were written straight to the database (no
+	# document save, so no doc_events). Apps that keep figures off the item hook in here; it runs
+	# before the BOQ totals are recomputed, so a change the hook makes is included in them.
+	call_hooks("buildsuite_boq_item_rolled_up", item_name)
 	if recompute:
 		recompute_boq(item.boq)
 
