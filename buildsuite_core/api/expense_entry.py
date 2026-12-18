@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils import petty_cash as pc
 
 DOCTYPE = "Expense Entry"
@@ -21,19 +22,6 @@ DOCTYPE = "Expense Entry"
 def _current_employee(user=None):
 	"""The active Employee linked to the (given or session) user, or None."""
 	return pc.employee_for_user(user or frappe.session.user)
-
-
-def _cost_code_fields(cost_code):
-	"""Flatten the picker's cost-code object → the four stored line fields (same shape as
-	subcontractor lines). Accepts the {type, group_code, item_code, label} object or None."""
-	if not cost_code or not isinstance(cost_code, dict):
-		return {"cost_code_type": "", "cost_code_group": "", "cost_code_item": "", "cost_code_label": ""}
-	return {
-		"cost_code_type": "Item" if cost_code.get("type") == "item" else "Group",
-		"cost_code_group": cost_code.get("group_code") or "",
-		"cost_code_item": cost_code.get("item_code") or "",
-		"cost_code_label": cost_code.get("label") or "",
-	}
 
 
 def _can_submit():
@@ -258,16 +246,7 @@ def get_expense(name: str):
 			{
 				"expense_account": r.expense_account,
 				# Reconstruct the cost-code object the picker binds to (see subcontract lines).
-				"cost_code": (
-					{
-						"type": (r.cost_code_type or "").lower(),
-						"group_code": r.cost_code_group or "",
-						"item_code": r.cost_code_item or None,
-						"label": r.cost_code_label or "",
-					}
-					if r.cost_code_label
-					else None
-				),
+				"cost_code": cost_code.from_fields(r),
 				"description": r.description,
 				"amount": r.amount,
 				"attachment": r.attachment,
@@ -306,6 +285,14 @@ def save_expense(payload: str):
 	"""
 	data = frappe.parse_json(payload)
 
+	# Permission first, before any business rule: write on the entry being edited, else create.
+	name = data.get("name")
+	doc = frappe.get_doc(DOCTYPE, name) if name and frappe.db.exists(DOCTYPE, name) else None
+	if doc:
+		doc.check_permission("write")
+	else:
+		frappe.has_permission(DOCTYPE, "create", throw=True)
+
 	project = data.get("project")
 	if not project:
 		frappe.throw(_("A project is required."))
@@ -341,10 +328,7 @@ def save_expense(payload: str):
 	if not rows:
 		frappe.throw(_("Add at least one expense line."))
 
-	name = data.get("name")
-	if name and frappe.db.exists(DOCTYPE, name):
-		doc = frappe.get_doc(DOCTYPE, name)
-		doc.check_permission("write")
+	if doc:
 		if doc.docstatus != 0:
 			frappe.throw(_("Only a draft expense entry can be edited."))
 		doc.set("expense_entry_table", [])
@@ -364,14 +348,16 @@ def save_expense(payload: str):
 				"employee": employee,
 				"payment_account": account,
 				"expense_account": r.get("expense_account"),
-				**_cost_code_fields(r.get("cost_code")),
+				**cost_code.to_fields(r.get("cost_code")),
 				"project": r.get("project") or project,
 				"amount": flt(r.get("amount")),
 				"description": r.get("description"),
 				"attachment": r.get("attachment"),
 			},
 		)
-	doc.flags.ignore_permissions = True
+	# Saved with the person's own permission (create checked above, write on an edit). Raising for
+	# another holder needs nothing more: only finance may name the holder, and finance has full
+	# rights; the holder becomes the owner after the insert (utils.beneficiary_owner).
 	doc.save()
 	# Attach any SPA-uploaded receipts to the document natively, so they also show in Desk and the
 	# mobile app (which use Frappe's native attachments) — not just the SPA's per-line field.

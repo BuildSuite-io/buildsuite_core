@@ -6,6 +6,7 @@ from frappe.model.workflow import apply_workflow
 from frappe.tests import IntegrationTestCase
 
 from buildsuite_core.buildsuite_core.doctype.stage_planning.stage_planning import (
+	get_stage_access,
 	get_stage_activity,
 	reject_stage_planning,
 	revise_stage_planning,
@@ -125,6 +126,83 @@ class TestStagePlanning(BuildSuiteTestCase):
 		st.stage_planning_tasks[0].planned_qty = 50
 		self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
 
+	def test_rejected_and_cancelled_stage_tasks_are_locked(self):
+		"""A Rejected or Cancelled stage is a final record: the transitions into
+		those states go through, but its task list can't change afterwards."""
+		p = self._make_project()
+		t = self._make_task(p.name)
+		t2 = self._make_task(p.name)
+
+		rejected = self._make_stage(p.name, task=t.name)
+		apply_workflow(rejected, "Submit for Approval")
+		reject_stage_planning(rejected.name, "Scope is wrong")
+		cancelled = self._make_stage(p.name, task=t.name)
+		self._approve(cancelled)
+		apply_workflow(cancelled, "Cancel")
+
+		for name, state in ((rejected.name, "Rejected"), (cancelled.name, "Cancelled")):
+			st = frappe.get_doc("Stage Planning", name)
+			self.assertEqual(st.workflow_state, state)
+			st.stage_planning_tasks[0].planned_qty = 50
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+			st = frappe.get_doc("Stage Planning", name)
+			st.append("stage_planning_tasks", {"task": t2.name, "planned_qty": 10, "qty_unit": "%"})
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+			st = frappe.get_doc("Stage Planning", name)
+			st.set("stage_planning_tasks", [])
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+
+		# The revise copy of the rejected stage is still made and is editable.
+		copy = frappe.get_doc("Stage Planning", revise_stage_planning(rejected.name)["name"])
+		copy.stage_planning_tasks[0].planned_qty = 50
+		copy.save(ignore_permissions=True)  # must not raise
+
+	def test_stage_access_follows_own_scope_for_the_site_team(self):
+		"""The page's Edit / Delete / task controls follow get_stage_access: a Site Engineer
+		with team-only visibility may change their own draft but not a teammate's."""
+		from buildsuite_core.permissions.project import _is_scoped
+
+		se = f"se-access-{self._n}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": se,
+				"first_name": "SE",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": "Site Engineer",
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+		p = frappe.get_doc(
+			{
+				"doctype": "Project",
+				"project_name": f"ACC {self._n}",
+				"custom_project_id": f"ACC-{self._n}",
+				"project_status": "Ongoing",
+				"company": self.company,
+				"custom_team_members": [{"user": se}],
+			}
+		).insert(ignore_permissions=True)
+		theirs = self._make_stage(p.name)  # created by Administrator
+
+		frappe.set_user(se)
+		try:
+			self.assertTrue(_is_scoped(se))
+			own = frappe.get_doc(
+				{
+					"doctype": "Stage Planning",
+					"stage_name": f"ACC {self._n}",
+					"project": p.name,
+					"workflow_state": "Draft",
+				}
+			).insert()
+			self.assertEqual(get_stage_access(theirs.name), {"can_write": False, "can_delete": False})
+			self.assertEqual(get_stage_access(own.name), {"can_write": True, "can_delete": True})
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(get_stage_access(theirs.name), {"can_write": True, "can_delete": True})
+
 	def test_approved_to_draft_allows_task_change(self):
 		"""SAW-011 — Revise (Approved -> Draft) reopens editing."""
 		p = self._make_project()
@@ -161,6 +239,54 @@ class TestStagePlanning(BuildSuiteTestCase):
 		self.assertEqual(types.count("approved"), 1)
 		self.assertEqual(types.count("submitted"), 1)
 
+	def test_activity_types_follow_the_start_of_each_entry(self):
+		"""A word inside a reject reason or a clone's note must not decide the icon: "Rejected:
+		not approved yet" is a rejection, "Revised from rejected stage X" a revision."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		apply_workflow(st, "Submit for Approval")
+		reject_stage_planning(st.name, "not approved yet, scope to be revised")
+		clone = revise_stage_planning(st.name)["name"]
+
+		rejected = [a for a in get_stage_activity(st.name) if a["text"].startswith("Rejected")]
+		self.assertTrue(rejected)
+		self.assertEqual({a["type"] for a in rejected}, {"rejected"})
+		note = [a for a in get_stage_activity(clone) if a["text"].startswith("Revised from")]
+		self.assertEqual([a["type"] for a in note], ["revised"])
+
+	def test_activity_shows_each_transition_once(self):
+		"""Frappe's apply_workflow (what the page calls) adds the bare state name after the label
+		the stage logs for the same transition; the Activity panel shows that transition once."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		for action in ("Submit for Approval", "Approve", "Revise", "Submit for Approval"):
+			apply_workflow(frappe.get_doc("Stage Planning", st.name), action)
+		reject_stage_planning(st.name, "Out of scope")
+		types = [a["type"] for a in get_stage_activity(st.name)]
+		self.assertEqual(types, ["created", "submitted", "approved", "revised", "submitted", "rejected"])
+
+	def test_revise_accepts_post_only(self):
+		"""revise_stage_planning inserts a clone: a GET would report success and save nothing
+		(Frappe rolls back after a GET), so like every write it is POST-only."""
+		self.assertEqual(
+			list(frappe.allowed_http_methods_for_whitelisted_func[revise_stage_planning]), ["POST"]
+		)
+
+	def test_revise_copies_only_a_rejected_stage(self):
+		"""The revise-copy is for a Rejected stage; a Draft, Pending or Approved one is refused."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		before = frappe.db.count("Stage Planning", {"project": p.name})
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		apply_workflow(st, "Submit for Approval")
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		apply_workflow(frappe.get_doc("Stage Planning", st.name), "Approve")
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		self.assertEqual(frappe.db.count("Stage Planning", {"project": p.name}), before)
+
 	def test_new_stage_starts_in_draft(self):
 		# SAW-001 / STG-001
 		p = self._make_project()
@@ -190,6 +316,33 @@ class TestStagePlanning(BuildSuiteTestCase):
 		st.reload()
 		self.assertEqual(st.workflow_state, "Rejected")
 		self.assertEqual(st.reject_reason, "Out of scope")
+
+	def test_reject_checks_permission_first(self):
+		"""A user who cannot write the stage is refused before the reason is stored."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		apply_workflow(st, "Submit for Approval")
+		est = f"est-{self._n}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": est,
+				"first_name": "EST",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": "Estimator",
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+
+		frappe.set_user(est)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				reject_stage_planning(st.name, "Not mine to reject")
+		finally:
+			frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.get_value("Stage Planning", st.name, "reject_reason"))
+		self.assertEqual(frappe.db.get_value("Stage Planning", st.name, "workflow_state"), "Pending Approval")
 
 	def test_site_engineer_cannot_approve(self):
 		# SAW-010 — Approve/Reject are not available to a Site Engineer.

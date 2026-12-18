@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Request for Quotation, Supplier Quotation and their comparison (ERPNext's Buying documents) —
 // read/save their child tables + the native submittable lifecycle (Draft → Submit → Cancel →
@@ -11,7 +12,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

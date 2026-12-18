@@ -29,6 +29,7 @@ def _current_assignee(task):
 
 @frappe.whitelist()
 def get_task_assignee(task: str):
+	frappe.has_permission("Task", "read", task, throw=True)
 	return _current_assignee(task)
 
 

@@ -56,9 +56,9 @@ An **MR does not** feed actual, by design.
 
 ## The BOQ actual hyperlink (drill-down)
 
-Every rail emits `{source_doctype, source_name, source_line}`. The BOQ detail view
-(`frontend/src/views/BoqDetailView.vue`, `openActualSource`) turns that into a link to the source
-document:
+Every rail emits `{source_doctype, source_name, source_line}`. The BOQ detail view's actuals
+drill-down (`frontend/src/components/boq/BoqActualsDrill.vue`, `openActualSource`) turns that into a
+link to the source document:
 
 - Subcontractor Bill → in-app `/subcontractor-bills/<name>`
 - Stock Entry / Expense Entry / **Journal Entry** → Desk form in a new tab
@@ -84,7 +84,7 @@ document:
 | Grid Project | `buildsuite_core/custom_property_list/property_field.py` | property setter: `Journal Entry Account.project` `in_list_view` |
 | Desk picker | `buildsuite_core/public/js/journal_entry.js` | line-level cost-code picker (`get_project_cost_codes`) |
 | Actuals rail | `buildsuite_core/api/boq_actuals.py` | `_journal_entries` feeder, wired into `_actual_entries` |
-| Drill-down link | `frontend/src/views/BoqDetailView.vue` | Journal Entry → Desk hyperlink |
+| Drill-down link | `frontend/src/components/boq/BoqActualsDrill.vue` | Journal Entry → Desk hyperlink |
 | Test | `buildsuite_core/tests/test_cost_report.py` | `test_journal_entry_actual_by_cost_code` |
 
 ## Deployment

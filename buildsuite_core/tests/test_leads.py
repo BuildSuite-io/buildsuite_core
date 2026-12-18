@@ -157,8 +157,12 @@ class TestLeads(BuildSuiteTestCase):
 		self.assertEqual(self._status(lead), "Converted")
 
 	def test_a_role_that_cannot_create_customers_cannot_convert(self):
+		# The QS manages leads but does not create customers (client decision, 2026-12-16), so it
+		# cannot convert one.
 		lead = self._lead()
 		user = self._make_user_with_role("BuildSuite QS")
+		self.assertTrue(frappe.has_permission("Lead", "write", user=user))
+		self.assertFalse(frappe.has_permission("Customer", "create", user=user))
 		frappe.set_user(user)
 		try:
 			with self.assertRaises(frappe.PermissionError):
@@ -167,8 +171,46 @@ class TestLeads(BuildSuiteTestCase):
 			frappe.set_user("Administrator")
 		self.assertEqual(self._status(lead), "Lead")
 
-	def _make_user_with_role(self, role):
-		email = f"uat-lead-{self._n}@example.com"
+	def test_the_estimator_converts_a_won_lead(self):
+		# The Estimator creates the customer a won lead converts to (client decision, 2026-12-16).
+		lead = self._lead(company_name=f"UAT Estimated {self._n}")
+		user = self._make_user_with_role("BuildSuite Estimator", tag="estimator")
+		self.assertTrue(frappe.has_permission("Customer", "create", user=user))
+		frappe.set_user(user)
+		try:
+			out = api.convert_lead(lead)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Customer", out["customer"], "lead_name"), lead)
+		self.assertEqual(self._status(lead), "Converted")
+
+	def test_creating_a_customer_needs_customer_create_not_project_create(self):
+		"""api.customers.create_customer (the Customers master and the project form's "+ New"):
+		a role that creates projects but not customers is refused; the PM, who creates both, adds
+		one from the project form as before."""
+		from buildsuite_core.api.customers import create_customer
+
+		projects_only = self._make_user_with_role("Projects Manager")
+		self.assertTrue(frappe.has_permission("Project", "create", user=projects_only))
+		self.assertFalse(frappe.has_permission("Customer", "create", user=projects_only))
+		frappe.set_user(projects_only)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				create_customer(f"UAT Refused {self._n}")
+		finally:
+			frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.exists("Customer", {"customer_name": f"UAT Refused {self._n}"}))
+
+		pm = self._make_user_with_role("BuildSuite PM", "pm")
+		frappe.set_user(pm)
+		try:
+			out = create_customer(f"UAT Client {self._n}")
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(out["customer_name"], f"UAT Client {self._n}")
+
+	def _make_user_with_role(self, role, tag="lead"):
+		email = f"uat-{tag}-{self._n}@example.com"
 		user = frappe.get_doc(
 			{"doctype": "User", "email": email, "first_name": "UAT", "send_welcome_email": 0}
 		).insert(ignore_permissions=True)

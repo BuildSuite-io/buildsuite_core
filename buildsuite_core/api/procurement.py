@@ -73,8 +73,10 @@ def _above_estimated_rate() -> dict:
 	"""Items whose latest order line is priced above the Rate Master's current rate: the same rows,
 	measured the same way, as the Purchase rate vs estimate report (api.procurement_report)."""
 	from buildsuite_core.api.procurement_report import count_above_estimate, rate_check_rows
+	from buildsuite_core.permissions.purchase_order import scoped_projects
 
-	rows, _unlinked = rate_check_rows(company=_cf().get("company"))
+	# The orders the user may see (the PM, QS and site team: their team projects' only).
+	rows, _unlinked = rate_check_rows(scoped_projects(), company=_cf().get("company"))
 	return {"count": count_above_estimate(rows)}
 
 

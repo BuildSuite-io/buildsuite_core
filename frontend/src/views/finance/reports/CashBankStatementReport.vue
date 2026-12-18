@@ -77,9 +77,9 @@ const closing = computed(() => statement.value?.closing || 0);
 				@clear="clearFilters"
 			>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Account") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Account")
+					}}</span>
 					<DeskSelect v-model="accountId" class="!w-64">
 						<option v-for="a in accounts" :key="a.name" :value="a.name">
 							{{ a.account_name }} ({{ a.account_type }})
@@ -87,33 +87,33 @@ const closing = computed(() => statement.value?.closing || 0);
 					</DeskSelect>
 				</label>
 				<label class="flex items-center gap-1.5">
-					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium"
-						>{{ __("Period") }}</span
-					>
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Period")
+					}}</span>
 					<DeskInput v-model="from" type="date" class="!w-36" />
 					<span class="text-[11px] text-ink-400">{{ __("to") }}</span>
 					<DeskInput v-model="to" type="date" class="!w-36" />
 				</label>
-				<span v-if="from" class="text-[11px] text-ink-500"
-					>{{ __("Opening carries everything before this date.") }}</span
-				>
+				<span v-if="from" class="text-[11px] text-ink-500">{{
+					__("Opening carries everything before this date.")
+				}}</span>
 			</ReportFilters>
 
 			<div class="flex items-center gap-4 flex-wrap text-xs justify-end">
 				<div>
-					<span class="text-ink-500 mr-1">{{ __("In") }}</span>
+					<span class="text-ink-500 me-1">{{ __("In") }}</span>
 					<span class="tabular-nums text-success-700 font-medium">
 						{{ fmtINR(totalIn) }}</span
 					>
 				</div>
 				<div>
-					<span class="text-ink-500 mr-1">{{ __("Out") }}</span>
+					<span class="text-ink-500 me-1">{{ __("Out") }}</span>
 					<span class="tabular-nums text-danger-700 font-medium">
 						{{ fmtINR(totalOut) }}</span
 					>
 				</div>
 				<div>
-					<span class="text-ink-500 mr-1">{{ __("Closing") }}</span>
+					<span class="text-ink-500 me-1">{{ __("Closing") }}</span>
 					<span class="tabular-nums text-ink-900 font-semibold">
 						{{ fmtINR(closing) }}</span
 					>
@@ -129,12 +129,12 @@ const closing = computed(() => statement.value?.closing || 0);
 						class="text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200 bg-ink-50"
 					>
 						<tr>
-							<th class="text-left px-4 py-2">{{ __("Date") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Particulars") }}</th>
-							<th class="text-left px-4 py-2">{{ __("Ref") }}</th>
-							<th class="text-right px-4 py-2">{{ __("In") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Out") }}</th>
-							<th class="text-right px-4 py-2">{{ __("Balance") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Date") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Particulars") }}</th>
+							<th class="text-start px-4 py-2">{{ __("Ref") }}</th>
+							<th class="text-end px-4 py-2">{{ __("In") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Out") }}</th>
+							<th class="text-end px-4 py-2">{{ __("Balance") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -143,7 +143,7 @@ const closing = computed(() => statement.value?.closing || 0);
 							<td class="px-4 py-2 text-ink-700 font-medium" colspan="4">
 								{{ __("Opening balance") }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtINR(opening) }}
 							</td>
 						</tr>
@@ -157,13 +157,13 @@ const closing = computed(() => statement.value?.closing || 0);
 							<td class="px-4 py-2 font-mono text-ink-400 text-[10px]">
 								{{ m.ref }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums text-success-700">
+							<td class="px-4 py-2 text-end tabular-nums text-success-700">
 								{{ m.in ? fmtINR(m.in) : "" }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums text-danger-700">
+							<td class="px-4 py-2 text-end tabular-nums text-danger-700">
 								{{ m.out ? fmtINR(m.out) : "" }}
 							</td>
-							<td class="px-4 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-4 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtINR(m.balance) }}
 							</td>
 						</tr>
@@ -180,18 +180,16 @@ const closing = computed(() => statement.value?.closing || 0);
 								{{ __("Closing balance") }}
 							</td>
 							<td
-								class="px-4 py-2 text-right tabular-nums text-success-700 font-medium"
+								class="px-4 py-2 text-end tabular-nums text-success-700 font-medium"
 							>
 								{{ fmtINR(totalIn) }}
 							</td>
 							<td
-								class="px-4 py-2 text-right tabular-nums text-danger-700 font-medium"
+								class="px-4 py-2 text-end tabular-nums text-danger-700 font-medium"
 							>
 								{{ fmtINR(totalOut) }}
 							</td>
-							<td
-								class="px-4 py-2 text-right tabular-nums text-ink-900 font-semibold"
-							>
+							<td class="px-4 py-2 text-end tabular-nums text-ink-900 font-semibold">
 								{{ fmtINR(closing) }}
 							</td>
 						</tr>

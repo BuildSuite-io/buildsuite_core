@@ -17,7 +17,7 @@ import ReportFilters from "@/components/reports/ReportFilters.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
 import { useProjectOptions } from "@/composables/useProjectOptions";
 import { PROCUREMENT_REPORTS } from "@/data/procurementReportApi";
-import { fmtCompactINR, fmtDate, fmtINR } from "@/utils/format";
+import { fmtCompactINR, fmtDate, fmtINR, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 import { usePageTitle } from "@/composables/usePageTitle";
 
@@ -304,7 +304,7 @@ const breadcrumbs = computed(() => [
 ]);
 
 const tone = (v) => (v > 0.5 ? "text-danger-700" : v < -0.5 ? "text-success-700" : "text-ink-700");
-const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
+const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"), LATN) : n);
 </script>
 
 <template>
@@ -319,7 +319,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 			class="border border-ink-200 px-5 py-10 text-center text-sm text-ink-500 rounded-lg"
 		>
 			{{ __("No report is registered under that name.") }}
-			<RouterLink :to="home.to" class="text-brand-700 hover:underline ml-1">{{
+			<RouterLink :to="home.to" class="text-brand-700 hover:underline ms-1">{{
 				__("Back to {0} →", [home.label])
 			}}</RouterLink>
 		</div>
@@ -454,25 +454,25 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Request") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Project") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Raised") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Needed by") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Items") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Value") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Status") }}
 									</th>
 								</tr>
@@ -510,10 +510,10 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 											· {{ __("{0}d late", [m.lateBy]) }}</span
 										>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ m.item_count }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ fmtINR(m.value) }}
 									</td>
 									<td class="px-3 py-2">
@@ -536,7 +536,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 												  ])
 										}}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums">
+									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtINR(requestsValue) }}
 									</td>
 									<td></td>
@@ -568,22 +568,22 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Order") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Supplier") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Project") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Needed by") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Received") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Still due") }}
 									</th>
 								</tr>
@@ -618,7 +618,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 											· {{ __("{0}d late", [p.lateBy]) }}</span
 										>
 									</td>
-									<td class="px-3 py-2 text-right">
+									<td class="px-3 py-2 text-end">
 										<div class="flex items-center justify-end gap-2">
 											<div
 												class="w-16 h-1.5 bg-ink-100 overflow-hidden rounded-full"
@@ -635,12 +635,12 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 													:style="{ width: p.pct + '%' }"
 												></div>
 											</div>
-											<span class="tabular-nums text-ink-700 w-9 text-right"
+											<span class="tabular-nums text-ink-700 w-9 text-end"
 												>{{ p.pct }}%</span
 											>
 										</div>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ fmtINR(p.pending_value) }}
 									</td>
 								</tr>
@@ -659,7 +659,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 											· {{ __("{0} overdue", [overdueCount]) }}</span
 										>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums">
+									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtINR(pendingValue) }}
 									</td>
 								</tr>
@@ -688,22 +688,22 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Project store") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Item") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Received") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Consumed") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("At site") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Unit") }}
 									</th>
 								</tr>
@@ -716,14 +716,14 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								>
 									<td class="px-3 py-2 text-ink-700">{{ r.project_name }}</td>
 									<td class="px-3 py-2 text-ink-900">{{ r.item }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ inr(r.received) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ inr(r.consumed) }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums font-medium"
+										class="px-3 py-2 text-end tabular-nums font-medium"
 										:class="
 											r.available === 0 ? 'text-warning-700' : 'text-ink-900'
 										"
@@ -766,19 +766,19 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Item") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Last bought from") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Paid") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Rate Master") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Variance") }}
 									</th>
 								</tr>
@@ -801,17 +801,17 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 											{{ r.po }} · {{ fmtDate(r.order_date) }}
 										</div>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ fmtINR(r.rate)
 										}}<span class="text-[10px] text-ink-500">
 											/ {{ r.unit }}</span
 										>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ r.estimate ? fmtINR(r.estimate) : "—" }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums font-medium"
+										class="px-3 py-2 text-end tabular-nums font-medium"
 										:class="
 											r.variance === null ? 'text-ink-400' : tone(r.variance)
 										"
@@ -851,11 +851,11 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 										[rateUnlinked]
 								  )
 						}}
-						Linking the item to a Rate Master entry under
-						<RouterLink to="/stock/items" class="text-brand-700 hover:underline"
-							>Items</RouterLink
-						>
-						brings it into this report.
+						{{ __("Linking the item to a Rate Master entry under") }}
+						<RouterLink to="/stock/items" class="text-brand-700 hover:underline">{{
+							__("Items")
+						}}</RouterLink>
+						{{ __("brings it into this report.") }}
 					</p>
 				</div>
 
@@ -870,25 +870,25 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Date") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Order") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Supplier") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Item") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Qty") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Rate") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Amount") }}
 									</th>
 								</tr>
@@ -914,15 +914,15 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 									</td>
 									<td class="px-3 py-2 text-ink-700">{{ r.supplier }}</td>
 									<td class="px-3 py-2 text-ink-900">{{ r.item }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ inr(r.qty) }}
 										<span class="text-[10px] text-ink-500">{{ r.uom }}</span>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ fmtINR(r.rate) }}
 									</td>
 									<td
-										class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium"
+										class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
 									>
 										{{ fmtINR(r.amount) }}
 									</td>
@@ -935,7 +935,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 									<td class="px-3 py-2" colspan="6">
 										{{ __("{0} lines", [purchaseRegister.length]) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums">
+									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtCompactINR(registerTotal) }}
 									</td>
 								</tr>
@@ -964,19 +964,19 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 								<tr
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Cost code") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Project") }}
 									</th>
-									<th class="text-left font-medium px-3 py-2">
+									<th class="text-start font-medium px-3 py-2">
 										{{ __("Item") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("Issued") }}
 									</th>
-									<th class="text-right font-medium px-3 py-2">
+									<th class="text-end font-medium px-3 py-2">
 										{{ __("At standard rate") }}
 									</th>
 								</tr>
@@ -992,11 +992,11 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 										{{ r.project_name || "—" }}
 									</td>
 									<td class="px-3 py-2 text-ink-700">{{ r.item }}</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 										{{ inr(r.qty) }}
 										<span class="text-[10px] text-ink-500">{{ r.uom }}</span>
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ r.value ? fmtINR(r.value) : "—" }}
 									</td>
 								</tr>
@@ -1008,7 +1008,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString("en-IN") : n);
 									<td class="px-3 py-2" colspan="4">
 										{{ __("{0} lines", [consumptionByCostCode.length]) }}
 									</td>
-									<td class="px-3 py-2 text-right tabular-nums">
+									<td class="px-3 py-2 text-end tabular-nums">
 										{{ fmtINR(consumptionValue) }}
 									</td>
 								</tr>

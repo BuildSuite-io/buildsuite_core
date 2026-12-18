@@ -33,7 +33,8 @@
    "label": "Subcontractor",
    "link_filters": "[[\"Supplier\",\"supplier_type\",\"=\",\"Subcontractor\"]]",
    "options": "Supplier",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fetch_from": "subcontractor.supplier_name",
@@ -51,7 +52,8 @@
    "in_standard_filter": 1,
    "label": "Project",
    "options": "Project",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "column_break_hdr",
@@ -92,6 +94,7 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Total Value",
+   "permlevel": 1,
    "read_only": 1
   },
   {
@@ -140,7 +143,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-14 00:00:00.000000",
+ "modified": "2026-12-16 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Work Order",
@@ -160,6 +163,12 @@
    "role": "System Manager",
    "share": 1,
    "submit": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
    "write": 1
   }
  ],

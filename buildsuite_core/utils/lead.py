@@ -194,28 +194,28 @@ def convert_lead_to_customer(lead):
 	from erpnext.crm.doctype.lead.lead import _make_customer
 
 	from buildsuite_core.api.customers import _default_group_and_territory
-	from buildsuite_core.utils.session import as_administrator
 
 	if existing := converted_customer(lead):
 		return existing, False, True
 
 	_require_enabled(lead)
 	mobile = frappe.db.get_value("Lead", lead, "mobile_no")
-	# Elevated for the plumbing only: ERPNext re-points the lead's quotations to the customer
-	# only where the session user can write them, and links the lead's Contact and Address.
-	with as_administrator():
-		if match := _customer_with_mobile(mobile):
-			customer = frappe.get_doc("Customer", match)
-			customer.lead_name = lead
-			customer.save(ignore_permissions=True)
-			# Customer.on_update only follows a lead set on a NEW customer; do what it would.
-			customer.update_lead_status()
-			linked = True
-		else:
-			customer = _make_customer(lead, ignore_permissions=True)
-			_default_group_and_territory(customer)
-			customer.insert(ignore_permissions=True)
-			linked = False
+	# ERPNext's own conversion, as the person: the caller has checked their write on the lead and
+	# create on Customer. On the customer's save ERPNext links the lead's Contact and Address and
+	# marks them primary (a write on each), which the lead managers' Contact / Address write allows,
+	# narrowed to records that reach a lead they may read (permissions/project_scope).
+	if match := _customer_with_mobile(mobile):
+		customer = frappe.get_doc("Customer", match)
+		customer.lead_name = lead
+		customer.save(ignore_permissions=True)
+		# Customer.on_update only follows a lead set on a NEW customer; do what it would.
+		customer.update_lead_status()
+		linked = True
+	else:
+		customer = _make_customer(lead, ignore_permissions=True)
+		_default_group_and_territory(customer)
+		customer.insert(ignore_permissions=True)
+		linked = False
 	_move_quotations_to_customer(lead, customer)
 	return customer.name, linked, False
 

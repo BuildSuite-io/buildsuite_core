@@ -8,7 +8,11 @@ import json
 import frappe
 
 from buildsuite_core.api import workspace_setting as ws
+from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace.seed_workspaces import seed_workspaces
+from buildsuite_core.patches import remove_erpnext_workspaces
 from buildsuite_core.tests.base import BuildSuiteTestCase
+
+WORKSPACE = "BuildSuite Workspace"
 
 
 class TestWorkspaceSetting(BuildSuiteTestCase):
@@ -56,11 +60,38 @@ class TestWorkspaceSetting(BuildSuiteTestCase):
 		self._set("estimation", [{"label": "no dest", "icon": "x"}])
 		self.assertEqual(ws.get_workspace_reports("estimation"), [])
 
-	def test_erpnext_nav_toggle_defaults_off_and_round_trips(self):
-		# The requirement: the ERPNext sidebar section is HIDDEN by default.
-		self.assertEqual(frappe.get_meta("Workspace Setting").get_field("show_erpnext_nav").default, "0")
-		# Admin turns it on, then off; the public getter reflects each change.
-		self.assertTrue(ws.set_erpnext_nav_enabled(1)["show_erpnext_nav"])
-		self.assertTrue(ws.get_erpnext_nav_enabled())
-		self.assertFalse(ws.set_erpnext_nav_enabled(0)["show_erpnext_nav"])
-		self.assertFalse(ws.get_erpnext_nav_enabled())
+	def _workspace(self, slug, route):
+		if not frappe.db.exists(WORKSPACE, slug):
+			frappe.get_doc(
+				{"doctype": WORKSPACE, "slug": slug, "label": slug.title(), "route": route}
+			).insert(ignore_permissions=True)
+		frappe.db.set_value(WORKSPACE, slug, "route", route)
+
+	def test_erpnext_workspaces_retired(self):
+		# Accounting is still as seeded; Buying was pointed at a page of the site's own.
+		self._workspace("accounting", "/accounting")
+		self._workspace("buying", "/our-buying")
+		self._set("accounting", [{"label": "GL", "route": "/app/general-ledger", "icon": "book"}])
+		ws.set_workspace_shortcuts(
+			"accounting", json.dumps([{"label": "Ledger", "route": "/x", "icon": "book"}])
+		)
+		singles = frappe.qb.DocType("Singles")
+		frappe.qb.into(singles).columns("doctype", "field", "value").insert(
+			"Workspace Setting", "show_erpnext_nav", "1"
+		).run()
+
+		remove_erpnext_workspaces.execute()
+
+		self.assertFalse(frappe.db.exists(WORKSPACE, "accounting"))
+		self.assertTrue(frappe.db.exists(WORKSPACE, "buying"), "a workspace the site repointed is kept")
+		self.assertFalse(frappe.get_all("BuildSuite Workspace Shortcut", filters={"workspace": "accounting"}))
+		self.assertFalse(frappe.get_all("Workspace Report", filters={"workspace": "accounting"}))
+		self.assertFalse(
+			frappe.db.exists("Singles", {"doctype": "Workspace Setting", "field": "show_erpnext_nav"})
+		)
+		settings = ws.get_workspace_settings()
+		self.assertNotIn("show_erpnext_nav", settings)
+		self.assertTrue(all(set(w) == {"slug", "label"} for w in settings["workspaces"]))
+		# The seed no longer brings it back.
+		seed_workspaces()
+		self.assertFalse(frappe.db.exists(WORKSPACE, "accounting"))

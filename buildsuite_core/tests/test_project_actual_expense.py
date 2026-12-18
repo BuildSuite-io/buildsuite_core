@@ -69,3 +69,76 @@ class TestProjectActualExpense(BuildSuiteTestCase):
 			flt(cost["total_actual"]), flt(project_actual_expense(self.project)["actual"]), places=2
 		)
 		self.assertGreater(cost["total_actual"], 0)
+
+
+class TestProjectFinanceReportAccess(BuildSuiteTestCase):
+	"""The Project Finance report endpoints check who may open the report, server-side, as the
+	profit and loss does (report_access.is_route_permitted). The receivables and the financial
+	position also feed the Finance Overview, which is the Director's, the Accountant's and the
+	admins' only (client decision, 2026-12-16): a role that merely reads invoices does not get them."""
+
+	_ANCHORS = (
+		"BuildSuite Receivables and Payables",
+		"BuildSuite Financial Position",
+		"BuildSuite Cash and Bank Statement",
+	)
+
+	def setUp(self):
+		super().setUp()
+		missing = [r for r in self._ANCHORS if not frappe.db.exists("Report", r)]
+		if missing:
+			self.skipTest(f"report anchors not seeded: {missing}")
+
+	def _user(self, role, tag):
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"pf-{tag}-{self._n}@example.com",
+				"first_name": tag,
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		user.add_roles(role)
+		return user.name
+
+	def _outcomes(self, user):
+		from buildsuite_core.api import finance_report as api
+
+		calls = {
+			"receivables_and_payables": api.receivables_and_payables,
+			"financial_position": api.financial_position,
+			"cash_bank_accounts": api.cash_bank_accounts,
+			"cash_bank_statement": api.cash_bank_statement,
+		}
+		out = {}
+		frappe.set_user(user)
+		try:
+			for name, call in calls.items():
+				try:
+					call()
+					out[name] = True
+				except frappe.PermissionError:
+					out[name] = False
+		finally:
+			frappe.set_user("Administrator")
+		return out
+
+	def test_a_role_with_no_finance_access_is_refused(self):
+		engineer = self._user("BuildSuite Site Engineer", "se")
+		self.assertEqual(set(self._outcomes(engineer).values()), {False})
+
+	def test_the_report_roles_open_them(self):
+		accountant = self._user("BuildSuite Accountant", "acc")
+		self.assertEqual(set(self._outcomes(accountant).values()), {True})
+
+	def test_an_invoice_reader_gets_no_company_wide_figures(self):
+		# The QS reads Sales Invoices, but neither holds these reports nor sees the Finance Overview.
+		qs = self._user("BuildSuite QS", "qs")
+		self.assertTrue(frappe.has_permission("Sales Invoice", "read", user=qs))
+		self.assertEqual(set(self._outcomes(qs).values()), {False})
+
+	def test_the_director_sees_the_overview_figures(self):
+		director = self._user("BuildSuite Director", "dir")
+		outcomes = self._outcomes(director)
+		self.assertTrue(outcomes["receivables_and_payables"])
+		self.assertTrue(outcomes["financial_position"])

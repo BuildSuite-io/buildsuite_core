@@ -24,9 +24,7 @@ def execute():
 
 	if not (frappe.db.exists(WORKSPACE, "sales") and frappe.db.exists(WORKSPACE, "site-execution")):
 		return
-	order = frappe.get_all(
-		WORKSPACE, filters={"workspace_group": "buildsuite"}, order_by="sort_order asc", pluck="name"
-	)
+	order = frappe.get_all(WORKSPACE, order_by="sort_order asc", pluck="name")
 	at = order.index("sales")
 	shipped = (at > 0 and order[at - 1] == "estimation") or at == len(order) - 1
 	target = order.index("site-execution") + 1

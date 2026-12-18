@@ -15,7 +15,7 @@ Legend: **[undoc]** = no dedicated doc yet · **[has doc]** = some doc exists (s
 - **Permission setup is install-only** — `permissions/setup.py:setup_record_permissions()` runs on `after_install`, not `after_migrate`; role/perm changes reach existing sites only via a **patch**. **[undoc · footgun]**
 - **`_apply_role_perms` drops unlisted BuildSuite roles** — a doctype's full perm set must be applied in **one** call (full + select together), or the second call wipes the first's roles. **[undoc · footgun]**
 - **Duplicate Custom DocPerm rows break scope resolution** — a role with a stale extra read row (`if_owner=0`) reports read-all; a clean setup yields one row per role/permlevel. Worth a note + optional dedup patch. **[undoc · footgun]**
-- **In-request admin elevation** — `utils/session.as_administrator()`; never raw `frappe.set_user` (clobbers sid → logout). **[undoc · footgun]**
+- **Dependency access** — no in-request elevation (`utils/session.as_administrator()` was removed): grant the DocPerm and narrow it with the project scope registry (`permissions/project_scope.py`); every exception is listed in `docs/permission-exceptions.md`.
 - **Print architecture** — SPA prints via server-rendered default Frappe Print Formats; customize by seeding a Print Format + `default_print_format` (no frontend change); dark mode via `.print-document`. `api/printing.py`, `components/ServerPrintDocument.vue`. **[undoc]**
 - **i18n** — SPA reuses Frappe's `__()` (`utils/translate.js`); app CSV `translations/fr.csv`; `bench clear-cache` required after CSV changes. **[undoc]**
 
@@ -55,14 +55,14 @@ Legend: **[undoc]** = no dedicated doc yet · **[has doc]** = some doc exists (s
 - **Dynamic Workflow bridge** — `api/workflow.py` + `composables/useWorkflow.js`: reuse a Frappe Workflow on any doctype; `apply_workflow` is monkeypatched to take a JSON string; SPA detail views route to the workflow transitions when one is active. Shipped workflows: Material Request / Scope Change Order / Stage Planning Approval. **[undoc]**
 - **Generic DocType browser/form** — `records/` routes → `DocTypeRecordsListView`, `DocTypeRecordFormView` → `DocTypeForm` + `DocTypeFieldControl` (meta-driven controls, incl. `RichTextEditor` for Text Editor fields) + `DocTypeChildTable`. Lets admins CRUD any curated doctype in-app. **[undoc]**
 - **Workspace registry** — `BuildSuite Workspace` / `Workspace Role` / `Workspace Shortcut` + `Workspace Setting` doctypes: sidebar visibility, order, per-role shortcut tiles; read by `DeskShell`; seeded via `seed_workspaces` + `seed_workspace_reports` and a patch. **[undoc]**
-- **Schedule engine** — `api/schedule_engine.py` + `composables/useScheduleEngine.js` + snapshots. `docs/schedule-implementation.md`. **[has doc]**
+- **Schedule engine** — `api/schedule_engine.py` + `composables/useScheduleEngine.js` + snapshots (the Gantt: `views/ScheduleView.vue`, `components/schedule/`, `composables/useScheduleTimeline.js` / `useScheduleSnapshots.js`). `docs/schedule-implementation.md`. **[has doc]**
 - **Search / command palette** — `api/search.py`, `data/search.js` (places + records; permission-safe global search). **[undoc]**
 - **Insights** — leadership ask-a-question reporting. `docs/insights-feature-options.md`. **[has doc]**
 - **Rich text** — `components/RichTextEditor.vue` (frappe-ui TextEditor / TipTap, table support), used by the generic form + Terms settings; isolated async chunk. **[undoc]**
 
 ## E. Backend utilities (`buildsuite_core/utils/*.py`)
 
-`beneficiary_owner` · `branding` (letter-head rebuild) · `date_bounds` · `employee_permissions` · `material_request` · `party` (contact upsert/join) · `payment` · `petty_cash` · `project` (**default_company, company scoping, stamp_company_on_insert**) · `purchase_order` · `purchase_receipt` · `quotation` · `session` (**as_administrator, getSessionUser**) · `stock_entry` · `subcontract_billing` · `task` / `task_type` · `user` (**sync_persona_roles**).
+`beneficiary_owner` · `branding` (letter-head rebuild) · `date_bounds` · `employee_permissions` · `material_request` · `party` (contact upsert/join) · `payment` · `petty_cash` · `project` (**default_company, company scoping, stamp_company_on_insert**) · `purchase_order` · `purchase_receipt` · `quotation` · `stock_entry` · `subcontract_billing` · `task` / `task_type` · `user` (**sync_persona_roles**).
 
 ## F. Frontend architecture
 
@@ -110,7 +110,7 @@ Legend: **[undoc]** = no dedicated doc yet · **[has doc]** = some doc exists (s
 ## Suggested first documentation targets (mostly [undoc] + non-obvious)
 
 1. **Permissions end-to-end** — persona→role sync, the DocPerm matrix, the SPA payload + `if_owner`→scope (`readScope`/`writeScope`), beneficiary-owner model.
-2. **The seams** — `default_company`/multi-company, single-currency policy, custom-fields-as-code, permission-setup-is-install-only + the patch pattern, `as_administrator`, duplicate-DocPerm hygiene.
+2. **The seams** — `default_company`/multi-company, single-currency policy, custom-fields-as-code, permission-setup-is-install-only + the patch pattern, the project scope registry, duplicate-DocPerm hygiene.
 3. **Dynamic Workflow bridge** (+ the `allow_edit` client-lock footgun).
 4. **Generic DocType browser/form** (meta-driven controls + RichTextEditor).
 5. **BOQ cost accounting** — Actuals vs Committed, the cost-code pattern.

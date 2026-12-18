@@ -186,12 +186,12 @@ const STATUS = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
 				<span class="text-xs text-ink-700">{{ fmtDate(row.date) }}</span>
 				<span
 					v-if="(row.shift || 'Day') !== 'Day'"
-					class="ml-1 text-[10px] text-ink-400"
+					class="ms-1 text-[10px] text-ink-400"
 					>{{ __(row.shift) }}</span
 				>
 				<span
 					v-if="filedLate(row)"
-					class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
+					class="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
 					>{{ __("filed late") }}</span
 				>
 			</template>

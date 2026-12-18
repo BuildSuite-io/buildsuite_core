@@ -42,7 +42,7 @@ import {
 	setViewWrapper,
 } from "@/sdk/registry";
 
-export const SDK_VERSION = "1.7"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute
+export const SDK_VERSION = "1.10"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute; 1.8: BOQ page slots, BOQ backend hooks; 1.9: workspace shortcut + override hooks; 1.10: workspace page slots
 
 /** The parts every extension shares, the same for all of them. Also published as
  *  globalThis.__buildsuite before extensions load, so an extension built with its own bundler

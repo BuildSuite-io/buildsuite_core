@@ -123,3 +123,41 @@ class TestHomeDashboard(BuildSuiteTestCase):
 		self.assertIn("task_status", tile["to"])
 		self.assertIn("is_template", tile["to"])
 		self.assertIn("project", tile["to"])
+
+	def test_my_open_tasks_match_the_assignee_exactly(self):
+		"""My open tasks reads `_assign` (a JSON list of users). It matches the user as a whole
+		element: al@ is not counted the tasks of sal@, whose address contains al@'s."""
+		al = self._persona_user("Site Engineer", "al")
+		sal = self._persona_user("Site Engineer", "sal")
+		self.assertIn(al, sal)
+		project = self._home_project()
+		project.append("custom_team_members", {"user": al})
+		project.append("custom_team_members", {"user": sal})
+		project.save(ignore_permissions=True)
+		task = self._make_task(project.name, task_status="In Delay")
+		task.db_set("_assign", frappe.as_json([sal]))
+
+		def my_open(user):
+			frappe.set_user(user)
+			try:
+				dash = get_home_dashboard()
+			finally:
+				frappe.set_user("Administrator")
+			return next(t["value"] for t in dash["snapshot"] if t["label"] == "My open tasks")
+
+		self.assertEqual(my_open(sal), 1)
+		self.assertEqual(my_open(al), 0)
+
+	def test_the_assignee_filter_escapes_like_wildcards(self):
+		"""An underscore in a user id matches only an underscore, not any character."""
+		from buildsuite_core.utils.task import assigned_to_filter
+
+		task = self._make_task(self._home_project().name)
+		task.db_set("_assign", frappe.as_json([f"axb-{self._n}@example.com"]))
+
+		def matches(user):
+			return frappe.get_all("Task", filters={"name": task.name, "_assign": assigned_to_filter(user)})
+
+		self.assertTrue(matches(f"axb-{self._n}@example.com"))
+		self.assertFalse(matches(f"a_b-{self._n}@example.com"))
+		self.assertFalse(matches(f"xb-{self._n}@example.com"))

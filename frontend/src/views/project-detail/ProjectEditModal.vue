@@ -8,6 +8,7 @@ import { ref } from "vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CustomerCreateModal from "@/components/CustomerCreateModal.vue";
 import { __ } from "@/utils/translate";
+import { usePermissions } from "@/composables/usePermissions";
 // Slots an installed app fills on this form (form.Project.top / .bottom), same as the create form.
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 
@@ -29,6 +30,8 @@ const props = defineProps({
 const emit = defineEmits(["close", "save", "clear-error"]);
 
 const customerModalOpen = ref(false);
+// Adding a customer needs Customer create (api.customers.create_customer checks it).
+const { canCreate } = usePermissions();
 const customerPickerKey = ref(0);
 function onCustomerCreated(name) {
 	props.editForm.client = name;
@@ -61,7 +64,7 @@ function onCustomerCreated(name) {
 					</div>
 					<button
 						type="button"
-						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ml-3"
+						class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3"
 						:aria-label="__('Close')"
 						@click="emit('close')"
 					>
@@ -105,6 +108,7 @@ function onCustomerCreated(name) {
 									/>
 								</div>
 								<button
+									v-if="canCreate('customer')"
 									type="button"
 									class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 whitespace-nowrap"
 									style="border-radius: 6px"

@@ -363,7 +363,7 @@ function onCreate(togglePopover) {
 					<button
 						type="button"
 						:data-test="dataTest || undefined"
-						class="flex h-7 w-full items-center justify-between gap-2 border bg-white px-2 text-left text-sm text-ink-700 transition-colors hover:bg-ink-50"
+						class="flex h-7 w-full items-center justify-between gap-2 border bg-white px-2 text-start text-sm text-ink-700 transition-colors hover:bg-ink-50"
 						style="border-radius: 6px"
 						:class="{
 							'border-ink-200': !error && !isOpen,
@@ -383,7 +383,7 @@ function onCreate(togglePopover) {
 					<button
 						v-if="showClear"
 						type="button"
-						class="absolute right-6 top-1/2 -translate-y-1/2 px-0.5 text-xs leading-none text-ink-400 hover:text-ink-700"
+						class="absolute end-6 top-1/2 -translate-y-1/2 px-0.5 text-xs leading-none text-ink-400 hover:text-ink-700"
 						:aria-label="__('Clear')"
 						@click.stop="onClear"
 					>
@@ -397,7 +397,7 @@ function onCreate(togglePopover) {
 			<template v-if="allowCreate" #footer="{ togglePopover }">
 				<button
 					type="button"
-					class="desk-link-picker-create flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left font-medium text-brand-700 hover:bg-brand-50"
+					class="desk-link-picker-create flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-start font-medium text-brand-700 hover:bg-brand-50"
 					@click="onCreate(togglePopover)"
 				>
 					<svg
@@ -454,8 +454,7 @@ function onCreate(togglePopover) {
 .desk-link-picker-popover li {
 	padding-top: 4px !important;
 	padding-bottom: 4px !important;
-	padding-left: 8px !important;
-	padding-right: 8px !important;
+	padding-inline: 8px !important;
 }
 
 /* Ensure the description/abbr is also small */
@@ -469,7 +468,7 @@ function onCreate(togglePopover) {
 	border: 1px solid theme("colors.ink.200") !important;
 	height: 24px !important;
 	padding: 2px 8px !important;
-	padding-right: 24px !important; /* space for x button */
+	padding-inline-end: 24px !important; /* space for x button */
 }
 
 .desk-link-picker-popover input.form-input:focus {
@@ -481,7 +480,8 @@ function onCreate(togglePopover) {
 .desk-link-picker-popover .relative.w-full > .absolute {
 	top: 50% !important;
 	transform: translateY(-50%) !important;
-	right: 0px !important;
+	inset-inline-end: 0px !important;
+	inset-inline-start: auto !important;
 	height: 24px !important;
 	width: 24px !important;
 	display: flex !important;

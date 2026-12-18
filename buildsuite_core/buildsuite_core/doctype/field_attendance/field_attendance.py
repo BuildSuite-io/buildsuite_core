@@ -8,6 +8,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate
 
+from buildsuite_core.utils.cost_code import clear as _clear_cost_code
+from buildsuite_core.utils.cost_code import copy as _cost_code_values
 from buildsuite_core.utils.daily_hours import validate_attendance_hours
 from buildsuite_core.utils.full_day import get_full_day_hours, regular_hours_for
 from buildsuite_core.utils.project import anchor_company_to_project
@@ -64,39 +66,6 @@ def uncoded_wage(doc):
 	"""Wages on rows with no cost code. Their registers are created but do not post to the
 	BOQ Actual, so the user is told how much that is."""
 	return sum(row_wage(r) for r in doc.employee_list if not (r.cost_code_group or r.cost_code_item))
-
-
-COST_CODE_FIELDS = ("cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
-
-
-def _clear_cost_code(obj):
-	for f in COST_CODE_FIELDS:
-		obj.set(f, "")
-
-
-def _apply_cost_code(obj, codes, where):
-	"""Check a header or row cost code against the project's estimate and fill in its
-	type and label. An empty code stays empty (uncoded)."""
-	if not (obj.cost_code_group or obj.cost_code_item):
-		_clear_cost_code(obj)
-		return
-
-	is_item = bool(obj.cost_code_item)
-	for c in codes:
-		if is_item and c["type"] == "Item" and c["item_code"] == obj.cost_code_item:
-			break
-		if not is_item and c["type"] == "Group" and c["group_code"] == obj.cost_code_group:
-			break
-	else:
-		frappe.throw(
-			_("{0}: cost code {1} is not in the approved estimate of this project.").format(
-				where, obj.cost_code_item or obj.cost_code_group
-			)
-		)
-	obj.cost_code_type = "Item" if is_item else "Group"
-	obj.cost_code_group = c["group_code"]
-	obj.cost_code_item = c["item_code"] if is_item else ""
-	obj.cost_code_label = c["label"]
 
 
 class FieldAttendance(Document):
@@ -247,11 +216,16 @@ class FieldAttendance(Document):
 		if not coded:
 			return
 
-		from buildsuite_core.api.subcontract import get_project_cost_codes
+		from buildsuite_core.utils.cost_code import project_codes, validate
 
-		codes = get_project_cost_codes(self.project)
+		codes = project_codes(self.project)
 		for obj in coded:
-			_apply_cost_code(obj, codes, _("Row {0}").format(obj.idx) if obj is not self else _("Header"))
+			validate(
+				self.project,
+				obj,
+				_("Row {0}").format(obj.idx) if obj is not self else _("Header"),
+				codes=codes,
+			)
 		for row in self.employee_list:
 			if not (row.cost_code_group or row.cost_code_item):
 				_clear_cost_code(row)
@@ -544,10 +518,6 @@ def cancel_registers(doc_name):
 			reg = frappe.get_doc(doctype, name)
 			reg.flags.ignore_permissions = True
 			reg.cancel()
-
-
-def _cost_code_values(row):
-	return {f: (row.get(f) if row else "") or "" for f in COST_CODE_FIELDS}
 
 
 def create_labour_attendance(

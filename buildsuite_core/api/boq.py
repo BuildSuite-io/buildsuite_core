@@ -8,23 +8,56 @@ Reads go through the standard data adapter; only these mutations need the API.
 
 import frappe
 from frappe import _
-from frappe.utils import flt, today
+from frappe.model import no_value_fields, table_fields
+from frappe.model.document import Document
+from frappe.utils import cint, flt, today
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
+from buildsuite_core.buildsuite_core.doctype.boq_item.boq_item import roll_up_item_rate
 from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_issuing_body import (
 	ensure_issuing_body,
 )
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
+from buildsuite_core.sdk.hooks import call_hooks, chain_hooks
 
 
-def _require_write(boq):
+def require_boq_write(boq):
+	"""Throw PermissionError unless the session user may write ``boq`` (a name or a BOQ doc).
+	Public and stable: apps building BOQ endpoints call it for the same check Core uses."""
 	if not frappe.has_permission("BOQ", "write", doc=boq):
 		frappe.throw(_("You are not permitted to modify this BOQ."), frappe.PermissionError)
 
 
-def _require_draft(doc):
+def require_boq_draft(doc):
+	"""Throw unless the BOQ ``doc`` is a Draft (the only status whose lines may change).
+	Public and stable, like require_boq_write."""
 	if doc.status != "Draft":
 		frappe.throw(_("Only a Draft BOQ can be edited — this one is {0}.").format(doc.status))
+
+
+# The names these had before they were public; kept for existing callers.
+_require_write = require_boq_write
+_require_draft = require_boq_draft
+
+
+def _boq_setting(fieldname: str) -> bool:
+	"""A BOQ workflow switch from Project Settings (both default off = Core's behaviour)."""
+	return bool(cint(frappe.db.get_single_value("Project Settings", fieldname)))
+
+
+def explosion_enabled() -> bool:
+	return not _boq_setting("boq_disable_explode")
+
+
+@frappe.whitelist()
+def get_boq_rules() -> dict:
+	"""The site's BOQ workflow settings, for the BOQ page to show only what the server allows."""
+	if not frappe.has_permission("BOQ", "read"):
+		frappe.throw(_("You are not permitted to read BOQs."), frappe.PermissionError)
+	return {
+		"explode": explosion_enabled(),
+		"approve_needs_submit": _boq_setting("boq_require_submit_before_approve"),
+	}
 
 
 # --- workflow -------------------------------------------------------------
@@ -33,7 +66,7 @@ def _require_draft(doc):
 @frappe.whitelist(methods=["POST"])
 def submit_boq(boq: str):
 	"""Draft -> Submitted."""
-	_require_write(boq)
+	require_boq_write(boq)
 	doc = frappe.get_doc("BOQ", boq)
 	if doc.status != "Draft":
 		frappe.throw(_("Only a Draft BOQ can be submitted for approval."))
@@ -103,6 +136,8 @@ def approve_boq(boq: str):
 	doc = frappe.get_doc("BOQ", boq)
 	if doc.status not in ("Submitted", "Draft"):
 		frappe.throw(_("Only a Draft or Submitted BOQ can be approved."))
+	if doc.status == "Draft" and _boq_setting("boq_require_submit_before_approve"):
+		frappe.throw(_("Submit this BOQ for approval before approving it."))
 	_validate_codes_for_approval(doc)
 	# Supersede the other Approved revision of the SAME project. A project-less estimate has no
 	# such sibling (a blank project would match every other estimate), so it supersedes nothing.
@@ -171,6 +206,27 @@ BID_KINDS = ("Quotation", "Tender")
 # the Quotation points every line at one generic service item and the description carries the
 # real text (mirrors the SPA's New Quotation form).
 _QUOTATION_SERVICE_ITEM = "Professional Services"
+
+
+def get_boq_contract_value(boq) -> frappe._dict:
+	"""What a BOQ is worth to the client, as bids and projects read it. Public and stable.
+
+	Returns planned_amount, margin_percent, margin_amount, tax_percent, tax_amount and
+	contract_value (planned + margin, before tax). Bids apply margin_percent / tax_percent to their
+	lines; a project raised without a won offer takes contract_value. Apps change it through the
+	``buildsuite_boq_contract_value`` hook: each function gets this dict and the BOQ doc and returns
+	the (changed) dict."""
+	doc = boq if isinstance(boq, Document) else frappe.get_doc("BOQ", boq)
+	planned, margin = flt(doc.planned_amount), flt(doc.margin_amount)
+	value = frappe._dict(
+		planned_amount=planned,
+		margin_percent=flt(doc.margin_rate),
+		margin_amount=margin,
+		tax_percent=flt(doc.tax_rate),
+		tax_amount=flt(doc.tax_amount),
+		contract_value=planned + margin,
+	)
+	return frappe._dict(chain_hooks("buildsuite_boq_contract_value", value, doc))
 
 
 def _lump_sum_uom() -> str:
@@ -273,6 +329,7 @@ def _tender_from_boq(src, lines: list[dict], title: str, submission_deadline: st
 	customer and the BOQ id) for the user to refine on the Tender form."""
 	if not submission_deadline:
 		frappe.throw(_("A tender needs a submission deadline."))
+	value = get_boq_contract_value(src)
 	doc = frappe.get_doc(
 		{
 			"doctype": "BuildSuite Tenders",
@@ -283,8 +340,8 @@ def _tender_from_boq(src, lines: list[dict], title: str, submission_deadline: st
 			"company": src.company,
 			"date_issued": today(),
 			"submission_deadline": submission_deadline,
-			"margin_percent": flt(src.margin_rate),
-			"tax_percent": flt(src.tax_rate),
+			"margin_percent": value.margin_percent,
+			"tax_percent": value.tax_percent,
 			"source_boq": src.name,
 			"source_boq_revision": src.revision,
 			"buildsuite_tenders_items": [
@@ -311,7 +368,7 @@ def _quotation_from_boq(src, lines: list[dict], title: str) -> str:
 	sell rate). A Quotation is party-bound, so the estimate needs a customer."""
 	if not src.customer:
 		frappe.throw(_("Set a customer on the estimate to raise a quotation (or raise a tender instead)."))
-	margin = flt(src.margin_rate)
+	margin = get_boq_contract_value(src).margin_percent
 	doc = frappe.get_doc(
 		{
 			"doctype": "Quotation",
@@ -524,7 +581,7 @@ def create_project_from_boq(
 	(unless ``work`` is ``'packages'`` / ``'none'``) its items to Tasks. Relinks the whole revision
 	lineage to the new project. Returns ``{project, project_name, work}``."""
 	src = frappe.get_doc("BOQ", boq)
-	_require_write(src)
+	require_boq_write(src)
 	if src.status != "Approved":
 		frappe.throw(_("Only an Approved BOQ can become a project."))
 	if src.get("project"):
@@ -544,7 +601,7 @@ def create_project_from_boq(
 	# priced total (planned cost + margin).
 	won = _won_offer_for_boq(src)
 	won_customer = _customer_of_won_quotation(won)
-	contract_value = won["taxable"] if won else flt(src.planned_amount) * (1 + flt(src.margin_rate) / 100.0)
+	contract_value = won["taxable"] if won else get_boq_contract_value(src).contract_value
 
 	proj = frappe.get_doc(
 		{
@@ -621,7 +678,7 @@ def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids: str | list | 
 	"""Create Work Packages and Tasks from an Approved BOQ already attached to a project — the
 	"set up work packages and tasks" path. Idempotent (see ``_set_up_work_from_boq``)."""
 	src = frappe.get_doc("BOQ", boq)
-	_require_write(src)
+	require_boq_write(src)
 	if src.status != "Approved":
 		frappe.throw(_("Only an Approved BOQ can set up work."))
 	if not src.get("project"):
@@ -685,13 +742,15 @@ def boq_won_offer(boq: str):
 # --- assembly explosion ---------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def explode_item(boq_item: str):
 	"""Replace a BOQ Item's sub-items with snapshot rows from its Assembly's
 	components (qty = coefficient x driving_qty). Idempotent. Draft only."""
 	item = frappe.get_doc("BOQ Item", boq_item)
-	_require_write(item.boq)
-	_require_draft(frappe.get_doc("BOQ", item.boq))
+	require_boq_write(item.boq)
+	require_boq_draft(frappe.get_doc("BOQ", item.boq))
+	if not explosion_enabled():
+		frappe.throw(_("Assembly explosion is turned off in Project Settings."))
 	if not item.assembly:
 		frappe.throw(_("Link an Assembly to this item before exploding it."))
 	assembly = frappe.get_doc("Assembly", item.assembly)
@@ -729,13 +788,42 @@ def explode_item(boq_item: str):
 	return {"item": item.name, "sub_items": len(assembly.components)}
 
 
+@frappe.whitelist(methods=["POST"])
+def refresh_rates(boq: str) -> dict:
+	"""Re-copy each Rate-Master-linked sub-item's rate and unit from its Rate Master's CURRENT rate,
+	then roll the items and the BOQ up again. Sub-item rates are a snapshot taken when the link is
+	made (a revision keeps its source's rates), so this is the explicit way to reprice. Draft only."""
+	require_boq_write(boq)
+	require_boq_draft(frappe.get_doc("BOQ", boq))
+	updated, items = 0, set()
+	frappe.flags.boq_skip_rollup = True
+	try:
+		for name in frappe.get_all(
+			"BOQ Sub Item", filters={"boq": boq, "rate_master": ("is", "set")}, pluck="name"
+		):
+			si = frappe.get_doc("BOQ Sub Item", name)
+			before = (flt(si.rate), si.uom)
+			si._snapshot_rate_master()
+			if (flt(si.rate), si.uom) == before:
+				continue
+			si.save(ignore_permissions=True)
+			updated += 1
+			items.add(si.boq_item)
+	finally:
+		frappe.flags.boq_skip_rollup = False
+	for item in items:
+		roll_up_item_rate(item, recompute=False)
+	recompute_boq(boq)
+	return {"updated": updated}
+
+
 # --- actuals --------------------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def recalculate_actuals(boq: str):
 	"""For items linked to a Task, set actual_qty = planned_qty x task.progress%."""
-	_require_write(boq)
+	require_boq_write(boq)
 	frappe.flags.boq_skip_rollup = True
 	try:
 		for it in frappe.get_all(
@@ -760,68 +848,92 @@ def recalculate_actuals(boq: str):
 # --- clone / revisions ----------------------------------------------------
 
 
+# Fields a copied row never takes from its source: the parent links (re-pointed at the copy) and the
+# figures its own validate / roll-up recompute. Everything else is copied, custom fields included,
+# except fields marked "No Copy" (an app marks a field No Copy to keep it out of copies).
+_CLONE_SKIP = {
+	"BOQ": {
+		"revision",
+		"base_revision",
+		"source_sco",
+		"status",
+		"title",
+		"prepared_by",
+		"prepared_date",
+		"approved_by",
+		"approved_date",
+		"planned_amount",
+		"actual_amount",
+		"margin_amount",
+		"tax_amount",
+		"total",
+		"wp_summaries",
+	},
+	"BOQ Group": {"boq"},
+	"BOQ Item": {"boq", "boq_group", "planned_amount", "actual_qty", "actual_amount"},
+	"BOQ Sub Item": {"boq", "boq_item", "amount", "coefficient"},
+}
+
+
+def _copy_of(doctype, src, **overrides):
+	"""A new, unsaved ``doctype`` doc carrying ``src``'s copyable values (``src`` is a row from
+	frappe.get_all(fields=["*"]) or a doc), then ``overrides``. Copies every field except
+	_CLONE_SKIP, No Copy and layout fields; a row with child tables is copied with its rows."""
+	meta = frappe.get_meta(doctype)
+	skip = _CLONE_SKIP.get(doctype, set())
+	if meta.get_table_fields():
+		doc = frappe.copy_doc(
+			src if isinstance(src, Document) else frappe.get_doc(doctype, src.name), ignore_no_copy=False
+		)
+		for fieldname in skip:
+			if meta.get_field(fieldname):
+				doc.set(fieldname, [] if meta.get_field(fieldname).fieldtype in table_fields else None)
+		doc.update(overrides)
+		return doc
+	values = {"doctype": doctype}
+	for df in meta.fields:
+		if df.fieldtype in no_value_fields or df.no_copy or df.fieldname in skip:
+			continue
+		values[df.fieldname] = src.get(df.fieldname)
+	values.update(overrides)
+	return frappe.get_doc(values)
+
+
 def _clone_tree(src_boq, dst_boq, reset_actuals=True, src_wp=None, wp_override=None, drop_wp=False):
-	"""Clone groups/items/sub-items from src_boq into dst_boq. `src_wp` limits the
-	source to items tagged to that Work Package; `wp_override` retags the copies.
-	`drop_wp` clears the Work Package on the copies (used for a cross-project clone,
-	where the source project's Work Packages don't belong to the target project)."""
+	"""Clone groups/items/sub-items from src_boq into dst_boq, every copyable field included
+	(custom fields too, see _copy_of). `src_wp` limits the source to items tagged to that Work
+	Package; `wp_override` retags the copies. `drop_wp` clears the Work Package on the copies (used
+	for a cross-project clone, where the source project's Work Packages don't belong to the target
+	project). `reset_actuals` clears the item's Task link (actuals come from it)."""
 	group_map = {}
-	for g in frappe.get_all(
-		"BOQ Group", filters={"boq": src_boq}, fields=["name", "code", "group_name", "idx_order"]
-	):
-		ng = frappe.get_doc(
-			{
-				"doctype": "BOQ Group",
-				"boq": dst_boq,
-				"code": g.code,
-				"group_name": g.group_name,
-				"idx_order": g.idx_order,
-			}
-		).insert(ignore_permissions=True)
-		group_map[g.name] = ng.name
+	for g in frappe.get_all("BOQ Group", filters={"boq": src_boq}, fields=["*"]):
+		group_map[g.name] = _copy_of("BOQ Group", g, boq=dst_boq).insert(ignore_permissions=True).name
 
 	item_filters = {"boq": src_boq}
 	if src_wp:
 		item_filters["work_package"] = src_wp
-	item_map = {}
 	count = 0
 	for it in frappe.get_all("BOQ Item", filters=item_filters, fields=["*"]):
-		ni = frappe.get_doc(
-			{
-				"doctype": "BOQ Item",
-				"boq": dst_boq,
-				"boq_group": group_map.get(it.boq_group),
-				"code": it.code,
-				"description": it.description,
-				"unit": it.unit,
-				"planned_qty": it.planned_qty,
-				"rate": it.rate,
-				"task": None if reset_actuals else it.task,
-				"quantity_source": it.quantity_source,
-				"work_package": wp_override or (None if drop_wp else it.work_package),
-				"cost_head": it.cost_head,
-				"assembly": it.assembly,
-				"driving_qty": it.driving_qty,
-			}
+		ni = _copy_of(
+			"BOQ Item",
+			it,
+			boq=dst_boq,
+			boq_group=group_map.get(it.boq_group),
+			task=None if reset_actuals else it.task,
+			work_package=wp_override or (None if drop_wp else it.work_package),
 		).insert(ignore_permissions=True)
-		item_map[it.name] = ni.name
 		count += 1
 		for si in frappe.get_all("BOQ Sub Item", filters={"boq_item": it.name}, fields=["*"]):
-			frappe.get_doc(
-				{
-					"doctype": "BOQ Sub Item",
-					"boq": dst_boq,
-					"boq_item": ni.name,
-					"rate_master": si.rate_master,
-					"description": si.description,
-					"qty_per_unit": si.qty_per_unit,
-					"rate": si.rate,
-					"qty": si.qty,
-					"work_package": wp_override or (None if drop_wp else si.work_package),
-					"cost_head": si.cost_head,
-					"source_assembly": si.source_assembly,
-				}
-			).insert(ignore_permissions=True)
+			nsi = _copy_of(
+				"BOQ Sub Item",
+				si,
+				boq=dst_boq,
+				boq_item=ni.name,
+				work_package=wp_override or (None if drop_wp else si.work_package),
+			)
+			# A copy keeps the source's snapshot rate; "Refresh rates" takes today's rates.
+			nsi.flags.keep_snapshot_rate = True
+			nsi.insert(ignore_permissions=True)
 	# Drop groups that ended up empty (when filtering by a source WP).
 	if src_wp:
 		for gname in group_map.values():
@@ -863,18 +975,16 @@ def create_revision(boq: str, source_sco: str | None = None, title: str | None =
 	peers = _revision_peers(src)
 	revs = frappe.get_all("BOQ", filters={"name": ("in", peers)}, pluck="revision") if peers else []
 	next_rev = (max(revs) if revs else 0) + 1
-	new = frappe.get_doc(
-		{
-			"doctype": "BOQ",
-			"project": src.project,
-			"title": title or f"Revision {next_rev}",
-			"revision": next_rev,
-			"base_revision": src.name,
-			"source_sco": source_sco,
-			"status": "Draft",
-			"margin_rate": src.margin_rate,
-			"tax_rate": src.tax_rate,
-		}
+	# The header keeps every copyable field of the source (custom fields included); the lineage,
+	# status, people and dates start afresh and the totals are recomputed from the copied tree.
+	new = _copy_of(
+		"BOQ",
+		src,
+		title=title or f"Revision {next_rev}",
+		revision=next_rev,
+		base_revision=src.name,
+		source_sco=source_sco,
+		status="Draft",
 	).insert(ignore_permissions=True)
 	frappe.flags.boq_skip_rollup = True
 	try:
@@ -882,10 +992,12 @@ def create_revision(boq: str, source_sco: str | None = None, title: str | None =
 	finally:
 		frappe.flags.boq_skip_rollup = False
 	recompute_boq(new.name)
+	# Extension point: an app copies anything else it keeps per BOQ (its own records).
+	call_hooks("buildsuite_boq_revision_created", src.name, new.name)
 	return new.name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def clone_boq(
 	from_project: str,
 	to_project: str,
@@ -907,6 +1019,10 @@ def clone_boq(
 	if from_project == to_project:
 		if not (from_work_package and to_work_package):
 			frappe.throw(_("Both source and target Work Package are required for a within-project clone."))
+		# The copies land in the source BOQ itself, so this is an edit of it: same rules as any
+		# other edit (write permission, Draft only).
+		require_boq_write(src)
+		require_boq_draft(frappe.get_doc("BOQ", src))
 		frappe.flags.boq_skip_rollup = True
 		try:
 			count = _clone_tree(
@@ -941,9 +1057,9 @@ def clone_boq(
 def import_template(boq: str, estimate_template: str):
 	"""Seed groups + items from an Estimate Template into a Draft BOQ. Assembly rows
 	auto-explode; Resource rows get a single rate-analysis sub-item."""
-	_require_write(boq)
+	require_boq_write(boq)
 	boq_doc = frappe.get_doc("BOQ", boq)
-	_require_draft(boq_doc)
+	require_boq_draft(boq_doc)
 	tpl = frappe.get_doc("Estimate Template", estimate_template)
 
 	# Reuse existing groups by name; create lazily otherwise.
@@ -985,7 +1101,7 @@ def import_template(boq: str, estimate_template: str):
 				}
 			).insert(ignore_permissions=True)
 			seeded += 1
-			if row.line_type == "Assembly" and row.assembly:
+			if row.line_type == "Assembly" and row.assembly and explosion_enabled():
 				explode_item(item.name)
 			elif row.line_type == "Resource" and row.resource:
 				frappe.get_doc(
@@ -1056,9 +1172,9 @@ def import_rows(boq: str, payload: str | dict):
 	items: [{groupKey, code, description, unit, plannedQty, rate, costHead}]}``.
 	The planner has already classified rows, resolved/blanked duplicate codes and listed only the
 	units the user approved; this persists them. Draft only; missing UOMs are created."""
-	_require_write(boq)
+	require_boq_write(boq)
 	boq_doc = frappe.get_doc("BOQ", boq)
-	_require_draft(boq_doc)
+	require_boq_draft(boq_doc)
 	data = frappe.parse_json(payload) if isinstance(payload, str) else payload
 
 	# Units the user chose to create (the planner only lists approved ones).

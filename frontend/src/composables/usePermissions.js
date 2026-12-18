@@ -54,6 +54,8 @@ export function usePermissions() {
 				x: p.x === true,
 				// "all" → the role reads every record (not ownership-limited); "own" → only its own.
 				rAll: p.readScope === "all",
+				// The permission levels whose fields the role reads (0 = ordinary fields).
+				levels: Array.isArray(p.readLevels) ? p.readLevels : [],
 			};
 		}
 		return out;
@@ -85,6 +87,9 @@ export function usePermissions() {
 		// True when the role reads EVERY record of this resource (not ownership-limited) — used to
 		// show org-wide finance tabs (All / Balances / approval queues) only to see-all roles.
 		canReadAll: (resource) => cap(resource, "rAll") === true,
+		// True when the role reads the fields at this permission level (a work order's money is
+		// level 1: the site team read quantities only). Leave those columns out, don't blank them.
+		canReadLevel: (resource, level) => (caps.value?.[resource]?.levels || []).includes(level),
 		// Coarse (no record) — true for full + own-scope personas. Use for
 		// list-level affordances; prefer the record-aware variants on detail pages.
 		canEdit: (resource) => cap(resource, "e") !== false,

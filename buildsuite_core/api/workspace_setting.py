@@ -18,13 +18,19 @@ from urllib.parse import quote
 import frappe
 from frappe import _
 
+from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace_shortcut.buildsuite_workspace_shortcut import (
+	EXTERNAL_URL,
+	is_http_url,
+)
 from buildsuite_core.permissions.resource_map import route_doctype
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 from buildsuite_core.utils.amend import amended_copy
 
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 SETTINGS = "Workspace Setting"
 
-# The live BuildSuite workspaces that expose a configurable Reports group.
+# The workspaces Core shipped a Reports group for. Kept for anything that imports it; the source of
+# truth is the BuildSuite Workspace records (_workspace_list / _workspace_exists), so a workspace
+# created as a record (Equipment, or one an app or a site adds) is configurable too.
 WORKSPACES = (
 	{"slug": "site-execution", "label": "Site Execution"},
 	{"slug": "estimation", "label": "Estimation"},
@@ -35,7 +41,24 @@ WORKSPACES = (
 	{"slug": "project-finance", "label": "Project Finance"},
 	{"slug": "workforce", "label": "Workforce"},
 )
-_SLUGS = {w["slug"] for w in WORKSPACES}
+
+
+def _workspace_list():
+	"""Every BuildSuite Workspace record as {slug, label}, in sort order: the Workspace Setting tabs."""
+	if not frappe.db.exists("DocType", "BuildSuite Workspace"):
+		return []
+	return [
+		{"slug": w.name, "label": w.label or w.name}
+		for w in frappe.get_all(
+			"BuildSuite Workspace",
+			fields=["name", "label"],
+			order_by="sort_order asc, label asc",
+		)
+	]
+
+
+def _workspace_exists(workspace: str | None) -> bool:
+	return bool(workspace) and bool(frappe.db.exists("BuildSuite Workspace", workspace))
 
 
 def _require_admin():
@@ -94,7 +117,7 @@ def _resolve(row):
 def get_workspace_reports(workspace: str):
 	"""Ordered, renderable report tiles for a workspace. Any signed-in user (whoever
 	can open the workspace)."""
-	if workspace not in _SLUGS:
+	if not _workspace_exists(workspace):
 		return []
 	settings = frappe.get_single(SETTINGS)
 	out = []
@@ -109,10 +132,12 @@ def get_workspace_reports(workspace: str):
 
 @frappe.whitelist()
 def get_workspace_settings():
-	"""Every live workspace + its configured report and doctype rows, for the admin screen."""
+	"""Every workspace (the BuildSuite Workspace records) + its configured report, doctype and
+	shortcut rows, for the admin screen."""
 	_require_admin()
 	settings = frappe.get_single(SETTINGS)
-	by_ws = {w["slug"]: [] for w in WORKSPACES}
+	workspaces = _workspace_list()
+	by_ws = {w["slug"]: [] for w in workspaces}
 	for row in settings.reports:
 		if row.workspace in by_ws:
 			by_ws[row.workspace].append(
@@ -124,7 +149,7 @@ def get_workspace_settings():
 					"description": row.description or "",
 				}
 			)
-	by_dt = {w["slug"]: [] for w in WORKSPACES}
+	by_dt = {w["slug"]: [] for w in workspaces}
 	for row in settings.doctypes:
 		if row.workspace in by_dt:
 			by_dt[row.workspace].append(
@@ -136,10 +161,10 @@ def get_workspace_settings():
 				}
 			)
 	return {
-		"workspaces": list(WORKSPACES),
+		"workspaces": workspaces,
 		"reports": by_ws,
 		"doctypes": by_dt,
-		"show_erpnext_nav": bool(settings.show_erpnext_nav),
+		"shortcuts": _shortcut_rows_by_workspace([w["slug"] for w in workspaces]),
 	}
 
 
@@ -148,7 +173,7 @@ def set_workspace_reports(workspace: str, reports: str | None = None):
 	"""Replace one workspace's report rows (order preserved), leaving other
 	workspaces' rows untouched. Admin only."""
 	_require_admin()
-	if workspace not in _SLUGS:
+	if not _workspace_exists(workspace):
 		frappe.throw(_("Unknown workspace: {0}").format(workspace))
 	reports = frappe.parse_json(reports) or []
 	settings = frappe.get_single(SETTINGS)
@@ -237,7 +262,7 @@ def _require_allowed(doctype):
 @frappe.whitelist()
 def get_workspace_doctypes(workspace: str):
 	"""Ordered, renderable DocType tiles for a workspace. Any signed-in user."""
-	if workspace not in _SLUGS:
+	if not _workspace_exists(workspace):
 		return []
 	settings = frappe.get_single(SETTINGS)
 	out = []
@@ -255,7 +280,7 @@ def set_workspace_doctypes(workspace: str, doctypes: str | None = None):
 	"""Replace one workspace's DocType rows (order preserved), leaving other workspaces'
 	rows untouched. Admin only."""
 	_require_admin()
-	if workspace not in _SLUGS:
+	if not _workspace_exists(workspace):
 		frappe.throw(_("Unknown workspace: {0}").format(workspace))
 	doctypes = frappe.parse_json(doctypes) or []
 	settings = frappe.get_single(SETTINGS)
@@ -424,23 +449,37 @@ def get_visible_workspaces():
 	This is the backend source for sidebar / landing visibility + ordering (replacing the
 	frontend WORKSPACE_VISIBILITY / WORKSPACE_ORDER matrices). Per-tile and per-record gating
 	stay separate (usePermissions caps + get_doctype_permissions); this only decides which
-	workspace entries appear."""
+	workspace entries appear.
+
+	Installed apps' buildsuite_workspace_overrides apply here, when the list is read: a hidden
+	workspace is left out, a route override replaces its route (`route_overridden` tells the SPA
+	the landing page moved). Read-time, so they survive migrates and end with the app."""
 	if not frappe.db.exists("DocType", "BuildSuite Workspace"):
 		return []
 
+	from buildsuite_core.sdk.workspaces import get_workspace_overrides
+
+	overrides = get_workspace_overrides()
 	user_roles = set(frappe.get_roles())
 	# One pass for the role rows, grouped by workspace, so it's 2 queries not N+1.
 	access_by_ws = {}
-	for row in frappe.get_all("BuildSuite Workspace Role", fields=["parent", "role", "access"]):
+	for row in frappe.get_all(
+		"BuildSuite Workspace Role",
+		filters={"parenttype": "BuildSuite Workspace"},
+		fields=["parent", "role", "access"],
+	):
 		access_by_ws.setdefault(row.parent, {})[row.role] = row.access
 
 	workspaces = frappe.get_all(
 		"BuildSuite Workspace",
-		fields=["name", "label", "icon", "route", "workspace_group", "sort_order", "description"],
+		fields=["name", "label", "icon", "route", "sort_order", "description"],
 		order_by="sort_order asc",
 	)
 	out = []
 	for ws in workspaces:
+		override = overrides.get(ws.name) or {}
+		if override.get("hidden"):
+			continue
 		# The access hints of the roles the user actually holds on this workspace.
 		hints = [access_by_ws[ws.name][r] for r in user_roles if r in access_by_ws.get(ws.name, {})]
 		if not hints:
@@ -450,8 +489,9 @@ def get_visible_workspaces():
 				"slug": ws.name,
 				"label": ws.label,
 				"icon": ws.icon,
-				"route": ws.route,
-				"group": ws.workspace_group,
+				"route": override.get("route") or ws.route,
+				"route_overridden": bool(override.get("route")),
+				"default_route": ws.route,
 				"order": ws.sort_order,
 				"description": ws.description or "",
 				# The strongest hint among the user's roles (combined-responsibility users). Cosmetic.
@@ -475,14 +515,38 @@ _ACCESS_RANK = {
 
 
 # --------------------------------------------------------------------------- #
-# Workspace quick-nav shortcuts (BuildSuite Workspace Shortcut) — the backend
-# home of the former client-side workspaceStructure config. Role-gated per
-# shortcut; an empty role list inherits the workspace's own visibility.
+# Workspace shortcuts (BuildSuite Workspace Shortcut): the tiles at the top of every BuildSuite
+# workspace page. Shown by Frappe permissions on what each one opens, never by a role list on the
+# shortcut. Core seeds its own (is_standard); other apps add theirs through the
+# buildsuite_workspace_shortcuts hook (app); a site edits them all in Workspace Setting.
 # --------------------------------------------------------------------------- #
+SHORTCUT = "BuildSuite Workspace Shortcut"
+_SHORTCUT_FIELDS = [
+	"name",
+	"workspace",
+	"label",
+	"link_type",
+	"route",
+	"url",
+	"icon",
+	"description",
+	"section",
+	"sort_order",
+	"enabled",
+	"app",
+	"is_standard",
+]
+
+
+def _is_external(row) -> bool:
+	return row.get("link_type") == EXTERNAL_URL
+
+
 @frappe.whitelist()
 def get_workspace_shortcuts(workspace: str):
 	"""Ordered quick-nav shortcuts for a workspace: those the current user may open, by Frappe
-	permissions (_shortcut_permitted). Returns [] if the user can't see the workspace at all."""
+	permissions (_shortcut_permitted). Returns [] if the user can't see the workspace at all.
+	An external URL shows to everyone who sees the workspace (`external`: open it in a new tab)."""
 	if not frappe.db.exists("BuildSuite Workspace", workspace):
 		return []
 	user_roles = set(frappe.get_roles())
@@ -497,16 +561,32 @@ def get_workspace_shortcuts(workspace: str):
 		return []
 
 	shortcuts = frappe.get_all(
-		"BuildSuite Workspace Shortcut",
+		SHORTCUT,
 		filters={"workspace": workspace, "enabled": 1},
-		fields=["label", "icon", "route", "sort_order"],
-		order_by="sort_order asc",
+		fields=_SHORTCUT_FIELDS,
+		order_by="sort_order asc, creation asc",
 	)
-	return [
-		{"label": s.label, "icon": s.icon, "route": s.route, "order": s.sort_order}
-		for s in shortcuts
-		if _shortcut_permitted(s.route)
-	]
+	out = []
+	for s in shortcuts:
+		external = _is_external(s)
+		if external:
+			if not is_http_url(s.url):
+				continue
+		elif not s.route or not _shortcut_permitted(s.route):
+			continue
+		out.append(
+			{
+				"label": s.label,
+				"icon": s.icon,
+				"route": s.url if external else s.route,
+				"external": external,
+				"description": s.description or "",
+				"section": s.section or "",
+				"order": s.sort_order,
+				"app": s.app or "",
+			}
+		)
+	return out
 
 
 def _shortcut_permitted(route):
@@ -523,92 +603,102 @@ def _shortcut_permitted(route):
 	return not dt or bool(frappe.has_permission(dt, "read"))
 
 
-@frappe.whitelist()
-def get_workspace_shortcuts_config():
-	"""Every BuildSuite workspace + its shortcut rows, for the admin Workspace Structure screen.
-	Who sees a shortcut is not configured here: it follows Frappe permissions on what it opens."""
-	_require_admin()
-	workspaces = frappe.get_all(
-		"BuildSuite Workspace",
-		filters={"workspace_group": "buildsuite"},
-		fields=["name", "label", "sort_order"],
-		order_by="sort_order asc",
-	)
-	shortcuts = frappe.get_all(
-		"BuildSuite Workspace Shortcut",
-		fields=["name", "workspace", "label", "icon", "route", "sort_order", "enabled"],
-		order_by="sort_order asc",
-	)
-	by_ws = {w.name: [] for w in workspaces}
-	for s in shortcuts:
+def _shortcut_rows_by_workspace(slugs):
+	"""{slug: [shortcut row, ...]} in display order, every row (enabled or not), for the editor."""
+	by_ws = {slug: [] for slug in slugs}
+	if not frappe.db.exists("DocType", SHORTCUT):
+		return by_ws
+	for s in frappe.get_all(SHORTCUT, fields=_SHORTCUT_FIELDS, order_by="sort_order asc, creation asc"):
 		if s.workspace not in by_ws:
 			continue
 		by_ws[s.workspace].append(
 			{
+				"name": s.name,
 				"label": s.label,
-				"icon": s.icon,
-				"route": s.route,
+				"link_type": s.link_type or "Route",
+				"route": s.route or "",
+				"url": s.url or "",
+				"icon": s.icon or "",
+				"description": s.description or "",
+				"section": s.section or "",
 				"sort_order": s.sort_order,
 				"enabled": bool(s.enabled),
+				"app": s.app or "",
+				"is_standard": bool(s.is_standard),
 			}
 		)
-	return [
-		{
-			"slug": w.name,
-			"label": w.label,
-			"shortcuts": by_ws[w.name],
-		}
-		for w in workspaces
-	]
+	return by_ws
+
+
+@frappe.whitelist()
+def get_workspace_shortcuts_config():
+	"""Every BuildSuite workspace + its shortcut rows, for the admin editor (Workspace Setting).
+	Who sees a shortcut is not configured here: it follows Frappe permissions on what it opens."""
+	_require_admin()
+	workspaces = _workspace_list()
+	by_ws = _shortcut_rows_by_workspace([w["slug"] for w in workspaces])
+	return [{"slug": w["slug"], "label": w["label"], "shortcuts": by_ws[w["slug"]]} for w in workspaces]
 
 
 @frappe.whitelist(methods=["POST"])
 def set_workspace_shortcuts(workspace: str, shortcuts: str | None = None):
-	"""Replace one workspace's shortcut rows (order preserved). Admin only. `shortcuts` is a
-	JSON list of {label, icon, route, sort_order, enabled}. Who sees each one follows Frappe
-	permissions on what it opens (get_workspace_shortcuts)."""
+	"""Save one workspace's shortcuts, in the order given. Admin only. `shortcuts` is a JSON list
+	of {name?, label, link_type?, route | url, icon, description?, section?, enabled}.
+
+	Rows are updated in place (matched on `name`, else on the label), new ones created. A row the
+	payload leaves out is deleted, except one an app added (`app`): that one stays, since only
+	the app's uninstall removes it, and on it only `enabled` and the order change. Who sees each
+	shortcut follows Frappe permissions on what it opens (get_workspace_shortcuts)."""
 	_require_admin()
-	if not frappe.db.exists("BuildSuite Workspace", workspace):
+	if not _workspace_exists(workspace):
 		frappe.throw(_("Unknown workspace: {0}").format(workspace))
 	rows = frappe.parse_json(shortcuts) or []
+	if not isinstance(rows, list):
+		frappe.throw(_("Shortcuts must be a list."))
 
-	# Rebuild: drop this workspace's shortcuts, recreate from the payload.
-	for name in frappe.get_all(
-		"BuildSuite Workspace Shortcut", filters={"workspace": workspace}, pluck="name"
-	):
-		frappe.delete_doc("BuildSuite Workspace Shortcut", name, ignore_permissions=True, force=True)
+	existing = {
+		s.name: s
+		for s in frappe.get_all(SHORTCUT, filters={"workspace": workspace}, fields=["name", "label", "app"])
+	}
+	by_label = {s.label: s.name for s in existing.values()}
+	kept = set()
 	for i, row in enumerate(rows):
-		label = (row.get("label") or "").strip()
-		route = (row.get("route") or "").strip()
-		if not (label and route):
+		if not isinstance(row, dict):
 			continue
-		doc = frappe.new_doc("BuildSuite Workspace Shortcut")
-		doc.workspace = workspace
-		doc.label = label
-		doc.icon = (row.get("icon") or "🔗").strip() or "🔗"
-		doc.route = route
-		doc.sort_order = row.get("sort_order") if row.get("sort_order") is not None else i + 1
+		label = (row.get("label") or "").strip()
+		name = row.get("name") if row.get("name") in existing else by_label.get(label)
+		if name in kept:
+			name = None  # a second row with the same label is a new shortcut
+		doc = frappe.get_doc(SHORTCUT, name) if name else frappe.new_doc(SHORTCUT)
+		doc.sort_order = i + 1
 		doc.enabled = 1 if row.get("enabled", True) else 0
-		doc.insert(ignore_permissions=True)
+		if not doc.app:
+			link_type = EXTERNAL_URL if row.get("link_type") == EXTERNAL_URL else "Route"
+			route = (row.get("route") or "").strip()
+			url = (row.get("url") or "").strip()
+			if not label or not (url if link_type == EXTERNAL_URL else route):
+				if name:
+					kept.add(name)  # an incomplete edit of a saved row leaves the row as it was
+				continue
+			doc.update(
+				{
+					"workspace": workspace,
+					"label": label,
+					"link_type": link_type,
+					"route": route if link_type == "Route" else "",
+					"url": url if link_type == EXTERNAL_URL else "",
+					"icon": (row.get("icon") or "").strip() or "🔗",
+					"description": (row.get("description") or "").strip(),
+					"section": (row.get("section") or "").strip(),
+				}
+			)
+		if name:
+			doc.save(ignore_permissions=True)
+		else:
+			doc.insert(ignore_permissions=True)
+		kept.add(doc.name)
+
+	for name, s in existing.items():
+		if name not in kept and not s.app:
+			frappe.delete_doc(SHORTCUT, name, ignore_permissions=True, force=True)
 	return get_workspace_shortcuts_config()  # the request commits on success
-
-
-# --- ERPNext sidebar nav toggle ---------------------------------------------
-
-
-@frappe.whitelist(methods=["GET"])
-def get_erpnext_nav_enabled():
-	"""Whether the ERPNext navigation section is shown in the app sidebar (site-wide). Any
-	signed-in user — the sidebar reads it on boot. Default off (the section is hidden)."""
-	return bool(frappe.db.get_single_value(SETTINGS, "show_erpnext_nav"))
-
-
-@frappe.whitelist(methods=["POST"])
-def set_erpnext_nav_enabled(enabled: bool | int | str):
-	"""Show/hide the ERPNext navigation section in the app sidebar, site-wide. Admin only."""
-	_require_admin()
-	settings = frappe.get_single(SETTINGS)
-	settings.show_erpnext_nav = frappe.utils.cint(enabled)
-	settings.flags.ignore_permissions = True
-	settings.save()
-	return {"show_erpnext_nav": bool(settings.show_erpnext_nav)}

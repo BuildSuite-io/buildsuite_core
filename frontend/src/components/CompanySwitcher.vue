@@ -26,7 +26,7 @@ function pickCompany(id) {
 		<!-- Trigger -->
 		<button
 			@click="open = !open"
-			class="h-7 pl-1 pr-2 rounded-md hover:bg-ink-50 flex items-center gap-2 border border-ink-200"
+			class="h-7 ps-1 pe-2 rounded-md hover:bg-ink-50 flex items-center gap-2 border border-ink-200"
 			:title="`Switch company · current: ${currentCompany.name}`"
 		>
 			<span :class="currentCompany.color" class="w-5 h-5 rounded flex-shrink-0"></span>
@@ -52,20 +52,20 @@ function pickCompany(id) {
 		<template v-if="open">
 			<div class="fixed inset-0 z-30" @click="open = false"></div>
 			<div
-				class="absolute right-0 top-full mt-1 w-80 bg-white border border-ink-200 rounded-lg shadow-fp-lg z-40 overflow-hidden"
+				class="absolute end-0 top-full mt-1 w-80 bg-white border border-ink-200 rounded-lg shadow-fp-lg z-40 overflow-hidden"
 				@click.stop
 			>
 				<div
 					class="px-3 py-2 text-[11px] font-semibold text-ink-500 uppercase tracking-wider border-b border-ink-200 bg-ink-50"
 				>
-					Switch company
+					{{ __("Switch company") }}
 				</div>
 				<div class="max-h-[65vh] overflow-y-auto scrollbar-thin">
 					<button
 						v-for="c in store.companies"
 						:key="c.id"
 						@click="pickCompany(c.id)"
-						class="w-full flex items-start gap-2.5 px-3 py-2.5 text-left hover:bg-ink-50 border-b border-ink-100 last:border-b-0"
+						class="w-full flex items-start gap-2.5 px-3 py-2.5 text-start hover:bg-ink-50 border-b border-ink-100 last:border-b-0"
 						:class="c.id === currentCompany.id ? 'bg-brand-50' : ''"
 					>
 						<span
@@ -83,7 +83,7 @@ function pickCompany(id) {
 						<span
 							v-if="c.id === currentCompany.id"
 							class="text-brand-600 text-sm mt-0.5 flex-shrink-0"
-							aria-label="current company"
+							:aria-label="__('current company')"
 							>✓</span
 						>
 					</button>

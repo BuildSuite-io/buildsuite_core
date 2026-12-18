@@ -11,10 +11,16 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.work_order import (
+	WORK_ORDER,
+	WORK_ORDER_LINE,
+	blank_rates,
+	can_read_rates,
+)
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
-
-WORK_ORDER = "Subcontractor Work Order"
+from buildsuite_core.utils.cost_position import committed_by_code, committed_by_item
 
 # docstatus → the label the Vue screens show. There is no "Closed" state anymore.
 _WO_STATE = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
@@ -27,10 +33,7 @@ def _wo_state(doc):
 _LINE_FIELDS = (
 	"scope",
 	"trade",
-	"cost_code_type",
-	"cost_code_group",
-	"cost_code_item",
-	"cost_code_label",
+	*cost_code.FIELDS,
 	"uom",
 	"qty",
 	"rate",
@@ -49,7 +52,10 @@ def _available_actions(doc):
 
 
 def _serialize(doc):
-	return {
+	"""The work order as the screens read it. Its money (Total Value, each line's Rate and Amount) is
+	null for a user without the level-1 read (the site team: permissions/work_order)."""
+	visible = can_read_rates()
+	out = {
 		**custom_field_values(doc),
 		"name": doc.name,
 		"subcontractor": doc.subcontractor,
@@ -84,6 +90,10 @@ def _serialize(doc):
 			for r in doc.lines
 		],
 	}
+	blank_rates(out, WORK_ORDER, visible)
+	for line in out["lines"]:
+		blank_rates(line, WORK_ORDER_LINE, visible)
+	return out
 
 
 @frappe.whitelist()
@@ -239,30 +249,10 @@ def committed_by_cost_code(project: str):
 	submitted (docstatus 1) documents count; drafts and cancelled ones are excluded."""
 	if not project:
 		return {}
-	out = {}
-	wos = frappe.get_all(
-		WORK_ORDER,
-		filters={"project": project, "docstatus": 1},
-		pluck="name",
-	)
-	if wos:
-		rows = frappe.get_all(
-			"Subcontractor Work Order Line",
-			filters={"parent": ["in", wos]},
-			fields=["cost_code_group", "amount"],
-		)
-		for r in rows:
-			code = r.cost_code_group or ""
-			if not code:
-				continue
-			out[code] = out.get(code, 0) + (r.amount or 0)
-
-	# Purchase Orders commit against the same BOQ groups (S384); fold their submitted lines in.
-	from buildsuite_core.api.procurement_docs import po_committed_by_cost_code
-
-	for code, amount in (po_committed_by_cost_code(project) or {}).items():
-		out[code] = out.get(code, 0) + amount
-	return out
+	# The project's commitments are read whole (get_all) for whoever may read the project: its team
+	# sees all of its orders (permissions/purchase_order), so the figure is theirs.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	return committed_by_code(project)
 
 
 @frappe.whitelist()
@@ -274,25 +264,7 @@ def committed_by_cost_item(project: str):
 	if not project:
 		return {}
 	frappe.has_permission("Project", "read", doc=project, throw=True)
-	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
-
-	out = {}
-	sources = (
-		(WORK_ORDER, "Subcontractor Work Order Line", "cost_code_item"),
-		(PURCHASE_ORDER, "Purchase Order Item", "custom_cost_code_item"),
-	)
-	for parent_doctype, line_doctype, item_field in sources:
-		parents = frappe.get_all(parent_doctype, filters={"project": project, "docstatus": 1}, pluck="name")
-		if not parents:
-			continue
-		for r in frappe.get_all(
-			line_doctype,
-			filters={"parent": ["in", parents], item_field: ["is", "set"]},
-			fields=[item_field, "amount"],
-		):
-			code = r.get(item_field)
-			out[code] = out.get(code, 0) + flt(r.amount)
-	return out
+	return committed_by_item(project)
 
 
 @frappe.whitelist()
@@ -306,6 +278,8 @@ def committed_for_code(project: str, group_code: str | None = None, item_code: s
 	committed_by_cost_item)."""
 	if not project or not (group_code or item_code):
 		return {"entries": [], "total": 0}
+	# As committed_by_cost_code: whoever may read the project sees what is committed on it.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
 	from buildsuite_core.api.procurement_docs import PURCHASE_ORDER
 
 	entries = []
@@ -413,47 +387,21 @@ def subcontract_actual_by_cost_code(project: str):
 
 @frappe.whitelist()
 def get_project_cost_codes(project: str):
-	"""BOQ groups + items for a project, as pickable cost codes for SOV lines.
-
-	Only APPROVED BOQs count — a Work Order must not be costed against a draft/submitted
-	(unapproved) BOQ line."""
+	"""BOQ groups + items for a project, as pickable cost codes for SOV lines, for anyone who may
+	read the project (the cost-code pickers on every form that codes a line to the estimate)."""
 	if not project:
 		return []
-	boqs = frappe.get_all("BOQ", filters={"project": project, "status": "Approved"}, pluck="name")
-	if not boqs:
-		return []
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	return project_cost_codes(project)
 
-	# group name by (boq, code) so items can show their group.
-	groups = frappe.get_all("BOQ Group", filters={"boq": ["in", boqs]}, fields=["name", "code", "group_name"])
-	group_code_by_name = {g.name: g.code for g in groups}
 
-	out = []
-	for g in sorted(groups, key=lambda g: g.code or ""):
-		out.append(
-			{
-				"type": "Group",
-				"group_code": g.code,
-				"item_code": "",
-				"label": f"{g.code} · {g.group_name}",
-			}
-		)
-	items = frappe.get_all(
-		"BOQ Item",
-		filters={"boq": ["in", boqs]},
-		fields=["code", "description", "boq_group"],
-		order_by="code asc",
-	)
-	for it in items:
-		desc = (it.description or "")[:50]
-		out.append(
-			{
-				"type": "Item",
-				"group_code": group_code_by_name.get(it.boq_group, ""),
-				"item_code": it.code,
-				"label": f"{it.code} · {desc}",
-			}
-		)
-	return out
+def project_cost_codes(project):
+	"""The project's cost codes, with no permission check: for server-side validation of a
+	document being saved (a code must be on the estimate), which reads no data back to the user.
+
+	Only APPROVED BOQs count — a Work Order must not be costed against a draft/submitted
+	(unapproved) BOQ line. See utils.cost_code.project_codes."""
+	return cost_code.project_codes(project)
 
 
 # ---------------------------------------------------------------------------
@@ -467,10 +415,7 @@ MEASUREMENT_BOOK = "Measurement Book"
 _MB_ENTRY_FIELDS = (
 	"description",
 	"work_order_line",
-	"cost_code_type",
-	"cost_code_group",
-	"cost_code_item",
-	"cost_code_label",
+	*cost_code.FIELDS,
 	"uom",
 	"nos",
 	"length",

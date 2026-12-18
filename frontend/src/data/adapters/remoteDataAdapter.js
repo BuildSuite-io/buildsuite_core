@@ -33,16 +33,41 @@ export function createRemoteDataAdapter() {
 
 		// frappe.client.get returns the full document including child tables;
 		// the list API omits Table fields like stage_planning_tasks / dependencies.
-		return createDocumentResource({
+		//
+		// frappe-ui keeps ONE document resource per doctype + name for the whole session and hands it
+		// to every later caller, with the FIRST caller's transform baked into its `doc`. So a page
+		// that read the doc in another shape first (a Work Package page's {id, name} of its project,
+		// the project page's own read of a parent) decided the shape every later page got. Keep the
+		// shared resource raw and apply each caller's own transform when it reads `doc`.
+		const resource = createDocumentResource({
 			doctype,
 			name: resolvedName,
 			auto: options.auto !== false,
-			transform(doc) {
-				if (!options.transform) return doc;
-				const transformed = options.transform([doc]);
-				return Array.isArray(transformed) ? transformed[0] || null : transformed;
-			},
 		});
+		if (!options.transform) return resource;
+		const shape = (doc) => {
+			const transformed = options.transform([doc]);
+			return Array.isArray(transformed) ? transformed[0] || null : transformed;
+		};
+		// A view over the shared (reactive) resource: `doc` in this caller's shape, everything else
+		// (reload, error, loading…) the resource's own. Marked raw (__v_skip) and not answering Vue's
+		// other __v_ flags, so storing it in a ref keeps this view instead of unwrapping it back to
+		// the shared resource; reads still go through the reactive resource, so they stay tracked.
+		return new Proxy(
+			{},
+			{
+				get(_target, key) {
+					if (key === "__v_skip") return true;
+					if (typeof key === "string" && key.startsWith("__v_")) return undefined;
+					if (key !== "doc") return Reflect.get(resource, key);
+					const doc = resource.doc;
+					return doc ? shape(doc) : doc;
+				},
+				has(_target, key) {
+					return key in resource;
+				},
+			}
+		);
 	}
 
 	async function create(doctype, values = {}) {

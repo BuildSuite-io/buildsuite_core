@@ -33,7 +33,6 @@ def execute():
 			"label": "Sales",
 			"icon": "📈",
 			"route": "/sales",
-			"workspace_group": "buildsuite",
 			"sort_order": next_order,
 			"description": "Customers, quotations, tenders, and payment terms.",
 			"roles": roles,

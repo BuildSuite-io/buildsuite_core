@@ -70,7 +70,7 @@ function onDrop(column) {
 				<span class="text-xs font-semibold uppercase tracking-wider text-ink-600">{{
 					col.label
 				}}</span>
-				<span class="text-xs text-ink-600 tabular-nums ml-auto">{{
+				<span class="text-xs text-ink-600 tabular-nums ms-auto">{{
 					col.items.length
 				}}</span>
 			</header>

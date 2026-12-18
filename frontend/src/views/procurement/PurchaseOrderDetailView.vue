@@ -20,6 +20,8 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
 import PoHoldReasonModal from "@/components/procurement/PoHoldReasonModal.vue";
+import PoRateUpdateModal from "@/components/procurement/PoRateUpdateModal.vue";
+import { getPoRateUpdates, updateRatesFromPo } from "@/data/rateMasterApi";
 import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { fmtDate, fmtINR } from "@/utils/format";
@@ -56,6 +58,7 @@ async function load() {
 	try {
 		po.value = await getPurchaseOrder(props.id);
 		await refreshWorkflow(props.id);
+		fetchRateOffer();
 	} catch (err) {
 		showToast(err.message || __("Failed to load order"), "error");
 	} finally {
@@ -150,6 +153,51 @@ function onCreateBill() {
 	router.push(`/project-finance/supplier-bills/new?po=${encodeURIComponent(po.value.name)}`);
 }
 
+// "Update rate master?" after the order is submitted (plain Submit or a workflow step that
+// submits), and on demand from a submitted order (the PM / QS, who don't submit orders). The
+// server decides who sees it: get_po_rate_updates returns no rows to users who may not update
+// Rate Masters, and the step / button only appear when there is something to offer.
+const rateUpdate = ref({ open: false, rows: [], threshold: 5, busy: false });
+const rateOffer = ref(null);
+const canOfferRates = computed(
+	() => isSubmitted.value && !!rateOffer.value?.can_update && !!rateOffer.value.rows?.length
+);
+async function fetchRateOffer() {
+	rateOffer.value = null;
+	if (!isSubmitted.value) return;
+	try {
+		rateOffer.value = await getPoRateUpdates(po.value.name);
+	} catch {
+		/* optional: no offer, no button */
+	}
+}
+function openRateUpdates() {
+	if (!canOfferRates.value) return;
+	rateUpdate.value = {
+		open: true,
+		rows: rateOffer.value.rows,
+		threshold: rateOffer.value.threshold,
+		busy: false,
+	};
+}
+async function offerRateUpdates() {
+	await fetchRateOffer();
+	openRateUpdates();
+}
+async function onRateUpdateConfirm(updates) {
+	rateUpdate.value.busy = true;
+	try {
+		const changed = await updateRatesFromPo(po.value.name, updates);
+		rateUpdate.value.open = false;
+		showToast(__("Updated {0} Rate Master(s).", [(changed || []).length]));
+		await fetchRateOffer();
+	} catch (err) {
+		showToast(err.message || __("Could not update the rates."), "error");
+	} finally {
+		rateUpdate.value.busy = false;
+	}
+}
+
 async function onSubmit() {
 	const ok = await confirmDialog({
 		title: __("Submit {0}?", [po.value.name]),
@@ -164,6 +212,7 @@ async function onSubmit() {
 	try {
 		po.value = await submitPurchaseOrder(po.value.name);
 		showToast(__("Order submitted."));
+		await offerRateUpdates();
 	} catch (err) {
 		showToast(err.message || __("Submit failed"), "error");
 	} finally {
@@ -204,9 +253,11 @@ async function onWorkflowAction(t) {
 async function runWorkflowAction(action, reason) {
 	busy.value = true;
 	try {
+		const wasDraft = isDraft.value;
 		await applyWorkflowAction(po.value.name, action, reason);
 		pendingHoldAction.value = null;
 		await load();
+		if (wasDraft && isSubmitted.value) await offerRateUpdates();
 		showToast(__("{0} done.", [__(action)]));
 		return true;
 	} catch (err) {
@@ -260,10 +311,10 @@ const breadcrumbs = computed(() => [
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
-			<ProcurementStatusPill :status="po.status" class="self-center mr-1" />
+			<ProcurementStatusPill :status="po.status" class="self-center me-1" />
 			<span
 				v-if="wfActive && wfState && wfState !== po.status"
-				class="self-center mr-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+				class="self-center me-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
 				>{{ __(wfState) }}</span
 			>
 			<button
@@ -385,6 +436,18 @@ const breadcrumbs = computed(() => [
 				@click="onReopen"
 			>
 				{{ __("Re-open") }}
+			</button>
+			<button
+				v-if="canOfferRates"
+				type="button"
+				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700"
+				style="border-radius: 6px"
+				:disabled="busy"
+				:title="__('Update the Rate Master from the rates on this order')"
+				data-test="po-update-rate-master"
+				@click="openRateUpdates"
+			>
+				{{ __("Update rate master") }}
 			</button>
 			<button
 				v-if="!wfActive && isSubmitted && canSubmit('purchaseOrder')"
@@ -542,12 +605,12 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 700px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Received") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Received") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -560,7 +623,7 @@ const breadcrumbs = computed(() => [
 							<span class="text-ink-900">{{ it.item_name || it.item_code }}</span>
 							<span
 								v-if="it.item_name && it.item_code !== it.item_name"
-								class="text-[10px] font-mono text-ink-400 ml-1.5"
+								class="text-[10px] font-mono text-ink-400 ms-1.5"
 								>{{ it.item_code }}</span
 							>
 							<span
@@ -575,18 +638,18 @@ const breadcrumbs = computed(() => [
 								>{{ it.cost_code.label }}</span
 							>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ it.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ it.uom || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ fmtINR(it.rate) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtINR(it.amount) }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums font-medium"
+							class="px-3 py-2 text-end tabular-nums font-medium"
 							:class="
 								(it.received_qty || 0) >= (it.qty || 0)
 									? 'text-success-700'
@@ -601,19 +664,19 @@ const breadcrumbs = computed(() => [
 					<!-- An order with taxes: show the net and the tax, so the total below adds up. -->
 					<template v-if="po.total_taxes_and_charges">
 						<tr class="border-t-2 border-ink-200 bg-ink-50">
-							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+							<td colspan="4" class="px-3 py-1.5 text-end text-xs text-ink-600">
 								{{ __("Net total") }}
 							</td>
-							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-1.5 text-end tabular-nums text-ink-700">
 								{{ fmtINR(po.total) }}
 							</td>
 							<td></td>
 						</tr>
 						<tr class="bg-ink-50">
-							<td colspan="4" class="px-3 py-1.5 text-right text-xs text-ink-600">
+							<td colspan="4" class="px-3 py-1.5 text-end text-xs text-ink-600">
 								{{ __("Taxes and charges") }}
 							</td>
-							<td class="px-3 py-1.5 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-1.5 text-end tabular-nums text-ink-700">
 								{{ fmtINR(po.total_taxes_and_charges) }}
 							</td>
 							<td></td>
@@ -622,12 +685,12 @@ const breadcrumbs = computed(() => [
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="4"
-							class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+							class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 						>
 							{{ __("Total") }}
 						</td>
 						<td
-							class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-ink-900"
+							class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 						>
 							{{ fmtINR(po.grand_total) }}
 						</td>
@@ -658,11 +721,11 @@ const breadcrumbs = computed(() => [
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2 w-10">#</th>
-							<th class="text-left px-3 py-2">{{ __("Type") }}</th>
-							<th class="text-left px-3 py-2">{{ __("Account head") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Tax rate") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+							<th class="text-start px-3 py-2 w-10">#</th>
+							<th class="text-start px-3 py-2">{{ __("Type") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Account head") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Tax rate") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -670,10 +733,10 @@ const breadcrumbs = computed(() => [
 							<td class="px-3 py-2 text-ink-500">{{ i + 1 }}</td>
 							<td class="px-3 py-2 text-ink-700">{{ __(t.charge_type) }}</td>
 							<td class="px-3 py-2 text-ink-900">{{ t.account_head }}</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ t.charge_type === "Actual" ? "—" : `${t.rate}%` }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 								{{ fmtINR(t.tax_amount) }}
 							</td>
 						</tr>
@@ -722,6 +785,15 @@ const breadcrumbs = computed(() => [
 			:busy="busy"
 			@close="onHoldClose"
 			@confirm="onHoldConfirm"
+		/>
+		<PoRateUpdateModal
+			:open="rateUpdate.open"
+			:po-id="po.name"
+			:rows="rateUpdate.rows"
+			:threshold="rateUpdate.threshold"
+			:busy="rateUpdate.busy"
+			@close="rateUpdate.open = false"
+			@confirm="onRateUpdateConfirm"
 		/>
 	</DeskPage>
 

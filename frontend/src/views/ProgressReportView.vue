@@ -11,7 +11,7 @@
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { fmtINR, fmtCompactINR, fmtDate } from "@/utils/format";
+import { fmtINR, fmtCompactINR, fmtDate, dateLocale, LATN_DATE } from "@/utils/format";
 import { getProgressReport } from "@/data/progressReportApi";
 import { __ } from "@/utils/translate";
 
@@ -270,7 +270,11 @@ const photoLayout = computed(() => {
 });
 
 function generatedOnLabel() {
-	return new Date().toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+	return new Date().toLocaleString(dateLocale(), {
+		...LATN_DATE,
+		dateStyle: "medium",
+		timeStyle: "short",
+	});
 }
 function printReport() {
 	window.print();
@@ -290,7 +294,7 @@ function backToProject() {
 					class="text-xs text-ink-600 hover:text-ink-900 flex items-center gap-1"
 					@click="backToProject"
 				>
-					<span>←</span><span>{{ __("Back to project") }}</span>
+					<span class="bidi-arrow">←</span><span>{{ __("Back to project") }}</span>
 				</button>
 				<span class="text-ink-300">|</span>
 				<div class="flex border border-ink-200 rounded overflow-hidden">
@@ -298,7 +302,7 @@ function backToProject() {
 						v-for="p in VALID_PERIODS"
 						:key="p"
 						type="button"
-						class="px-3 py-1 text-xs capitalize border-l border-ink-200 first:border-l-0"
+						class="px-3 py-1 text-xs capitalize border-s border-ink-200 first:border-s-0"
 						:class="
 							period === p
 								? 'bg-brand-50 text-brand-700 font-medium'
@@ -316,7 +320,7 @@ function backToProject() {
 						v-for="a in VALID_AUDIENCES"
 						:key="a"
 						type="button"
-						class="px-3 py-1 text-xs capitalize border-l border-ink-200 first:border-l-0"
+						class="px-3 py-1 text-xs capitalize border-s border-ink-200 first:border-s-0"
 						:class="
 							audience === a
 								? 'bg-brand-50 text-brand-700 font-medium'
@@ -335,7 +339,7 @@ function backToProject() {
 				/>
 				<button
 					type="button"
-					class="ml-auto text-xs px-3 py-1.5 rounded bg-ink-900 text-white hover:bg-ink-800 flex items-center gap-1.5"
+					class="ms-auto text-xs px-3 py-1.5 rounded bg-ink-900 text-white hover:bg-ink-800 flex items-center gap-1.5"
 					:title="__('Opens the browser print dialog. Pick \'Save as PDF\' to export.')"
 					@click="printReport"
 				>
@@ -369,7 +373,7 @@ function backToProject() {
 				to="/projects"
 				class="text-brand-700 hover:underline text-sm mt-2 inline-block"
 			>
-				← {{ __("Back to projects") }}
+				<span class="bidi-arrow">←</span> {{ __("Back to projects") }}
 			</RouterLink>
 		</div>
 
@@ -436,7 +440,8 @@ function backToProject() {
 							{{ __("Reporting period") }}
 						</div>
 						<div class="text-ink-900 font-medium mt-0.5 text-xs">
-							{{ fmtDate(window_.start) }} → {{ fmtDate(window_.end) }}
+							{{ fmtDate(window_.start) }} <span class="bidi-arrow">→</span>
+							{{ fmtDate(window_.end) }}
 						</div>
 					</div>
 					<div class="px-4 py-3">
@@ -444,7 +449,8 @@ function backToProject() {
 							{{ __("Contract programme") }}
 						</div>
 						<div class="text-ink-900 font-medium mt-0.5 text-xs">
-							{{ fmtDate(project.start_date) }} → {{ fmtDate(project.end_date) }}
+							{{ fmtDate(project.start_date) }} <span class="bidi-arrow">→</span>
+							{{ fmtDate(project.end_date) }}
 						</div>
 					</div>
 					<div class="px-4 py-3">
@@ -553,7 +559,7 @@ function backToProject() {
 						></div>
 						<span
 							class="absolute top-0 bottom-0 w-0.5 stage-progress-tick"
-							:style="`left:${Math.min(99.5, programme.expected)}%`"
+							:style="`inset-inline-start:${Math.min(99.5, programme.expected)}%`"
 						></span>
 					</div>
 					<div class="flex items-center justify-between text-[11px] text-ink-500 mt-1.5">
@@ -587,7 +593,7 @@ function backToProject() {
 				<h2 class="rpt-h2">{{ __("Key metrics") }}</h2>
 				<div class="grid grid-cols-2 md:grid-cols-4 gap-3">
 					<div
-						class="card p-3 border border-ink-200 border-l-2 border-l-success-500 rounded-lg"
+						class="card p-3 border border-ink-200 border-s-2 border-s-success-500 rounded-lg"
 					>
 						<div class="text-[10px] uppercase tracking-wider text-ink-500">
 							{{ __("Tasks completed") }}
@@ -611,7 +617,7 @@ function backToProject() {
 						</div>
 					</div>
 					<div
-						class="card p-3 border border-ink-200 border-l-2 border-l-brand-500 rounded-lg"
+						class="card p-3 border border-ink-200 border-s-2 border-s-brand-500 rounded-lg"
 					>
 						<div class="text-[10px] uppercase tracking-wider text-ink-500">
 							{{ __("Labour-days") }}
@@ -625,7 +631,7 @@ function backToProject() {
 						</div>
 					</div>
 					<div
-						class="card p-3 border border-ink-200 border-l-2 border-l-info-500 rounded-lg"
+						class="card p-3 border border-ink-200 border-s-2 border-s-info-500 rounded-lg"
 					>
 						<div class="text-[10px] uppercase tracking-wider text-ink-500">
 							{{ __("Deliveries received") }}
@@ -646,12 +652,15 @@ function backToProject() {
 							{{ fmtCompactINR(kpis.po_value) }}
 						</div>
 						<div class="text-[10px] text-ink-400 mt-0.5">
-							{{ kpis.po_count }} PO{{ kpis.po_count === 1 ? "" : "s" }}
-							{{ __("placed") }}
+							{{
+								kpis.po_count === 1
+									? __("{0} PO placed", [kpis.po_count])
+									: __("{0} POs placed", [kpis.po_count])
+							}}
 						</div>
 					</div>
 					<div
-						class="card p-3 border border-ink-200 border-l-2 border-l-warning-500 rounded-lg"
+						class="card p-3 border border-ink-200 border-s-2 border-s-warning-500 rounded-lg"
 					>
 						<div class="text-[10px] uppercase tracking-wider text-ink-500">
 							{{ isClient ? __("Variations raised") : __("Scope changes") }}
@@ -665,8 +674,8 @@ function backToProject() {
 						</div>
 					</div>
 					<div
-						class="card p-3 border border-ink-200 rounded-lg border-l-2"
-						:class="kpis.blockers ? 'border-l-danger-500' : 'border-l-ink-200'"
+						class="card p-3 border border-ink-200 rounded-lg border-s-2"
+						:class="kpis.blockers ? 'border-s-danger-500' : 'border-s-ink-200'"
 					>
 						<div class="text-[10px] uppercase tracking-wider text-ink-500">
 							{{ __("Blockers raised") }}
@@ -707,11 +716,11 @@ function backToProject() {
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Task") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Moved") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Progress") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Last update") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Task") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Moved") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Progress") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Last update") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -723,12 +732,12 @@ function backToProject() {
 								<td class="px-3 py-2 text-ink-900">{{ t.name }}</td>
 								<td class="px-3 py-2"><StatusBadge :status="t.status" /></td>
 								<td
-									class="px-3 py-2 text-right tabular-nums"
+									class="px-3 py-2 text-end tabular-nums"
 									:class="t.delta > 0 ? 'text-success-700' : 'text-ink-400'"
 								>
 									{{ t.delta > 0 ? "+" : "" }}{{ t.delta }}%
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 									{{ t.progress }}%
 								</td>
 								<td class="px-3 py-2 text-ink-500">
@@ -766,7 +775,8 @@ function backToProject() {
 										{{ s.name }}
 									</div>
 									<div class="text-[11px] text-ink-600 mt-0.5">
-										{{ fmtDate(s.planned_start) }} →
+										{{ fmtDate(s.planned_start) }}
+										<span class="bidi-arrow">→</span>
 										{{ fmtDate(s.planned_end) }}
 										<template
 											v-if="
@@ -792,7 +802,7 @@ function backToProject() {
 										</template>
 									</div>
 								</div>
-								<div class="text-right flex-shrink-0">
+								<div class="text-end flex-shrink-0">
 									<div
 										class="text-2xl font-semibold text-ink-900 tabular-nums leading-none"
 									>
@@ -818,12 +828,17 @@ function backToProject() {
 							<div
 								class="flex items-center justify-between text-[11px] text-ink-600 mt-1.5"
 							>
-								<span
-									>{{ s.done_count }} of {{ s.task_count }} activit{{
-										s.task_count === 1 ? "y" : "ies"
-									}}
-									complete</span
-								>
+								<span>{{
+									s.task_count === 1
+										? __("{0} of {1} activity complete", [
+												s.done_count,
+												s.task_count,
+										  ])
+										: __("{0} of {1} activities complete", [
+												s.done_count,
+												s.task_count,
+										  ])
+								}}</span>
 								<span
 									:class="[
 										'px-2 py-0.5 rounded-full font-medium',
@@ -853,12 +868,12 @@ function backToProject() {
 								class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
 							>
 								<tr>
-									<th class="text-left px-3 py-2">{{ __("Stage") }}</th>
-									<th class="text-left px-3 py-2">{{ __("Planned") }}</th>
-									<th class="text-left px-3 py-2 w-32">
+									<th class="text-start px-3 py-2">{{ __("Stage") }}</th>
+									<th class="text-start px-3 py-2">{{ __("Planned") }}</th>
+									<th class="text-start px-3 py-2 w-32">
 										{{ __("Completion") }}
 									</th>
-									<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+									<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -875,13 +890,14 @@ function backToProject() {
 												s.workflow_state &&
 												s.workflow_state !== 'Approved'
 											"
-											class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
+											class="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
 											>{{ __("plan") }}
 											{{ s.workflow_state.toLowerCase() }}</span
 										>
 									</td>
 									<td class="px-3 py-2 text-ink-500 whitespace-nowrap">
-										{{ fmtDate(s.planned_start) }} →
+										{{ fmtDate(s.planned_start) }}
+										<span class="bidi-arrow">→</span>
 										{{ fmtDate(s.planned_end) }}
 									</td>
 									<td class="px-3 py-2">
@@ -895,7 +911,7 @@ function backToProject() {
 													:style="`width:${s.pct || 0}%`"
 												></div>
 											</div>
-											<span class="tabular-nums text-ink-700 w-9 text-right">
+											<span class="tabular-nums text-ink-700 w-9 text-end">
 												<template v-if="s.pct !== null"
 													>{{ s.pct }}%</template
 												>
@@ -967,13 +983,13 @@ function backToProject() {
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-								<th v-if="!isClient" class="text-left px-3 py-2">
+								<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+								<th v-if="!isClient" class="text-start px-3 py-2">
 									{{ __("Supplier") }}
 								</th>
-								<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -989,7 +1005,7 @@ function backToProject() {
 								<td v-if="!isClient" class="px-3 py-2 text-ink-700">
 									{{ g.supplier }}
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums">
+								<td class="px-3 py-2 text-end tabular-nums">
 									{{ g.qty }} {{ g.uom }}
 								</td>
 								<td class="px-3 py-2">
@@ -1016,10 +1032,10 @@ function backToProject() {
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Raised") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Variation") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Chargeable") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Raised") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Variation") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Chargeable") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -1033,7 +1049,7 @@ function backToProject() {
 								</td>
 								<td class="px-3 py-2 text-ink-900">{{ s.title }}</td>
 								<td class="px-3 py-2"><StatusBadge :status="s.status" /></td>
-								<td class="px-3 py-2 text-right tabular-nums">
+								<td class="px-3 py-2 text-end tabular-nums">
 									{{ fmtINR(s.impact) }}
 								</td>
 							</tr>
@@ -1041,7 +1057,7 @@ function backToProject() {
 								<td class="px-3 py-2 text-ink-700" colspan="3">
 									{{ __("Approved chargeable this period") }}
 								</td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-900">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-900">
 									{{ fmtINR(variations.value) }}
 								</td>
 							</tr>
@@ -1058,11 +1074,11 @@ function backToProject() {
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Raised") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Title") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Cost impact") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Recoverable") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Raised") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Title") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Cost impact") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Recoverable") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -1076,7 +1092,7 @@ function backToProject() {
 								</td>
 								<td class="px-3 py-2 text-ink-900">{{ s.title }}</td>
 								<td class="px-3 py-2"><StatusBadge :status="s.status" /></td>
-								<td class="px-3 py-2 text-right tabular-nums">
+								<td class="px-3 py-2 text-end tabular-nums">
 									{{ fmtINR(s.impact) }}
 								</td>
 								<td class="px-3 py-2 text-ink-700">
@@ -1116,7 +1132,8 @@ function backToProject() {
 			<!-- Look-ahead -->
 			<section class="report-section mb-6">
 				<h2 class="rpt-h2">
-					{{ __("Coming up") }} · {{ fmtDate(lookAhead.start) }} →
+					{{ __("Coming up") }} · {{ fmtDate(lookAhead.start) }}
+					<span class="bidi-arrow">→</span>
 					{{ fmtDate(lookAhead.end) }}
 				</h2>
 				<div
@@ -1126,10 +1143,10 @@ function backToProject() {
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Due") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Task") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Progress") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Due") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Task") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Progress") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -1143,7 +1160,7 @@ function backToProject() {
 								</td>
 								<td class="px-3 py-2 text-ink-900">{{ t.name }}</td>
 								<td class="px-3 py-2"><StatusBadge :status="t.status" /></td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 									{{ t.progress }}%
 								</td>
 							</tr>
@@ -1168,15 +1185,28 @@ function backToProject() {
 				>
 					<p class="text-[11px] text-ink-500">
 						<template v-if="photosCurated">
-							Showing {{ shownPhotos.length }} of {{ photos.length }} photographs — a
-							spread across {{ photoActivityCount }} activit{{
-								photoActivityCount === 1 ? "y" : "ies"
+							{{
+								photoActivityCount === 1
+									? __(
+											"Showing {0} of {1} photographs — a spread across {2} activity recorded in this period.",
+											[shownPhotos.length, photos.length, photoActivityCount]
+									  )
+									: __(
+											"Showing {0} of {1} photographs — a spread across {2} activities recorded in this period.",
+											[shownPhotos.length, photos.length, photoActivityCount]
+									  )
 							}}
-							recorded in this period.
 						</template>
 						<template v-else>
-							{{ photos.length }} photograph{{ photos.length === 1 ? "" : "s" }}
-							recorded in this period.
+							{{
+								photos.length === 1
+									? __("{0} photograph recorded in this period.", [
+											photos.length,
+									  ])
+									: __("{0} photographs recorded in this period.", [
+											photos.length,
+									  ])
+							}}
 						</template>
 					</p>
 					<button

@@ -1,12 +1,11 @@
 // The side panel's groups (prototype V3, S479): a short leading group a new person needs, then
-// every BuildSuite workspace folded into one "Workspaces" group, then the optional ERPNext group.
+// every workspace folded into one "Workspaces" group.
 // A pure function of what it is given, so DeskShell stays a template and the rules live here.
 //
 //   main        My Work (10), Review (20), [extension items], Insights (40)   fixed, title "BuildSuite"
 //               (an extension may rename it: sdk.nav.setGroupTitle("main", "Park"))
 //   workspaces  Core's workspaces (backend registry order), then extension items
 //               collapsible: closed by default, the choice kept per person
-//   erpnext     the inherited ERPNext workspaces, when the site turns them on   collapsible
 //
 // Every item is { key, slug, icon?, name, to | href, external?, hint?, badge? }.
 
@@ -33,23 +32,19 @@ function byOrder(a, b) {
  * @param {object} p
  * @param {Array}  p.workspaces      store.workspaces: the role-filtered backend registry
  * @param {boolean} p.isLeadership   shows Insights
- * @param {boolean} p.showErpnextNav the site-wide ERPNext nav toggle
  * @param {number} p.openTodoCount   the My Work badge
  * @param {number} p.reviewCount     the Review badge: decisions waiting on me
  * @param {Array}  p.extensionItems  sdk.nav items already filtered to the ones this user may see,
  *                                   each with its badge resolved to a number
  * @param {string|null} p.mainTitle  an extension's title for the leading group
- * @param {(slug: string) => string} p.deskWorkspaceUrl  the real ERPNext desk URL for a slug
  */
 export function buildNavGroups({
 	workspaces = [],
 	isLeadership = false,
-	showErpnextNav = false,
 	openTodoCount = 0,
 	reviewCount = 0,
 	extensionItems = [],
 	mainTitle = null,
-	deskWorkspaceUrl = (slug) => slug,
 }) {
 	const fromExtension = (n) => ({
 		key: n.id,
@@ -106,28 +101,16 @@ export function buildNavGroups({
 
 	// store.workspaces is the backend registry list — role-filtered, ordered (sort_order) and
 	// carrying its own metadata, so a new BuildSuite Workspace record flows in with no frontend edit.
-	const buildsuite = [];
-	const erpnext = [];
-	for (const ws of workspaces) {
-		const hint = ws.access && ws.access !== "full" ? ACCESS_HINTS[ws.access] || null : null;
-		const item = {
-			key: ws.slug,
-			slug: ws.slug,
-			icon: null,
-			name: ws.name,
-			to: ws.to,
-			hint,
-			badge: null,
-		};
-		if (ws.group === "erpnext") {
-			// The SPA doesn't reimplement Accounting / Buying / Stock / Assets / HR: these rows open
-			// the real ERPNext desk workspace (full-page nav), not an SPA route.
-			erpnext.push({ ...item, external: true, href: deskWorkspaceUrl(ws.slug) });
-		} else {
-			buildsuite.push(item);
-		}
-	}
-	buildsuite.push(
+	const workspaceItems = workspaces.map((ws) => ({
+		key: ws.slug,
+		slug: ws.slug,
+		icon: null,
+		name: ws.name,
+		to: ws.to,
+		hint: ws.access && ws.access !== "full" ? ACCESS_HINTS[ws.access] || null : null,
+		badge: null,
+	}));
+	workspaceItems.push(
 		...extensionItems
 			.filter((n) => n.group === "workspaces")
 			.sort(byOrder)
@@ -144,7 +127,7 @@ export function buildNavGroups({
 			items: main,
 		},
 	];
-	if (buildsuite.length) {
+	if (workspaceItems.length) {
 		groups.push({
 			key: "workspaces",
 			title: "Workspaces",
@@ -152,20 +135,7 @@ export function buildNavGroups({
 			// Closed by default: a new person sees the short leading group, not every module.
 			collapsible: true,
 			topSeparator: true,
-			items: buildsuite,
-		});
-	}
-	// Shown only when the site-wide Workspace Setting toggle is on (default off). The inherited
-	// ERPNext workspaces still exist; this just hides their nav.
-	if (erpnext.length && showErpnextNav) {
-		groups.push({
-			key: "erpnext",
-			title: "ERPNext",
-			muted: true,
-			// Collapsible, closed by default — the inherited workspaces are occasional-use.
-			collapsible: true,
-			topSeparator: true,
-			items: erpnext,
+			items: workspaceItems,
 		});
 	}
 	return groups;

@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Settings › Bank & Cash Accounts (S229). The finance-account master backed by ERPNext
 // Account (Bank / Cash, company-scoped) — see buildsuite_core.api.finance_account.
@@ -12,7 +13,7 @@ export async function listFinanceAccounts(company) {
 			params: company ? { company } : {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Failed to load accounts.");
+		throw new Error(parseFrappeError(err).summary || __("Failed to load accounts."));
 	}
 }
 
@@ -24,7 +25,7 @@ export async function saveFinanceAccount(payload) {
 			params: payload,
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Failed to save the account.");
+		throw new Error(parseFrappeError(err).summary || __("Failed to save the account."));
 	}
 }
 
@@ -36,6 +37,6 @@ export async function deleteFinanceAccount(account) {
 			params: { account },
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Failed to delete the account.");
+		throw new Error(parseFrappeError(err).summary || __("Failed to delete the account."));
 	}
 }

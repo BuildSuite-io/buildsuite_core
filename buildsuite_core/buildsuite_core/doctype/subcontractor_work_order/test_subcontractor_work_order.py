@@ -14,7 +14,6 @@ EXTRA_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 IGNORE_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 
 
-
 class IntegrationTestSubcontractorWorkOrder(IntegrationTestCase):
 	"""
 	Integration tests for SubcontractorWorkOrder.
@@ -104,7 +103,9 @@ class TestSubcontractorWorkOrder(BuildSuiteTestCase):
 			work_order=wo.name,
 			project=self.project,
 			date="2026-07-21",
-			entries=frappe.as_json([{"description": "m", "work_order_line": wo.lines[0].name, "quantity": 5}]),
+			entries=frappe.as_json(
+				[{"description": "m", "work_order_line": wo.lines[0].name, "quantity": 5}]
+			),
 		)
 		with self.assertRaises(frappe.ValidationError):
 			api.cancel_work_order(out["name"])
@@ -157,7 +158,13 @@ class TestSubcontractorWorkOrder(BuildSuiteTestCase):
 		).insert(ignore_permissions=True)
 
 		approved_boq = frappe.get_doc(
-			{"doctype": "BOQ", "project": self.project, "title": "Approved", "margin_rate": 10, "tax_rate": 18}
+			{
+				"doctype": "BOQ",
+				"project": self.project,
+				"title": "Approved",
+				"margin_rate": 10,
+				"tax_rate": 18,
+			}
 		).insert(ignore_permissions=True)
 		frappe.db.set_value("BOQ", approved_boq.name, "status", "Approved")
 		g = frappe.get_doc(
@@ -179,3 +186,46 @@ class TestSubcontractorWorkOrder(BuildSuiteTestCase):
 		labels = [c["label"] for c in api.get_project_cost_codes(self.project)]
 		self.assertTrue(any("ApprovedGroup" in label for label in labels))
 		self.assertFalse(any("DraftGroup" in label for label in labels))
+
+	def test_get_project_cost_codes_needs_read_on_the_project(self):
+		"""The cost codes are the project's estimate: only someone who may read the project gets
+		them. A Site Engineer off the project's team is refused; on the team, they get the codes."""
+		boq = frappe.get_doc(
+			{
+				"doctype": "BOQ",
+				"project": self.project,
+				"title": "Approved",
+				"margin_rate": 10,
+				"tax_rate": 18,
+			}
+		).insert(ignore_permissions=True)
+		frappe.db.set_value("BOQ", boq.name, "status", "Approved")
+		frappe.get_doc(
+			{"doctype": "BOQ Group", "boq": boq.name, "code": "T", "group_name": "TeamGroup"}
+		).insert(ignore_permissions=True)
+
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"swo-codes-{self._n}@example.com",
+				"first_name": "Site",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		user.add_roles("BuildSuite Site Engineer")  # no persona: team projects only
+
+		frappe.set_user(user.name)
+		try:
+			self.assertRaises(frappe.PermissionError, api.get_project_cost_codes, self.project)
+		finally:
+			frappe.set_user("Administrator")
+
+		project = frappe.get_doc("Project", self.project)
+		project.append("custom_team_members", {"user": user.name})
+		project.save(ignore_permissions=True)
+		frappe.set_user(user.name)
+		try:
+			labels = [c["label"] for c in api.get_project_cost_codes(self.project)]
+		finally:
+			frappe.set_user("Administrator")
+		self.assertTrue(any("TeamGroup" in label for label in labels))

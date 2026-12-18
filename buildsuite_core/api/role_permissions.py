@@ -18,9 +18,8 @@ actions replace the auto-reset:
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 from buildsuite_core.permissions.setup import BUILDSUITE_ROLES
-
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 
 # Permission flags stored per (doctype, role) Custom DocPerm row — exported in this order so a
 # diff against permissions/setup.py's *_ROLE_PERMS matrices reads cleanly.

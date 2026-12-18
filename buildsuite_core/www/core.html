@@ -1,11 +1,21 @@
 <!doctype html>
-<html lang="en" dir="{{ boot.text_direction }}">
+<html lang="{{ boot.lang or 'en' }}" dir="{{ boot.text_direction }}">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="description" content="{{ meta.description }}" />
 		<title>{{ title }}</title>
 		<link rel="icon" href="{{ favicon }}" />
+		{% if boot.text_direction == "rtl" %}
+		<!-- Arabic face for right-to-left users (Inter has no Arabic letters); the browser falls back
+		     to it per glyph through the Tailwind font stack. Loaded only for RTL users. -->
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		{% endif %}
 		{% if frontend_assets %}
 		{% for stylesheet in frontend_assets.styles %}
 		<link rel="stylesheet" href="{{ stylesheet }}" />
@@ -22,7 +32,7 @@
 			}
 
 			.noscript-shell {
-				font-family: system-ui, sans-serif;
+				font-family: system-ui, "IBM Plex Sans Arabic", sans-serif;
 				padding: 32px;
 				max-width: 960px;
 				margin: 0 auto;

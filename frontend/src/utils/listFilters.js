@@ -1,4 +1,5 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
+import { __ } from "@/utils/translate";
 
 // Shared helpers for the Frappe-style dynamic "Add filter" builder — used by DocTypeListView and by
 // the hand-built lists (via useDynamicFilters), so every list offers the same fields, the same
@@ -155,11 +156,12 @@ export function chipLabel(f) {
 	// A Link filter keeps the record's name (valueLabel) beside its ID, so the chip reads
 	// "Project = Aso Villa" rather than "Project = PROJ-0042".
 	const shown = f.valueLabel ?? f.value;
-	if (f.condition === "is") text = f.value === "not set" ? "Not Set" : "Set";
+	if (f.condition === "is") text = f.value === "not set" ? __("Not Set") : __("Set");
 	else if (f.condition === "Between" && Array.isArray(f.value))
 		text = `${f.value[0]} – ${f.value[1]}`;
 	else if (Array.isArray(shown)) text = shown.join(", ");
-	else if (f.fieldtype === "Check") text = f.value === "0" || f.value === 0 ? "No" : "Yes";
+	else if (f.fieldtype === "Check")
+		text = f.value === "0" || f.value === 0 ? __("No") : __("Yes");
 	else text = String(shown ?? "");
-	return `${f.label} ${CONDITION_SYMBOL[f.condition] || f.condition} ${text}`.trim();
+	return `${__(f.label)} ${CONDITION_SYMBOL[f.condition] || f.condition} ${text}`.trim();
 }

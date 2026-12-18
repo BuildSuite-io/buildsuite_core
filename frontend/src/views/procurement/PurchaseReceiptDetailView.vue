@@ -187,10 +187,10 @@ const breadcrumbs = computed(() => [
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
-			<ProcurementStatusPill :status="pr.status" class="self-center mr-1" />
+			<ProcurementStatusPill :status="pr.status" class="self-center me-1" />
 			<span
 				v-if="wfActive && wfState && wfState !== pr.status"
-				class="self-center mr-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+				class="self-center me-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
 				>{{ __(wfState) }}</span
 			>
 			<button
@@ -325,24 +325,24 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 620px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Rate") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Received") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Received") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 					</tr>
 				</thead>
 				<tbody>
 					<tr v-for="(it, i) in pr.items" :key="i" class="border-t border-ink-100">
 						<td class="px-3 py-2 text-ink-900">{{ it.item_name || it.item_code }}</td>
 						<td class="px-3 py-2 text-ink-500">{{ it.uom || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ fmtINR(it.rate) }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-success-700 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-success-700 font-medium">
 							{{ it.received_qty }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ fmtINR((it.received_qty || 0) * (it.rate || 0)) }}
 						</td>
 					</tr>

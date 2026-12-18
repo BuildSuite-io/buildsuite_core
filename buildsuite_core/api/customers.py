@@ -70,13 +70,16 @@ def create_customer(
 	email: str | None = None,
 ):
 	"""Create a Customer. Accepts the New Project picker's minimal call and the
-	Customers master's fuller payload (contact person / phone / email / tax id)."""
+	Customers master's fuller payload (contact person / phone / email / tax id).
+
+	Needs Customer create, from the picker too: Project create alone no longer adds a customer.
+	Every persona that creates projects (Director, PM, admins) also creates customers."""
+	if not frappe.has_permission("Customer", "create"):
+		frappe.throw(_("You are not permitted to create a customer."), frappe.PermissionError)
+
 	customer_name = (customer_name or "").strip()
 	if not customer_name:
 		frappe.throw(_("Customer name is required."))
-
-	if not frappe.has_permission("Customer", "create") and not frappe.has_permission("Project", "create"):
-		frappe.throw(_("You are not permitted to create a customer."), frappe.PermissionError)
 
 	if customer_type not in _CUSTOMER_TYPES:
 		customer_type = "Company"

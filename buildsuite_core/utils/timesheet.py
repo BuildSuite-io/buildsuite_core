@@ -14,14 +14,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate
 
+from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.full_day import get_full_day_hours
-
-COST_CODE_FIELDS = (
-	"custom_cost_code_type",
-	"custom_cost_code_group",
-	"custom_cost_code_item",
-	"custom_cost_code_label",
-)
 
 
 def field_employee_wages(employee) -> tuple[float, float]:
@@ -82,30 +76,6 @@ def validate_one_timesheet_per_day(doc, method=None):
 			)
 
 
-def row_cost_code(row) -> dict | None:
-	"""The picker-shaped cost code stored on a timesheet row, or None."""
-	if not row.get("custom_cost_code_label"):
-		return None
-	return {
-		"type": (row.get("custom_cost_code_type") or "").lower(),
-		"group_code": row.get("custom_cost_code_group") or "",
-		"item_code": row.get("custom_cost_code_item") or None,
-		"label": row.get("custom_cost_code_label") or "",
-	}
-
-
-def cost_code_fields(cost_code) -> dict:
-	"""Flatten a picker cost code into the four stored fields (or blanks)."""
-	if not cost_code or not isinstance(cost_code, dict):
-		return dict.fromkeys(COST_CODE_FIELDS, "")
-	return {
-		"custom_cost_code_type": "Item" if cost_code.get("type") == "item" else "Group",
-		"custom_cost_code_group": cost_code.get("group_code") or "",
-		"custom_cost_code_item": cost_code.get("item_code") or "",
-		"custom_cost_code_label": cost_code.get("label") or "",
-	}
-
-
 def cost_timesheet(doc, method=None):
 	"""Timesheet validate: check row cost codes, then cost every row while the timesheet is a draft."""
 	if doc.docstatus != 0:
@@ -135,32 +105,24 @@ def _check_cost_codes(doc):
 		if not (row.custom_cost_code_group or row.custom_cost_code_item):
 			continue
 		if row.name in before_project and before_project[row.name] != row.project:
-			row.update(cost_code_fields(None))
+			row.update(cost_code.to_fields(None, "custom_"))
 			continue
 		if not row.project:
 			frappe.throw(_("Row {0}: pick the project before a cost code.").format(row.idx))
 		if row.project not in codes_cache:
-			from buildsuite_core.api.subcontract import get_project_cost_codes
+			from buildsuite_core.api.subcontract import project_cost_codes
 
-			codes_cache[row.project] = get_project_cost_codes(row.project)
-		match = _find_code(row, codes_cache[row.project])
-		if not match:
-			frappe.throw(
-				_("Row {0}: cost code {1} is not on the estimate of {2}.").format(
-					row.idx, row.custom_cost_code_item or row.custom_cost_code_group, row.project
-				)
-			)
-		row.update(cost_code_fields({**match, "type": match["type"].lower()}))
-
-
-def _find_code(row, codes):
-	is_item = bool(row.custom_cost_code_item)
-	for c in codes:
-		if is_item and c["type"] == "Item" and c["item_code"] == row.custom_cost_code_item:
-			return c
-		if not is_item and c["type"] == "Group" and c["group_code"] == row.custom_cost_code_group:
-			return c
-	return None
+			codes_cache[row.project] = project_cost_codes(row.project)
+		cost_code.validate(
+			row.project,
+			row,
+			prefix="custom_",
+			codes=codes_cache[row.project],
+			none_as_blank=True,
+			error=lambda code: _("Row {0}: cost code {1} is not on the estimate of {2}.").format(
+				row.idx, code, row.project
+			),
+		)
 
 
 # ---------------------------------------------------------------------------
@@ -169,12 +131,6 @@ def _find_code(row, codes):
 
 LABOUR_REGISTER = "Labour Attendance Register"
 OVERTIME_REGISTER = "Overtime Attendance Register"
-_REGISTER_COST_CODE = (
-	("custom_cost_code_type", "cost_code_type"),
-	("custom_cost_code_group", "cost_code_group"),
-	("custom_cost_code_item", "cost_code_item"),
-	("custom_cost_code_label", "cost_code_label"),
-)
 
 
 def create_registers_from_timesheet(doc, method=None):
@@ -193,7 +149,7 @@ def create_registers_from_timesheet(doc, method=None):
 			"timesheet_detail": row.name,
 			"full_day_hours": row.full_day_hours,
 			"comments": row.description,
-			**{dst: row.get(src) or "" for src, dst in _REGISTER_COST_CODE},
+			**cost_code.copy(row, "custom_"),
 		}
 		if row.is_overtime:
 			reg = frappe.get_doc(

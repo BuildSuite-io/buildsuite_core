@@ -81,12 +81,12 @@ function removeRow(i) {
 	<div class="border border-ink-200 overflow-x-auto" style="border-radius: 8px">
 		<table class="w-full text-sm min-w-[720px]">
 			<thead class="bg-ink-50 border-b border-ink-200">
-				<tr class="text-[11px] uppercase tracking-wider text-ink-500 text-left">
+				<tr class="text-[11px] uppercase tracking-wider text-ink-500 text-start">
 					<th class="px-3 py-2 font-medium">{{ __("Milestone") }}</th>
 					<th class="px-3 py-2 font-medium w-48">{{ __("Payable") }}</th>
 					<th class="px-3 py-2 font-medium">{{ __("Stage or timing") }}</th>
-					<th class="px-3 py-2 font-medium w-20 text-right">%</th>
-					<th v-if="showAmount" class="px-3 py-2 font-medium w-32 text-right">
+					<th class="px-3 py-2 font-medium w-20 text-end">%</th>
+					<th v-if="showAmount" class="px-3 py-2 font-medium w-32 text-end">
 						{{ __("Amount") }}
 					</th>
 					<th class="px-3 py-2 font-medium w-24 text-center">
@@ -147,20 +147,20 @@ function removeRow(i) {
 						</div>
 						<span v-else class="text-ink-700">{{ TIMING_TEXT[r.payable] }}</span>
 					</td>
-					<td class="px-3 py-2 text-right">
+					<td class="px-3 py-2 text-end">
 						<input
 							type="number"
 							min="0"
 							max="100"
 							step="0.5"
 							:value="r.percentage"
-							class="desk-input text-right"
+							class="desk-input text-end"
 							@change="(e) => setRow(i, { percentage: Number(e.target.value) || 0 })"
 						/>
 					</td>
 					<td
 						v-if="showAmount"
-						class="px-3 py-2 text-right tabular-nums text-ink-900 whitespace-nowrap"
+						class="px-3 py-2 text-end tabular-nums text-ink-900 whitespace-nowrap"
 					>
 						{{ fmtCurrency(amounts[i], currency) }}
 					</td>
@@ -199,14 +199,14 @@ function removeRow(i) {
 						</button>
 					</td>
 					<td
-						class="px-3 py-2 text-right tabular-nums font-semibold"
+						class="px-3 py-2 text-end tabular-nums font-semibold"
 						:class="!rows.length || totalOk ? 'text-ink-900' : 'text-danger-700'"
 					>
 						{{ +total.toFixed(2) }}%
 					</td>
 					<td
 						v-if="showAmount"
-						class="px-3 py-2 text-right tabular-nums font-semibold text-ink-900 whitespace-nowrap"
+						class="px-3 py-2 text-end tabular-nums font-semibold text-ink-900 whitespace-nowrap"
 					>
 						{{ fmtCurrency(amountTotal, currency) }}
 					</td>

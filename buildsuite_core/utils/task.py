@@ -485,3 +485,11 @@ def enforce_predecessor_gate(doc, method=None):
 			doc.get("subject") or doc.name, status, pred
 		)
 	)
+
+
+def assigned_to_filter(user):
+	"""A filter on `_assign` (Frappe's JSON list of assignees) for the tasks assigned to `user`.
+	It matches the user as a whole, quoted JSON element, so al@x.com doesn't also match the tasks
+	of sal@x.com; LIKE wildcards in the id (`_`, `%`) are escaped so they match only themselves."""
+	escaped = user.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+	return ["like", f'%"{escaped}"%']

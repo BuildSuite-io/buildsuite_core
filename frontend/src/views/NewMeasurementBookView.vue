@@ -23,6 +23,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import { activeCompanyFilter } from "@/composables/useActiveCompany";
 import { __ } from "@/utils/translate";
+import { LATN, numberLocale } from "@/utils/format";
 
 const route = useRoute();
 const router = useRouter();
@@ -417,22 +418,22 @@ const breadcrumbs = computed(() => [
 					<table class="w-full text-xs" style="min-width: 900px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-2 py-2 w-8">#</th>
-								<th class="text-left px-2 py-2 min-w-[160px]">
+								<th class="text-start px-2 py-2 w-8">#</th>
+								<th class="text-start px-2 py-2 min-w-[160px]">
 									{{ __("Description") }} <span class="text-danger-600">*</span>
 								</th>
-								<th class="text-left px-2 py-2 min-w-[130px]">
+								<th class="text-start px-2 py-2 min-w-[130px]">
 									{{ __("WO line") }} <span class="text-danger-600">*</span>
 								</th>
-								<th class="text-left px-2 py-2 min-w-[130px]">
+								<th class="text-start px-2 py-2 min-w-[130px]">
 									{{ __("Cost code") }}
 								</th>
-								<th class="text-right px-2 py-2 w-14">{{ __("Nos") }}</th>
-								<th class="text-right px-2 py-2 w-16">{{ __("L") }}</th>
-								<th class="text-right px-2 py-2 w-16">{{ __("B") }}</th>
-								<th class="text-right px-2 py-2 w-14">{{ __("D") }}</th>
-								<th class="text-right px-2 py-2 w-20">{{ __("Qty") }}</th>
-								<th class="text-left px-2 py-2 w-20">
+								<th class="text-end px-2 py-2 w-14">{{ __("Nos") }}</th>
+								<th class="text-end px-2 py-2 w-16">{{ __("L") }}</th>
+								<th class="text-end px-2 py-2 w-16">{{ __("B") }}</th>
+								<th class="text-end px-2 py-2 w-14">{{ __("D") }}</th>
+								<th class="text-end px-2 py-2 w-20">{{ __("Qty") }}</th>
+								<th class="text-start px-2 py-2 w-20">
 									{{ __("UOM") }} <span class="text-danger-600">*</span>
 								</th>
 								<th class="text-center px-2 py-2 w-14">{{ __("Deduct") }}</th>
@@ -482,7 +483,7 @@ const breadcrumbs = computed(() => [
 										v-model.number="e.nos"
 										type="number"
 										min="0"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onDimChange(e)"
 									/>
 								</td>
@@ -492,7 +493,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onDimChange(e)"
 									/>
 								</td>
@@ -502,7 +503,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onDimChange(e)"
 									/>
 								</td>
@@ -512,7 +513,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 										@input="onDimChange(e)"
 									/>
 								</td>
@@ -522,7 +523,7 @@ const breadcrumbs = computed(() => [
 										type="number"
 										min="0"
 										step="0.01"
-										class="w-full text-xs text-right tabular-nums py-1.5 focus:outline-none bg-transparent"
+										class="w-full text-xs text-end tabular-nums py-1.5 focus:outline-none bg-transparent"
 										:title="
 											e._autoQty
 												? __(
@@ -578,14 +579,14 @@ const breadcrumbs = computed(() => [
 							<tr class="border-t-2 border-ink-200 bg-ink-50">
 								<td
 									colspan="8"
-									class="px-3 py-2 text-right text-xs font-semibold text-ink-700 uppercase tracking-wider"
+									class="px-3 py-2 text-end text-xs font-semibold text-ink-700 uppercase tracking-wider"
 								>
 									{{ __("Measured total") }}
 								</td>
 								<td
-									class="px-3 py-2 text-right tabular-nums text-sm font-semibold text-info-700"
+									class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-info-700"
 								>
-									{{ measuredTotal.toLocaleString("en-IN") }}
+									{{ measuredTotal.toLocaleString(numberLocale("INR"), LATN) }}
 								</td>
 								<td colspan="3"></td>
 							</tr>

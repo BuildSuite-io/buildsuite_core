@@ -47,7 +47,7 @@ watch(
 
 	<!-- App-level toast notifications (bottom-right) -->
 	<Teleport to="body">
-		<div class="fixed bottom-5 right-5 z-[9999] flex flex-col gap-2 pointer-events-none">
+		<div class="fixed bottom-5 end-5 z-[9999] flex flex-col gap-2 pointer-events-none">
 			<TransitionGroup name="toast">
 				<div
 					v-for="t in toasts"

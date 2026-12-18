@@ -40,9 +40,7 @@ class TestWorkspaceSortOrder(BuildSuiteTestCase):
 			frappe.db.set_value(WORKSPACE, slug, "sort_order", i, update_modified=False)
 
 	def _order(self):
-		return frappe.get_all(
-			WORKSPACE, filters={"workspace_group": "buildsuite"}, order_by="sort_order asc", pluck="name"
-		)
+		return frappe.get_all(WORKSPACE, order_by="sort_order asc", pluck="name")
 
 	def _orders(self):
 		return frappe.get_all(WORKSPACE, pluck="sort_order")

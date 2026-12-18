@@ -4,7 +4,8 @@
 > math, conflict flagging, the cascade engine, the undo/revision snapshot layer, and the
 > Vue Gantt. Derived from `buildsuite_core/api/schedule.py`, `schedule_engine.py`,
 > `schedule_snapshot.py`, `permissions/`, `hooks.py`, and
-> `frontend/src/views/ScheduleView.vue` + `frontend/src/composables/useScheduleEngine.js`.
+> `frontend/src/views/ScheduleView.vue` (+ `components/schedule/`, `composables/useScheduleTimeline.js`,
+> `composables/useScheduleSnapshots.js`) + `frontend/src/composables/useScheduleEngine.js`.
 > When this doc and the code disagree, **the code wins** — update this file.
 
 ---
@@ -79,7 +80,7 @@ allowed start for a successor from **one** edge; `_compute_earliest_start` takes
 | Function | Kind | Purpose |
 |---|---|---|
 | `get_project_schedule(project)` | @whitelist | The full schedule graph: tasks (+ dates, status, progress, WP, predecessors), work_packages, stages, project bounds |
-| `get_task_dependencies(task)` | @whitelist | This task's predecessors + inferred successors |
+| `get_task_dependencies(task)` | @whitelist | This task's predecessors + inferred successors (needs read on the task) |
 | `add_task_predecessor(task, predecessor, dependency_type, lag_days)` | @whitelist | Add/update an edge (saves the Task → re-flags conflicts) |
 | `remove_task_predecessor(task, predecessor)` | @whitelist | Remove an edge |
 | `incomplete_fs_predecessor(task_name, depends_on_rows=None)` | — | Name of an FS predecessor that isn't `Completed` (drives the FS gate) |
@@ -182,6 +183,14 @@ A task **can't start** (leave `Yet To Start`/`Blocked`, or log progress) while a
   highlighting.
 - **Undo** button (depth-badged; `undoLast`) + **Revisions** dropdown (save / list / restore /
   delete) — the §6 snapshot layer.
+- **Split into parts:** the page keeps the data load, the edits (drag, resize, inline dates,
+  dependency draw / edit / delete, cascade) and which popover / modal is open; the sections live
+  in `frontend/src/components/schedule/` (`ScheduleToolbar`, `ScheduleRevisionsMenu`,
+  `ScheduleTaskList` (left pane), `ScheduleTimeline` + `ScheduleTimelineHeader` (right pane),
+  `ScheduleDependencyPopover`, `ScheduleCascadeModal`, `ScheduleLegend`). The layout constants,
+  date helpers and the computed rows / bars / arrows / ticks are
+  `composables/useScheduleTimeline.js`; Undo and the Revisions calls are
+  `composables/useScheduleSnapshots.js`.
 
 ### 8.2 `composables/useScheduleEngine.js` — client mirror of the engine
 Pure JS twins of the Python engine so previews are instant and offline-consistent:

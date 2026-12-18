@@ -23,6 +23,11 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, fmt_money, formatdate, getdate, nowdate
 
+from buildsuite_core.utils.persona import home_kind
+from buildsuite_core.utils.task import assigned_to_filter
+
+# The personas of each home kind by default. Kept for existing importers; My Work itself asks
+# utils.persona.home_kind, so a site or app can set a persona's kind on its Persona record.
 OWNER = {"admin", "bsa", "director"}
 OFFICE = OWNER | {"pm", "qs"}
 SITE = {"site-engineer", "foreman", "store-keeper"}
@@ -30,6 +35,11 @@ WEEK = (1, 7)  # days after today
 MONTH = (8, 30)
 AHEAD_LIMIT = 12
 BEHIND_PACE = 10  # % points behind the expected progress = at risk
+
+
+def _is(role, *kinds):
+	"""Whether the persona ``role`` (a slug) has one of these home kinds (Owner / Office / Site)."""
+	return home_kind(role) in kinds
 
 
 def _role(user):
@@ -92,7 +102,7 @@ def _project_names(names):
 
 def _my_task_filters(user):
 	return {
-		"_assign": ["like", f"%{user}%"],
+		"_assign": assigned_to_filter(user),
 		"task_status": ["!=", "Completed"],
 		"is_template": 0,
 		"project": ["is", "set"],
@@ -329,7 +339,7 @@ def _at_risk(today):
 
 def _watch(role, user, today):
 	rows = []
-	if role in OWNER | {"pm", "qs", "accountant"}:
+	if _is(role, "Owner") or role in {"pm", "qs", "accountant"}:
 		for p, reasons in _at_risk(today):
 			first = reasons[0][0].upper() + reasons[0][1:]
 			sub = (
@@ -349,7 +359,7 @@ def _watch(role, user, today):
 					tone="warning",
 				)
 			)
-	if role in OWNER | {"pm", "site-engineer"}:
+	if _is(role, "Owner") or role in {"pm", "site-engineer"}:
 		filters = {"blocker": 1, "entry_date": [">=", add_days(today, -14)]}
 		if role == "site-engineer":
 			filters["owner"] = user
@@ -377,7 +387,7 @@ def _watch(role, user, today):
 			)
 			if len(seen) >= 2:
 				break
-	if role in OWNER | {"pm", "procurement", "store-keeper"}:
+	if _is(role, "Owner") or role in {"pm", "procurement", "store-keeper"}:
 		pos = _list(
 			"Purchase Order",
 			filters={
@@ -414,10 +424,10 @@ def _watch(role, user, today):
 def _ahead(role, user, start, end):
 	rows = []
 	between = ["between", [start, end]]
-	if role in SITE or role in OFFICE:
+	if _is(role, "Site", "Office", "Owner"):
 		filters = {"task_status": ["!=", "Completed"], "is_template": 0, "exp_end_date": between}
-		if role in SITE:
-			filters["_assign"] = ["like", f"%{user}%"]
+		if _is(role, "Site"):
+			filters["_assign"] = assigned_to_filter(user)
 		tasks = _list(
 			"Task",
 			filters=filters,
@@ -437,7 +447,7 @@ def _ahead(role, user, start, end):
 					date=t.exp_end_date,
 				)
 			)
-	if role in OFFICE or role == "site-engineer":
+	if _is(role, "Office", "Owner") or role == "site-engineer":
 		stages = _list(
 			"Stage Planning",
 			filters={"planned_end": between},
@@ -457,7 +467,7 @@ def _ahead(role, user, start, end):
 					date=s.planned_end,
 				)
 			)
-	if role in OWNER | {"pm", "accountant"}:
+	if _is(role, "Owner") or role in {"pm", "accountant"}:
 		for p in _list(
 			"Project",
 			filters={"status": "Open", "expected_end_date": between},
@@ -474,7 +484,7 @@ def _ahead(role, user, start, end):
 					date=p.expected_end_date,
 				)
 			)
-	if role in OWNER | {"pm", "procurement", "store-keeper"}:
+	if _is(role, "Owner") or role in {"pm", "procurement", "store-keeper"}:
 		pos = _list(
 			"Purchase Order",
 			filters={
@@ -521,7 +531,7 @@ def _ahead(role, user, start, end):
 					date=m.schedule_date,
 				)
 			)
-	if role in OWNER | {"procurement"} and frappe.get_meta("Request for Quotation").has_field(
+	if (_is(role, "Owner") or role in {"procurement"}) and frappe.get_meta("Request for Quotation").has_field(
 		"custom_closing_date"
 	):
 		for r in _list(
@@ -540,7 +550,7 @@ def _ahead(role, user, start, end):
 					date=r.custom_closing_date,
 				)
 			)
-	if role in OWNER | {"accountant"}:
+	if _is(role, "Owner") or role in {"accountant"}:
 		for i in _list(
 			"Sales Invoice",
 			filters={"docstatus": 1, "outstanding_amount": [">", 0], "due_date": between},
@@ -557,7 +567,7 @@ def _ahead(role, user, start, end):
 					date=i.due_date,
 				)
 			)
-	if role in OWNER:
+	if _is(role, "Owner"):
 		for t in _list(
 			"BuildSuite Tenders",
 			filters={"status": "Draft", "submission_deadline": between},
@@ -585,7 +595,7 @@ def _close(role):
 		if n:
 			groups.append(_row(f"close:{key}", _plural(n, one, many), sub, _("Open"), to))
 
-	if role in OWNER | {"qs", "pm"}:
+	if _is(role, "Owner") or role in {"qs", "pm"}:
 		add(
 			"mb",
 			_count("Measurement Book", {"status": "Draft"}),
@@ -602,7 +612,7 @@ def _close(role):
 			"/subcontractor-bills",
 			_("subcontractor bills still in draft"),
 		)
-	if role in OWNER | {"accountant", "procurement", "store-keeper"}:
+	if _is(role, "Owner") or role in {"accountant", "procurement", "store-keeper"}:
 		add(
 			"unbilled",
 			_count("Purchase Receipt", {"docstatus": 1, "per_billed": ["<", 100]}),
@@ -611,7 +621,7 @@ def _close(role):
 			"/procurement/receipts",
 			_("deliveries received and not billed"),
 		)
-	if role in OWNER | {"accountant"}:
+	if _is(role, "Owner") or role in {"accountant"}:
 		add(
 			"expenses",
 			_count("Expense Entry", {"docstatus": 0}),
@@ -630,7 +640,7 @@ def _close(role):
 			"/project-finance/report/aged",
 			_("invoices past due to chase"),
 		)
-	if role in OWNER | {"hr-manager", "foreman", "site-engineer"}:
+	if _is(role, "Owner") or role in {"hr-manager", "foreman", "site-engineer"}:
 		add(
 			"attendance",
 			_count("Field Attendance", {"docstatus": 0}),
@@ -639,7 +649,7 @@ def _close(role):
 			"/field-attendance",
 			_("attendance sheets not submitted"),
 		)
-	if role in OWNER | {"hr-manager"}:
+	if _is(role, "Owner") or role in {"hr-manager"}:
 		add(
 			"timesheets",
 			_count("Timesheet", {"docstatus": 0}),
@@ -705,9 +715,9 @@ def get_my_work(horizon: str = "today") -> dict:
 	else:
 		n, m = len(ahead_month), len(close)
 		if m:
-			headline = (_("{0} coming up, ").format(_things(n)) if n else "") + _("{0} to close out").format(
-				_things(m)
-			)
+			headline = (_("{0} coming up,").format(_things(n)) + " " if n else "") + _(
+				"{0} to close out"
+			).format(_things(m))
 		else:
 			headline = (
 				_("{0} coming up this month").format(_things(n)) if n else _("Nothing is due this month")

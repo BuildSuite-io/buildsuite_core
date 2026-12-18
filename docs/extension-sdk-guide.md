@@ -29,9 +29,14 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Put a component beside one field | `sdk.slots.add("form.<DocType>.before.field.<name>" \| ".after.field.<name>", Component)` |
 | Put a message under a field when saving | `throw new sdk.FieldErrors({ <name>: "message" })` in `beforeSave` |
 | Add a settings page | hook `buildsuite_settings_pages` (a Single DocType) |
+| List your app (its own page) in the app switcher | hook `buildsuite_apps`: `[{ name, title, description, route, icon?, has_permission? }]` (`buildsuite_core/sdk/apps.py`) |
 | Add an item to the side panel (1.7) | `sdk.nav.add({ key, label, icon?, to, order?, group?, badge?, when? })` |
 | Rename a side panel group (1.7) | `sdk.nav.setGroupTitle("main", "Park")` |
 | Add an app-wide component (floating button, side panel) (1.7) | `sdk.slots.add("shell.overlay", Component)` |
+| Extend the BOQ from Python (1.8) | hooks `buildsuite_boq_*` and `buildsuite_core.sdk` BOQ helpers: see "Backend hooks: the BOQ" |
+| Add, or hide, a shortcut on a BuildSuite workspace (1.9) | hook `buildsuite_workspace_shortcuts`: see "Workspaces: shortcuts and overrides" |
+| Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
+| Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -217,13 +222,12 @@ If a position you need is not addressable, use the page's `top` / `bottom` slot,
 
 ## The side panel and app-wide components (SDK 1.7)
 
-The side panel has three groups:
+The side panel has two groups:
 
 | Group | Holds | Behaviour |
 | --- | --- | --- |
 | `main` (title "BuildSuite") | My Work (order 10, Core's Home with the open to-do count), Insights (order 40, leadership), then your items by `order` | always open |
 | `workspaces` | Core's workspaces in their registry order, then your items | collapsible, closed by default, remembered per person; opens on its own while the current page is inside it |
-| ERPNext | the inherited ERPNext workspaces, when the site turns them on | collapsible, closed by default |
 
 Add an item with `sdk.nav.add`:
 
@@ -254,6 +258,45 @@ navigation, so it keeps its state, and receives `{ routeName, routePath }` as pr
 Position it yourself (`fixed`, Core's z-index scale: the sidebar drawer is 50, dropdowns 55-56) and
 use Core's colour tokens so it follows dark mode.
 
+## Slots on the BOQ page (SDK 1.8)
+
+The BOQ detail page (`/boq/<name>`) has three slots of its own, besides its `page.boq-detail.top` /
+`.bottom`. Each renders nothing when no app fills it, so the page looks the same without them.
+
+| Slot | Where | Props |
+| --- | --- | --- |
+| `boq.detail.toolbar` | the toolbar above the tree, at its end, just before "+ Add Group" | `boq`, `isEditable` |
+| `boq.item.actions` | each item row's actions, the box that appears at the row's end on hover, before Edit / Delete | `item`, `boq`, `isEditable` |
+| `boq.detail.side` | a column beside the tree on wide screens (1280px and up, 20rem wide); below the tree on narrower ones | `boq`, `isEditable` |
+
+- `boq` is the page's BOQ: `{ id, status, revision, title, projectId, customer, preparedBy,
+  preparedDate, approvedBy, approvedDate, baseRevisionId, sourceScoId }`.
+- `item` is the tree's item: `{ id, code, description, unit, plannedQty, rate, plannedAmount,
+  workPackageId, taskId, costHead, assemblyId, ... }`.
+- `isEditable` is true while the BOQ is a Draft. Core's own Edit / Delete need it; your components
+  are shown on approved (read-only) BOQs too, so check it yourself if your action changes the BOQ.
+- A click inside `boq.item.actions` does not open or close the row.
+
+Example:
+
+    const { h } = sdk.vue;
+
+    sdk.slots.add("boq.detail.toolbar", {
+      props: ["boq", "isEditable"],
+      setup: (props) => () =>
+        h("button", { type: "button", class: "desk-link text-xs",
+          onClick: () => sendToEstimator(props.boq.id) }, __("Send to estimator")),
+    });
+
+    sdk.slots.add("boq.item.actions", {
+      props: ["item", "boq"],
+      setup: (props) => () =>
+        h("button", { type: "button", class: "px-1.5 py-0.5 text-xs hover:bg-ink-50",
+          title: __("Price check"), onClick: () => priceCheck(props.item.code) }, "₹?"),
+    }, { when: (ctx) => ctx.boq?.status === "Draft" });
+
+    sdk.slots.add("boq.detail.side", BoqNotesPanel);   // receives { boq, isEditable }
+
 ## Writing components as .vue files (the build kit)
 
 `frontend/sdk-kit/vite.mjs` builds an extension written with single-file components into one
@@ -263,3 +306,159 @@ the Desk controls, `usePermissions`/`useDoctypeMeta`/…, `__`, `showToast`, `fm
 import fails the build, so an extension cannot depend on Core internals. See ep_custom's `frontend/` for
 a complete example (`vite.config.mjs`, `src/style.css` with `@tailwind utilities;`). Declare the built
 file in hooks.py with `buildsuite_frontend_extensions` (`"min_sdk": "1.5"`).
+
+## Backend hooks: the BOQ (SDK 1.8)
+
+An app extends the BOQ from Python by listing functions under these names in its own `hooks.py`.
+Every installed app's functions run, in install order. With nothing listed, Core behaves exactly as
+before. The helpers are imported from `buildsuite_core.sdk`, not from Core's modules.
+
+| Hook | Called with | Returns | When |
+| --- | --- | --- | --- |
+| `buildsuite_boq_revision_created` | `(src_boq, new_boq)` (names) | nothing | after a revision is created and its tree copied and totalled |
+| `buildsuite_boq_margin_tax` | `((margin, tax), boq_doc, planned)` | `(margin, tax)` | on every BOQ save, in place of the margin % / tax % maths; the per-Work-Package split then allocates what you return |
+| `buildsuite_boq_contract_value` | `(value, boq_doc)` | `value` (changed) | whenever bids or projects read the BOQ's value (below) |
+| `buildsuite_boq_item_rolled_up` | `(item_name)` | nothing | after a BOQ Item's rate and amounts are rolled up from its sub-items (written straight to the database, so no `doc_events` fire), before the BOQ totals are recomputed |
+
+Functions that return a value are chained: each gets the previous one's result. Returning `None`
+leaves the value unchanged.
+
+    # acme/hooks.py
+    buildsuite_boq_revision_created = ["acme.boq.copy_site_notes"]
+    buildsuite_boq_contract_value = ["acme.boq.contract_value"]
+
+    # acme/boq.py
+    def contract_value(value, boq):
+        value.margin_percent = boq.custom_negotiated_margin or value.margin_percent
+        value.contract_value = value.planned_amount * (1 + value.margin_percent / 100)
+        return value
+
+**Helpers** (`from buildsuite_core.sdk import ...`):
+
+- `require_boq_write(boq)`: raises `frappe.PermissionError` unless the user may write the BOQ (a name
+  or doc). The same check Core's BOQ endpoints use.
+- `require_boq_draft(doc)`: raises unless the BOQ is a Draft, the only status whose lines may change.
+- `get_boq_contract_value(boq)`: `{planned_amount, margin_percent, margin_amount, tax_percent,
+  tax_amount, contract_value}` after your `buildsuite_boq_contract_value` hooks. A Tender or
+  Quotation raised from the BOQ applies `margin_percent` / `tax_percent` to its lines; a project
+  created from the BOQ without an offer takes `contract_value` (with an offer, the offer's value).
+
+**Copying custom fields.** A revision or clone copies every field of the BOQ, its groups, items and
+sub-items, custom fields and an item's child tables included. Mark a custom field **No Copy** to keep
+it out of copies. Status, lineage, people, dates and totals always start afresh.
+
+**Sub-item rates.** A sub-item linked to a Rate Master copies the master's rate and unit when the
+link is made or changed. Later saves, revisions and clones keep that snapshot. Taking today's rates is
+the explicit **Refresh rates from Rate Master** action (`api.boq.refresh_rates`). Tick
+`rate_overridden` to keep a sub-item's own rate (Refresh rates leaves it alone), or override
+`BOQSubItem._snapshot_rate_master()` with `extend_doctype_class` to take the rate from elsewhere.
+
+**Workflow settings** (Project Settings, "BOQ workflow"; both off by default):
+*Require submission before approval* makes `approve_boq` refuse a Draft. *Disable assembly
+explosion* makes `explode_item` refuse, keeps a template import's rate instead of exploding, and
+hides the explode action on the BOQ page.
+
+## Persona home kind (SDK 1.8)
+
+`Persona.home_kind` (Owner / Office / Site) decides what My Work shows a persona: Owner the whole
+business, Office its projects' plan and paperwork, Site the work assigned to it. Set it on a custom
+persona (in a fixture or patch) to give it a home. Blank uses the built-in default
+(`buildsuite_core.utils.persona.DEFAULT_HOME_KIND`), so the built-in personas behave as before.
+
+## Workspaces: shortcuts and overrides (SDK 1.9)
+
+Every BuildSuite workspace page renders its shortcut tiles from records (**BuildSuite Workspace
+Shortcut**), not from code. Core seeds its own (marked **Standard**), a site edits them all in
+**Settings › Workspace Setting**, and your app adds or hides them from its own `hooks.py`.
+
+A shortcut has a label, an icon (a Core icon name such as `wrench`, see `WORKSPACE_ICON_NAMES` in
+`frontend/src/utils/workspaceIcons.js`), an optional description and group heading (`section`), a sort
+order, an Enabled flag, and where it goes:
+
+- **Route**: an in-app path, filters included (`/tasks?status=Open`, `/procurement/material-requests/new`).
+  A person sees it when they may open it: read permission on the DocType behind the route
+  (`permissions/resource_map.SHORTCUT_ROUTE_RESOURCES`), or the roles of a bespoke report's anchor. A
+  route with neither (a dashboard, your own page) shows to whoever sees the workspace.
+- **External URL**: an `http(s)` address, opened in a new tab (`rel="noopener"`), shown to whoever sees
+  the workspace.
+
+**Adding and hiding shortcuts.** List them per workspace (its slug: `site-execution`, `sales`,
+`estimation`, `procurement`, `stock`, `subcontract`, `workforce`, `equipment`, `project-finance`, or
+any BuildSuite Workspace record):
+
+    # acme/hooks.py
+    buildsuite_workspace_shortcuts = {
+        "procurement": [
+            {"label": "Vendor Portal", "url": "https://vendors.acme.test", "icon": "building-2"},
+            {"label": "Site Diaries", "route": "/acme/diaries", "sort_order": 15},
+            {"label": "Delivery Notes", "route": "/acme/delivery-notes", "section": "Acme"},
+            {"label": "Suppliers", "hidden": 1},
+        ],
+    }
+
+Keys: `label` (required), `route` or `url`, and optionally `icon`, `description`, `section`,
+`sort_order` (Core numbers its tiles from 1; yours default to 101, 102, … after them), `link_type`
+(`"Route"` / `"External URL"`, inferred from `url`) and `hidden`.
+
+- The shortcuts are synced when your app is installed (Frappe's `after_app_install`) and after every
+  migrate. A shortcut is created only when the workspace has none with that label, tagged with your
+  app (`app`), so a site's edits to it are kept and nothing is duplicated.
+- `"hidden": 1` with the label of an existing shortcut (Core's or another app's) turns it off once,
+  the first time your app applies it, and records that (`hidden_by_app`). A site that turns it back
+  on keeps it on.
+- Uninstalling your app (`after_app_uninstall`) deletes the shortcuts it added and turns back on the
+  ones it hid.
+- In Workspace Setting your shortcuts carry your app's tag: a site may turn them off and reorder them,
+  but not edit or delete them.
+
+**Hiding a workspace or replacing its landing page.**
+
+    # acme/hooks.py
+    buildsuite_workspace_overrides = {
+        "equipment": {"hidden": 1},
+        "stock": {"route": "/acme/stock"},
+    }
+
+Overrides apply when the workspace list is read (`get_visible_workspaces`), so nothing is written:
+they survive migrates and end when your app is uninstalled. A hidden workspace leaves the side
+panel, the app switcher and the landing pages for everyone, and its landing route redirects home.
+A `route` (an in-app path) replaces where the workspace's entry opens, and its own landing route
+(e.g. `/stock`) redirects there; its other pages are unchanged. Register the page itself with your
+extension (`sdk.routes.add`). To keep Core's route but draw a different page there, use
+`sdk.views.override("<route name>", Component)` instead (the landing route names are the slugs, e.g.
+`stock`, `site-execution`).
+
+The workspace records themselves (label, icon, order, who sees them) stay site data: Core's seed
+creates missing ones and fills empty fields but never overwrites a site's changes.
+
+## Slots on the workspace pages (SDK 1.10)
+
+Every BuildSuite workspace landing page (`site-execution`, `sales`, `estimation`, `procurement`,
+`stock`, `subcontract`, `workforce`, `equipment`, `project-finance`) has these slots, so an app can
+add a widget (a count, pending approvals, a chart) to a Core workspace:
+
+| Slot | Where |
+| --- | --- |
+| `workspaces.top` | every workspace page, under the title (before the dashboard tile) |
+| `workspace.<slug>.top` | that page, under the title, after `workspaces.top` |
+| `workspace.<slug>.shortcuts.after` | that page, right after its shortcut tiles |
+| `workspace.<slug>.bottom` | that page, after its last group (Reports) |
+
+Each component gets these props: `workspace` (the slug), `label` (the workspace's label), `access`
+(the user's access hint on it: `full`, `read`, `approve`, `create-own`, `self-service`, ...) and
+`route`. `shortcuts.after` also gets `shortcuts`, the tiles this user sees
+(`[{ label, icon, route, external, description, section, app }]`). An empty slot renders nothing.
+
+    // acme extension.js
+    export default function register(sdk) {
+        const { h } = sdk.vue;
+        sdk.slots.add("workspace.procurement.top", {
+            props: ["workspace", "access"],
+            setup: (p) => () => h(PendingApprovals, { workspace: p.workspace }),
+        });
+        sdk.slots.add("workspaces.top", Banner, { when: (ctx) => ctx.access === "full" });
+    }
+
+The `when` option (as for every slot) receives the same props, so a widget can show on some
+workspaces or to some users only.
+

@@ -7,10 +7,10 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 from buildsuite_core.utils.project import default_company, is_multi_company_enabled
 
-# Org-wide branding is an administrator concern (mirrors api.core_settings.ADMIN_ROLES).
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
+# Org-wide branding is an administrator concern (ADMIN_ROLES, as api.core_settings).
 # The brand-colour choices (the Company.custom_brand_colour Select); the SPA maps each to a pill colour.
 BRAND_COLOURS = {"Green", "Blue", "Violet", "Amber", "Emerald", "Rose", "Cyan", "Slate"}
 

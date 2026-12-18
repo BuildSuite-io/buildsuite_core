@@ -205,3 +205,19 @@ class TestTask(BuildSuiteTestCase):
 
 		set_task_assignee(t.name, None)
 		self.assertIsNone(get_task_assignee(t.name))
+
+	def test_task_assignee_needs_task_read(self):
+		"""A user who cannot read the task cannot read who it is assigned to."""
+		from buildsuite_core.api.task_assignment import get_task_assignee, set_task_assignee
+
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		set_task_assignee(t.name, "Administrator")
+		email = f"ta-{frappe.generate_hash(length=8)}@example.com"
+		frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "Plain", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(email)
+		with self.assertRaises(frappe.PermissionError):
+			get_task_assignee(t.name)

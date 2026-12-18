@@ -9,12 +9,22 @@
  "field_order": [
   "workspace",
   "label",
+  "section",
   "column_break_meta",
   "enabled",
   "sort_order",
   "section_break_dest",
+  "link_type",
+  "route",
+  "url",
+  "column_break_dest",
   "icon",
-  "route"
+  "description",
+  "section_break_source",
+  "app",
+  "is_standard",
+  "column_break_source",
+  "hidden_by_app"
  ],
  "fields": [
   {
@@ -32,6 +42,12 @@
    "in_list_view": 1,
    "label": "Label",
    "reqd": 1
+  },
+  {
+   "fieldname": "section",
+   "fieldtype": "Data",
+   "label": "Group",
+   "description": "Heading the shortcut is grouped under on the workspace page (e.g. Setup). Blank shows it in the main grid."
   },
   {
    "fieldname": "column_break_meta",
@@ -57,6 +73,34 @@
    "label": "Destination"
   },
   {
+   "default": "Route",
+   "fieldname": "link_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Link Type",
+   "options": "Route\nExternal URL"
+  },
+  {
+   "description": "In-app route the shortcut opens (e.g. /projects or /tasks?status=Open). Users see the shortcut when they may open it: read permission on the DocType behind the route, or the report's roles.",
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Route",
+   "depends_on": "eval:doc.link_type!=\"External URL\"",
+   "mandatory_depends_on": "eval:doc.link_type!=\"External URL\""
+  },
+  {
+   "depends_on": "eval:doc.link_type==\"External URL\"",
+   "mandatory_depends_on": "eval:doc.link_type==\"External URL\"",
+   "description": "An http(s) address, opened in a new tab. Shown to everyone who sees the workspace.",
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "URL"
+  },
+  {
+   "fieldname": "column_break_dest",
+   "fieldtype": "Column Break"
+  },
+  {
    "default": "🔗",
    "description": "Emoji shown on the shortcut tile.",
    "fieldname": "icon",
@@ -64,16 +108,48 @@
    "label": "Icon"
   },
   {
-   "description": "In-app route the shortcut opens (e.g. /projects). Users see the shortcut when they may open it: read permission on the DocType behind the route, or the report's roles.",
-   "fieldname": "route",
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description",
+   "description": "Optional one-line caption under the label."
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_break_source",
+   "fieldtype": "Section Break",
+   "label": "Source"
+  },
+  {
+   "fieldname": "app",
    "fieldtype": "Data",
-   "label": "Route",
-   "reqd": 1
+   "label": "App",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "The app that added this shortcut (buildsuite_workspace_shortcuts hook). Blank: BuildSuite Core or this site. Removed when the app is uninstalled."
+  },
+  {
+   "default": "0",
+   "fieldname": "is_standard",
+   "fieldtype": "Check",
+   "label": "Is Standard",
+   "read_only": 1,
+   "description": "Seeded by BuildSuite Core."
+  },
+  {
+   "fieldname": "column_break_source",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hidden_by_app",
+   "fieldtype": "Data",
+   "label": "Hidden By App",
+   "read_only": 1,
+   "description": "The app that disabled this shortcut once, when it was installed. Enabling it again is kept."
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-17 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Workspace Shortcut",

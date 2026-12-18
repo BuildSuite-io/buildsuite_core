@@ -1,64 +1,23 @@
 <script setup>
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{
-		label: "Material Requests",
-		icon: "clipboard-list",
-		to: "/procurement/material-requests",
-		cap: "materialRequest",
-	},
-	// Ask suppliers to quote, record what they answer; both hide for a role that can't read them.
-	{
-		label: "Requests for Quotation",
-		icon: "clipboard-list",
-		to: "/procurement/rfqs",
-		cap: "rfq",
-	},
-	{
-		label: "Supplier Quotations",
-		icon: "tag",
-		to: "/procurement/supplier-quotations",
-		cap: "supplierQuotation",
-	},
-	{
-		label: "Purchase Orders",
-		icon: "file-text",
-		to: "/procurement/purchase-orders",
-		cap: "purchaseOrder",
-	},
-	{
-		label: "Purchase Receipts",
-		icon: "check-circle",
-		to: "/procurement/receipts",
-		cap: "purchaseReceipt",
-	},
-	// Supplier bills — Procurement's own list of direct supplier bills (no subcontractor bills,
-	// which belong to Subcontract). Matches the prototype's "Supplier Bills" tile.
-	{
-		label: "Supplier Bills",
-		icon: "wallet",
-		to: "/procurement/supplier-bills",
-		cap: "supplierBill",
-	},
-	// Material consumption (a Material Issue) and Items moved to the Stock workspace (prototype S480).
-	{ label: "Suppliers", icon: "building-2", to: "/project-finance/suppliers", cap: "supplier" },
-];
 
 // Report tiles are configured per workspace in Workspace Setting.
 </script>
@@ -70,6 +29,9 @@ const shortcuts = [
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Procurement") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.procurement.top -->
+			<WorkspaceSlot workspace="procurement" position="top" />
 
 			<!-- Procurement Dashboard CTA tile -->
 			<RouterLink
@@ -115,28 +77,19 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:href="sc.href"
-					:prevent="sc.prevent"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="procurement" />
 
 			<WorkspaceRecordsSection workspace="procurement" />
 
 			<WorkspaceReportsSection workspace="procurement" />
+
+			<WorkspaceSlot workspace="procurement" position="bottom" />
 		</div>
 	</div>
 </template>

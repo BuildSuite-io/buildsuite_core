@@ -18,6 +18,17 @@ defer to an active workflow, so enabling one immediately drives the buttons — 
 
 import frappe
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	BUILDSUITE_ADMINISTRATOR,
+	LEGACY_PURCHASE_ORDER_ROLES,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	STORE_KEEPER,
+	SYSTEM_MANAGER,
+)
+
 # (state, doc_status). Mirrors the shipped fixtures' lifecycle.
 _STATES = [
 	("Draft", "0"),
@@ -42,43 +53,34 @@ _ACTIONS = ["Submit for Approval", "Approve", "Reject", "Revise", "Cancel"]
 # tunes them before/after enabling. Roles that don't exist on a site are skipped.
 _WORKFLOW_ROLES = {
 	"Purchase Invoice": [
-		"BuildSuite Accountant",
-		"BuildSuite PM",
-		"BuildSuite Administrator",
-		"System Manager",
+		ACCOUNTANT,
+		PM,
+		BUILDSUITE_ADMINISTRATOR,
+		SYSTEM_MANAGER,
 	],
 	"Sales Invoice": [
-		"BuildSuite Accountant",
-		"BuildSuite PM",
-		"BuildSuite Administrator",
-		"System Manager",
+		ACCOUNTANT,
+		PM,
+		BUILDSUITE_ADMINISTRATOR,
+		SYSTEM_MANAGER,
 	],
 	"Subcontractor Bill": [
-		"BuildSuite QS",
-		"BuildSuite PM",
-		"BuildSuite Accountant",
-		"BuildSuite Administrator",
-		"System Manager",
+		QS,
+		PM,
+		ACCOUNTANT,
+		BUILDSUITE_ADMINISTRATOR,
+		SYSTEM_MANAGER,
 	],
 	# Purchase Order is no longer here: it ships an active workflow of its own (data/workflows.json,
-	# seed_workflows), with Hold / Close. LEGACY_PURCHASE_ORDER_ROLES below is what sites got before.
+	# seed_workflows), with Hold / Close. LEGACY_PURCHASE_ORDER_ROLES (permissions/roles, imported
+	# here for the patch add_procurement_status_workflows) is what sites got before.
 	"Purchase Receipt": [
-		"BuildSuite Store Keeper",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Administrator",
-		"System Manager",
+		STORE_KEEPER,
+		PROCUREMENT_OFFICER,
+		BUILDSUITE_ADMINISTRATOR,
+		SYSTEM_MANAGER,
 	],
 }
-
-
-# The roles of the opt-in Purchase Order Approval that sites got before Purchase Order shipped its
-# own workflow: the patch add_procurement_status_workflows recognises an untouched copy by them.
-LEGACY_PURCHASE_ORDER_ROLES = [
-	"BuildSuite Procurement Officer",
-	"BuildSuite PM",
-	"BuildSuite Administrator",
-	"System Manager",
-]
 
 
 def _ensure_masters():
@@ -113,7 +115,7 @@ def _build_workflow(doctype, roles):
 				"doc_status": doc_status,
 				# allow_edit is a single role; the primary owner keeps the doc editable in the
 				# working states, an admin owns the terminal ones.
-				"allow_edit": "System Manager" if doc_status in ("1", "2") else roles[0],
+				"allow_edit": SYSTEM_MANAGER if doc_status in ("1", "2") else roles[0],
 				"is_optional_state": 1 if state == "Cancelled" else 0,
 				# Notify only where someone has to act next: nobody waits on an approved or cancelled
 				# document (docs/workflow-notifications.md).

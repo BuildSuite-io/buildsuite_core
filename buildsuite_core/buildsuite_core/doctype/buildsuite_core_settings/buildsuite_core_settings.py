@@ -17,6 +17,8 @@ class BuildSuiteCoreSettings(Document):
 
 		project_naming: DF.Literal["Project ID", "Name Series"]
 		rate_master_update_threshold: DF.Percent
+		review_rate_tolerance: DF.Percent
+		review_scope_change_share: DF.Percent
 	# end: auto-generated types
 
 	def validate(self):

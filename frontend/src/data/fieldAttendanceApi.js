@@ -1,6 +1,7 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
 import { costCodeToFields } from "@/utils/costCode";
+import { __ } from "@/utils/translate";
 
 // Thin wrapper over buildsuite_core.api.field_attendance — a day's attendance
 // sheet for one project. The save goes through here because its `employee_list`
@@ -13,7 +14,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 

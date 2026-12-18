@@ -81,7 +81,7 @@ const sourceFilter = ref("");
 const ownerFilter = ref("");
 const statusFilter = ref(""); // List only — the board's columns ARE the status
 const anyFilter = computed(
-	() => !!(search.value || sourceFilter.value || ownerFilter.value || statusFilter.value),
+	() => !!(search.value || sourceFilter.value || ownerFilter.value || statusFilter.value)
 );
 function clearFilters() {
 	search.value = "";
@@ -96,14 +96,14 @@ const filtered = computed(() =>
 			leadMatchesSearch(l, search.value) &&
 			(!sourceFilter.value || l.utm_source === sourceFilter.value) &&
 			(!ownerFilter.value || l.lead_owner === ownerFilter.value) &&
-			(view.value !== "list" || !statusFilter.value || l.status === statusFilter.value),
-	),
+			(view.value !== "list" || !statusFilter.value || l.status === statusFilter.value)
+	)
 );
 const openCount = computed(
 	() =>
 		filtered.value.filter(
-			(l) => !["Converted", DO_NOT_CONTACT, "Lost Quotation"].includes(l.status),
-		).length,
+			(l) => !["Converted", DO_NOT_CONTACT, "Lost Quotation"].includes(l.status)
+		).length
 );
 const subtitle = computed(() => {
 	const n = filtered.value.length;
@@ -122,10 +122,10 @@ const columns = computed(() =>
 		label: __(status),
 		items: filtered.value.filter((l) => columnOf(l.status) === status),
 		droppable: canMoveLeads.value && LEAD_MANUAL_STATUSES.includes(status),
-	})),
+	}))
 );
 const hiddenOnBoard = computed(
-	() => filtered.value.filter((l) => l.status === DO_NOT_CONTACT).length,
+	() => filtered.value.filter((l) => l.status === DO_NOT_CONTACT).length
 );
 
 // Whoever may edit leads can pick up any card; a card whose column is not theirs to set (a
@@ -139,7 +139,7 @@ async function onDrop({ item, to, column }) {
 	if (isConverted(item)) {
 		showToast(
 			__("{0} is a customer now, so it stays in Converted.", [item.lead_name]),
-			"info",
+			"info"
 		);
 		return;
 	}
@@ -152,8 +152,8 @@ async function onDrop({ item, to, column }) {
 			to === "Converted"
 				? __(
 						"{0} is set by the system: it follows the lead's quotations and its conversion to a customer.",
-						[__(to)],
-					)
+						[__(to)]
+				  )
 				: __("{0} is set by the system: it follows the lead's quotations.", [__(to)]);
 		showToast(why, "info");
 		return;
@@ -171,7 +171,10 @@ async function onDrop({ item, to, column }) {
 function quotationLine(lead) {
 	const n = lead.quotation_count;
 	const count = n === 1 ? __("1 quotation") : __("{0} quotations", [n]);
-	return `${count} · ${fmtCompactCurrency(lead.latest_quotation_total, lead.latest_quotation_currency || undefined)}`;
+	return `${count} · ${fmtCompactCurrency(
+		lead.latest_quotation_total,
+		lead.latest_quotation_currency || undefined
+	)}`;
 }
 
 function openLead(lead) {
@@ -271,7 +274,7 @@ const breadcrumbs = [
 						<div
 							role="button"
 							tabindex="0"
-							class="w-full text-left bg-white border border-ink-200 hover:border-ink-300 px-3 py-2.5 shadow-fp-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
+							class="w-full text-start bg-white border border-ink-200 hover:border-ink-300 px-3 py-2.5 shadow-fp-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
 							style="border-radius: 8px"
 							@click="openLead(item)"
 							@keydown.enter.prevent="openLead(item)"
@@ -334,12 +337,12 @@ const breadcrumbs = [
 					{{
 						hiddenOnBoard === 1
 							? __(
-									"1 marked Do Not Contact is not shown: stopping is a decision, not a stage. The list shows it.",
-								)
+									"1 marked Do Not Contact is not shown: stopping is a decision, not a stage. The list shows it."
+							  )
 							: __(
 									"{0} marked Do Not Contact are not shown: stopping is a decision, not a stage. The list shows them.",
-									[hiddenOnBoard],
-								)
+									[hiddenOnBoard]
+							  )
 					}}
 				</p>
 				<p v-if="!loading && !leads.length" class="text-sm text-ink-500 mt-3">
@@ -387,7 +390,7 @@ const breadcrumbs = [
 					{{
 						fmtCompactCurrency(
 							row.latest_quotation_total,
-							row.latest_quotation_currency || undefined,
+							row.latest_quotation_currency || undefined
 						)
 					}}
 				</span>

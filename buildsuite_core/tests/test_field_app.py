@@ -1,167 +1,18 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
-"""BuildSuite Field (/field), the phone app for the site team:
+"""The home and project screens' API (api.field), as the personas who use it: my projects, my
+tasks today, the signal for the first project, and money only for someone who may read it.
 
-- the page sends someone not signed in to the login page and back (302, never a kept 301), and
-  refuses someone who may not open BuildSuite;
-- the service worker and web manifest are served at the site root, with the /field scope;
-- both frontend pages get the styles of the chunks they share (a page lost its base styles when
-  the build gained a second page);
-- the home (api.field.get_home), as the personas who use it: my projects, my tasks today, the
-  signal for the first project, and money only for someone who may read it."""
+The BuildSuite Field app itself (/field, its page, service worker and manifest) is part of
+BuildSuite Pro; these endpoints stay in Core for it and for the mobile app."""
 
 import json
-from pathlib import Path
 
 import frappe
 from frappe.utils import add_days, getdate, nowdate
 
 from buildsuite_core.api.field import get_home, get_project, get_projects
-from buildsuite_core.field_app import (
-	ICONS,
-	FieldAppFiles,
-	build_version,
-	service_worker,
-	shell_files,
-	web_manifest,
-)
-from buildsuite_core.tests.test_permission_matrix import PERSONA_ROLE, _PersonaBase
-from buildsuite_core.www import field as field_page
-from buildsuite_core.www.core import page_assets
-
-# A Vite build manifest with two pages sharing a chunk that holds the base styles.
-BUILD = {
-	"index.html": {"file": "assets/index-a.js", "css": ["assets/index-a.css"], "imports": ["_session-s.js"]},
-	"field.html": {
-		"file": "assets/field-f.js",
-		"css": ["assets/field-f.css"],
-		"imports": ["_session-s.js"],
-		"dynamicImports": ["src/field/views/FieldHomeView.vue"],
-	},
-	"_session-s.js": {"file": "assets/session-s.js", "css": ["assets/session-s.css"]},
-	"src/field/views/FieldHomeView.vue": {"file": "assets/FieldHomeView-h.js", "imports": ["_session-s.js"]},
-	"src/views/BoqDetailView.vue": {"file": "assets/BoqDetailView-b.js"},
-}
-BASE = "/assets/buildsuite_core/frontend/"
-
-
-class TestFieldPage(_PersonaBase):
-	def test_someone_not_signed_in_goes_to_login_and_back(self):
-		frappe.set_user("Guest")
-		with self.assertRaises(frappe.Redirect) as raised:
-			field_page.get_context()
-		self.assertEqual(raised.exception.http_status_code, 302)
-		self.assertTrue(frappe.local.flags.redirect_location.startswith("/login?redirect-to="))
-		self.assertIn("field", frappe.local.flags.redirect_location)
-
-	def test_someone_who_may_not_open_buildsuite_is_refused(self):
-		email = f"field-web-{self._n}@example.com"
-		frappe.get_doc(
-			{"doctype": "User", "email": email, "first_name": "Web", "user_type": "Website User"}
-		).insert(ignore_permissions=True)
-		frappe.set_user(email)
-		with self.assertRaises(frappe.PermissionError):
-			field_page.get_context()
-
-	def test_a_site_engineer_gets_the_installable_page(self):
-		frappe.set_user(self._make_user("Site Engineer"))
-		context = field_page.get_context()
-		self.assertEqual(context.title, "BuildSuite Field")
-		self.assertEqual(context.manifest_url, "/field.webmanifest")
-
-
-class TestFieldOnAppsScreen(_PersonaBase):
-	"""Field has its own tile on the apps screen (add_to_apps_screen), opening /field, shown to
-	exactly whoever may open the /field page."""
-
-	def _field_entry(self):
-		entries = [e for e in frappe.get_hooks("add_to_apps_screen") if e.get("name") == "buildsuite_field"]
-		self.assertEqual(len(entries), 1)
-		return entries[0]
-
-	def test_the_field_tile_opens_the_field_page(self):
-		entry = self._field_entry()
-		self.assertEqual(entry["route"], "/field")
-		self.assertEqual(entry["title"], "BuildSuite Field")
-		self.assertTrue(entry["logo"].startswith("/assets/buildsuite_core/images/field/"))
-
-	def test_every_buildsuite_persona_sees_the_tile(self):
-		has_permission = frappe.get_attr(self._field_entry()["has_permission"])
-		for persona in PERSONA_ROLE:
-			with self.subTest(persona=persona):
-				frappe.set_user(self._make_user(persona))
-				self.assertTrue(has_permission())
-
-	def test_someone_who_may_not_open_buildsuite_does_not_see_it(self):
-		has_permission = frappe.get_attr(self._field_entry()["has_permission"])
-		email = f"field-tile-{self._n}@example.com"
-		frappe.get_doc(
-			{"doctype": "User", "email": email, "first_name": "Web", "user_type": "Website User"}
-		).insert(ignore_permissions=True)
-		frappe.set_user(email)
-		self.assertFalse(has_permission())
-		frappe.set_user("Guest")
-		self.assertFalse(has_permission())
-
-
-class TestFieldAppFiles(_PersonaBase):
-	def test_only_the_worker_and_the_manifest_are_served_here(self):
-		self.assertTrue(FieldAppFiles("field-sw.js").can_render())
-		self.assertTrue(FieldAppFiles("field.webmanifest").can_render())
-		for path in ("field", "field/sw.js", "core", "field-sw.json"):
-			self.assertFalse(FieldAppFiles(path).can_render(), path)
-
-	def test_the_worker_is_javascript_for_the_field_scope(self):
-		response = FieldAppFiles("field-sw.js").render()
-		self.assertEqual(response.mimetype, "text/javascript")
-		self.assertEqual(response.headers["Cache-Control"], "no-cache")
-		body = service_worker()
-		self.assertIn('const SCOPE = "/field";', body)
-		self.assertNotIn("__SHELL__", body)
-		self.assertNotIn("__VERSION__", body)
-
-	def test_the_manifest_installs_the_app_at_field(self):
-		response = FieldAppFiles("field.webmanifest").render()
-		self.assertEqual(response.mimetype, "application/manifest+json")
-		manifest = web_manifest()
-		self.assertEqual((manifest["start_url"], manifest["scope"]), ("/field", "/field"))
-		self.assertEqual(manifest["display"], "standalone")
-		purposes = {icon["purpose"] for icon in manifest["icons"]}
-		sizes = {icon["sizes"] for icon in manifest["icons"]}
-		self.assertEqual(purposes, {"any", "maskable"})
-		self.assertTrue({"192x192", "512x512"} <= sizes)
-
-	def test_every_icon_exists(self):
-		public = Path(frappe.get_app_path("buildsuite_core", "public"))
-		for icon in [*ICONS, {"src": "/assets/buildsuite_core/images/field/apple-touch-icon.png"}]:
-			rel = icon["src"].removeprefix("/assets/buildsuite_core/")
-			self.assertTrue((public / rel).is_file(), icon["src"])
-
-	def test_the_worker_keeps_the_field_pages_files_only(self):
-		files = shell_files(BUILD)
-		for name in ("field-f.js", "field-f.css", "session-s.js", "session-s.css", "FieldHomeView-h.js"):
-			self.assertIn(f"{BASE}assets/{name}", files)
-		self.assertFalse([f for f in files if "index-a" in f or "BoqDetailView" in f])
-		self.assertEqual(len(files), len(set(files)))
-
-	def test_a_new_build_is_a_new_worker(self):
-		changed = json.loads(json.dumps(BUILD))
-		changed["field.html"]["file"] = "assets/field-g.js"
-		self.assertNotEqual(build_version(BUILD), build_version(changed))
-
-
-class TestFrontendPages(_PersonaBase):
-	def test_each_page_gets_the_styles_of_the_chunks_it_shares(self):
-		core = page_assets(BUILD, "index.html")
-		self.assertEqual(core.entry, f"{BASE}assets/index-a.js")
-		self.assertEqual(core.styles, [f"{BASE}assets/session-s.css", f"{BASE}assets/index-a.css"])
-		self.assertEqual(core.preloads, [f"{BASE}assets/session-s.js"])
-		field = page_assets(BUILD, "field.html")
-		self.assertIn(f"{BASE}assets/session-s.css", field.styles)
-		self.assertNotIn(f"{BASE}assets/index-a.css", field.styles)
-
-	def test_a_page_missing_from_the_build_has_no_assets(self):
-		self.assertIsNone(page_assets(BUILD, "missing.html"))
+from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 
 
 class _FieldData(_PersonaBase):

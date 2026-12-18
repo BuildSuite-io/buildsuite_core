@@ -49,6 +49,15 @@ export function isRTL() {
 	return (typeof window !== "undefined" && window.text_direction === "rtl") || false;
 }
 
+/**
+ * The arrow for "then / next" inside a sequence of words ("Foundation → Frame → Finish"):
+ * "→" in a left-to-right UI, "←" in a right-to-left one, where the sequence reads from the right.
+ * For a standalone arrow in a template, use <span class="bidi-arrow">→</span> instead.
+ */
+export function flowArrow() {
+	return isRTL() ? "←" : "→";
+}
+
 // Expose a Frappe-compatible global so frappe-ui components (and any Desk-style code) translate
 // through the same map. Safe to call repeatedly.
 export function installGlobalTranslate() {

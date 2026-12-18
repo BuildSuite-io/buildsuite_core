@@ -272,7 +272,7 @@ const breadcrumbs = [
 					]"
 					:key="g[0]"
 					type="button"
-					class="px-3 py-1 text-xs border-l border-ink-200 first:border-l-0"
+					class="px-3 py-1 text-xs border-s border-ink-200 first:border-s-0"
 					:class="
 						groupBy === g[0]
 							? 'bg-brand-50 text-brand-700 font-medium'
@@ -343,22 +343,22 @@ const breadcrumbs = [
 						class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px] border-b border-ink-200"
 					>
 						<tr>
-							<th class="text-left px-3 py-2">
+							<th class="text-start px-3 py-2">
 								{{ groupBy === "project" ? __("Site") : __("Worker") }}
 							</th>
-							<th class="text-right px-3 py-2">
+							<th class="text-end px-3 py-2">
 								{{ groupBy === "project" ? __("Workers") : __("Sites") }}
 							</th>
-							<th class="text-right px-3 py-2">{{ __("Days") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Full") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Half") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Absent") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Man-days") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Wages") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT hrs") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT wages") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Total") }}</th>
-							<th class="text-right px-3 py-2">{{ __("OT share") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Days") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Full") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Half") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Absent") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Man-days") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Wages") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT hrs") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT wages") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Total") }}</th>
+							<th class="text-end px-3 py-2">{{ __("OT share") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -373,43 +373,41 @@ const breadcrumbs = [
 									{{ r.sub }}
 								</div>
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.workers }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.days }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.full }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.half || "—" }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 								:class="r.absent ? 'text-warning-700 font-medium' : 'text-ink-400'"
 							>
 								{{ r.absent || "—" }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 								{{ r.manDays }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ fmtINR(r.wages) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.otHours || "—" }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 								{{ r.otWages ? fmtINR(r.otWages) : "—" }}
 							</td>
-							<td
-								class="px-3 py-2 text-right tabular-nums text-ink-900 font-semibold"
-							>
+							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-semibold">
 								{{ fmtINR(r.total) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums"
+								class="px-3 py-2 text-end tabular-nums"
 								:class="
 									r.otShare > 20
 										? 'text-warning-700 font-medium'
@@ -423,19 +421,19 @@ const breadcrumbs = [
 					<tfoot>
 						<tr class="bg-ink-50 border-t border-ink-200 font-semibold text-ink-900">
 							<td class="px-3 py-2">{{ __("Total") }}</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ groupBy === "project" ? distinctWorkers : "" }}
 							</td>
 							<td colspan="4"></td>
-							<td class="px-3 py-2 text-right tabular-nums">{{ totals.manDays }}</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">{{ totals.manDays }}</td>
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ fmtINR(totals.wages) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">{{ totals.otHours }}</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">{{ totals.otHours }}</td>
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ fmtINR(totals.otWages) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ fmtINR(totals.total) }}
 							</td>
 							<td></td>

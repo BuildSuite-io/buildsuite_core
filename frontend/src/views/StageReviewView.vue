@@ -314,9 +314,9 @@ function goBack() {
 		<nav class="text-xs text-ink-500 mb-3 flex items-center gap-1.5 flex-wrap">
 			<RouterLink to="/" class="hover:text-ink-700">{{ __("BuildSuite Core") }}</RouterLink>
 			<span>›</span>
-			<RouterLink to="/stage-plannings" class="hover:text-ink-700"
-				>{{ __("Stage Planning") }}</RouterLink
-			>
+			<RouterLink to="/stage-plannings" class="hover:text-ink-700">{{
+				__("Stage Planning")
+			}}</RouterLink>
 			<span>›</span>
 			<RouterLink
 				v-if="project"
@@ -349,7 +349,7 @@ function goBack() {
 				<p class="text-xs text-ink-500 mt-1">
 					{{ __("Stage Review") }} · {{ project?.name || stage.project }}
 					<template v-if="stage.plannedStart && stage.plannedEnd">
-						· {{ fmtDate(stage.plannedStart) }} →
+						· {{ fmtDate(stage.plannedStart) }} <span class="bidi-arrow">→</span>
 						{{ fmtDate(stage.plannedEnd) }}</template
 					>
 				</p>
@@ -379,7 +379,9 @@ function goBack() {
 					{{ taskCount }}
 				</div>
 				<div class="text-[11px] text-ink-500 mt-0.5">
-					{{ completedTaskCount }} done · {{ inProgressTaskCount }} in progress
+					{{
+						__("{0} done · {1} in progress", [completedTaskCount, inProgressTaskCount])
+					}}
 				</div>
 			</div>
 			<div
@@ -394,22 +396,26 @@ function goBack() {
 						class="text-2xl font-semibold text-ink-900 tabular-nums dark:text-[#F5F5F5]"
 						>{{ meanActualProgress }}%</span
 					>
-					<span class="text-sm text-ink-500 tabular-nums"
-						>/ {{ meanPlannedProgress }}% planned</span
-					>
+					<span class="text-sm text-ink-500 tabular-nums">{{
+						__("/ {0}% planned", [meanPlannedProgress])
+					}}</span>
 				</div>
 				<div class="text-[11px] mt-0.5 flex items-center gap-1 flex-wrap">
 					<span
 						v-if="plannedVsActualPts !== 0"
 						:class="plannedVsActualPts > 0 ? 'text-success-700' : 'text-danger-700'"
 						class="font-medium"
-						>{{ plannedVsActualPts > 0 ? "+" : "" }}{{ plannedVsActualPts }} pts vs
-						plan</span
+						>{{
+							__("{0}{1} pts vs plan", [
+								plannedVsActualPts > 0 ? "+" : "",
+								plannedVsActualPts,
+							])
+						}}</span
 					>
 					<span v-else class="text-ink-500">{{ __("on plan") }}</span>
-					<span v-if="expectedProgress !== null" class="text-ink-400"
-						>· expected {{ expectedProgress }}% by calendar</span
-					>
+					<span v-if="expectedProgress !== null" class="text-ink-400">{{
+						__("· expected {0}% by calendar", [expectedProgress])
+					}}</span>
 				</div>
 			</div>
 			<div
@@ -425,7 +431,12 @@ function goBack() {
 					{{ labourTotals.total }}
 				</div>
 				<div class="text-[11px] text-ink-500 mt-0.5">
-					{{ labourTotals.skilled }} skilled · {{ labourTotals.unskilled }} unskilled
+					{{
+						__("{0} skilled · {1} unskilled", [
+							labourTotals.skilled,
+							labourTotals.unskilled,
+						])
+					}}
 				</div>
 			</div>
 			<div
@@ -439,7 +450,7 @@ function goBack() {
 					v-if="daysOverrun > 0"
 					class="text-2xl font-semibold text-danger-700 mt-1 tabular-nums"
 				>
-					{{ daysOverrun }}d over
+					{{ __("{0}d over", [daysOverrun]) }}
 				</div>
 				<div
 					v-else-if="expectedProgress !== null && expectedProgress < 100"
@@ -478,7 +489,7 @@ function goBack() {
 				<h2 class="text-sm font-semibold text-ink-900 dark:text-[#F5F5F5]">
 					{{ __("Task progress") }}
 				</h2>
-				<span class="text-[10px] text-ink-500 ml-3 flex items-center gap-2">
+				<span class="text-[10px] text-ink-500 ms-3 flex items-center gap-2">
 					<span class="flex items-center gap-1"
 						><span
 							class="inline-block w-3 h-1.5 bg-info-500"
@@ -491,13 +502,11 @@ function goBack() {
 						>{{ __("planned") }}</span
 					>
 				</span>
-				<span class="text-[11px] text-ink-500 ml-auto"
-					>{{
-						taskCount === 1
-							? __("{0} task in stage", [taskCount])
-							: __("{0} tasks in stage", [taskCount])
-					}}</span
-				>
+				<span class="text-[11px] text-ink-500 ms-auto">{{
+					taskCount === 1
+						? __("{0} task in stage", [taskCount])
+						: __("{0} tasks in stage", [taskCount])
+				}}</span>
 			</header>
 
 			<div
@@ -507,7 +516,7 @@ function goBack() {
 			>
 				<div>{{ __("Task") }}</div>
 				<div>{{ __("Progress (actual / planned)") }}</div>
-				<div class="text-right">{{ __("% vs plan") }}</div>
+				<div class="text-end">{{ __("% vs plan") }}</div>
 				<div class="text-center">{{ __("Variance") }}</div>
 				<div>{{ __("Status") }}</div>
 			</div>
@@ -526,9 +535,12 @@ function goBack() {
 							class="text-sm text-ink-900 font-medium hover:underline truncate block dark:text-[#F5F5F5]"
 							>{{ tr.task.name }}</RouterLink
 						>
-						<span v-else class="text-sm text-ink-400 italic">{{ __("No task linked") }}</span>
+						<span v-else class="text-sm text-ink-400 italic">{{
+							__("No task linked")
+						}}</span>
 						<div v-if="tr.task" class="text-[11px] text-ink-500 mt-0.5 truncate">
-							{{ fmtDate(tr.row.plannedStart) || "—" }} →
+							{{ fmtDate(tr.row.plannedStart) || "—" }}
+							<span class="bidi-arrow">→</span>
 							{{ fmtDate(tr.row.plannedEnd) || "—" }}
 						</div>
 					</div>
@@ -538,7 +550,7 @@ function goBack() {
 						style="border-radius: 2px"
 					>
 						<div
-							class="absolute inset-y-0 left-0"
+							class="absolute inset-y-0 start-0"
 							:class="
 								(tr.task?.progress || 0) >= 100
 									? 'bg-success-500'
@@ -551,13 +563,13 @@ function goBack() {
 						<div
 							v-if="tr.task"
 							class="absolute inset-y-0 w-[2px] stage-progress-tick"
-							:style="`left:calc(${tr.row.plannedQty ?? 100}% - 1px)`"
+							:style="`inset-inline-start:calc(${tr.row.plannedQty ?? 100}% - 1px)`"
 							:title="__('Planned: {0}%', [tr.row.plannedQty ?? 100])"
 						></div>
 					</div>
 
 					<div
-						class="text-xs tabular-nums text-right whitespace-nowrap"
+						class="text-xs tabular-nums text-end whitespace-nowrap"
 						:title="
 							__('Actual {0}% · Planned {1}%', [
 								tr.task?.progress || 0,
@@ -579,8 +591,12 @@ function goBack() {
 									: 'bg-danger-50 text-danger-700'
 							"
 							class="text-[10px] px-1.5 py-0.5 rounded-full font-medium tabular-nums whitespace-nowrap"
-							>{{ rowPlannedActualVariance(tr) > 0 ? "+" : ""
-							}}{{ rowPlannedActualVariance(tr) }} pts</span
+							>{{
+								__("{0}{1} pts", [
+									rowPlannedActualVariance(tr) > 0 ? "+" : "",
+									rowPlannedActualVariance(tr),
+								])
+							}}</span
 						>
 						<span v-else class="text-[10px] text-ink-400">—</span>
 					</div>
@@ -618,18 +634,18 @@ function goBack() {
 				<h2 class="text-sm font-semibold text-ink-900 dark:text-[#F5F5F5]">
 					{{ __("Delay reasons") }}
 				</h2>
-				<span v-if="delayReasons.length" class="text-[11px] text-ink-500 ml-3">
+				<span v-if="delayReasons.length" class="text-[11px] text-ink-500 ms-3">
 					<span class="font-semibold text-ink-900 tabular-nums dark:text-[#F5F5F5]">{{
 						delayDaysSummary.total
 					}}</span>
-					day{{ delayDaysSummary.total === 1 ? "" : "s" }} total
-					<span v-if="delayDaysSummary.pending > 0" class="text-ink-400"
-						>· {{ delayDaysSummary.pending }} TBD</span
-					>
+					{{ delayDaysSummary.total === 1 ? __("day total") : __("days total") }}
+					<span v-if="delayDaysSummary.pending > 0" class="text-ink-400">{{
+						__("· {0} TBD", [delayDaysSummary.pending])
+					}}</span>
 				</span>
 				<button
 					type="button"
-					class="ml-auto text-[11px] px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
+					class="ms-auto text-[11px] px-2 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
 					style="border-radius: 6px"
 					@click="openDelayModal"
 				>
@@ -644,7 +660,7 @@ function goBack() {
 					grid-template-columns: 32px minmax(240px, 1fr) 130px 80px minmax(160px, 1.2fr) 150px;
 				"
 			>
-				<div class="text-right">#</div>
+				<div class="text-end">#</div>
 				<div>{{ __("Reason") }}</div>
 				<div>{{ __("Responsible") }}</div>
 				<div class="text-center">{{ __("Days") }}</div>
@@ -663,7 +679,7 @@ function goBack() {
 							150px;
 					"
 				>
-					<div class="text-right text-ink-400 tabular-nums">
+					<div class="text-end text-ink-400 tabular-nums">
 						{{ delayReasons.length - i }}
 					</div>
 					<div class="text-ink-900 font-medium dark:text-[#F5F5F5]">{{ d.reason }}</div>
@@ -696,7 +712,8 @@ function goBack() {
 				</div>
 			</div>
 			<div v-else class="px-5 py-8 text-center text-sm text-ink-400 italic">
-				No delay reasons logged. Use <span class="font-medium">+ Add</span> to record one.
+				{{ __("No delay reasons logged. Use") }}
+				<span class="font-medium">{{ __("+ Add") }}</span> {{ __("to record one.") }}
 			</div>
 		</section>
 
@@ -786,13 +803,19 @@ function goBack() {
 							</div>
 						</div>
 						<div class="text-[11px] text-ink-500">
-							From
+							{{ __("From") }}
 							<span class="font-medium text-ink-700 tabular-nums">{{
 								labourTotals.entries
 							}}</span>
-							progress entr{{ labourTotals.entries === 1 ? "y" : "ies" }} filed
-							against this stage's tasks. Counts are deployment-days (cumulative
-							across filed entries) — not concurrent headcount.
+							{{
+								labourTotals.entries === 1
+									? __(
+											"progress entry filed against this stage's tasks. Counts are deployment-days (cumulative across filed entries) — not concurrent headcount."
+									  )
+									: __(
+											"progress entries filed against this stage's tasks. Counts are deployment-days (cumulative across filed entries) — not concurrent headcount."
+									  )
+							}}
 						</div>
 					</div>
 				</section>
@@ -821,7 +844,9 @@ function goBack() {
 						</h2>
 					</header>
 					<div class="px-5 py-10 text-center text-sm text-ink-400 italic">
-						{{ __("Stage activity (submissions, approvals, edits) will appear here.") }}
+						{{
+							__("Stage activity (submissions, approvals, edits) will appear here.")
+						}}
 					</div>
 				</section>
 			</div>

@@ -424,9 +424,9 @@ const saveLabel = computed(() =>
 					<table class="w-full text-xs" style="min-width: 640px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("Supplier") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Contact person") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Email") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Supplier") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Contact person") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Email") }}</th>
 								<th class="text-center px-2 py-2 w-8"></th>
 							</tr>
 						</thead>
@@ -520,15 +520,15 @@ const saveLabel = computed(() =>
 					<table class="w-full text-xs" style="min-width: 820px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2" style="min-width: 200px">
+								<th class="text-start px-3 py-2" style="min-width: 200px">
 									{{ __("Item") }}
 								</th>
-								<th class="text-left px-3 py-2">{{ __("Description") }}</th>
-								<th class="text-left px-3 py-2" style="min-width: 160px">
+								<th class="text-start px-3 py-2">{{ __("Description") }}</th>
+								<th class="text-start px-3 py-2" style="min-width: 160px">
 									{{ __("Cost code") }}
 								</th>
-								<th class="text-right px-3 py-2 w-24">{{ __("Qty") }}</th>
-								<th class="text-left px-3 py-2 w-28">{{ __("UOM") }}</th>
+								<th class="text-end px-3 py-2 w-24">{{ __("Qty") }}</th>
+								<th class="text-start px-3 py-2 w-28">{{ __("UOM") }}</th>
 								<th class="text-center px-2 py-2 w-8"></th>
 							</tr>
 						</thead>
@@ -571,7 +571,7 @@ const saveLabel = computed(() =>
 										v-model.number="line.qty"
 										type="number"
 										min="0"
-										class="w-full bg-transparent text-xs text-right tabular-nums py-1.5 focus:outline-none"
+										class="w-full bg-transparent text-xs text-end tabular-nums py-1.5 focus:outline-none"
 									/>
 								</td>
 								<td class="px-3 py-2" style="min-width: 110px">

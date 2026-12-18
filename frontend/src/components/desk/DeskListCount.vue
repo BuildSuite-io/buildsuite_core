@@ -12,8 +12,8 @@ defineProps({
 	<div data-test="list-count" class="mt-2 text-xs text-ink-500 tabular-nums">
 		{{
 			pager.totalRows
-				? `${pager.rangeStart}-${pager.rangeEnd} of ${pager.totalRows} records`
-				: "0 records"
+				? __("{0}-{1} of {2} records", [pager.rangeStart, pager.rangeEnd, pager.totalRows])
+				: __("0 records")
 		}}
 	</div>
 </template>

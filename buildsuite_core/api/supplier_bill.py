@@ -11,8 +11,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
+from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
 from buildsuite_core.utils.project import default_company
-from buildsuite_core.utils.session import as_administrator
 
 PI = "Purchase Invoice"
 PE = "Payment Entry"
@@ -523,7 +523,8 @@ def list_billable_purchase_orders(company: str | None = None):
 	"""Submitted Purchase Orders that still have something to bill (per_billed < 100) — the
 	'From Purchase Order' picker. A supplier bill raised against one pre-fills from its lines."""
 	company = company or default_company()
-	return frappe.get_all(
+	# Read as the person (frappe.get_list): the orders they may see.
+	return frappe.get_list(
 		"Purchase Order",
 		filters={
 			"docstatus": 1,
@@ -541,6 +542,7 @@ def list_billable_purchase_orders(company: str | None = None):
 			"per_billed",
 		],
 		order_by="transaction_date desc, name desc",
+		limit_page_length=0,
 	)
 
 
@@ -783,7 +785,7 @@ def save_bill(payload: str):
 	pi.taxes_and_charges = data.get("taxes_and_charges") or None
 	rows = data.get("taxes")
 	if rows is None and pi.taxes_and_charges:
-		rows = get_tax_template_rows(pi.taxes_and_charges)
+		rows = _template_rows(pi.taxes_and_charges)
 	for t in rows or []:
 		if not t.get("account_head"):
 			continue
@@ -810,24 +812,19 @@ def save_bill(payload: str):
 			frappe.throw(_("Tax account {0} does not belong to company {1}.").format(t.account_head, company))
 
 	pi.flags.ignore_permissions = True
-	# set_missing_values / validate pull the supplier's party details — its default billing
-	# Address, the payable/tax Accounts, etc. On older ERPNext, rendering the address_display
-	# enforces the CALLER's read permission on that Address, so a user restricted by a User
-	# Permission (Company / Supplier / Address) fails here with "no access to this document:
-	# Address - <name>", even though this is server-side plumbing building the bill on their
-	# behalf and the real rules (company, tax account) are enforced above. frappe.permissions
-	# .has_permission honours neither frappe.flags.ignore_permissions nor the doc-level flag for
-	# that nested read — only Administrator — so build + save under an elevated context, then
-	# restore the real owner (owner-based permissions still apply to the finished draft).
+	# set_missing_values / validate pull the supplier's party details (its default billing Address
+	# and Contact, the payable / tax Accounts). Rendering the address checks the person's own read on
+	# that Address, which Frappe clears for no ignore flag: whoever writes bills reads Address and
+	# Contact, narrowed to the parties on their projects (permissions/project_scope), so the bill is
+	# built and saved as the person. The owner / modified_by restore below stays as a safeguard.
 	actual_user = frappe.session.user
 	was_new = pi.is_new()
 	if header_tds:
 		pi.tax_withholding_category = tds_category
-	with as_administrator():
-		pi.set_missing_values()
-		# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
-		pi.apply_tds = 1 if apply_tds else 0
-		pi.save()
+	pi.set_missing_values()
+	# set_missing_values turns TDS on for a supplier that has a category; the bill's own choice wins.
+	pi.apply_tds = 1 if apply_tds else 0
+	pi.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
 		restore["owner"] = actual_user
@@ -926,6 +923,7 @@ def list_payments(name: str):
 	"""Cash payments allocated to this bill — plain Payment Entries only. Adjusted supplier
 	advances are excluded here; they show under the bill's Advance Payments instead."""
 	doc = frappe.get_doc(PI, name)
+	doc.check_permission("read")
 	advance_pes = {a["payment_entry"] for a in _linked_advances(doc)}
 	refs = frappe.get_all(
 		"Payment Entry Reference",
@@ -968,6 +966,7 @@ def record_advance(
 
 	if not supplier:
 		frappe.throw(_("Supplier is required."))
+	check_can_record_advance("Supplier", supplier)
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an amount greater than zero."))
@@ -998,7 +997,6 @@ def record_advance(
 		pe.reference_no = reference_no
 		pe.reference_date = date or nowdate()
 	pe.custom_is_bs_advance = 1  # durable marker — a fully-consumed advance must never read as a payment
-	pe.flags.ignore_permissions = True
 	pe.set_missing_values()
 	pe.insert()
 	pe.submit()
@@ -1105,6 +1103,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a supplier advance against this bill, reducing its outstanding."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an allocation greater than zero."))
@@ -1167,6 +1166,7 @@ def unlink_advance(name: str, payment_entry: str):
 	Payment Entry from a submitted bill (native Unreconcile Payment)."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	if pi.docstatus == 0:
 		pi.set(
 			"advances",
@@ -1175,23 +1175,9 @@ def unlink_advance(name: str, payment_entry: str):
 		pi.flags.ignore_permissions = True
 		pi.save()
 	elif pi.docstatus == 1:
-		from erpnext.accounts.doctype.unreconcile_payment.unreconcile_payment import (
-			create_unreconcile_doc_for_selection,
-		)
+		from buildsuite_core.utils.payment import unreconcile_advance
 
-		create_unreconcile_doc_for_selection(
-			frappe.as_json(
-				[
-					{
-						"company": pi.company,
-						"voucher_type": PE,
-						"voucher_no": payment_entry,
-						"against_voucher_type": PI,
-						"against_voucher_no": pi.name,
-					}
-				]
-			)
-		)
+		unreconcile_advance(pi.company, payment_entry, PI, pi.name)
 	else:
 		frappe.throw(_("Nothing to unlink on a cancelled bill."))
 	return {"payment": _payment_summary(name)}
@@ -1224,7 +1210,18 @@ def list_tax_templates(company: str | None = None):
 
 @frappe.whitelist()
 def get_tax_template_rows(template: str):
+	"""A template's tax rows, for someone who may pick the template (select, which read implies)."""
 	doc = frappe.get_doc("Purchase Taxes and Charges Template", template)
+	doc.check_permission("select")
+	return _tax_template_rows(doc)
+
+
+def _template_rows(template):
+	"""save_bill's expansion of the bill's own template: no picker check, as before."""
+	return _tax_template_rows(frappe.get_doc("Purchase Taxes and Charges Template", template))
+
+
+def _tax_template_rows(doc):
 	return [
 		{
 			"charge_type": t.charge_type,

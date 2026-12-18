@@ -15,44 +15,38 @@ ERPNext stock role or System Manager is never narrowed here.
 
 import frappe
 
-_OWNERS = (
-	"BuildSuite Director",
-	"BuildSuite Administrator",
-	"BuildSuite Store Keeper",
-	"BuildSuite Procurement Officer",
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	FOREMAN,
+	PM,
+	QS,
+	SITE_ENGINEER,
+	STOCK_ENTRY_OWNER_ROLES,
+	STOCK_UNRESTRICTED_ROLES,
 )
-_PM = "BuildSuite PM"
-_SITE = "BuildSuite Site Engineer"
-_FOREMAN = "BuildSuite Foreman"
-_ACCOUNTANT = "BuildSuite Accountant"
-_QS = "BuildSuite QS"
+
+_OWNERS = STOCK_ENTRY_OWNER_ROLES
 
 # purpose -> {"create": roles, "read": roles}. Create (and edit, submit, cancel, delete, within what
 # the DocPerm allows) needs a "create" role; read needs a "read" role.
 STOCK_ENTRY_PURPOSE_ROLES = {
 	"Material Issue": {
-		"create": (*_OWNERS, _PM, _SITE, _FOREMAN),
-		"read": (*_OWNERS, _PM, _SITE, _FOREMAN, _ACCOUNTANT, _QS),
+		"create": (*_OWNERS, PM, SITE_ENGINEER, FOREMAN),
+		"read": (*_OWNERS, PM, SITE_ENGINEER, FOREMAN, ACCOUNTANT, QS),
 	},
 	"Material Transfer": {
-		"create": (*_OWNERS, _PM),
-		"read": (*_OWNERS, _PM, _SITE, _ACCOUNTANT),
+		"create": (*_OWNERS, PM),
+		"read": (*_OWNERS, PM, SITE_ENGINEER, ACCOUNTANT),
 	},
 	"Material Receipt": {
 		"create": _OWNERS,
-		"read": (*_OWNERS, _PM, _ACCOUNTANT),
+		"read": (*_OWNERS, PM, ACCOUNTANT),
 	},
 }
 STOCK_ENTRY_PURPOSES = tuple(STOCK_ENTRY_PURPOSE_ROLES)
 
 # Roles that see and record every purpose, as ERPNext ships them.
-_UNRESTRICTED_ROLES = {
-	"System Manager",
-	"Stock Manager",
-	"Stock User",
-	"Manufacturing Manager",
-	"Manufacturing User",
-}
+_UNRESTRICTED_ROLES = STOCK_UNRESTRICTED_ROLES
 
 
 def _unrestricted(user, roles):

@@ -228,7 +228,7 @@ const toneDot = {
 			<div class="grid grid-cols-2 md:grid-cols-5 gap-2">
 				<button
 					type="button"
-					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-left transition-colors"
+					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-start transition-colors"
 					@click="go('payments')"
 				>
 					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -247,7 +247,7 @@ const toneDot = {
 				</button>
 				<button
 					type="button"
-					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-left transition-colors"
+					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-start transition-colors"
 					@click="go('invoices')"
 				>
 					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -269,7 +269,7 @@ const toneDot = {
 				</button>
 				<button
 					type="button"
-					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-left transition-colors"
+					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-start transition-colors"
 					@click="go('bills')"
 				>
 					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -284,7 +284,7 @@ const toneDot = {
 				</button>
 				<button
 					type="button"
-					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-left transition-colors"
+					class="bg-white border border-ink-200 hover:border-brand-400 px-3 py-2.5 rounded-lg text-start transition-colors"
 					@click="go('petty-cash')"
 				>
 					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
@@ -303,7 +303,7 @@ const toneDot = {
 				</button>
 				<button
 					type="button"
-					class="px-3 py-2.5 rounded-lg text-left transition-colors border"
+					class="px-3 py-2.5 rounded-lg text-start transition-colors border"
 					:class="
 						netPosition >= 0
 							? 'bg-brand-50 border-brand-200 hover:border-brand-400'
@@ -416,7 +416,7 @@ const toneDot = {
 							v-for="(a, i) in attention"
 							:key="i"
 							type="button"
-							class="w-full text-left px-4 py-2.5 flex items-center gap-2 hover:bg-brand-50/40 transition-colors"
+							class="w-full text-start px-4 py-2.5 flex items-center gap-2 hover:bg-brand-50/40 transition-colors"
 							@click="a.to ? router.push(a.to) : go(a.section)"
 						>
 							<span
@@ -424,7 +424,7 @@ const toneDot = {
 								:class="toneDot[a.tone]"
 							></span>
 							<span class="text-xs text-ink-800 flex-1">{{ a.text }}</span>
-							<span class="text-ink-400 text-xs">→</span>
+							<span class="bidi-arrow text-ink-400 text-xs">→</span>
 						</button>
 					</div>
 					<div
@@ -460,7 +460,7 @@ const toneDot = {
 							v-for="qa in visibleQuickActions"
 							:key="qa.key"
 							type="button"
-							class="border border-ink-200 hover:border-brand-400 hover:shadow-sm p-2.5 rounded-lg text-left transition-all group flex items-center gap-2"
+							class="border border-ink-200 hover:border-brand-400 hover:shadow-sm p-2.5 rounded-lg text-start transition-all group flex items-center gap-2"
 							@click="go(qa.section)"
 						>
 							<div
@@ -515,7 +515,7 @@ const toneDot = {
 								</div>
 								<div class="text-[10px] text-ink-400 font-mono">{{ r.id }}</div>
 							</div>
-							<div class="text-right flex-shrink-0">
+							<div class="text-end flex-shrink-0">
 								<div class="text-xs font-semibold text-ink-900 tabular-nums">
 									{{ fmtINR(r.amount) }}
 								</div>
@@ -618,7 +618,7 @@ const toneDot = {
 							fmtDate(m.date)
 						}}</span>
 						<span
-							class="text-xs font-semibold tabular-nums w-24 text-right flex-shrink-0"
+							class="text-xs font-semibold tabular-nums w-24 text-end flex-shrink-0"
 							:class="m.dir === 'in' ? 'text-success-700' : 'text-danger-700'"
 							>{{ m.dir === "in" ? "+" : "−" }}{{ fmtINR(m.amount) }}</span
 						>

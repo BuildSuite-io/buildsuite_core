@@ -400,22 +400,17 @@ yarn test     # Cypress e2e (real backend); yarn test:open for the GUI runner
 
 ### 11.1 BuildSuite Field (`/field`)
 
-The phone app for the site team is the build's **second page**: `field.html` →
-`src/field/main.js`, with its own router (base `/field`), shell (`src/field/FieldApp.vue`) and
-screens (`src/field/views/`). It shares the session store, permissions, translations, API clients
-and components with `/core`, but loads none of the desktop screens.
+The phone app for the site team is part of **BuildSuite Pro**, not this app: its screens, its page
+(`/field`), its service worker and web manifest live in `buildsuite_pro`. Pro builds it as its own
+Vite page from **these** sources: `@/...` resolves to `frontend/src` here (session, translations,
+permissions, API clients, components), and its packages come from this `frontend/node_modules`.
+So a change to a shared module (`src/utils`, `src/stores/session.js`, `src/composables`, the
+`frappe-ui-*` aliases in `vite.config.js`) reaches Field only when Pro rebuilds it; keep those
+modules backwards compatible.
 
-- Frappe serves it from `www/field.{py,html}` (signed-out visitors go to login and back). Both
-  pages read their scripts and styles from the build manifest (`www/core.py` `page_assets`).
-- It is an installable PWA. `buildsuite_core/field_app` serves the web manifest at
-  `/field.webmanifest` and the service worker at `/field-sw.js` (scope `/field`). The worker keeps
-  only the field page's build files and shows an offline page; it never keeps API answers.
-- In dev, `yarn dev` serves it at `http://localhost:5173/field`. The worker registers only in a
-  production build.
-- **Adding a Field screen:** add the route in `src/field/router.js`, its title and its parent
-  ("Back" goes to the level above, never through history) in `FieldApp.vue`, and point the home
-  card at it instead of the full app's page (`FULL_APP` in `src/field/route.js`). Lay the screen out
-  in `.field-col`; bottom bars use `.field-action-bar` (`src/field/field.css`).
+Its server side stays here: every `buildsuite_core.api.field_*` endpoint (also used by the mobile
+app; see `docs/field-mobile-api/`) and the Field App Settings doctype. Core lists Field in its app
+switcher only when an installed app declares it (`buildsuite_apps` hook, `buildsuite_core/sdk/apps.py`).
 
 ---
 
@@ -431,4 +426,4 @@ and components with `/core`, but loads none of the desktop screens.
 | Confirm host | `src/components/ConfirmDialog.vue` (mounted in `App.vue`) |
 | Permissions | **[`PERMISSIONS.md`](./PERMISSIONS.md)** · `src/composables/usePermissions.js` · `buildsuite_core/permissions/resource_map.py` |
 | Session/auth | `src/utils/session.js`, `src/stores/session.js` |
-| Reference screens | `ProjectsView` (generic list), `StagePlanningDetailView` (workflow), `StageReviewView` (Vue dashboard), `settings/UsersView` + `NewUserView` (user mgmt) |
+| Reference screens | `ProjectsView` (generic list), `StagePlanningDetailView` (workflow; its sections in `src/components/stage-planning/`, the role gates in `useStageWorkflow`), `StageReviewView` (Vue dashboard), `settings/UsersView` + `NewUserView` (user mgmt) |

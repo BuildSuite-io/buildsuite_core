@@ -3,11 +3,12 @@ from frappe import _
 
 from buildsuite_core.permissions.procurement_status import writes_only_as_director
 from buildsuite_core.permissions.resource_map import RESOURCE_DOCTYPES
+from buildsuite_core.permissions.roles import SYSTEM_MANAGER
 from buildsuite_core.permissions.setup import BUILDSUITE_ROLES, STATUS_STEP_DOCTYPES
 
 # Roles permitted to open the BuildSuite Core app. System Manager is always allowed;
 # the BuildSuite personas are sourced from the permission seed to avoid drift.
-ALLOWED_ROLES = {"System Manager", *BUILDSUITE_ROLES}
+ALLOWED_ROLES = {SYSTEM_MANAGER, *BUILDSUITE_ROLES}
 
 
 def has_app_permission() -> bool:
@@ -92,6 +93,8 @@ def get_access_context():
 			"report_routes": _permitted_report_routes() if allowed else [],
 			# The Stock Entry purposes the user may create and read (permissions/stock_entry.py).
 			"stock_entry_purposes": _stock_entry_purposes() if allowed else {"create": [], "read": []},
+			# Whether the Finance Overview's company-wide money shows (api/finance_report).
+			"finance_overview": _finance_overview() if allowed else False,
 			"reason": reason,
 			"developer_mode": developer_mode,
 		}
@@ -103,6 +106,12 @@ def _permitted_report_routes():
 	from buildsuite_core.report_access import permitted_report_routes
 
 	return permitted_report_routes()
+
+
+def _finance_overview() -> bool:
+	from buildsuite_core.api.finance_report import reads_finance_overview
+
+	return reads_finance_overview()
 
 
 def _stock_entry_purposes() -> dict:
@@ -129,13 +138,18 @@ def _resource_permissions() -> dict:
 	roles that are NOT ownership-limited.
 	"""
 	out = {}
+	roles = set(frappe.get_roles())
 	for key, doctype in RESOURCE_DOCTYPES.items():
 		if not frappe.db.exists("DocType", doctype):
 			# A Doctype absent on this site (e.g. an ERPNext module not installed) is simply
 			# "no access" rather than an error — keeps the payload shape stable.
 			out[key] = {c: False for c in _CAP_PTYPES}
-			out[key].update({"readScope": "none", "writeScope": "none", "deleteScope": "none"})
+			out[key].update(
+				{"readScope": "none", "writeScope": "none", "deleteScope": "none", "readLevels": []}
+			)
 			continue
+		# UI caps only (the SPA hides what would fail); every endpoint checks for itself.
+		# nosemgrep: unchecked-frappe-permission-call
 		caps = {cap: bool(frappe.has_permission(doctype, ptype=ptype)) for cap, ptype in _CAP_PTYPES.items()}
 		# write/delete only: a bare has_permission is False for an if_owner-only grant (Frappe
 		# resolves them per-document), which would wrongly hide the SPA's edit/delete. Read the
@@ -151,6 +165,12 @@ def _resource_permissions() -> dict:
 		caps["deleteScope"] = _scope(perms, ifo, "delete")
 		caps["e"] = caps["writeScope"] != "none"
 		caps["d"] = caps["deleteScope"] != "none"
+		# The permission levels whose fields the user reads (0 = the doctype's ordinary fields). A
+		# field at a higher level (a work order's money, level 1) is left out of a screen for a user
+		# without that level, as Frappe leaves it out of the payload and refuses it in a list query.
+		caps["readLevels"] = sorted(
+			{p.permlevel for p in frappe.get_meta(doctype).get_permissions() if p.role in roles and p.read}
+		)
 		if doctype in STATUS_STEP_DOCTYPES and writes_only_as_director(doctype):
 			# The Director writes and submits these only to take their workflow status steps
 			# (permissions.procurement_status): no Edit or Submit for a draft.

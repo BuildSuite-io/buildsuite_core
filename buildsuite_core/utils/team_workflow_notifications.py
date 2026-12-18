@@ -47,6 +47,7 @@ its own."""
 import frappe
 from frappe import _
 
+from buildsuite_core.permissions.roles import ADMINISTRATOR, SYSTEM_MANAGER
 from buildsuite_core.utils.team_workflow_approvals import is_team_only
 
 WORKFLOW_FLAG = "custom_team_scoped_notifications"
@@ -87,7 +88,7 @@ def _check_roles_can_read(doc):
 		return
 	from frappe.permissions import get_doctype_roles
 
-	readers = set(get_doctype_roles(doc.document_type, "read")) | {"Administrator"}
+	readers = set(get_doctype_roles(doc.document_type, "read")) | {ADMINISTRATOR}
 	missing = sorted({t.allowed for t in doc.transitions if t.allowed and t.allowed not in readers})
 	if missing:
 		frappe.throw(
@@ -140,7 +141,7 @@ def _team_scoped_users(users):
 		if persona:
 			if frappe.get_cached_value("Persona", persona, PERSONA_FLAG):
 				scoped.add(user)
-		elif "System Manager" not in frappe.get_roles(user):
+		elif SYSTEM_MANAGER not in frappe.get_roles(user):
 			scoped.add(user)
 	return scoped
 
@@ -245,7 +246,7 @@ def warn_if_nobody_can_act(doc, state, roles, team_only_roles=()):
 	a project team, a User Permission or a role permission, not code. True when nobody can act."""
 	if anyone_can_act(doc, roles, team_only_roles):
 		return False
-	users = (_holders("System Manager") | {frappe.session.user}) - {"Administrator", "Guest"}
+	users = (_holders(SYSTEM_MANAGER) | {frappe.session.user}) - {"Administrator", "Guest"}
 	if users:
 		_enqueue_delivery(
 			users,

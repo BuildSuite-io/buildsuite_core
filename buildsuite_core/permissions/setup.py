@@ -9,10 +9,45 @@ buildsuite_core.permissions.project and buildsuite_core.permissions.task.
 import frappe
 from frappe.utils import cint
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	ACCOUNTING_DIMENSION_READ_ROLES,
+	ALL,
+	BILL_FULL_ROLES,
+	BOQ_APPROVE_ROLES,
+	BUILDSUITE_ADMINISTRATOR,
+	DIRECTOR,
+	ESTIMATION_ROLES,
+	ESTIMATOR,
+	FOREMAN,
+	HR_MANAGER,
+	MB_FULL_ROLES,
+	MOBILE_ALL_ROLES,
+	MOBILE_FIELD_ATT_ROLES,
+	PETTY_CASH_DISBURSE_ROLES,
+	PF_REPORT_ROLES,
+	PM,
+	PM_QS_FINANCE_ROLES,
+	PROCUREMENT_OFFICER,
+	PROJECT_USER,
+	QS,
+	RATE_UPDATE_GOVERNANCE_ROLES,
+	SALES_WORKSPACE_ROLES,
+	SITE_ENGINEER,
+	STAGE_FULL_ROLES,
+	STOCK_OWNER_ROLES,
+	STORE_KEEPER,
+	SUBCONTRACT_FULL_ROLES,
+	SUBCONTRACT_READ_ROLES,
+	SYSTEM_MANAGER,
+	TERMS_FULL_ROLES,
+	UOM_READ_ROLES,
+)
+
 # Per-role base permissions on Project at permlevel 0 (from the persona spec).
 # System Manager is intentionally absent — it keeps its native full Project perms.
 PROJECT_ROLE_PERMS = {
-	"BuildSuite Director": {
+	DIRECTOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -21,8 +56,8 @@ PROJECT_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite PM": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Administrator": {
+	PM: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	BUILDSUITE_ADMINISTRATOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -31,14 +66,14 @@ PROJECT_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite Estimator": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite QS": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Procurement Officer": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Accountant": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite HR Manager": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Site Engineer": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Store Keeper": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Foreman": {"read": 1, "print": 1},
+	ESTIMATOR: {"read": 1, "report": 1, "export": 1, "print": 1},
+	QS: {"read": 1, "report": 1, "export": 1, "print": 1},
+	PROCUREMENT_OFFICER: {"read": 1, "report": 1, "export": 1, "print": 1},
+	ACCOUNTANT: {"read": 1, "report": 1, "export": 1, "print": 1},
+	HR_MANAGER: {"read": 1, "report": 1, "export": 1, "print": 1},
+	SITE_ENGINEER: {"read": 1, "report": 1, "print": 1},
+	STORE_KEEPER: {"read": 1, "report": 1, "print": 1},
+	FOREMAN: {"read": 1, "print": 1},
 }
 
 # Per-role base permissions on Task at permlevel 0 (from the Task persona spec).
@@ -47,7 +82,7 @@ PROJECT_ROLE_PERMS = {
 # enforced in buildsuite_core.permissions.task.has_task_permission, since a
 # has_permission hook can only DENY, never widen, a DocPerm grant.
 TASK_ROLE_PERMS = {
-	"BuildSuite Director": {
+	DIRECTOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -56,8 +91,8 @@ TASK_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite PM": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Administrator": {
+	PM: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	BUILDSUITE_ADMINISTRATOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -66,14 +101,14 @@ TASK_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite Estimator": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite QS": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Site Engineer": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "print": 1},
-	"BuildSuite Foreman": {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
-	"BuildSuite Procurement Officer": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Store Keeper": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Accountant": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite HR Manager": {"read": 1, "report": 1, "print": 1},
+	ESTIMATOR: {"read": 1, "report": 1, "export": 1, "print": 1},
+	QS: {"read": 1, "report": 1, "export": 1, "print": 1},
+	SITE_ENGINEER: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "print": 1},
+	FOREMAN: {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
+	PROCUREMENT_OFFICER: {"read": 1, "report": 1, "print": 1},
+	STORE_KEEPER: {"read": 1, "report": 1, "print": 1},
+	ACCOUNTANT: {"read": 1, "report": 1, "export": 1, "print": 1},
+	HR_MANAGER: {"read": 1, "report": 1, "print": 1},
 }
 
 # Schedule Snapshot (schedule undo + saved revisions) follows Task, except the Director, who only
@@ -82,18 +117,12 @@ TASK_ROLE_PERMS = {
 # and restores them; Delete revision on the Schedule is the Schedule Snapshot delete right.
 SCHEDULE_SNAPSHOT_ROLE_PERMS = {
 	**TASK_ROLE_PERMS,
-	"BuildSuite Director": {"read": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	DIRECTOR: {"read": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
 }
 
 # The estimation write roles: BuildSuite Administrator + Director + PM + Estimator +
 # QS. System Manager is omitted here — it keeps native full perms on custom doctypes.
-_ESTIMATION_ROLES = (
-	"BuildSuite Administrator",
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Estimator",
-	"BuildSuite QS",
-)
+_ESTIMATION_ROLES = ESTIMATION_ROLES
 
 # BOQ (Bill of Quantities) — full CRUD for the estimation roles; everyone else has
 # NO access (the Estimation workspace is hidden from them). M2 tightened this from
@@ -103,14 +132,8 @@ _BOQ_READ = {"read": 1, "report": 1, "export": 1, "print": 1}
 BOQ_ROLE_PERMS = {role: _BOQ_FULL for role in _ESTIMATION_ROLES}
 BOQ_DOCTYPES = ("BOQ", "BOQ Group", "BOQ Item", "BOQ Sub Item")
 
-# Only these roles may approve a BOQ (mirrors the prototype BOQ_APPROVE_ROLES). The
-# approve_boq API enforces this server-side.
-BOQ_APPROVE_ROLES = (
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Administrator",
-	"System Manager",
-)
+# Only BOQ_APPROVE_ROLES (permissions/roles) may approve a BOQ (mirrors the prototype
+# BOQ_APPROVE_ROLES). The approve_boq API enforces this server-side.
 
 # Masters the BOQ tree's link pickers resolve. Any BOQ-readable role needs read on
 # these or the pickers 403 (read-only mirror — never write).
@@ -138,10 +161,10 @@ ASSEMBLY_TEMPLATE_ROLE_PERMS = {role: _FULL for role in _ESTIMATION_ROLES}
 # this form. Rate History is the parent's child table, so its read follows Rate Master.
 RATE_MASTER_ROLE_PERMS = {
 	**{role: _FULL for role in _ESTIMATION_ROLES},
-	"BuildSuite Procurement Officer": _READ,
+	PROCUREMENT_OFFICER: _READ,
 }
 # UOM is resolved by the BOQ / Rate Master link pickers, so those roles need read.
-_UOM_READ_ROLES = (*_ESTIMATION_ROLES, "BuildSuite Procurement Officer")
+_UOM_READ_ROLES = UOM_READ_ROLES
 
 # Purchase & Stock (native ERPNext doctypes). `project` is required per config and
 # drives warehouse defaulting; the rate-update prompt on PO submit is gated
@@ -153,41 +176,44 @@ _UOM_READ_ROLES = (*_ESTIMATION_ROLES, "BuildSuite Procurement Officer")
 # cancel, amend or delete. permissions.procurement_status refuses the write and the submit on any
 # document not yet submitted, so it still neither edits nor submits a draft.
 _STATUS_STEPS = {**_READ, "write": 1, "submit": 1}
-DIRECTOR_STATUS_STEP_PERMS = {"BuildSuite Director": _STATUS_STEPS}
+DIRECTOR_STATUS_STEP_PERMS = {DIRECTOR: _STATUS_STEPS}
 STATUS_STEP_DOCTYPES = ("Purchase Order", "Material Request")
 MATERIAL_REQUEST_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _STATUS_STEPS,
-	"BuildSuite PM": _CRWS,  # PM authors + submits; approval is the workflow action
-	"BuildSuite Site Engineer": _RAISE,  # raise own MR only
-	"BuildSuite Foreman": _RAISE,  # raise own MR only
-	"BuildSuite Procurement Officer": _FULL_SUB,
-	"BuildSuite Store Keeper": _READ,
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _STATUS_STEPS,
+	PM: _CRWS,  # PM authors + submits; approval is the workflow action
+	SITE_ENGINEER: _RAISE,  # raise own MR only
+	FOREMAN: _RAISE,  # raise own MR only
+	PROCUREMENT_OFFICER: _FULL_SUB,
+	STORE_KEEPER: _READ,
+	ACCOUNTANT: _READ,
 }
 # The site team deletes its OWN draft requests: a second, "Only If Creator" rule (delete on the
 # requests they raised). Their main rule (above, raised by the mobile layer) raises and edits; they
 # send a request for approval through the Material Request Approval workflow (project team only).
 MATERIAL_REQUEST_OWN_RULES = {
-	role: {"read": 1, "delete": 1, "if_owner": 1}
-	for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
+	role: {"read": 1, "delete": 1, "if_owner": 1} for role in (SITE_ENGINEER, FOREMAN)
 }
 PURCHASE_ORDER_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _STATUS_STEPS,
-	"BuildSuite PM": _READ,
-	"BuildSuite Procurement Officer": _FULL_SUB,
-	"BuildSuite Store Keeper": _READ,
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _STATUS_STEPS,
+	PM: _READ,
+	PROCUREMENT_OFFICER: _FULL_SUB,
+	STORE_KEEPER: _READ,
+	ACCOUNTANT: _READ,
 	# The site team confirms deliveries against the order (BuildSuite Field and the desk alike), so
 	# they read it; they never raise or change one.
-	"BuildSuite Site Engineer": _READ,
-	"BuildSuite Foreman": _READ,
+	SITE_ENGINEER: _READ,
+	FOREMAN: _READ,
+	# The QS checks what was ordered and updates a Rate Master from a submitted order
+	# (api/rate_master.update_rates_from_po); read only, on their own projects
+	# (permissions/purchase_order.py).
+	QS: _READ,
 }
 # The site team's added Purchase Order read, for existing sites (patches/grant_site_team_po_read).
-SITE_TEAM_PO_READ = {
-	role: PURCHASE_ORDER_ROLE_PERMS[role] for role in ("BuildSuite Site Engineer", "BuildSuite Foreman")
-}
+SITE_TEAM_PO_READ = {role: PURCHASE_ORDER_ROLE_PERMS[role] for role in (SITE_ENGINEER, FOREMAN)}
+# The QS's added Purchase Order read, for existing sites (patches/grant_qs_purchase_order_read).
+QS_PO_READ = {QS: PURCHASE_ORDER_ROLE_PERMS[QS]}
 # Request for Quotation + Supplier Quotation (and so their comparison): the admin, the Director
 # and the Procurement Officer ONLY. The admin and the Procurement Officer raise and send them; the
 # Director reads them (ISS-473). What competing suppliers quoted is narrower than a purchase order:
@@ -195,66 +221,61 @@ SITE_TEAM_PO_READ = {
 # quoted. One matrix for both doctypes, so they cannot drift.
 _RFQ_FULL = {**_FULL_SUB, "email": 1}  # CRWDSX + send it to the suppliers
 RFQ_ROLE_PERMS = {
-	"BuildSuite Administrator": _RFQ_FULL,
-	"BuildSuite Director": _READ,
-	"BuildSuite Procurement Officer": _RFQ_FULL,
+	BUILDSUITE_ADMINISTRATOR: _RFQ_FULL,
+	DIRECTOR: _READ,
+	PROCUREMENT_OFFICER: _RFQ_FULL,
 }
 RFQ_DOCTYPES = ("Request for Quotation", "Supplier Quotation")
 PURCHASE_RECEIPT_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
-	"BuildSuite Procurement Officer": _FULL_SUB,
-	"BuildSuite Store Keeper": _FULL_SUB,  # Store Keeper posts receipts
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _READ,
+	PM: _READ,
+	PROCUREMENT_OFFICER: _FULL_SUB,
+	STORE_KEEPER: _FULL_SUB,  # Store Keeper posts receipts
+	ACCOUNTANT: _READ,
 }
 PURCHASE_INVOICE_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	# Supplier Bill — the Director/Owner owns supplier invoicing end to end, so full CRWDSX
 	# (not read-only): raise, edit, submit, cancel + amend a supplier invoice.
-	"BuildSuite Director": _FULL_SUB,
-	"BuildSuite PM": _CRW,  # PM raises + edits supplier bills; the Accountant submits/cancels them
-	"BuildSuite Procurement Officer": _READ,
-	"BuildSuite Store Keeper": _READ,  # reads supplier bills (custody/receipt context), never edits
-	"BuildSuite Accountant": _FULL_SUB,  # Accountant owns invoicing
+	DIRECTOR: _FULL_SUB,
+	PM: _CRW,  # PM raises + edits supplier bills; the Accountant submits/cancels them
+	PROCUREMENT_OFFICER: _READ,
+	STORE_KEEPER: _READ,  # reads supplier bills (custody/receipt context), never edits
+	ACCOUNTANT: _FULL_SUB,  # Accountant owns invoicing
 }
 # Stock workspace (prototype S480/S481). Stock Entry is the union over its purposes; who may record
 # and read each purpose (Material Issue / Transfer / Receipt) is narrowed in permissions/stock_entry.py.
 STOCK_ENTRY_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _FULL_SUB,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _FULL_SUB,
 	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
 	# reverses stock. No delete or amend.
-	"BuildSuite PM": {**_CRWS, "cancel": 1},
-	"BuildSuite Site Engineer": _CRWS,  # posts Material Issue for consumption
-	"BuildSuite Foreman": _CRWS,  # posts Material Issue from site
-	"BuildSuite Procurement Officer": _FULL_SUB,
-	"BuildSuite Store Keeper": _FULL_SUB,
-	"BuildSuite Accountant": _READ,
+	PM: {**_CRWS, "cancel": 1},
+	SITE_ENGINEER: _CRWS,  # posts Material Issue for consumption
+	FOREMAN: _CRWS,  # posts Material Issue from site
+	PROCUREMENT_OFFICER: _FULL_SUB,
+	STORE_KEEPER: _FULL_SUB,
+	ACCOUNTANT: _READ,
 	# Reads what was issued against each BOQ cost code, to reconcile actuals (ISS-474); the purpose
 	# gate (permissions/stock_entry.py) keeps it to Material Issues.
-	"BuildSuite QS": _READ,
+	QS: _READ,
 }
 ITEM_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _FULL,
-	"BuildSuite PM": _FULL,
-	"BuildSuite Estimator": _READ,
-	"BuildSuite QS": _READ,
-	"BuildSuite Site Engineer": _READ,
-	"BuildSuite Procurement Officer": _FULL,  # maintains Item.rate_master
-	"BuildSuite Store Keeper": _CRW,  # creates and edits items, never deletes them
-	"BuildSuite Accountant": _READ,
-	"BuildSuite Foreman": _SELECT_READ,  # picks + views items on requests / issues
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _FULL,
+	PM: _FULL,
+	ESTIMATOR: _READ,
+	QS: _READ,
+	SITE_ENGINEER: _READ,
+	PROCUREMENT_OFFICER: _FULL,  # maintains Item.rate_master
+	STORE_KEEPER: _CRW,  # creates and edits items, never deletes them
+	ACCOUNTANT: _READ,
+	FOREMAN: _SELECT_READ,  # picks + views items on requests / issues
 }
 # Item Group and Warehouse: the stock owners maintain them, the readers below browse them, and
 # everyone else may still pick them in a link field (select).
-_STOCK_OWNER_ROLES = (
-	"BuildSuite Administrator",
-	"BuildSuite Director",
-	"BuildSuite Store Keeper",
-	"BuildSuite Procurement Officer",
-)
+_STOCK_OWNER_ROLES = STOCK_OWNER_ROLES
 _MASTER_FULL = {**_FULL, "select": 1}
 _MASTER_READ = {**_READ, "select": 1}
 
@@ -268,16 +289,16 @@ def _stock_master_perms(readers, pickers):
 
 
 ITEM_GROUP_ROLE_PERMS = _stock_master_perms(
-	readers=("BuildSuite PM", "BuildSuite Accountant", "BuildSuite Estimator", "BuildSuite QS"),
-	pickers=("BuildSuite Site Engineer", "BuildSuite Foreman"),
+	readers=(PM, ACCOUNTANT, ESTIMATOR, QS),
+	pickers=(SITE_ENGINEER, FOREMAN),
 )
 WAREHOUSE_ROLE_PERMS = _stock_master_perms(
-	readers=("BuildSuite PM", "BuildSuite Site Engineer", "BuildSuite Accountant"),
+	readers=(PM, SITE_ENGINEER, ACCOUNTANT),
 	pickers=(
-		"BuildSuite Estimator",
-		"BuildSuite QS",
-		"BuildSuite Foreman",
-		"BuildSuite HR Manager",
+		ESTIMATOR,
+		QS,
+		FOREMAN,
+		HR_MANAGER,
 	),
 )
 # Bin (what is on hand per warehouse): whoever records stock movements picks from it, and whoever
@@ -285,14 +306,14 @@ WAREHOUSE_ROLE_PERMS = _stock_master_perms(
 BIN_ROLE_PERMS = {
 	role: _READ
 	for role in (
-		"BuildSuite Administrator",
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite Site Engineer",
-		"BuildSuite Foreman",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Store Keeper",
-		"BuildSuite Accountant",
+		BUILDSUITE_ADMINISTRATOR,
+		DIRECTOR,
+		PM,
+		SITE_ENGINEER,
+		FOREMAN,
+		PROCUREMENT_OFFICER,
+		STORE_KEEPER,
+		ACCOUNTANT,
 	)
 }
 # The Stock Ledger and the stock reports: quantities, so whoever reads the stock balance (the QS
@@ -300,35 +321,26 @@ BIN_ROLE_PERMS = {
 STOCK_LEDGER_ROLE_PERMS = {
 	role: _READ
 	for role in (
-		"BuildSuite Administrator",
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Site Engineer",
-		"BuildSuite Procurement Officer",
-		"BuildSuite Store Keeper",
-		"BuildSuite Accountant",
+		BUILDSUITE_ADMINISTRATOR,
+		DIRECTOR,
+		PM,
+		QS,
+		SITE_ENGINEER,
+		PROCUREMENT_OFFICER,
+		STORE_KEEPER,
+		ACCOUNTANT,
 	)
 }
 
-# Roles that may confirm a Rate Master rate update from the PO-submit dialog. The
+# RATE_UPDATE_GOVERNANCE_ROLES (permissions/roles): the roles that may confirm a Rate Master rate
+# update from the PO-submit dialog. The
 # Procurement Officer is empowered-with-guardrails here even though it is READ-ONLY
 # on the Rate Master form. Enforced server-side in buildsuite_core.api.rate_master.
-RATE_UPDATE_GOVERNANCE_ROLES = (
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Estimator",
-	"BuildSuite QS",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Administrator",
-	"System Manager",
-	"Administrator",
-)
 
 # Per-role base permissions on Work Package — read-only for everyone except the
 # full-CRUD roles; scope inherits the parent project. No own-scope rules.
 WORK_PACKAGE_ROLE_PERMS = {
-	"BuildSuite Director": {
+	DIRECTOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -337,8 +349,8 @@ WORK_PACKAGE_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite PM": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Administrator": {
+	PM: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	BUILDSUITE_ADMINISTRATOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -347,14 +359,14 @@ WORK_PACKAGE_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite Estimator": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite QS": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Site Engineer": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Foreman": {"read": 1, "print": 1},
-	"BuildSuite Procurement Officer": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Store Keeper": {"read": 1, "report": 1, "print": 1},
-	"BuildSuite Accountant": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite HR Manager": {"read": 1, "report": 1, "print": 1},
+	ESTIMATOR: {"read": 1, "report": 1, "export": 1, "print": 1},
+	QS: {"read": 1, "report": 1, "export": 1, "print": 1},
+	SITE_ENGINEER: {"read": 1, "report": 1, "print": 1},
+	FOREMAN: {"read": 1, "print": 1},
+	PROCUREMENT_OFFICER: {"read": 1, "report": 1, "export": 1, "print": 1},
+	STORE_KEEPER: {"read": 1, "report": 1, "print": 1},
+	ACCOUNTANT: {"read": 1, "report": 1, "export": 1, "print": 1},
+	HR_MANAGER: {"read": 1, "report": 1, "print": 1},
 }
 
 # Per-role base permissions on Task Progress Entry. Procurement Officer and Store
@@ -363,7 +375,7 @@ WORK_PACKAGE_ROLE_PERMS = {
 # buildsuite_core.permissions.task_progress_entry. HR's labour-fields-only field
 # restriction is deferred (read-all at permlevel 0 for now).
 TASK_PROGRESS_ENTRY_ROLE_PERMS = {
-	"BuildSuite Director": {
+	DIRECTOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -372,8 +384,8 @@ TASK_PROGRESS_ENTRY_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite PM": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Administrator": {
+	PM: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	BUILDSUITE_ADMINISTRATOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -382,12 +394,12 @@ TASK_PROGRESS_ENTRY_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite Estimator": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite QS": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Site Engineer": {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
-	"BuildSuite Foreman": {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
-	"BuildSuite Accountant": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite HR Manager": {"read": 1, "report": 1, "export": 1},  # print withheld per spec
+	ESTIMATOR: {"read": 1, "report": 1, "export": 1, "print": 1},
+	QS: {"read": 1, "report": 1, "export": 1, "print": 1},
+	SITE_ENGINEER: {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
+	FOREMAN: {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
+	ACCOUNTANT: {"read": 1, "report": 1, "export": 1, "print": 1},
+	HR_MANAGER: {"read": 1, "report": 1, "export": 1},  # print withheld per spec
 }
 
 # Per-role base permissions on Stage Planning (permlevel 0). Procurement / Store
@@ -396,7 +408,7 @@ TASK_PROGRESS_ENTRY_ROLE_PERMS = {
 # Revise workflow actions live on the Stage Planning Approval workflow, rewired by
 # setup_stage_planning_workflow(). Print is granted to every readable role.
 STAGE_PLANNING_ROLE_PERMS = {
-	"BuildSuite Director": {
+	DIRECTOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -405,8 +417,8 @@ STAGE_PLANNING_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite PM": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Administrator": {
+	PM: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1},
+	BUILDSUITE_ADMINISTRATOR: {
 		"read": 1,
 		"write": 1,
 		"create": 1,
@@ -415,12 +427,12 @@ STAGE_PLANNING_ROLE_PERMS = {
 		"export": 1,
 		"print": 1,
 	},
-	"BuildSuite Estimator": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite QS": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite Site Engineer": {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "print": 1},
-	"BuildSuite Foreman": {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
-	"BuildSuite Accountant": {"read": 1, "report": 1, "export": 1, "print": 1},
-	"BuildSuite HR Manager": {"read": 1, "report": 1, "print": 1},
+	ESTIMATOR: {"read": 1, "report": 1, "export": 1, "print": 1},
+	QS: {"read": 1, "report": 1, "export": 1, "print": 1},
+	SITE_ENGINEER: {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "print": 1},
+	FOREMAN: {"read": 1, "write": 1, "create": 1, "delete": 1, "print": 1},
+	ACCOUNTANT: {"read": 1, "report": 1, "export": 1, "print": 1},
+	HR_MANAGER: {"read": 1, "report": 1, "print": 1},
 }
 
 # Reference doctypes the BuildSuite Project / Task / Stage surfaces link to. Any
@@ -446,7 +458,7 @@ _READONLY_PTYPES = ("read", "report", "export", "print")
 # No-DocPerm marker role granted to every persona. Used ONLY as the Stage Planning
 # workflow states' `allow_edit` (a mandatory single-role field) so the workflow
 # never blocks editing — the real edit gate is DocPerm + has_*_permission.
-WORKFLOW_EDITOR_ROLE = "BuildSuite Project User"
+WORKFLOW_EDITOR_ROLE = PROJECT_USER
 
 # All BuildSuite roles, for the app-level access gate (api.permission).
 BUILDSUITE_ROLES = tuple(PROJECT_ROLE_PERMS.keys())
@@ -490,9 +502,9 @@ def _grant_system_manager(doctype):
 	from frappe.permissions import add_permission, update_permission_property
 
 	ptypes = _SUBMIT_PTYPES if frappe.db.get_value("DocType", doctype, "is_submittable") else _PTYPES
-	add_permission(doctype, "System Manager", 0)
+	add_permission(doctype, SYSTEM_MANAGER, 0)
 	for ptype in ptypes:
-		update_permission_property(doctype, "System Manager", 0, ptype, 1, validate=False)
+		update_permission_property(doctype, SYSTEM_MANAGER, 0, ptype, 1, validate=False)
 
 
 def _role_rule(doctype, role, if_owner=None, strict=False):
@@ -724,7 +736,7 @@ def grant_missing_stock_permissions():
 
 # The QS on the Stock workspace (2026-12-15): it sees the workspace and opens the stock reports
 # (report_access._STOCK_REPORT_ROLES), and the Stock Ledger reads Stock Ledger Entry. Read only.
-QS_STOCK_GRANTS = {"BuildSuite QS": STOCK_LEDGER_ROLE_PERMS["BuildSuite QS"]}
+QS_STOCK_GRANTS = {QS: STOCK_LEDGER_ROLE_PERMS[QS]}
 
 
 def grant_qs_stock_access():
@@ -733,7 +745,7 @@ def grant_qs_stock_access():
 	on where missing). Nothing is lowered or removed and no other role is touched."""
 	from buildsuite_core.report_access import _REPORT_ANCHORS, _REPORT_PREFIX, _STOCK_REPORT_ROLES
 
-	qs = "BuildSuite QS"
+	qs = QS
 	if not frappe.db.exists("Role", qs):
 		return
 	_raise_missing_role_perms("Stock Ledger Entry", QS_STOCK_GRANTS)
@@ -824,7 +836,7 @@ def remove_director_write_rights():
 			continue
 		rules = frappe.get_all(
 			"Custom DocPerm",
-			filters={"parent": doctype, "role": "BuildSuite Director"},
+			filters={"parent": doctype, "role": DIRECTOR},
 			fields=["name", *flags],
 		)
 		for rule in rules:
@@ -835,7 +847,7 @@ def remove_director_write_rights():
 
 
 # ISS-474: the PM cancels a wrong stock entry and the QS reads Material Issues.
-MATERIAL_ISSUE_GRANTS = {role: STOCK_ENTRY_ROLE_PERMS[role] for role in ("BuildSuite PM", "BuildSuite QS")}
+MATERIAL_ISSUE_GRANTS = {role: STOCK_ENTRY_ROLE_PERMS[role] for role in (PM, QS)}
 
 
 def grant_missing_material_issue_permissions():
@@ -847,7 +859,7 @@ def grant_missing_material_issue_permissions():
 	if not frappe.db.exists("DocType", doctype):
 		return
 	_raise_missing_role_perms(doctype, MATERIAL_ISSUE_GRANTS, _SUBMIT_PTYPES)
-	qs = "BuildSuite QS"
+	qs = QS
 	if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": qs, "read": 1}):
 		meta = frappe.get_meta(doctype)
 		_grant_mirror_read({df.options: {qs} for df in meta.get_table_fields() if df.options})
@@ -870,28 +882,45 @@ def grant_missing_delivery_permissions():
 	  link targets that a fresh install's mirror gives them (setup_child_table_read_access).
 	- Address and Contact read for every role that may create a Purchase Receipt
 	  (setup_receipt_party_permissions turns on select and read only)."""
-	doctype = "Purchase Order"
-	if frappe.db.exists("DocType", doctype):
-		_raise_missing_role_perms(doctype, SITE_TEAM_PO_READ, _SUBMIT_PTYPES)
-		roles = {
-			role
-			for role in SITE_TEAM_PO_READ
-			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
-		}
-		child_targets, link_targets = {}, {}
-		meta = frappe.get_meta(doctype)
-		for df in meta.get_table_fields():
-			if df.options:
-				child_targets.setdefault(df.options, set()).update(roles)
-		for df in meta.get_link_fields():
-			if df.options and df.options not in _READ_MIRROR_DENYLIST:
-				link_targets.setdefault(df.options, set()).update(roles)
-		_grant_mirror_read(child_targets)
-		_grant_link_select(link_targets)
-		frappe.clear_cache(doctype=doctype)
+	_grant_purchase_order_read(SITE_TEAM_PO_READ)
 	setup_receipt_party_permissions()
 	for party_doctype in RECEIPT_PARTY_DOCTYPES:
 		frappe.clear_cache(doctype=party_doctype)
+
+
+def grant_qs_purchase_order_read():
+	"""Existing sites: the QS reads Purchase Orders (QS_PO_READ), for the Rate Master update from a
+	submitted order. A QS with no rule gets the read one; a QS rule that only lets them pick an order
+	in a link field gains read, report, export and print (_raise_missing_role_perms). Then the read
+	on the order's child tables and the pick on its link targets that a fresh install's mirror gives
+	(setup_child_table_read_access). Nothing is lowered or removed and no other role is touched;
+	the matrix is not re-applied."""
+	_grant_purchase_order_read(QS_PO_READ)
+
+
+def _grant_purchase_order_read(role_perms):
+	"""For a PATCH: turn on these roles' Purchase Order rule where it is missing (never lowered),
+	then mirror read onto the order's child tables and pick onto its link targets for them."""
+	doctype = "Purchase Order"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	_raise_missing_role_perms(doctype, role_perms, _SUBMIT_PTYPES)
+	roles = {
+		role
+		for role in role_perms
+		if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+	}
+	child_targets, link_targets = {}, {}
+	meta = frappe.get_meta(doctype)
+	for df in meta.get_table_fields():
+		if df.options:
+			child_targets.setdefault(df.options, set()).update(roles)
+	for df in meta.get_link_fields():
+		if df.options and df.options not in _READ_MIRROR_DENYLIST:
+			link_targets.setdefault(df.options, set()).update(roles)
+	_grant_mirror_read(child_targets)
+	_grant_link_select(link_targets)
+	frappe.clear_cache(doctype=doctype)
 
 
 def _raise_pick_only_rules(doctype, role_perms, ptypes):
@@ -948,14 +977,14 @@ def setup_linked_master_permissions():
 
 # Stage Planning Approval transitions, keyed to BuildSuite roles.
 # (state, action, next_state, [roles], own_only)
-_STAGE_FULL_ROLES = ["BuildSuite Director", "BuildSuite PM", "BuildSuite Administrator", "System Manager"]
+_STAGE_FULL_ROLES = STAGE_FULL_ROLES
 _STAGE_TRANSITIONS = [
 	("Draft", "Submit for Approval", "Pending Approval", _STAGE_FULL_ROLES, False),
 	(
 		"Draft",
 		"Submit for Approval",
 		"Pending Approval",
-		["BuildSuite Site Engineer", "BuildSuite Foreman"],
+		[SITE_ENGINEER, FOREMAN],
 		True,
 	),
 	("Pending Approval", "Approve", "Approved", _STAGE_FULL_ROLES, False),
@@ -1000,27 +1029,22 @@ def setup_stage_planning_workflow():
 
 
 # --- Subcontract module -------------------------------------------------------
-_SUBCONTRACT_FULL_ROLES = (
-	"BuildSuite Procurement Officer",
-	"BuildSuite PM",
-	"BuildSuite Director",
-	"BuildSuite Administrator",
-)
-_SUBCONTRACT_READ_ROLES = ("BuildSuite QS", "BuildSuite Site Engineer", "BuildSuite Accountant")
+_SUBCONTRACT_FULL_ROLES = SUBCONTRACT_FULL_ROLES
+_SUBCONTRACT_READ_ROLES = SUBCONTRACT_READ_ROLES
 SUBCONTRACT_ROLE_PERMS = {
 	**{role: _FULL for role in _SUBCONTRACT_FULL_ROLES},
 	**{role: _READ for role in _SUBCONTRACT_READ_ROLES},
-	"BuildSuite PM": _CRW,  # PM maintains subcontractors (edit) but does not delete them
-	"BuildSuite QS": _FULL,  # QS maintains subcontractors fully (per the QS ruling), not read-only
-	"BuildSuite Accountant": _FULL,  # Accountant maintains subcontractors fully (per the Accountant ruling)
-	"BuildSuite Estimator": _READ,  # Estimator reads subcontractors (per the Estimator ruling)
+	PM: _CRW,  # PM maintains subcontractors (edit) but does not delete them
+	QS: _FULL,  # QS maintains subcontractors fully (per the QS ruling), not read-only
+	ACCOUNTANT: _FULL,  # Accountant maintains subcontractors fully (per the Accountant ruling)
+	ESTIMATOR: _READ,  # Estimator reads subcontractors (per the Estimator ruling)
 }
 # Trade / Delivery Type masters — pure WO link-picker targets (no screen), so everyone in the
 # module only SELECTs them; Procurement + admins maintain the master (full CRWD).
 SUBCONTRACT_MASTER_ROLE_PERMS = {
 	**{role: _SELECT for role in _SUBCONTRACT_FULL_ROLES + _SUBCONTRACT_READ_ROLES},
-	"BuildSuite Procurement Officer": _FULL,
-	"BuildSuite Administrator": _FULL,
+	PROCUREMENT_OFFICER: _FULL,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
 }
 # Measurement Book — the QS records + certifies site measurements (full CRUD). The
 # Site Engineer only RAISES measurement books (create + read; no edit/delete/certify,
@@ -1028,16 +1052,13 @@ SUBCONTRACT_MASTER_ROLE_PERMS = {
 # oversight-only (read, per the Director/Owner ruling). The Procurement Officer has NO
 # MB access at all (per the Procurement ruling), so it is excluded from the full roles
 # and gets no grant (revoked by _apply_role_perms).
-_MB_FULL_ROLES = (
-	*(r for r in _SUBCONTRACT_FULL_ROLES if r != "BuildSuite Procurement Officer"),
-	"BuildSuite QS",
-)
+_MB_FULL_ROLES = MB_FULL_ROLES
 MEASUREMENT_BOOK_ROLE_PERMS = {
 	**{role: _FULL for role in _MB_FULL_ROLES},
-	"BuildSuite Site Engineer": _RAISE,  # raise only — create + read, never edit/delete/certify
-	"BuildSuite Director": _READ,  # oversight only — read, never edit
-	"BuildSuite Estimator": _READ,  # read-only (per the Estimator ruling)
-	"BuildSuite Accountant": _READ,
+	SITE_ENGINEER: _RAISE,  # raise only — create + read, never edit/delete/certify
+	DIRECTOR: _READ,  # oversight only — read, never edit
+	ESTIMATOR: _READ,  # read-only (per the Estimator ruling)
+	ACCOUNTANT: _READ,
 }
 # Subcontractor Bill (RA Bill) — submittable. The QS + subcontract full roles raise and
 # submit progress bills; the Accountant + Site Engineer + Estimator read them. Every role that
@@ -1046,14 +1067,14 @@ MEASUREMENT_BOOK_ROLE_PERMS = {
 # NOTE: `_BILL_FULL_ROLES` is shared with the Work Order matrix (where the Director stays
 # full CRWDSX). On the Bill, the Director is oversight-only — the explicit `_READ` below wins
 # over the `_FULL_SUB` spread, so the Director reads bills but never raises/submits them.
-_BILL_FULL_ROLES = (*_SUBCONTRACT_FULL_ROLES, "BuildSuite QS")
+_BILL_FULL_ROLES = BILL_FULL_ROLES
 SUBCONTRACT_BILL_ROLE_PERMS = {
 	**{role: _FULL_SUB for role in _BILL_FULL_ROLES},
-	"BuildSuite Director": _READ,  # oversight only — read, never raise/submit a bill
-	"BuildSuite PM": _CRW,  # PM prepares bills (create/edit) but the QS submits them
-	"BuildSuite Procurement Officer": _CRW,  # prepares bills (create/edit); QS submits, so no S/X
-	"BuildSuite Accountant": _FULL_SUB,  # Accountant owns bill posting fully (per the Accountant ruling)
-	"BuildSuite Site Engineer": _READ,
+	DIRECTOR: _READ,  # oversight only — read, never raise/submit a bill
+	PM: _CRW,  # PM prepares bills (create/edit) but the QS submits them
+	PROCUREMENT_OFFICER: _CRW,  # prepares bills (create/edit); QS submits, so no S/X
+	ACCOUNTANT: _FULL_SUB,  # Accountant owns bill posting fully (per the Accountant ruling)
+	SITE_ENGINEER: _READ,
 	# Estimator has NO Subcontractor Bill access (per the Estimator ruling) — omitted, so
 	# _apply_role_perms revokes any prior grant.
 }
@@ -1072,15 +1093,15 @@ _MANPOWER_FILER = {
 	"print": 1,
 }
 SUBCONTRACTOR_MANPOWER_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite PM": _FULL_SUB,
-	"BuildSuite QS": _FULL_SUB,
-	"BuildSuite Site Engineer": _MANPOWER_FILER,
-	"BuildSuite Foreman": _MANPOWER_FILER,
-	"BuildSuite Director": _READ,
-	"BuildSuite Procurement Officer": _READ,
-	"BuildSuite Accountant": _READ,
-	"BuildSuite Estimator": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	PM: _FULL_SUB,
+	QS: _FULL_SUB,
+	SITE_ENGINEER: _MANPOWER_FILER,
+	FOREMAN: _MANPOWER_FILER,
+	DIRECTOR: _READ,
+	PROCUREMENT_OFFICER: _READ,
+	ACCOUNTANT: _READ,
+	ESTIMATOR: _READ,
 }
 # Subcontractor Work Order — the commitment document is natively submittable (Draft →
 # Submitted → Cancelled + Amend), so the full roles get CRWDSX, not just CRWD. QS prepares
@@ -1088,10 +1109,66 @@ SUBCONTRACTOR_MANPOWER_ROLE_PERMS = {
 # read. (Matches the M3 matrix; the old grant gave CRWD only, so no one could submit/cancel.)
 SUBCONTRACT_WO_ROLE_PERMS = {
 	**{role: _FULL_SUB for role in _BILL_FULL_ROLES},
-	"BuildSuite Estimator": _READ,
-	"BuildSuite Site Engineer": _READ,
-	"BuildSuite Accountant": _READ,
+	ESTIMATOR: _READ,
+	SITE_ENGINEER: _READ,
+	ACCOUNTANT: _READ,
+	# The Foreman files the subcontractors' daily headcount against their work orders, so reads
+	# them (on their own projects only: permissions/project_scope), as the Site Engineer does.
+	FOREMAN: _READ,
 }
+# The Foreman's work-order read, for existing sites (patches/grant_scoped_dependency_access).
+SITE_TEAM_WORK_ORDER_READ = {FOREMAN: SUBCONTRACT_WO_ROLE_PERMS[FOREMAN]}
+
+# A work order's money (the line Rate and Amount, the order's Total Value) is permission level 1 on
+# the doctype (client decision, 2026-12-16): the site team (Site Engineer, Foreman) read the scope
+# and quantities only. Whoever raises or edits work orders reads and writes the money; the other
+# readers read it. Frappe then leaves those fields out of the form, frappe.get_list refuses them and
+# apply_fieldlevel_read_permissions blanks them, and the Subcontract endpoints send them as null
+# (utils.work_order_rates). A role not listed has no level-1 rule, so sees no rates.
+WORK_ORDER_RATE_PERMLEVEL = 1
+_RATE_READ = {"read": 1}
+_RATE_WRITE = {"read": 1, "write": 1}
+WORK_ORDER_RATE_ROLE_PERMS = {
+	**{role: _RATE_WRITE for role, perms in SUBCONTRACT_WO_ROLE_PERMS.items() if perms.get("write")},
+	**{role: _RATE_READ for role in (ESTIMATOR, ACCOUNTANT)},
+	SYSTEM_MANAGER: _RATE_WRITE,
+}
+WORK_ORDER_RATE_PTYPES = ("read", "write")
+
+
+def _level_rule(doctype, role, permlevel):
+	return frappe.db.get_value(
+		"Custom DocPerm", {"parent": doctype, "role": role, "permlevel": permlevel, "if_owner": 0}, "name"
+	)
+
+
+def grant_work_order_rate_permissions():
+	"""The level-1 rules on Subcontractor Work Order (WORK_ORDER_RATE_ROLE_PERMS), turned on where
+	missing. Add-only and idempotent: a rule a site already has is raised, never lowered, and no
+	rule is removed, so it serves install, Restore Default Permissions and the patch alike."""
+	from frappe.permissions import add_permission, setup_custom_perms, update_permission_property
+
+	doctype = "Subcontractor Work Order"
+	if not frappe.db.exists("DocType", doctype):
+		return
+	setup_custom_perms(doctype)
+	level = WORK_ORDER_RATE_PERMLEVEL
+	for role, perms in WORK_ORDER_RATE_ROLE_PERMS.items():
+		if not frappe.db.exists("Role", role):
+			continue
+		if not _level_rule(doctype, role, level):
+			add_permission(doctype, role, level)
+		rule = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": doctype, "role": role, "permlevel": level, "if_owner": 0},
+			list(WORK_ORDER_RATE_PTYPES),
+			as_dict=True,
+		)
+		for ptype in WORK_ORDER_RATE_PTYPES:
+			if perms.get(ptype) and not rule.get(ptype):
+				update_permission_property(doctype, role, level, ptype, 1, validate=False)
+	frappe.clear_cache(doctype=doctype)
+
 
 # Scope Change Order — role matrix (SCO is header-only + status-based, not submittable,
 # so Submit/Cancel don't apply; "full" = CRWD). PM/QS prepare + quantify, Director
@@ -1100,14 +1177,14 @@ SUBCONTRACT_WO_ROLE_PERMS = {
 # (own-scope enforced in permissions/sco.py); Foreman / Store Keeper / HR Manager have
 # no access; Estimator / Procurement Officer / Accountant are read-only.
 SCO_ROLE_PERMS = {
-	"BuildSuite Director": _FULL,
-	"BuildSuite PM": _FULL,
-	"BuildSuite QS": _FULL,
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Estimator": _READ,
-	"BuildSuite Site Engineer": _RAISE,  # create-own; cannot approve
-	"BuildSuite Procurement Officer": _READ,
-	"BuildSuite Accountant": _READ,
+	DIRECTOR: _FULL,
+	PM: _FULL,
+	QS: _FULL,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	ESTIMATOR: _READ,
+	SITE_ENGINEER: _RAISE,  # create-own; cannot approve
+	PROCUREMENT_OFFICER: _READ,
+	ACCOUNTANT: _READ,
 }
 
 
@@ -1134,30 +1211,24 @@ _PETTY_CASH_SITE = {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1
 _RAISE_OWN = {**_RAISE, "write": 1, "delete": 1, "if_owner": 1}
 _READ_OWN = {**_READ, "if_owner": 1}  # read own (beneficiary) records only
 PETTY_CASH_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _FULL,
-	"BuildSuite Accountant": _FULL,
-	"BuildSuite PM": _PETTY_CASH_SITE,  # own-scoped: PM manages its OWN requests (not an approver here)
-	"BuildSuite Site Engineer": _PETTY_CASH_SITE,  # own (beneficiary) scoped natively via if_owner
-	"BuildSuite Foreman": _PETTY_CASH_SITE,
-	"BuildSuite Store Keeper": _RAISE_OWN,  # raises petty-cash requests (create + read own)
-	"BuildSuite Procurement Officer": _RAISE_OWN,
-	"BuildSuite Estimator": _RAISE_OWN,
-	"BuildSuite HR Manager": _RAISE_OWN,
-	"BuildSuite QS": _READ_OWN,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _FULL,
+	ACCOUNTANT: _FULL,
+	PM: _PETTY_CASH_SITE,  # own-scoped: PM manages its OWN requests (not an approver here)
+	SITE_ENGINEER: _PETTY_CASH_SITE,  # own (beneficiary) scoped natively via if_owner
+	FOREMAN: _PETTY_CASH_SITE,
+	STORE_KEEPER: _RAISE_OWN,  # raises petty-cash requests (create + read own)
+	PROCUREMENT_OFFICER: _RAISE_OWN,
+	ESTIMATOR: _RAISE_OWN,
+	HR_MANAGER: _RAISE_OWN,
+	QS: _READ_OWN,
 }
-# Who may DISBURSE — approve/submit a petty-cash disbursement or an Expense Entry, and (on an
+# PETTY_CASH_DISBURSE_ROLES (permissions/roles): who may DISBURSE — approve/submit a petty-cash disbursement or an Expense Entry, and (on an
 # Expense Entry) set the petty-cash holder for someone else. Finance + admins only: the Accountant,
 # the Director/Owner, the BuildSuite Administrator and the System Manager. The PM is intentionally
 # NOT here — it manages its OWN petty-cash requests + expense drafts (own-scoped, see
 # PETTY_CASH_ROLE_PERMS) but is not an approver. Every non-disburse role's entries stay in Draft and
 # default the holder to themselves.
-PETTY_CASH_DISBURSE_ROLES = (
-	"BuildSuite Accountant",
-	"BuildSuite Director",
-	"BuildSuite Administrator",
-	"System Manager",
-)
 
 
 # Expense Entry (petty-cash / other spend). Site roles raise a draft (which counts as "pending
@@ -1175,17 +1246,17 @@ _EXPENSE_ENTRY_DRAFT = {
 	"if_owner": 1,
 }
 EXPENSE_ENTRY_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _FULL_SUB,
-	"BuildSuite Accountant": _FULL_SUB,
-	"BuildSuite PM": _EXPENSE_ENTRY_DRAFT,  # own-scoped: PM raises + manages its OWN drafts (finance submits)
-	"BuildSuite Site Engineer": _EXPENSE_ENTRY_DRAFT,  # own (beneficiary) scoped natively via if_owner
-	"BuildSuite Foreman": _EXPENSE_ENTRY_DRAFT,
-	"BuildSuite Store Keeper": _RAISE_OWN,  # raises expense entries (create + read own); finance submits
-	"BuildSuite Procurement Officer": _RAISE_OWN,
-	"BuildSuite QS": _RAISE_OWN,  # per the QS ruling
-	"BuildSuite Estimator": _RAISE_OWN,
-	"BuildSuite HR Manager": _RAISE_OWN,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _FULL_SUB,
+	ACCOUNTANT: _FULL_SUB,
+	PM: _EXPENSE_ENTRY_DRAFT,  # own-scoped: PM raises + manages its OWN drafts (finance submits)
+	SITE_ENGINEER: _EXPENSE_ENTRY_DRAFT,  # own (beneficiary) scoped natively via if_owner
+	FOREMAN: _EXPENSE_ENTRY_DRAFT,
+	STORE_KEEPER: _RAISE_OWN,  # raises expense entries (create + read own); finance submits
+	PROCUREMENT_OFFICER: _RAISE_OWN,
+	QS: _RAISE_OWN,  # per the QS ruling
+	ESTIMATOR: _RAISE_OWN,
+	HR_MANAGER: _RAISE_OWN,
 }
 
 
@@ -1205,7 +1276,7 @@ def grant_accountant_expense_entry_rights():
 	(never lowered, no other role touched)."""
 	_raise_missing_role_perms(
 		"Expense Entry",
-		{"BuildSuite Accountant": ACCOUNTANT_EXPENSE_ENTRY_PERMS},
+		{ACCOUNTANT: ACCOUNTANT_EXPENSE_ENTRY_PERMS},
 		(*_SUBMIT_PTYPES, *_ACCOUNTANT_EXPENSE_EXTRA_PTYPES),
 	)
 
@@ -1221,9 +1292,9 @@ def setup_petty_cash_permissions():
 	# disburse — they must resolve + view an Account in the link field, nothing more (select + read).
 	account_perms = {
 		**_read,
-		"BuildSuite Site Engineer": _SELECT_READ,
-		"BuildSuite Foreman": _SELECT_READ,
-		"BuildSuite Procurement Officer": _SELECT_READ,
+		SITE_ENGINEER: _SELECT_READ,
+		FOREMAN: _SELECT_READ,
+		PROCUREMENT_OFFICER: _SELECT_READ,
 	}
 	_apply_role_perms("Account", account_perms, _SELECT_PTYPES)
 
@@ -1234,12 +1305,7 @@ def setup_petty_cash_permissions():
 # gets `select` only — it can pick a clause on a document (the tc_name picker) but never read or
 # manage the library here. One combined call: _apply_role_perms drops any BuildSuite role it isn't
 # given, so full + select must be applied together (a second call would wipe the first's roles).
-_TERMS_FULL_ROLES = (
-	"BuildSuite Administrator",
-	"BuildSuite Accountant",
-	"BuildSuite Procurement Officer",
-	"BuildSuite Estimator",
-)
+_TERMS_FULL_ROLES = TERMS_FULL_ROLES
 
 
 def setup_terms_permissions():
@@ -1256,8 +1322,9 @@ def setup_subcontract_permissions():
 	# Store Keeper posts receipts against suppliers and reads the supplier in that custody/receipt
 	# context. This used to arrive as a read-mirror side-effect; now that the mirror only grants
 	# `select` on link targets, make Store Keeper's supplier read an explicit, authored grant.
-	_upgrade_role_perms("Supplier", {"BuildSuite Store Keeper": _READ}, _PTYPES)
+	_upgrade_role_perms("Supplier", {STORE_KEEPER: _READ}, _PTYPES)
 	_apply_role_perms("Subcontractor Work Order", SUBCONTRACT_WO_ROLE_PERMS, _SUBMIT_PTYPES)
+	grant_work_order_rate_permissions()  # the money fields (level 1): not the site team
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
@@ -1266,7 +1333,7 @@ def setup_subcontract_permissions():
 	# The bill's billing pickers (expense account, tax template, withholding category) read
 	# ERPNext's accounting masters — grant the finance-facing BuildSuite roles read so the
 	# Vue dropdowns populate for non-admin personas.
-	_billing_roles = (*_BILL_FULL_ROLES, "BuildSuite Accountant")
+	_billing_roles = (*_BILL_FULL_ROLES, ACCOUNTANT)
 	# Account keeps read (it has a Finance Accounts screen + the disburse/JE context reads it).
 	_apply_role_perms("Account", {role: _READ for role in _billing_roles})
 	# The tax-template masters are pure billing-picker targets (no screen) — select, not read.
@@ -1281,16 +1348,16 @@ def setup_subcontract_permissions():
 # + Accountant read. Estimator / QS / Procurement / Store Keeper have no access.
 # Timesheets (native ERPNext) are entered by the muster keepers and the PM, with full rights.
 TIMESHEET_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite PM": _FULL_SUB,
-	"BuildSuite Site Engineer": _FULL_SUB,
-	"BuildSuite Foreman": _FULL_SUB,
-	"BuildSuite HR Manager": _FULL_SUB,
-	"BuildSuite Director": _READ,
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	PM: _FULL_SUB,
+	SITE_ENGINEER: _FULL_SUB,
+	FOREMAN: _FULL_SUB,
+	HR_MANAGER: _FULL_SUB,
+	DIRECTOR: _READ,
+	ACCOUNTANT: _READ,
 }
 # The muster: the PM reads it (the site team and HR keep it), like the Director and the Accountant.
-FIELD_ATTENDANCE_ROLE_PERMS = {**TIMESHEET_ROLE_PERMS, "BuildSuite PM": _READ}
+FIELD_ATTENDANCE_ROLE_PERMS = {**TIMESHEET_ROLE_PERMS, PM: _READ}
 # Labour / Overtime Attendance are DERIVED registers — system-written when a Field
 # Attendance is submitted. No role edits them directly (corrections go through cancel
 # + amend on the muster), so every role that can see them reads them; only HR Manager may
@@ -1298,19 +1365,19 @@ FIELD_ATTENDANCE_ROLE_PERMS = {**TIMESHEET_ROLE_PERMS, "BuildSuite PM": _READ}
 DERIVED_ATTENDANCE_ROLE_PERMS = {
 	role: _READ
 	for role in (
-		"BuildSuite Administrator",
-		"BuildSuite Director",
-		"BuildSuite PM",
-		"BuildSuite QS",
-		"BuildSuite Site Engineer",
-		"BuildSuite Foreman",
-		"BuildSuite Accountant",
+		BUILDSUITE_ADMINISTRATOR,
+		DIRECTOR,
+		PM,
+		QS,
+		SITE_ENGINEER,
+		FOREMAN,
+		ACCOUNTANT,
 	)
 }
 # HR keeps the attendance books, so it may also add a register by hand and delete one (a draft or
 # a cancelled one: Frappe never deletes a submitted record). Editing stays with the muster.
 HR_ATTENDANCE_REGISTER_PERMS = {"create": 1, "delete": 1}
-DERIVED_ATTENDANCE_ROLE_PERMS["BuildSuite HR Manager"] = {**_READ, **HR_ATTENDANCE_REGISTER_PERMS}
+DERIVED_ATTENDANCE_ROLE_PERMS[HR_MANAGER] = {**_READ, **HR_ATTENDANCE_REGISTER_PERMS}
 
 
 # Worker master — the standard Employee doctype (BuildSuite has no separate Field Employee
@@ -1319,21 +1386,21 @@ DERIVED_ATTENDANCE_ROLE_PERMS["BuildSuite HR Manager"] = {**_READ, **HR_ATTENDAN
 # role reads it for owner/assignee pickers), so this only UPGRADES the writers — it must not
 # revoke the pickers' read, hence _upgrade_role_perms.
 EMPLOYEE_WRITE_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite PM": _FULL,
-	"BuildSuite HR Manager": _FULL,
-	"BuildSuite Site Engineer": _CRW,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	PM: _FULL,
+	HR_MANAGER: _FULL,
+	SITE_ENGINEER: _CRW,
 }
 # Crew — standalone labour-grouping master (not tied to a project). Foreman maintains
 # membership day to day (edit, no delete); Site Engineer + PM + HR + admin tier full;
 # Director reads. Crew Member is a child table and inherits Crew's perms.
 CREW_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _FULL,
-	"BuildSuite Site Engineer": _FULL,
-	"BuildSuite Foreman": _CRW,
-	"BuildSuite HR Manager": _FULL,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _READ,
+	PM: _FULL,
+	SITE_ENGINEER: _FULL,
+	FOREMAN: _CRW,
+	HR_MANAGER: _FULL,
 }
 
 
@@ -1349,7 +1416,7 @@ def setup_workforce_permissions():
 		# These registers historically shipped an over-broad `All` grant (write for every
 		# user). The derived rule is "no role edits directly", so drop any `All` custom
 		# grant before seeding the read-only BuildSuite matrix.
-		frappe.db.delete("Custom DocPerm", {"parent": dt, "role": "All"})
+		frappe.db.delete("Custom DocPerm", {"parent": dt, "role": ALL})
 		# These are submittable but DERIVED — manage the submit ptypes too, so read-only really
 		# means read-only (no role keeps submit/cancel, e.g. from the earlier mobile-full grant).
 		_apply_role_perms(dt, DERIVED_ATTENDANCE_ROLE_PERMS, _SUBMIT_PTYPES)
@@ -1360,28 +1427,28 @@ def setup_workforce_permissions():
 # (Procurement buys/hires, Store Keeper holds custody); PM may edit; Site Engineer +
 # Foreman + Director + Accountant read. Non-submittable master, so CRWD is "full".
 MACHINERY_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Procurement Officer": _FULL,
-	"BuildSuite Store Keeper": _FULL,
-	"BuildSuite PM": _CRW,
-	"BuildSuite Director": _READ,
-	"BuildSuite Site Engineer": _READ,
-	"BuildSuite Foreman": _READ,
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	PROCUREMENT_OFFICER: _FULL,
+	STORE_KEEPER: _FULL,
+	PM: _CRW,
+	DIRECTOR: _READ,
+	SITE_ENGINEER: _READ,
+	FOREMAN: _READ,
+	ACCOUNTANT: _READ,
 }
 # Machinery Usage (the plant usage log) — submittable: a saved log is a Draft and only a
 # submitted log posts to the BOQ Actual. The site records usage (Foreman + Store Keeper
 # create/edit drafts); Site Engineer + PM submit, cancel and amend (CRWDSX); Procurement
 # reads it as the basis for hire bills; Director + Accountant read.
 MACHINERY_USAGE_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite PM": _FULL_SUB,
-	"BuildSuite Site Engineer": _FULL_SUB,
-	"BuildSuite Store Keeper": _FULL,
-	"BuildSuite Foreman": _CRW,
-	"BuildSuite Director": _READ,
-	"BuildSuite Procurement Officer": _READ,
-	"BuildSuite Accountant": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	PM: _FULL_SUB,
+	SITE_ENGINEER: _FULL_SUB,
+	STORE_KEEPER: _FULL,
+	FOREMAN: _CRW,
+	DIRECTOR: _READ,
+	PROCUREMENT_OFFICER: _READ,
+	ACCOUNTANT: _READ,
 }
 
 
@@ -1390,9 +1457,9 @@ MACHINERY_USAGE_ROLE_PERMS = {
 # the list. Without this the type dropdown is empty for every role (it had no grant at all).
 MACHINERY_TYPE_ROLE_PERMS = {
 	**{role: _READ for role in MACHINERY_ROLE_PERMS},
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Procurement Officer": _FULL,
-	"BuildSuite Store Keeper": _FULL,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	PROCUREMENT_OFFICER: _FULL,
+	STORE_KEEPER: _FULL,
 }
 
 
@@ -1407,23 +1474,23 @@ def setup_equipment_permissions():
 # for billing context. Native ERPNext doctype: BuildSuite DocPerms overlay ERPNext's
 # own Accounts roles (which keep their native access).
 SALES_INVOICE_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Director": _FULL_SUB,
-	"BuildSuite Accountant": _FULL_SUB,
-	"BuildSuite PM": _READ,
-	"BuildSuite QS": _READ,
-	"BuildSuite Estimator": _READ,  # read-only billing context (per the Estimator ruling)
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _FULL_SUB,
+	ACCOUNTANT: _FULL_SUB,
+	PM: _READ,
+	QS: _READ,
+	ESTIMATOR: _READ,  # read-only billing context (per the Estimator ruling)
 }
 # Payment Entry (money movement) — Accountant + admin tier create and submit; it is
 # created from the document being settled, never a blank form. Director + PM +
 # Procurement read (Procurement to know what is already paid).
 PAYMENT_ENTRY_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL_SUB,
-	"BuildSuite Accountant": _FULL_SUB,
-	"BuildSuite Director": _READ,
-	"BuildSuite PM": _READ,
-	"BuildSuite Procurement Officer": _READ,
-	"BuildSuite Estimator": _READ,  # read-only (customer advances context, per the Estimator ruling)
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	ACCOUNTANT: _FULL_SUB,
+	DIRECTOR: _READ,
+	PM: _READ,
+	PROCUREMENT_OFFICER: _READ,
+	ESTIMATOR: _READ,  # read-only (customer advances context, per the Estimator ruling)
 }
 
 
@@ -1431,10 +1498,10 @@ PAYMENT_ENTRY_ROLE_PERMS = {
 # (incl. delete); PM edits (no delete). It's a linked-master read mirror (every Project role
 # reads it for the client picker), so upgrade only the writers without revoking pickers' read.
 CUSTOMER_WRITE_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _FULL,
-	"BuildSuite Accountant": _FULL,
-	"BuildSuite PM": _CRW,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _FULL,
+	ACCOUNTANT: _FULL,
+	PM: _CRW,
 }
 
 
@@ -1443,25 +1510,112 @@ CUSTOMER_WRITE_ROLE_PERMS = {
 # quotation's lead on a project they run). Converting a lead also needs Customer create, which
 # CUSTOMER_WRITE_ROLE_PERMS decides — so a QS manages leads but cannot convert one.
 LEAD_ROLE_PERMS = {
-	"BuildSuite Administrator": _FULL,
-	"BuildSuite Director": _FULL,
-	"BuildSuite Estimator": _FULL,
-	"BuildSuite QS": _FULL,
-	"BuildSuite PM": _READ,
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _FULL,
+	ESTIMATOR: _FULL,
+	QS: _FULL,
+	PM: _READ,
 }
+
+
+# --- Dependency access narrowed by the project scope registry --------------------------------
+# These rights exist because another feature needs them, and permissions/project_scope narrows each
+# to the records that reach the user's projects (or a lead they may read, or what they created), so
+# a team-scoped user gets them for their own work only. Every row is listed in
+# docs/permission-exceptions.md.
+_PARTY_READ = {"select": 1, "read": 1}
+_PARTY_EDIT = {"select": 1, "read": 1, "write": 1, "create": 1}
+# Converting a won lead creates its Customer: the lead managers except the QS (a client decision,
+# 2026-12-16: the Estimator converts leads, the QS manages them but does not convert them).
+LEAD_CONVERTER_ROLES = tuple(role for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL and role != QS)
+# Saving a supplier bill or a sales invoice renders the party's address and contact as the person.
+BILLING_PARTY_ROLES = tuple(
+	sorted(
+		{
+			role
+			for matrix in (PURCHASE_INVOICE_ROLE_PERMS, SALES_INVOICE_ROLE_PERMS)
+			for role, perms in matrix.items()
+			if perms.get("write")
+		}
+	)
+)
+
+
+def _scoped_dependency_perms():
+	"""doctype -> {role: perms}: the union of what each feature below needs.
+
+	- converting a lead (utils.lead.convert_lead_to_customer, ERPNext's own conversion): the lead
+	  converters create the Customer and link and mark the lead's Contact and Address;
+	- saving a bill or an invoice: read the party's Address and Contact.
+
+	(Editing a party saves its primary Contact through utils.party.upsert_primary_contact, part of
+	the party's record once the caller has checked write on the party: no Contact right here.)"""
+	out = {"Customer": {}, "Address": {}, "Contact": {}}
+
+	def add(doctype, roles, perms):
+		for role in roles:
+			current = out[doctype].setdefault(role, {})
+			for ptype, value in perms.items():
+				current[ptype] = max(current.get(ptype, 0), value)
+
+	add("Customer", LEAD_CONVERTER_ROLES, {"read": 1, "create": 1})
+	add("Address", LEAD_CONVERTER_ROLES, _PARTY_EDIT)
+	add("Contact", LEAD_CONVERTER_ROLES, _PARTY_EDIT)
+	add("Address", BILLING_PARTY_ROLES, _PARTY_READ)
+	add("Contact", BILLING_PARTY_ROLES, _PARTY_READ)
+	return out
+
+
+SCOPED_DEPENDENCY_PERMS = _scoped_dependency_perms()
+
+
+def setup_scoped_dependency_permissions():
+	"""Install: raise each role to the rights above, never lowering one (the roles' other rights on
+	Customer / Address / Contact come from the read mirror and the receipt grant)."""
+	for doctype, role_perms in SCOPED_DEPENDENCY_PERMS.items():
+		for role, perms in role_perms.items():
+			_upgrade_role_perms(doctype, {role: perms}, tuple(perms))
+
+
+def grant_missing_scoped_dependency_permissions():
+	"""Existing sites: the rights above and the Foreman's work-order read, turned on where missing
+	(a role with no rule gets one). Nothing is lowered or removed (_raise_missing_role_perms)."""
+	for doctype, role_perms in SCOPED_DEPENDENCY_PERMS.items():
+		ptypes = tuple(sorted({ptype for perms in role_perms.values() for ptype in perms}))
+		_raise_missing_role_perms(doctype, role_perms, ptypes)
+		frappe.clear_cache(doctype=doctype)
+	doctype = "Subcontractor Work Order"
+	if frappe.db.exists("DocType", doctype):
+		_raise_missing_role_perms(doctype, SITE_TEAM_WORK_ORDER_READ, _SUBMIT_PTYPES)
+		roles = {
+			role
+			for role in SITE_TEAM_WORK_ORDER_READ
+			if frappe.db.exists("Custom DocPerm", {"parent": doctype, "role": role, "read": 1})
+		}
+		if roles:
+			meta = frappe.get_meta(doctype)
+			_grant_mirror_read({df.options: set(roles) for df in meta.get_table_fields() if df.options})
+			_grant_link_select(
+				{
+					df.options: set(roles)
+					for df in meta.get_link_fields()
+					if df.options and df.options not in _READ_MIRROR_DENYLIST
+				}
+			)
+		frappe.clear_cache(doctype=doctype)
 
 
 # Quotations to leads and customers: whoever manages leads raises, sends (submit), accepts and
 # rejects them; the PM reads them (a quotation behind a project they run).
 QUOTATION_ROLE_PERMS = {
 	**{role: _FULL_SUB for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL},
-	"BuildSuite PM": _READ,
+	PM: _READ,
 }
 # The small masters the sales forms pick from. A lead's Source is a Link to UTM Source (ERPNext
 # v16); rejecting a quotation picks lost reasons and competitors, which the managers may add.
 _SALES_MASTER_PERMS = {
 	**{role: _CRW for role, perms in LEAD_ROLE_PERMS.items() if perms is _FULL},
-	"BuildSuite PM": _READ,
+	PM: _READ,
 }
 
 # One table for the sales area: doctype -> (role perms, ptypes). Install applies it in full
@@ -1485,6 +1639,28 @@ def setup_lead_permissions():
 		_apply_role_perms(doctype, role_perms, ptypes)
 	# The Lost Quotations report's roles are added in restore_role_permissions, once the report
 	# tiles and the workspace registry they are checked against are seeded.
+
+
+# SALES_WORKSPACE_ROLES (permissions/roles): who sees the Sales workspace besides the Director and
+# the admins (client decision, 2026-12-16).
+
+
+def grant_sales_workspace_access():
+	"""Existing sites: the Estimator and the QS see the Sales workspace (added to its Visible To where
+	missing) and open its reports (Lost Quotations, the "Why we lose" tile: added to the report's
+	roles where missing). Nothing is lowered or removed and no other role is touched."""
+	workspace = "BuildSuite Workspace"
+	if frappe.db.exists(workspace, "sales"):
+		ws = frappe.get_doc(workspace, "sales")
+		have = {r.role for r in ws.roles}
+		missing = [
+			role for role in SALES_WORKSPACE_ROLES if role not in have and frappe.db.exists("Role", role)
+		]
+		for role in missing:
+			ws.append("roles", {"role": role, "access": "full"})
+		if missing:
+			ws.save(ignore_permissions=True)
+	_add_report_roles(SALES_REPORTS, SALES_WORKSPACE_ROLES)
 
 
 def grant_missing_sales_permissions():
@@ -1540,15 +1716,11 @@ def setup_project_finance_permissions():
 # so the reports 403 for them. Grant both, to the Director and the Accountant only: the PM and the
 # QS see neither the ledger nor the profit and loss (PM_QS_FINANCE_REPORT_REMOVALS).
 _PF_ERPNEXT_REPORTS = ("General Ledger", "Profit and Loss Statement")
-_PF_REPORT_ROLES = (
-	"BuildSuite Administrator",
-	"BuildSuite Director",
-	"BuildSuite Accountant",
-)
+_PF_REPORT_ROLES = PF_REPORT_ROLES
 # Accounting Dimension read was given with the reports (their filter scripts list the dimensions).
 # The PM and the QS keep it: it is the list of dimensions, not money, and removing it was not part of
 # the approved change.
-_ACCOUNTING_DIMENSION_READ_ROLES = (*_PF_REPORT_ROLES, "BuildSuite PM", "BuildSuite QS")
+_ACCOUNTING_DIMENSION_READ_ROLES = ACCOUNTING_DIMENSION_READ_ROLES
 
 
 def setup_project_finance_report_access():
@@ -1588,7 +1760,6 @@ def setup_project_finance_report_access():
 # Profit and Loss anchor) and the read on GL Entry those reports needed. Nothing else they do reads
 # GL Entry through a permission check (the project actuals, BOQ actuals and the other finance
 # endpoints query the ledger directly), so the read goes too.
-PM_QS_FINANCE_ROLES = ("BuildSuite PM", "BuildSuite QS")
 PM_QS_FINANCE_REPORT_REMOVALS = (*_PF_ERPNEXT_REPORTS, "BuildSuite Profit and Loss")
 _GL_ENTRY_READ_FLAGS = tuple(_READ)
 
@@ -1811,25 +1982,11 @@ _MOBILE_FULL = {"select": 1, "read": 1, "write": 1, "create": 1, "submit": 1, "c
 _MOBILE_CRW = {"select": 1, "read": 1, "write": 1, "create": 1, "print": 1}  # Select/Read/Write/Create
 _MOBILE_SR = {"select": 1, "read": 1, "print": 1}  # Select, Read
 
-_M_PM = "BuildSuite PM"
-_M_ENGINEER = "BuildSuite Site Engineer"
-_M_FOREMAN = "BuildSuite Foreman"
 # Roles that may create a Field Attendance muster (from FIELD_ATTENDANCE_ROLE_PERMS).
-_MOBILE_FIELD_ATT_ROLES = (_M_ENGINEER, _M_FOREMAN, "BuildSuite HR Manager")
+_MOBILE_FIELD_ATT_ROLES = MOBILE_FIELD_ATT_ROLES
 # Every BuildSuite persona — an Expense Entry can be raised by all of them (→ Account read), and
 # File is available to all in the mobile app.
-_MOBILE_ALL_ROLES = (
-	"BuildSuite Director",
-	_M_PM,
-	"BuildSuite QS",
-	"BuildSuite Estimator",
-	_M_ENGINEER,
-	_M_FOREMAN,
-	"BuildSuite Procurement Officer",
-	"BuildSuite Store Keeper",
-	"BuildSuite Accountant",
-	"BuildSuite HR Manager",
-)
+_MOBILE_ALL_ROLES = MOBILE_ALL_ROLES
 
 
 # Address and Contact: whoever may record a Purchase Receipt READS them (and keeps the pick every
@@ -1847,7 +2004,7 @@ def _receipt_creator_roles():
 	layer (setup_mobile_permissions grants the site team the full receipt lifecycle; the PM only
 	reads receipts)."""
 	base = {role for role, perms in PURCHASE_RECEIPT_ROLE_PERMS.items() if perms.get("create")}
-	return sorted(base | {_M_ENGINEER, _M_FOREMAN})
+	return sorted(base | {SITE_ENGINEER, FOREMAN})
 
 
 def receipt_party_role_perms():
@@ -1869,8 +2026,8 @@ def setup_mobile_permissions():
 	"""Extra DocPerms for the companion mobile app, layered on the base matrix (never revokes).
 	Source: the mobile-permissions sheet — Select/Read/Write/Create/Submit/Cancel per doctype."""
 	full, crw, sr = tuple(_MOBILE_FULL), tuple(_MOBILE_CRW), tuple(_MOBILE_SR)
-	eng_fore = (_M_ENGINEER, _M_FOREMAN)
-	eng_fore_pm = (_M_ENGINEER, _M_FOREMAN, _M_PM)
+	eng_fore = (SITE_ENGINEER, FOREMAN)
+	eng_fore_pm = (SITE_ENGINEER, FOREMAN, PM)
 
 	# Account — anyone who can raise an expense reads/selects accounts in the mobile form.
 	_upgrade_role_perms("Account", _mobile_perm(_MOBILE_ALL_ROLES, _MOBILE_SR), sr)
@@ -1921,6 +2078,7 @@ def restore_role_permissions():
 	setup_lead_permissions()
 	setup_mobile_permissions()  # extra DocPerms for the companion mobile app (layered)
 	setup_receipt_party_permissions()  # Address + Contact read for whoever records a receipt
+	setup_scoped_dependency_permissions()  # lead conversion, bills / invoices, party contacts
 	# Mirror read to child tables of everything the BuildSuite roles can read (must run AFTER
 	# all the parent grants above are in place).
 	setup_child_table_read_access()

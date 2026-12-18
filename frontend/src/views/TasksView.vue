@@ -160,7 +160,7 @@ function onRowClick(row) {
 				status: 'task_status',
 				priority: 'priority',
 				project: 'project',
-				assignee: { field: '_assign', op: 'like', like: true },
+				assignee: { field: '_assign', op: 'like', like: 'json' },
 				taskType: 'type',
 			}"
 			cache-key="buildsuite-task-list-generic"
@@ -294,7 +294,7 @@ function onRowClick(row) {
 							:style="`width:${Number(row.progress) || 0}%`"
 						></div>
 					</div>
-					<span class="text-xs tabular-nums w-8 text-right"
+					<span class="text-xs tabular-nums w-8 text-end"
 						>{{ Number(row.progress) || 0 }}%</span
 					>
 				</div>

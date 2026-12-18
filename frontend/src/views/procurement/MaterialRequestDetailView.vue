@@ -219,10 +219,10 @@ const breadcrumbs = computed(() => [
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
-			<ProcurementStatusPill :status="mr.status" class="self-center mr-1" />
+			<ProcurementStatusPill :status="mr.status" class="self-center me-1" />
 			<span
 				v-if="wfActive && wfState && wfState !== mr.status"
-				class="self-center mr-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+				class="self-center me-1 text-[11px] px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
 				>{{ __(wfState) }}</span
 			>
 			<button
@@ -385,9 +385,10 @@ const breadcrumbs = computed(() => [
 			v-if="isCancelled"
 			class="mb-4 px-4 py-2.5 bg-ink-100 border border-ink-200 rounded-md text-xs text-ink-600"
 		>
-			This request is <span class="font-semibold">cancelled</span> — it's out of the
-			procurement queue. Click <span class="font-medium">Amend</span> to raise a corrected
-			draft.
+			{{ __("This request is") }} <span class="font-semibold">{{ __("cancelled") }}</span>
+			{{ __("— it's out of the procurement queue. Click") }}
+			<span class="font-medium">{{ __("Amend") }}</span>
+			{{ __("to raise a corrected draft.") }}
 		</div>
 
 		<!-- Summary strip -->
@@ -441,11 +442,11 @@ const breadcrumbs = computed(() => [
 			<table class="w-full text-xs" style="min-width: 640px">
 				<thead class="bg-white text-ink-500 uppercase tracking-wider text-[10px]">
 					<tr>
-						<th class="text-left px-3 py-2">{{ __("Item") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Qty") }}</th>
-						<th class="text-left px-3 py-2">{{ __("UOM") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Est. rate") }}</th>
-						<th class="text-right px-3 py-2">{{ __("Amount") }}</th>
+						<th class="text-start px-3 py-2">{{ __("Item") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Qty") }}</th>
+						<th class="text-start px-3 py-2">{{ __("UOM") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Est. rate") }}</th>
+						<th class="text-end px-3 py-2">{{ __("Amount") }}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -458,7 +459,7 @@ const breadcrumbs = computed(() => [
 							<span class="text-ink-900">{{ it.item_name || it.item_code }}</span>
 							<span
 								v-if="it.item_name && it.item_code !== it.item_name"
-								class="text-[10px] font-mono text-ink-400 ml-1.5"
+								class="text-[10px] font-mono text-ink-400 ms-1.5"
 								>{{ it.item_code }}</span
 							>
 							<span
@@ -483,14 +484,14 @@ const breadcrumbs = computed(() => [
 								__("Uncoded")
 							}}</span>
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ it.qty }}
 						</td>
 						<td class="px-3 py-2 text-ink-500">{{ it.uom || "—" }}</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-700">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ it.rate ? fmtINR(it.rate) : "—" }}
 						</td>
-						<td class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium">
+						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
 							{{ it.amount ? fmtINR(it.amount) : "—" }}
 						</td>
 					</tr>

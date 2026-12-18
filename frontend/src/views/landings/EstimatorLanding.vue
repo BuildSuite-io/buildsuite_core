@@ -6,7 +6,7 @@ import { ACCESS_LABEL, workspaceMetric } from "@/data/workspaces";
 import { useDataStore } from "@/stores";
 import LandingShell from "@/layouts/LandingShell.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
-import { fmtCompactINR, fmtDate } from "@/utils/format";
+import { fmtCompactINR, fmtDate, LATN_DATE, dateLocale } from "@/utils/format";
 
 const ROLE_ID = "estimator";
 const role = ROLES.find((r) => r.id === ROLE_ID);
@@ -19,7 +19,8 @@ const store = useDataStore();
 const ESTIMATOR_USER_ID = "USR-003";
 
 const today = new Date();
-const todayLabel = today.toLocaleDateString("en-IN", {
+const todayLabel = today.toLocaleDateString(dateLocale(), {
+	...LATN_DATE,
 	weekday: "long",
 	day: "2-digit",
 	month: "short",
@@ -65,59 +66,65 @@ const tiles = computed(() =>
 			<div class="flex items-center gap-3 mb-2">
 				<span :class="role.color" class="w-2.5 h-2.5 rounded-full"></span>
 				<p class="text-xs text-ink-500 uppercase tracking-wider font-medium">
-					{{ role.shortName }} · Estimating desk
+					{{ __("{0} · Estimating desk", [role.shortName]) }}
 				</p>
 			</div>
 			<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">
-				BOQs to estimate this week
+				{{ __("BOQs to estimate this week") }}
 			</h1>
 			<p class="text-sm text-ink-500 mt-1">
 				{{ todayLabel }} ·
-				<span class="text-ink-700 font-medium"
-					>{{ draftBoqs.length }} draft BOQ{{ draftBoqs.length === 1 ? "" : "s" }}</span
-				>
+				<span class="text-ink-700 font-medium">{{
+					draftBoqs.length === 1
+						? __("{0} draft BOQ", [draftBoqs.length])
+						: __("{0} draft BOQs", [draftBoqs.length])
+				}}</span>
 			</p>
 
 			<!-- KPIs -->
 			<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Active estimates
+						{{ __("Active estimates") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">
 						{{ store.draftBoqsCount }}
 					</div>
 					<div class="text-[11px] text-ink-400 mt-0.5">
-						Draft BOQs awaiting submission
+						{{ __("Draft BOQs awaiting submission") }}
 					</div>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Tenders due
+						{{ __("Tenders due") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">—</div>
-					<div class="text-[11px] text-ink-400 mt-0.5">This week</div>
+					<div class="text-[11px] text-ink-400 mt-0.5">{{ __("This week") }}</div>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Avg win rate
+						{{ __("Avg win rate") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">62%</div>
-					<div class="text-[11px] text-ink-400 mt-0.5">Last 12 months</div>
+					<div class="text-[11px] text-ink-400 mt-0.5">{{ __("Last 12 months") }}</div>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-xl p-4">
 					<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-						Approved BOQs
+						{{ __("Approved BOQs") }}
 					</div>
 					<div class="text-2xl font-semibold text-ink-900 mt-1">
 						{{ store.activeBoqsCount }}
 					</div>
-					<div class="text-[11px] text-ink-400 mt-0.5">In execution as templates</div>
+					<div class="text-[11px] text-ink-400 mt-0.5">
+						{{ __("In execution as templates") }}
+					</div>
 				</div>
 			</div>
 
 			<!-- Recent estimates -->
-			<h2 class="text-sm font-semibold text-ink-900 mt-10 mb-3">Recent estimates</h2>
+			<h2 class="text-sm font-semibold text-ink-900 mt-10 mb-3">
+				{{ __("Recent estimates") }}
+			</h2>
 			<div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
 				<div class="divide-y divide-ink-100">
 					<RouterLink
@@ -139,7 +146,7 @@ const tiles = computed(() =>
 								{{ b.projectName }} · {{ fmtDate(b.preparedDate) }}
 							</div>
 						</div>
-						<div class="text-right flex-shrink-0">
+						<div class="text-end flex-shrink-0">
 							<div class="text-sm font-semibold text-ink-900 tabular-nums">
 								{{ fmtCompactINR(b.plannedAmount) }}
 							</div>
@@ -150,17 +157,18 @@ const tiles = computed(() =>
 						v-if="!recentEstimates.length"
 						class="px-4 py-8 text-center text-sm text-ink-400"
 					>
-						No draft BOQs ·
+						{{ __("No draft BOQs ·") }}
 						<RouterLink to="/boq" class="text-brand-600 hover:underline"
-							>Open Estimation →</RouterLink
+							>{{ __("Open Estimation") }}
+							<span class="bidi-arrow">→</span></RouterLink
 						>
 					</div>
 				</div>
 				<div
 					v-if="draftValueTotal > 0"
-					class="px-4 py-2 bg-ink-50 text-[11px] text-ink-600 text-right"
+					class="px-4 py-2 bg-ink-50 text-[11px] text-ink-600 text-end"
 				>
-					Combined planned value across shown drafts:
+					{{ __("Combined planned value across shown drafts:") }}
 					<span class="font-medium tabular-nums">{{
 						fmtCompactINR(draftValueTotal)
 					}}</span>
@@ -168,7 +176,9 @@ const tiles = computed(() =>
 			</div>
 
 			<!-- Your workspaces -->
-			<h2 class="text-sm font-semibold text-ink-900 mt-10 mb-3">Your workspaces</h2>
+			<h2 class="text-sm font-semibold text-ink-900 mt-10 mb-3">
+				{{ __("Your workspaces") }}
+			</h2>
 			<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
 				<RouterLink
 					v-for="t in tiles"

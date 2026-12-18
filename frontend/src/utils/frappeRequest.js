@@ -83,10 +83,24 @@ export async function withCsrfRetry(run) {
 	}
 }
 
+/** A GET sends its params in the address, and frappe-ui writes every value there as text, so an
+ * unset one would reach the server as the word "undefined" or "null" (a filter of "undefined" is
+ * refused, a project of "undefined" matches nothing). Unset params are left out instead, so the
+ * server sees them as not given. A POST body is JSON, which already drops undefined. */
+export function withoutUnsetParams(options) {
+	if ((options.method || "").toUpperCase() !== "GET" || !options.params) return options;
+	const params = {};
+	for (const [key, value] of Object.entries(options.params)) {
+		if (value !== undefined && value !== null) params[key] = value;
+	}
+	return { ...options, params };
+}
+
 export function frappeRequest(options = {}) {
 	// onError is called once, with the final error, not for a first attempt that is retried.
 	const { onError, ...rest } = options;
-	return withCsrfRetry(() => baseFrappeRequest(rest)).catch((err) => {
+	const request = withoutUnsetParams(rest);
+	return withCsrfRetry(() => baseFrappeRequest(request)).catch((err) => {
 		if (onError) onError(err);
 		throw err;
 	});

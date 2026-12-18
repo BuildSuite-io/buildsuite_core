@@ -11,11 +11,6 @@ app_license = "mit"
 # (frontend/src/utils/appRoute.js) to match. Keep all three in sync.
 APP_ROUTE = "core"
 
-# BuildSuite Field: the phone app for the site team, an installable PWA served at /field
-# (www/field.{py,html}). Its service worker and web manifest are served by FieldAppFiles at
-# /field-sw.js and /field.webmanifest (see buildsuite_core/field_app).
-FIELD_ROUTE = "field"
-
 # Apps
 # ------------------
 
@@ -41,25 +36,16 @@ add_to_apps_screen = [
 		"route": f"/{APP_ROUTE}/todo",
 		"has_permission": "buildsuite_core.api.permission.has_app_permission",
 	},
-	# BuildSuite Field (/field) is a separate page, so it gets its own tile. Same gate as
-	# the page itself (www/field.py): anyone who may open BuildSuite may open Field.
-	{
-		"name": "buildsuite_field",
-		"logo": "/assets/buildsuite_core/images/field/icon-192.png",
-		"title": "BuildSuite Field",
-		"route": f"/{FIELD_ROUTE}",
-		"has_permission": "buildsuite_core.api.permission.has_app_permission",
-	},
 ]
 
 website_route_rules = [
 	{"from_route": f"/{APP_ROUTE}/<path:app_path>", "to_route": APP_ROUTE},
 	{"from_route": f"/{APP_ROUTE}", "to_route": APP_ROUTE},
-	{"from_route": f"/{FIELD_ROUTE}/<path:app_path>", "to_route": FIELD_ROUTE},
-	{"from_route": f"/{FIELD_ROUTE}", "to_route": FIELD_ROUTE},
 ]
 
-page_renderer = ["buildsuite_core.field_app.FieldAppFiles"]
+# The other BuildSuite apps (each its own page, e.g. BuildSuite Field at /field from BuildSuite
+# Pro) are not declared here: an installed app lists itself in its own hooks.py with
+# `buildsuite_apps`, and Core's app switcher shows it (buildsuite_core.sdk.apps).
 
 # Includes in <head>
 # ------------------
@@ -142,7 +128,9 @@ after_install = "buildsuite_core.install.after_install"
 # Name of the app being installed is passed as an argument
 
 # before_app_install = "buildsuite_core.utils.before_app_install"
-# after_app_install = "buildsuite_core.utils.after_app_install"
+# Another app's buildsuite_workspace_shortcuts are synced when it is installed (and after every
+# migrate, install.after_migrate), and removed when it is uninstalled.
+after_app_install = "buildsuite_core.sdk.workspaces.after_app_install"
 
 # Integration Cleanup
 # -------------------
@@ -150,7 +138,7 @@ after_install = "buildsuite_core.install.after_install"
 # Name of the app being uninstalled is passed as an argument
 
 # before_app_uninstall = "buildsuite_core.utils.before_app_uninstall"
-# after_app_uninstall = "buildsuite_core.utils.after_app_uninstall"
+after_app_uninstall = "buildsuite_core.sdk.workspaces.after_app_uninstall"
 
 # Build
 # ------------------
@@ -177,6 +165,8 @@ permission_query_conditions = {
 	"Scope Change Order": "buildsuite_core.permissions.sco.get_sco_permission_query",
 	# Stock Entry: each purpose (Material Issue / Transfer / Receipt) has its own readers.
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.get_stock_entry_permission_query",
+	# The PM, QS and site team read purchase orders on their own projects only (persona visibility).
+	"Purchase Order": "buildsuite_core.permissions.purchase_order.get_purchase_order_permission_query",
 	# Petty Cash Request + Expense Entry are scoped NATIVELY: `owner` is the beneficiary
 	# (utils/beneficiary_owner), so Role-Permission-Manager "Only If Creator" (if_owner) shows a
 	# record to the person it is for — no permission_query_conditions hook needed.
@@ -191,10 +181,33 @@ has_permission = {
 	"Scope Change Order": "buildsuite_core.permissions.sco.has_sco_permission",
 	"Stock Entry": "buildsuite_core.permissions.stock_entry.has_stock_entry_permission",
 	# The Director's write / submit is for the workflow status steps of a submitted document only.
-	"Purchase Order": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
+	# The PM, QS and site team open purchase orders on their own projects only.
+	"Purchase Order": [
+		"buildsuite_core.permissions.procurement_status.has_status_step_permission",
+		"buildsuite_core.permissions.purchase_order.has_purchase_order_permission",
+	],
 	"Material Request": "buildsuite_core.permissions.procurement_status.has_status_step_permission",
 	# Petty Cash Request + Expense Entry: native if_owner on `owner` (the beneficiary) — no hook.
 }
+
+# The project scope registry (permissions/project_scope.REGISTRY): purchase orders, receipts,
+# requests, work orders, bills, invoices, suppliers, customers, addresses and contacts are narrowed
+# to what reaches the user's projects. One query hook and one has_permission hook per registered
+# doctype, added after any hook the doctype already has (both must pass).
+from buildsuite_core.permissions import project_scope as _project_scope
+
+
+def _with_hook(existing, hook):
+	if not existing:
+		return hook
+	return [*(existing if isinstance(existing, list) else [existing]), hook]
+
+
+for _doctype in _project_scope.SCOPED_DOCTYPES:
+	permission_query_conditions[_doctype] = _with_hook(
+		permission_query_conditions.get(_doctype), _project_scope.QUERY_HOOK
+	)
+	has_permission[_doctype] = _with_hook(has_permission.get(_doctype), _project_scope.HAS_PERMISSION_HOOK)
 
 # Extend (not replace) three controllers, Frappe v16's extend_doctype_class: the class is mixed in
 # ahead of the doctype's controller, so ERPNext's and other apps' (hrms overrides Project and

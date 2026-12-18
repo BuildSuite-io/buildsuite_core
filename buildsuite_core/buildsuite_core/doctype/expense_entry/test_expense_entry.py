@@ -14,7 +14,6 @@ EXTRA_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 IGNORE_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 
 
-
 class IntegrationTestExpenseEntry(IntegrationTestCase):
 	"""
 	Integration tests for ExpenseEntry.
@@ -172,6 +171,8 @@ class TestExpenseEntry(BuildSuiteTestCase):
 
 		from buildsuite_core.api.expense_entry import save_expense
 
+		# A role that raises its own expenses (save_expense checks Expense Entry create).
+		frappe.get_doc("User", self.user).add_roles("BuildSuite Store Keeper")
 		frappe.set_user(self.user)
 		try:
 			res = save_expense(
@@ -179,7 +180,9 @@ class TestExpenseEntry(BuildSuiteTestCase):
 					{
 						"project": self.project,
 						"paid_from": "petty",
-						"rows": [{"expense_account": self._expense_account(), "amount": 500, "description": "Fuel"}],
+						"rows": [
+							{"expense_account": self._expense_account(), "amount": 500, "description": "Fuel"}
+						],
 					}
 				)
 			)
@@ -190,6 +193,78 @@ class TestExpenseEntry(BuildSuiteTestCase):
 		self.assertEqual(doc.employee, self.employee)
 		self.assertEqual(doc.paid_from, "Petty Cash")
 		self.assertEqual(doc.docstatus, 0)
+
+	def test_save_expense_refuses_a_user_without_create(self):
+		"""save_expense saves with the person's own permission: a user who may not create an
+		Expense Entry is refused, and nothing is written."""
+		import json
+
+		from buildsuite_core.api.expense_entry import save_expense
+
+		before = frappe.db.count("Expense Entry")
+		frappe.set_user(self.user)  # an Employee-linked user with no BuildSuite role
+		try:
+			self.assertRaises(
+				frappe.PermissionError,
+				save_expense,
+				json.dumps(
+					{
+						"project": self.project,
+						"paid_from": "petty",
+						"rows": [{"expense_account": self._expense_account(), "amount": 500}],
+					}
+				),
+			)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.count("Expense Entry"), before)
+
+	def test_finance_raises_an_expense_for_another_holder(self):
+		"""The beneficiary owner model still works without a bypass: an Accountant raises an
+		expense for another holder, who becomes its owner, the Accountant its raiser; the holder
+		then edits their draft."""
+		import json
+
+		from buildsuite_core.api.expense_entry import save_expense
+
+		accountant = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"ee-acc-{self._n}@example.com",
+				"first_name": "EE Accountant",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		accountant.add_roles("BuildSuite Accountant")
+		frappe.get_doc("User", self.user).add_roles("BuildSuite Store Keeper")
+
+		payload = {
+			"project": self.project,
+			"paid_from": "petty",
+			"employee": self.employee,
+			"rows": [{"expense_account": self._expense_account(), "amount": 300}],
+		}
+		frappe.set_user(accountant.name)
+		try:
+			name = save_expense(json.dumps(payload))["name"]
+		finally:
+			frappe.set_user("Administrator")
+
+		owner, raised_by, employee = frappe.db.get_value(
+			"Expense Entry", name, ["owner", "raised_by", "employee"]
+		)
+		self.assertEqual(employee, self.employee)
+		self.assertEqual(owner, self.user)
+		self.assertEqual(raised_by, accountant.name)
+
+		frappe.set_user(self.user)
+		try:
+			save_expense(
+				json.dumps({**payload, "name": name, "rows": [{**payload["rows"][0], "amount": 350}]})
+			)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value("Expense Entry", name, "total_amount"), 350)
 
 	def test_save_expense_company_mode_requires_account(self):
 		import json

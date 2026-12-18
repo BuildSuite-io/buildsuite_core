@@ -29,7 +29,10 @@ import StatusBadge from "@/components/StatusBadge.vue";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const { canEdit, canDelete, canCreate } = usePermissions();
+const { canEdit, canDelete, canCreate, canReadLevel } = usePermissions();
+// A work order's Value is permission level 1 (the site team read quantities only): not asked for,
+// and no Value / % Billed columns, for someone without it.
+const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
 const adapter = createDataAdapter(useDataStore()); // delete only
 const { projectName } = useProjectNames();
 const { errors, applyServerErrors, setErrors } = useFormErrors({
@@ -55,7 +58,13 @@ watch(() => props.id, load, { immediate: true });
 
 // Linked Work Orders for this subcontractor.
 const wosRes = useDocTypeList("Subcontractor Work Order", {
-	fields: ["name", "project", "date", "total_value", "docstatus"],
+	fields: [
+		"name",
+		"project",
+		"date",
+		...(canReadRates.value ? ["total_value"] : []),
+		"docstatus",
+	],
 	filters: [["subcontractor", "=", props.id]],
 	orderBy: "date desc",
 	pageLength: 0,
@@ -168,7 +177,7 @@ async function onDelete() {
 		await adapter.remove("Supplier", props.id);
 		router.push("/subcontractors");
 	} catch (err) {
-		showToast(applyServerErrors(err) ?? "Failed to delete subcontractor", "error");
+		showToast(applyServerErrors(err) ?? __("Failed to delete subcontractor"), "error");
 	}
 }
 
@@ -286,12 +295,14 @@ const breadcrumbs = computed(() => [
 					<table class="w-full text-xs">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
-								<th class="text-left px-3 py-2">{{ __("WO") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Project") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Date") }}</th>
-								<th class="text-right px-3 py-2">{{ __("Value") }}</th>
-								<th class="text-right px-3 py-2">{{ __("% Billed") }}</th>
-								<th class="text-left px-3 py-2">{{ __("Status") }}</th>
+								<th class="text-start px-3 py-2">{{ __("WO") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Project") }}</th>
+								<th class="text-start px-3 py-2">{{ __("Date") }}</th>
+								<template v-if="canReadRates">
+									<th class="text-end px-3 py-2">{{ __("Value") }}</th>
+									<th class="text-end px-3 py-2">{{ __("% Billed") }}</th>
+								</template>
+								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -318,14 +329,16 @@ const breadcrumbs = computed(() => [
 									{{ projectName(wo.project) }}
 								</td>
 								<td class="px-3 py-2 text-ink-500">{{ fmtDate(wo.date) }}</td>
-								<td
-									class="px-3 py-2 text-right tabular-nums text-ink-900 font-medium"
-								>
-									{{ fmtCompactINR(wo.total_value) }}
-								</td>
-								<td class="px-3 py-2 text-right tabular-nums text-ink-700">
-									{{ woPercentBilled(wo) }}%
-								</td>
+								<template v-if="canReadRates">
+									<td
+										class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
+									>
+										{{ fmtCompactINR(wo.total_value) }}
+									</td>
+									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
+										{{ woPercentBilled(wo) }}%
+									</td>
+								</template>
 								<td class="px-3 py-2">
 									<StatusBadge
 										:status="

@@ -8,7 +8,7 @@ from frappe.utils import get_system_timezone
 from frappe.utils.jinja_globals import is_rtl
 
 from buildsuite_core.api.permission import has_app_permission
-from buildsuite_core.sdk import SDK_VERSION, get_customisations, get_extension_entries
+from buildsuite_core.sdk import SDK_VERSION, get_apps, get_customisations, get_extension_entries
 
 no_cache = 1
 
@@ -80,6 +80,8 @@ def get_boot():
 			"buildsuite_extensions": get_extension_entries(),
 			# Site-level customisations stored as data (BuildSuite Customisation).
 			"buildsuite_customisations": get_customisations(),
+			# Other BuildSuite apps installed on this site, for the app switcher (buildsuite_apps hook).
+			"buildsuite_apps": get_apps(),
 		}
 	)
 
@@ -88,8 +90,7 @@ FRONTEND_BASE = "/assets/buildsuite_core/frontend/"
 
 
 def get_frontend_assets(page: str = "index.html"):
-	"""The built script, styles and preloads of one frontend page: index.html (/core) or
-	field.html (/field)."""
+	"""The built script, styles and preloads of a frontend page (index.html: /core)."""
 	manifest_path = Path(frappe.get_app_path("buildsuite_core", "public", "frontend", "manifest.json"))
 	if not manifest_path.exists():
 		return None
@@ -98,8 +99,8 @@ def get_frontend_assets(page: str = "index.html"):
 
 def page_assets(manifest: dict, page: str):
 	"""A page's entry script, its styles and the scripts to preload, from the Vite build manifest.
-	The two pages share chunks (Vue, the session, the base styles), so the styles of every chunk
-	the entry imports are included, not only the entry's own."""
+	The styles of every chunk the entry imports are included, not only the entry's own (a page
+	loses its base styles otherwise when the build has more than one page)."""
 	entry = manifest.get(page)
 	if not entry:
 		return None

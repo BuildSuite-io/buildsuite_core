@@ -16,6 +16,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.roles import ADMIN_ROLES
+
 # The fallback when neither the project nor the company says. The one literal 8 in workforce code.
 DEFAULT_FULL_DAY_HOURS = 8
 
@@ -59,8 +61,6 @@ def get_full_day_hours(project: str | None = None, company: str | None = None) -
 
 
 # --- doc_events ------------------------------------------------------------------------------
-
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 
 
 def validate_company_full_day_hours(doc, method=None):

@@ -11,8 +11,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
+from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
 from buildsuite_core.utils.project import default_company
-from buildsuite_core.utils.session import as_administrator
 
 SI = "Sales Invoice"
 PE = "Payment Entry"
@@ -369,19 +369,15 @@ def save_invoice(payload: str):
 			frappe.throw(_("Tax account {0} does not belong to company {1}.").format(t.account_head, company))
 
 	si.flags.ignore_permissions = True
-	# set_missing_values / validate pull the customer's party details (default Address, receivable
-	# Account, …). On older ERPNext, rendering the address_display enforces the CALLER's read
-	# permission on that Address, so a user restricted by a User Permission (Company / Customer /
-	# Address) fails with "no access to this document: Address - <name>", even though this is
-	# server-side plumbing on their behalf and the real rules (company, tax account) are enforced
-	# above. frappe.permissions.has_permission honours neither the global nor the doc-level ignore
-	# flag for that nested read — only Administrator — so build + save under an elevated context,
-	# then restore the real owner. Mirrors save_bill.
+	# set_missing_values / validate pull the customer's party details (default Address and Contact,
+	# receivable Account, ...). Rendering the address checks the person's own read on that Address,
+	# which Frappe clears for no ignore flag: whoever writes invoices reads Address and Contact,
+	# narrowed to the parties on their projects (permissions/project_scope), so the invoice is built
+	# and saved as the person. Mirrors save_bill, owner restore included.
 	actual_user = frappe.session.user
 	was_new = si.is_new()
-	with as_administrator():
-		si.set_missing_values()
-		si.save()
+	si.set_missing_values()
+	si.save()
 	restore = {"modified_by": actual_user}
 	if was_new:
 		restore["owner"] = actual_user
@@ -526,6 +522,7 @@ def record_advance(
 
 	if not customer:
 		frappe.throw(_("Customer is required."))
+	check_can_record_advance("Customer", customer)
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an amount greater than zero."))
@@ -557,7 +554,6 @@ def record_advance(
 	pe.reference_no = reference_no or "Advance"
 	pe.reference_date = date or nowdate()
 	pe.custom_is_bs_advance = 1  # durable marker — a fully-consumed advance must never read as a receipt
-	pe.flags.ignore_permissions = True
 	pe.set_missing_values()
 	pe.insert()
 	pe.submit()
@@ -666,6 +662,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a customer advance against this invoice, reducing its outstanding."""
 	si = frappe.get_doc(SI, name)
 	si.check_permission("write")
+	check_can_adjust_advance()
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an allocation greater than zero."))
@@ -730,6 +727,7 @@ def unlink_advance(name: str, payment_entry: str):
 	Payment Entry from a submitted invoice (native Unreconcile Payment)."""
 	si = frappe.get_doc(SI, name)
 	si.check_permission("write")
+	check_can_adjust_advance()
 	if si.docstatus == 0:
 		si.set(
 			"advances",
@@ -738,23 +736,9 @@ def unlink_advance(name: str, payment_entry: str):
 		si.flags.ignore_permissions = True
 		si.save()
 	elif si.docstatus == 1:
-		from erpnext.accounts.doctype.unreconcile_payment.unreconcile_payment import (
-			create_unreconcile_doc_for_selection,
-		)
+		from buildsuite_core.utils.payment import unreconcile_advance
 
-		create_unreconcile_doc_for_selection(
-			frappe.as_json(
-				[
-					{
-						"company": si.company,
-						"voucher_type": PE,
-						"voucher_no": payment_entry,
-						"against_voucher_type": SI,
-						"against_voucher_no": si.name,
-					}
-				]
-			)
-		)
+		unreconcile_advance(si.company, payment_entry, SI, si.name)
 	else:
 		frappe.throw(_("Nothing to unlink on a cancelled invoice."))
 	return {"payment": _payment_summary(name)}

@@ -1,3 +1,4 @@
+import { LATN } from "./format";
 // Subcontractor manpower: the frontend half of the rules. Mirrors
 // buildsuite_core/utils/subcon_manpower.py, which decides; this only previews.
 //
@@ -90,4 +91,5 @@ export function costCodeToRow(cc) {
 	};
 }
 
-export const fmtQty = (n) => r2(n).toLocaleString(undefined, { maximumFractionDigits: 2 });
+export const fmtQty = (n) =>
+	r2(n).toLocaleString(undefined, { ...LATN, maximumFractionDigits: 2 });

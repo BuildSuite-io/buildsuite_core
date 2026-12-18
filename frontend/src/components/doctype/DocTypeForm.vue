@@ -27,6 +27,7 @@ import DocTypeFieldControl from "@/components/doctype/DocTypeFieldControl.vue";
 import DocTypeChildTable from "@/components/doctype/DocTypeChildTable.vue";
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { runDocHook } from "@/sdk/registry";
+import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	doctype: { type: String, required: true },
@@ -283,7 +284,7 @@ async function load() {
 		}
 		snapshot();
 	} catch (err) {
-		formError.value = err.message || "Failed to load record.";
+		formError.value = err.message || __("Failed to load record.");
 	} finally {
 		loading.value = false;
 		await nextTick();
@@ -359,11 +360,11 @@ async function onSave() {
 		const isNew = !isEdit.value;
 		const doc = isNew ? await insertRecord(payload) : await saveRecord(payload);
 		await runDocHook(props.doctype, "afterSave", doc, { isNew });
-		showToast(isEdit.value ? "Saved." : "Created.");
+		showToast(isEdit.value ? __("Saved.") : __("Created."));
 		if (!isEdit.value && doc?.name) goEdit(doc.name);
 		else await load();
 	} catch (err) {
-		formError.value = err.message || "Save failed.";
+		formError.value = err.message || __("Save failed.");
 	} finally {
 		busy.value = false;
 	}
@@ -376,10 +377,10 @@ async function onSubmit() {
 	try {
 		await saveRecord({ ...form }); // persist edits before submitting
 		await submitRecord(props.doctype, props.name);
-		showToast("Submitted.");
+		showToast(__("Submitted."));
 		await load();
 	} catch (err) {
-		formError.value = err.message || "Submit failed.";
+		formError.value = err.message || __("Submit failed.");
 	} finally {
 		busy.value = false;
 	}
@@ -387,19 +388,19 @@ async function onSubmit() {
 
 async function onCancel() {
 	const ok = await confirmDialog({
-		title: `Cancel ${props.name}?`,
-		message: "This cancels the submitted document.",
-		confirmLabel: "Cancel document",
+		title: __("Cancel {0}?", [props.name]),
+		message: __("This cancels the submitted document."),
+		confirmLabel: __("Cancel document"),
 		destructive: true,
 	});
 	if (!ok) return;
 	busy.value = true;
 	try {
 		await cancelRecord(props.doctype, props.name);
-		showToast("Cancelled.");
+		showToast(__("Cancelled."));
 		await load();
 	} catch (err) {
-		formError.value = err.message || "Cancel failed.";
+		formError.value = err.message || __("Cancel failed.");
 	} finally {
 		busy.value = false;
 	}
@@ -407,18 +408,18 @@ async function onCancel() {
 
 async function onAmend() {
 	const ok = await confirmDialog({
-		title: `Amend ${props.name}?`,
-		message: "Creates a fresh editable draft copy; the original stays cancelled.",
-		confirmLabel: "Amend",
+		title: __("Amend {0}?", [props.name]),
+		message: __("Creates a fresh editable draft copy; the original stays cancelled."),
+		confirmLabel: __("Amend"),
 	});
 	if (!ok) return;
 	busy.value = true;
 	try {
 		const res = await amendRecord(props.doctype, props.name);
-		showToast("Amended — a draft was created.");
+		showToast(__("Amended — a draft was created."));
 		goEdit(res.name);
 	} catch (err) {
-		formError.value = err.message || "Amend failed.";
+		formError.value = err.message || __("Amend failed.");
 	} finally {
 		busy.value = false;
 	}
@@ -426,19 +427,19 @@ async function onAmend() {
 
 async function onDelete() {
 	const ok = await confirmDialog({
-		title: `Delete ${props.name}?`,
-		message: "This permanently removes the record.",
-		confirmLabel: "Delete",
+		title: __("Delete {0}?", [props.name]),
+		message: __("This permanently removes the record."),
+		confirmLabel: __("Delete"),
 		destructive: true,
 	});
 	if (!ok) return;
 	busy.value = true;
 	try {
 		await deleteRecord(props.doctype, props.name);
-		showToast("Deleted.");
+		showToast(__("Deleted."));
 		goList();
 	} catch (err) {
-		formError.value = err.message || "Delete failed.";
+		formError.value = err.message || __("Delete failed.");
 		busy.value = false;
 	}
 }
@@ -453,7 +454,9 @@ const DANGER =
 	<div>
 		<div v-if="isEdit && submittable" class="mb-4 flex items-center gap-2">
 			<StatusBadge :status="statusLabel" />
-			<span v-if="isDraft" class="text-[11px] text-ink-500">Not submitted yet.</span>
+			<span v-if="isDraft" class="text-[11px] text-ink-500">{{
+				__("Not submitted yet.")
+			}}</span>
 		</div>
 
 		<div
@@ -464,7 +467,7 @@ const DANGER =
 		</div>
 
 		<div v-if="metaLoading || loading" class="text-sm text-ink-500 py-10 text-center">
-			Loading…
+			{{ __("Loading…") }}
 		</div>
 
 		<form v-else @submit.prevent="onSave">
@@ -498,7 +501,7 @@ const DANGER =
 						:disabled="busy"
 						@click="onSubmit"
 					>
-						Submit
+						{{ __("Submit") }}
 					</button>
 					<button
 						v-if="perms.delete && !single"
@@ -507,7 +510,7 @@ const DANGER =
 						:disabled="busy"
 						@click="onDelete"
 					>
-						Delete
+						{{ __("Delete") }}
 					</button>
 				</template>
 
@@ -520,7 +523,7 @@ const DANGER =
 						:disabled="busy"
 						@click="onCancel"
 					>
-						Cancel
+						{{ __("Cancel") }}
 					</button>
 				</template>
 
@@ -533,7 +536,7 @@ const DANGER =
 						:disabled="busy"
 						@click="onAmend"
 					>
-						Amend
+						{{ __("Amend") }}
 					</button>
 					<button
 						v-if="perms.delete"
@@ -542,11 +545,11 @@ const DANGER =
 						:disabled="busy"
 						@click="onDelete"
 					>
-						Delete
+						{{ __("Delete") }}
 					</button>
 				</template>
 
-				<button type="button" :class="SECONDARY" @click="goList">Back</button>
+				<button type="button" :class="SECONDARY" @click="goList">{{ __("Back") }}</button>
 			</div>
 
 			<!-- Tabs (Tab Break fields) -->

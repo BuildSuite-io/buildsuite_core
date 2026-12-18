@@ -1,8 +1,7 @@
 <script setup>
 // Shared workspace shortcut tile. Session 40 — extracted from
 // SiteExecutionWorkspace.vue so every workspace landing (Site Execution,
-// the 11 PlaceholderView-backed workspaces, AccountingWorkspace, and the
-// Reports group) renders the same tile shape:
+// the PlaceholderView-backed workspaces and the Reports group) renders the same tile shape:
 //
 //   [icon]  Label                              →
 //           one-line description in ink-500
@@ -14,9 +13,8 @@
 //   - right arrow in ink-300, hovers to brand-500
 //   - description is optional; tiles without it stay vertically clean
 //
-// External / non-router targets pass `href` instead of `to`. `prevent` is
-// used by the AccountingWorkspace stubs whose shortcut targets aren't wired
-// in the prototype.
+// External / non-router targets pass `href` instead of `to`. `prevent` makes
+// a tile that does not navigate (a stub whose target isn't wired yet).
 
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
@@ -30,9 +28,10 @@ const props = defineProps({
 	icon: { type: String, default: "📌" },
 	label: { type: String, required: true },
 	description: { type: String, default: "" },
-	// Set true when the click should NOT navigate (stub tiles, e.g.
-	// AccountingWorkspace's illustrative shortcuts).
+	// Set true when the click should NOT navigate (stub tiles).
 	prevent: { type: Boolean, default: false },
+	// An external address (`href`): opens in a new tab, without access to this window.
+	external: { type: Boolean, default: false },
 	// Persona-caps entity this tile opens (e.g. "materialRequest"). When set, the tile is only
 	// rendered for personas that can READ it — so a workspace never shows a shortcut to something
 	// the persona has no access to. Omitted (reports, dashboards) → always shown.
@@ -51,6 +50,7 @@ const tag = computed(() => {
 const bindings = computed(() => {
 	if (props.prevent) return { href: props.href || "#" };
 	if (props.to) return { to: props.to };
+	if (props.external) return { href: props.href, target: "_blank", rel: "noopener noreferrer" };
 	return { href: props.href || "#" };
 });
 const iconSlug = computed(() => resolveWorkspaceIconSlug(props.icon));
@@ -100,7 +100,7 @@ function onClick(e) {
 				<slot />
 			</div>
 			<svg
-				class="w-4 h-4 text-ink-300 group-hover:text-brand-500 transition-colors"
+				class="w-4 h-4 text-ink-300 group-hover:text-brand-500 transition-colors rtl:-scale-x-100"
 				viewBox="0 0 24 24"
 				fill="none"
 				stroke="currentColor"

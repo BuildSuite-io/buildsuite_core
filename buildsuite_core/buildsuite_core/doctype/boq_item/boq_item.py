@@ -7,28 +7,28 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
+from buildsuite_core.sdk.hooks import call_hooks
 
 _QUANTITY_SOURCES = ("Manual", "Assembly", "Template", "Takeoff")
 
 
-def roll_up_item_rate(item_name):
+def roll_up_item_rate(item_name, recompute=True):
 	"""Recompute an assembly item's rate as the sum of its sub-items' per-unit
 	amounts, refresh its planned/actual amounts, and roll the BOQ totals.
 
 	Called from the BOQ Sub Item controller whenever a component is added, edited
 	or removed, so the parent item's rate always reflects its current components.
 	No-op during batch operations (explode / recalc set `boq_skip_rollup` and
-	recompute once at the end) or if the item is gone (mid-delete of the parent)."""
+	recompute once at the end) or if the item is gone (mid-delete of the parent).
+	``recompute=False`` leaves the BOQ totals to the caller, for a batch that rolls up many items
+	and then recomputes once."""
 	if frappe.flags.get("boq_skip_rollup"):
 		return
-	item = frappe.db.get_value(
-		"BOQ Item", item_name, ["planned_qty", "actual_qty", "boq"], as_dict=True
-	)
+	item = frappe.db.get_value("BOQ Item", item_name, ["planned_qty", "actual_qty", "boq"], as_dict=True)
 	if not item:
 		return
 	rate = sum(
-		flt(a)
-		for a in frappe.get_all("BOQ Sub Item", filters={"boq_item": item_name}, pluck="amount")
+		flt(a) for a in frappe.get_all("BOQ Sub Item", filters={"boq_item": item_name}, pluck="amount")
 	)
 	frappe.db.set_value(
 		"BOQ Item",
@@ -40,7 +40,12 @@ def roll_up_item_rate(item_name):
 		},
 		update_modified=True,
 	)
-	recompute_boq(item.boq)
+	# Extension point: the item's rate and amounts were written straight to the database (no
+	# document save, so no doc_events). Apps that keep figures off the item hook in here; it runs
+	# before the BOQ totals are recomputed, so a change the hook makes is included in them.
+	call_hooks("buildsuite_boq_item_rolled_up", item_name)
+	if recompute:
+		recompute_boq(item.boq)
 
 
 class BOQItem(Document):

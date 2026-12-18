@@ -79,10 +79,10 @@ const signed = (n) => `${n > 0 ? "+" : ""}${fmtQty(n)}`;
 				<table class="w-full text-xs">
 					<thead class="text-ink-500 uppercase tracking-wider text-[10px]">
 						<tr>
-							<th class="text-left px-3 py-2">{{ __("Line") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Claimed to date") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Recorded on site") }}</th>
-							<th class="text-right px-3 py-2">{{ __("Difference") }}</th>
+							<th class="text-start px-3 py-2">{{ __("Line") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Claimed to date") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Recorded on site") }}</th>
+							<th class="text-end px-3 py-2">{{ __("Difference") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -93,14 +93,14 @@ const signed = (n) => `${n > 0 ? "+" : ""}${fmtQty(n)}`;
 							:class="l.flagged ? 'bg-warning-50/50' : ''"
 						>
 							<td class="px-3 py-2 text-ink-900">{{ l.label }}</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ fmtQty(l.claimed) }}
 							</td>
-							<td class="px-3 py-2 text-right tabular-nums">
+							<td class="px-3 py-2 text-end tabular-nums">
 								{{ fmtQty(l.recorded) }}
 							</td>
 							<td
-								class="px-3 py-2 text-right tabular-nums font-medium"
+								class="px-3 py-2 text-end tabular-nums font-medium"
 								:class="l.flagged ? 'text-warning-700' : 'text-ink-500'"
 							>
 								{{ signed(l.diff) }}

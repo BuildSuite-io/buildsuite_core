@@ -1,5 +1,6 @@
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
+import { __ } from "@/utils/translate";
 
 // Live Project Finance › Bills endpoints for the SUPPLIER bill (buildsuite_core.api.supplier_bill.*).
 // A supplier bill IS an ERPNext Purchase Invoice; subcontractor bills use their own module.
@@ -10,7 +11,7 @@ async function call(method, args) {
 			params: args || {},
 		});
 	} catch (err) {
-		throw new Error(parseFrappeError(err).summary || "Request failed.");
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
 	}
 }
 
@@ -31,7 +32,9 @@ export const recordSupplierAdvance = (args) => call("record_advance", args);
 export const availableSupplierBillAdvances = (name) => call("available_advances", { name });
 export const linkSupplierBillAdvance = (args) => call("link_advance", args);
 export const unlinkSupplierBillAdvance = (args) => call("unlink_advance", args);
-export const listBillPayAccounts = () => call("list_pay_accounts", {});
+// Bank/Cash accounts to pay from: the given company's (a bill's own), else the default company's.
+export const listBillPayAccounts = (company) =>
+	call("list_pay_accounts", company ? { company } : {});
 export const getSupplierBillTaxRows = (template) => call("get_tax_template_rows", { template });
 export const getSupplierBillTerms = (name) => call("get_terms", { name });
 export const listSupplierBillPaymentModes = () => call("list_payment_modes", {});

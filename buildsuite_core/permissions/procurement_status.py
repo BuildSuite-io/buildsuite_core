@@ -24,7 +24,8 @@ from contextlib import contextmanager
 
 import frappe
 
-DIRECTOR = "BuildSuite Director"
+from buildsuite_core.permissions.roles import DIRECTOR
+
 _NARROWED = ("write", "submit")
 _FLAG = "buildsuite_workflow_step"
 

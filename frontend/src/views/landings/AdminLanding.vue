@@ -5,30 +5,24 @@ import { ROLES } from "@/data/roles";
 import { workspaceMetric } from "@/data/workspaces";
 import { useDataStore } from "@/stores";
 import LandingShell from "@/layouts/LandingShell.vue";
-import { fmtDate } from "@/utils/format";
+import { fmtDate, LATN_DATE, dateLocale } from "@/utils/format";
 
 const ROLE_ID = "admin";
 const role = ROLES.find((r) => r.id === ROLE_ID);
 const store = useDataStore();
 
 const today = new Date();
-const todayLabel = today.toLocaleDateString("en-IN", {
+const todayLabel = today.toLocaleDateString(dateLocale(), {
+	...LATN_DATE,
 	weekday: "long",
 	day: "2-digit",
 	month: "short",
 	year: "numeric",
 });
 
-// Workspace launcher — Admin sees all 12. Group by BuildSuite vs ERPNext per §12.2.
-const buildsuiteTiles = computed(() =>
-	store.workspaces
-		.filter((ws) => ws.group === "buildsuite")
-		.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
-);
-const erpnextTiles = computed(() =>
-	store.workspaces
-		.filter((ws) => ws.group === "erpnext")
-		.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
+// Workspace launcher: every workspace the registry returns, in its order.
+const workspaceTiles = computed(() =>
+	store.workspaces.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
 );
 
 // Recent activity feed — composed from any store entity that carries a meaningful
@@ -108,31 +102,40 @@ const systemHealth = [
 			<div class="flex items-center gap-3 mb-2">
 				<span :class="role.color" class="w-2.5 h-2.5 rounded-full"></span>
 				<p class="text-xs text-ink-500 uppercase tracking-wider font-medium">
-					{{ role.shortName }} · System overview
+					{{ __("{0} · System overview", [role.shortName]) }}
 				</p>
 			</div>
-			<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">All systems</h1>
+			<h1 class="text-2xl font-semibold text-ink-900 tracking-tight">
+				{{ __("All systems") }}
+			</h1>
 			<p class="text-sm text-ink-500 mt-1">
 				{{ todayLabel }} ·
-				<span class="text-ink-700 font-medium">{{ store.team.length }} users</span> ·
-				<span class="text-ink-700 font-medium">{{ store.projects.length }} projects</span>
+				<span class="text-ink-700 font-medium">{{
+					__("{0} users", [store.team.length])
+				}}</span>
 				·
-				<span class="text-ink-700 font-medium">12 workspaces installed</span>
+				<span class="text-ink-700 font-medium">{{
+					__("{0} projects", [store.projects.length])
+				}}</span>
+				·
+				<span class="text-ink-700 font-medium">{{
+					__("{0} workspaces", [workspaceTiles.length])
+				}}</span>
 			</p>
 
 			<!-- Workspace launcher -->
 			<section class="mt-10">
 				<div class="flex items-baseline justify-between mb-3">
-					<h2 class="text-sm font-semibold text-ink-900">BuildSuite Core</h2>
-					<span class="text-[11px] text-ink-500"
-						>{{ buildsuiteTiles.length }} workspace{{
-							buildsuiteTiles.length === 1 ? "" : "s"
-						}}</span
-					>
+					<h2 class="text-sm font-semibold text-ink-900">{{ __("Workspaces") }}</h2>
+					<span class="text-[11px] text-ink-500">{{
+						workspaceTiles.length === 1
+							? __("{0} workspace", [workspaceTiles.length])
+							: __("{0} workspaces", [workspaceTiles.length])
+					}}</span>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 					<RouterLink
-						v-for="t in buildsuiteTiles"
+						v-for="t in workspaceTiles"
 						:key="t.slug"
 						:to="t.to"
 						class="block bg-white border border-ink-200 rounded-xl p-4 hover:border-brand-400 hover:shadow-fp-md transition-all"
@@ -160,55 +163,18 @@ const systemHealth = [
 				</div>
 			</section>
 
-			<section class="mt-8">
-				<div class="flex items-baseline justify-between mb-3">
-					<div>
-						<h2 class="text-sm font-semibold text-ink-500">ERPNext</h2>
-					</div>
-					<span class="text-[11px] text-ink-500"
-						>{{ erpnextTiles.length }} workspace{{
-							erpnextTiles.length === 1 ? "" : "s"
-						}}</span
-					>
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-					<RouterLink
-						v-for="t in erpnextTiles"
-						:key="t.slug"
-						:to="t.to"
-						class="block bg-white border border-ink-200 rounded-xl p-4 hover:border-ink-300 transition-all"
-					>
-						<div class="flex items-start gap-3">
-							<div
-								class="w-10 h-10 rounded-lg bg-ink-50 flex items-center justify-center text-xl flex-shrink-0 opacity-80"
-							>
-								{{ t.icon }}
-							</div>
-							<div class="flex-1 min-w-0">
-								<div class="text-sm font-semibold text-ink-700">{{ t.name }}</div>
-								<div class="text-[11px] text-ink-500 mt-0.5 leading-snug">
-									{{ t.desc }}
-								</div>
-								<div
-									v-if="t.metric"
-									class="text-[11px] text-ink-500 font-medium mt-2"
-								>
-									{{ t.metric }}
-								</div>
-							</div>
-						</div>
-					</RouterLink>
-				</div>
-			</section>
-
 			<!-- Recent activity + System health -->
 			<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-10">
 				<div
 					class="lg:col-span-2 bg-white border border-ink-200 rounded-xl overflow-hidden"
 				>
 					<div class="px-4 py-3 border-b border-ink-200">
-						<h2 class="font-semibold text-ink-900 text-sm">Recent activity</h2>
-						<p class="text-[11px] text-ink-500 mt-0.5">Last 5 events from the store</p>
+						<h2 class="font-semibold text-ink-900 text-sm">
+							{{ __("Recent activity") }}
+						</h2>
+						<p class="text-[11px] text-ink-500 mt-0.5">
+							{{ __("Last 5 events from the store") }}
+						</p>
 					</div>
 					<div class="divide-y divide-ink-100">
 						<RouterLink
@@ -236,14 +202,16 @@ const systemHealth = [
 							v-if="!recentActivity.length"
 							class="px-4 py-8 text-center text-sm text-ink-400"
 						>
-							No activity yet.
+							{{ __("No activity yet.") }}
 						</div>
 					</div>
 				</div>
 
 				<div class="bg-white border border-ink-200 rounded-xl overflow-hidden">
 					<div class="px-4 py-3 border-b border-ink-200">
-						<h2 class="font-semibold text-ink-900 text-sm">System health</h2>
+						<h2 class="font-semibold text-ink-900 text-sm">
+							{{ __("System health") }}
+						</h2>
 					</div>
 					<div class="divide-y divide-ink-100">
 						<div

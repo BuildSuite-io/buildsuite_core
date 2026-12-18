@@ -5,33 +5,24 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { usePermissions } from "@/composables/usePermissions";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const { canRead } = usePermissions();
 
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{ label: "Field Employees", icon: "hard-hat", to: "/field-employees", cap: "fieldEmployee" },
-	{ label: "Crews", icon: "users-2", to: "/crews", cap: "crew" },
-	{
-		label: "Field Attendance",
-		icon: "clipboard-list",
-		to: "/field-attendance",
-		cap: "fieldAttendance",
-	},
-	{ label: "Timesheets", icon: "calendar", to: "/timesheets", cap: "fieldAttendance" },
-];
 </script>
 
 <template>
@@ -41,6 +32,9 @@ const shortcuts = [
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Workforce") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.workforce.top -->
+			<WorkspaceSlot workspace="workforce" position="top" />
 
 			<!-- Dashboard CTA tile -->
 			<RouterLink
@@ -74,26 +68,19 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="workforce" />
 
 			<WorkspaceRecordsSection workspace="workforce" class="mt-8" />
 
 			<WorkspaceReportsSection workspace="workforce" />
+
+			<WorkspaceSlot workspace="workforce" position="bottom" />
 		</div>
 	</div>
 </template>

@@ -8,48 +8,23 @@
 
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const today = computed(() => {
 	const d = new Date();
 	return d.toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{ label: "Subcontractors", icon: "users-2", to: "/subcontractors", cap: "subcontractor" },
-	{
-		label: "Work Orders",
-		icon: "clipboard-list",
-		to: "/subcontractor-work-orders",
-		cap: "subcontractorWorkOrder",
-	},
-	{
-		label: "Subcontractor Manpower",
-		icon: "hard-hat",
-		to: "/subcontractor-manpower",
-		cap: "subcontractorManpower",
-	},
-	{
-		label: "Measurement Books",
-		icon: "chart-bar",
-		to: "/measurement-books",
-		cap: "measurementBook",
-	},
-	{
-		label: "Subcontractor Bills",
-		icon: "file-text",
-		to: "/subcontractor-bills",
-		cap: "subcontractorBill",
-	},
-];
 </script>
 
 <template>
@@ -59,6 +34,9 @@ const shortcuts = [
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Subcontractors") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.subcontract.top -->
+			<WorkspaceSlot workspace="subcontract" position="top" />
 
 			<!-- Subcontractor Dashboard CTA tile -->
 			<RouterLink
@@ -104,26 +82,19 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="subcontract" />
 
 			<WorkspaceRecordsSection workspace="subcontract" />
 
 			<WorkspaceReportsSection workspace="subcontract" />
+
+			<WorkspaceSlot workspace="subcontract" position="bottom" />
 		</div>
 	</div>
 </template>

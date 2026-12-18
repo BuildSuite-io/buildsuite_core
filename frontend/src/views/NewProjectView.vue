@@ -10,7 +10,7 @@ import { useDataStore } from "@/stores";
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
 import { showToast } from "@/utils/appToast";
-import { __ } from "@/utils/translate";
+import { __, flowArrow } from "@/utils/translate";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { usePermissions } from "@/composables/usePermissions";
 import { createDataAdapter } from "@/data/adapters";
@@ -404,6 +404,7 @@ const breadcrumbs = computed(() => {
 								/>
 							</div>
 							<button
+								v-if="canCreate('customer')"
 								type="button"
 								class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 whitespace-nowrap"
 								style="border-radius: 6px"
@@ -465,7 +466,7 @@ const breadcrumbs = computed(() => {
 										{{ __("default stages") }}</span
 									>:
 									<span class="text-ink-600">{{
-										templateStageNames.join(" → ")
+										templateStageNames.join(` ${flowArrow()} `)
 									}}</span>
 								</div>
 								<label

@@ -6,34 +6,25 @@
 //   4. admin-added records, then the report tiles (Workspace Setting)
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { useReportAccess } from "@/composables/useReportAccess";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __, currentLang } from "@/utils/translate";
+import { LATN_DATE } from "@/utils/format";
 
 const { canOpenReport } = useReportAccess();
 
 const today = computed(() =>
 	new Date().toLocaleDateString(currentLang(), {
+		...LATN_DATE,
 		weekday: "long",
 		month: "short",
 		day: "numeric",
 	})
 );
-
-const shortcuts = [
-	{ label: "Stock Entry", icon: "stock", to: "/stock/stock-entries", cap: "stockEntry" },
-	{ label: "Item", icon: "tag", to: "/stock/items", cap: "item" },
-	{ label: "Warehouse", icon: "building-2", to: "/stock/warehouses", cap: "warehouse" },
-	{
-		label: "Purchase Receipt",
-		icon: "check-circle",
-		to: "/procurement/receipts",
-		cap: "purchaseReceipt",
-	},
-];
 </script>
 
 <template>
@@ -43,6 +34,9 @@ const shortcuts = [
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Stock") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.stock.top -->
+			<WorkspaceSlot workspace="stock" position="top" />
 
 			<!-- Stock Dashboard tile -->
 			<RouterLink
@@ -90,25 +84,18 @@ const shortcuts = [
 					<div
 						class="text-brand-400 group-hover:text-brand-600 transition-colors text-xl"
 					>
-						→
+						<span class="bidi-arrow">→</span>
 					</div>
 				</div>
 			</RouterLink>
 
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="stock" />
 
 			<WorkspaceRecordsSection workspace="stock" />
 
 			<WorkspaceReportsSection workspace="stock" />
+
+			<WorkspaceSlot workspace="stock" position="bottom" />
 		</div>
 	</div>
 </template>

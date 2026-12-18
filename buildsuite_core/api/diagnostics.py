@@ -18,8 +18,9 @@ import os
 
 import frappe
 
+from buildsuite_core.permissions.roles import ADMIN_ROLES, SYSTEM_MANAGER
+
 APP = "buildsuite_core"
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 
 
 def _require_admin():
@@ -44,7 +45,7 @@ def app_icon_diagnostics():
 		"site": frappe.local.site,
 		"user": frappe.session.user,
 		"user_roles": sorted(set(frappe.get_roles())),
-		"is_system_manager": "System Manager" in frappe.get_roles(),
+		"is_system_manager": SYSTEM_MANAGER in frappe.get_roles(),
 		"versions": _safe(_versions),
 		"apps_screen": _safe(_apps_screen),
 		"logo_asset": _safe(_logo_asset),

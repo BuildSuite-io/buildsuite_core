@@ -389,36 +389,11 @@ def get_actuals_summary(project: str):
 	  by_item[code]  = {actual, by_cost_type{}}
 
 	`item_coded` vs `group_coded` drives the reader's coverage line ("₹X of ₹Y tracked at item
-	level"). The frontend reads Actual from here — one calculation path, not two (R2)."""
-	entries = _actual_entries(project)
-	by_group = {}
-	by_item = {}
-	for e in entries:
-		amt = flt(e["amount"])
-		is_item = e["cost_code_type"] == "Item" and e["item_code"]
-		if e["group_code"]:
-			g = by_group.setdefault(
-				e["group_code"],
-				{"actual": 0, "by_cost_type": {}, "item_coded": 0, "group_coded": 0, "items": set()},
-			)
-			g["actual"] += amt
-			g["by_cost_type"][e["cost_type"]] = g["by_cost_type"].get(e["cost_type"], 0) + amt
-			if is_item:
-				g["item_coded"] += amt
-				g["items"].add(e["item_code"])
-			else:
-				g["group_coded"] += amt
-		if is_item:
-			it = by_item.setdefault(e["item_code"], {"actual": 0, "by_cost_type": {}})
-			it["actual"] += amt
-			it["by_cost_type"][e["cost_type"]] = it["by_cost_type"].get(e["cost_type"], 0) + amt
-	for g in by_group.values():
-		g["items"] = sorted(g["items"])
-	return {
-		"by_group": by_group,
-		"by_item": by_item,
-		"total": sum(flt(e["amount"]) for e in entries),
-	}
+	level"). The frontend reads Actual from here — one calculation path, not two (R2). See
+	utils.cost_position.actual_by_code."""
+	from buildsuite_core.utils.cost_position import actual_by_code
+
+	return actual_by_code(project)
 
 
 @frappe.whitelist()

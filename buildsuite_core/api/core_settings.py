@@ -13,8 +13,8 @@ from buildsuite_core.overrides.project import (
 	default_project_series,
 	project_naming_mode,
 )
+from buildsuite_core.permissions.roles import ADMIN_ROLES
 
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
 SETTINGS = "BuildSuite Core Settings"
 NAMING_MODES = [PROJECT_ID_MODE, NAME_SERIES_MODE]
 

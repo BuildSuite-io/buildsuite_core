@@ -485,26 +485,43 @@ class TestPermissions(BuildSuiteTestCase):
 			frappe.set_user("Administrator")
 
 	def test_rate_update_guard_rejects_non_governance(self):
-		# PERM-013 — the PO-submit rate-update endpoint rejects a non-governance role
-		# and accepts the empowered Procurement Officer.
+		# PERM-013 — the PO-submit rate-update endpoint rejects a non-governance role and lets
+		# the rate-update roles through to the PO checks, including Procurement Officer and PM,
+		# who are read-only on the Rate Master form (the controlled exception in
+		# api/rate_master.update_rates_from_po).
 		from buildsuite_core.api import rate_master as rm
 
-		self._as("Foreman / Supervisor", "fm")
-		try:
-			self.assertRaises(
-				frappe.PermissionError,
-				rm.update_rates_from_po,
-				purchase_order="PO-TEST",
-				updates=[],
-			)
-		finally:
-			frappe.set_user("Administrator")
+		for persona, prefix in (("Foreman / Supervisor", "fm"), ("Store Keeper", "sk")):
+			self._as(persona, prefix)
+			try:
+				self.assertFalse(rm.can_update_rate_masters(), persona)
+				self.assertRaises(
+					frappe.PermissionError,
+					rm.update_rates_from_po,
+					purchase_order="PO-TEST",
+					updates=[],
+				)
+			finally:
+				frappe.set_user("Administrator")
 
-		self._as("Procurement Officer", "proc")
-		try:
-			self.assertEqual(rm.update_rates_from_po(purchase_order="PO-TEST", updates=[]), [])
-		finally:
-			frappe.set_user("Administrator")
+		for persona, prefix in (
+			("Procurement Officer", "proc"),
+			("Project Manager", "pm"),
+			("Quantity Surveyor", "qs"),
+			("Director / Owner", "dir"),
+		):
+			self._as(persona, prefix)
+			try:
+				self.assertTrue(rm.can_update_rate_masters(), persona)
+				# past the role gate, a made-up PO is refused on its own
+				self.assertRaises(
+					frappe.DoesNotExistError,
+					rm.update_rates_from_po,
+					purchase_order="PO-TEST",
+					updates=[],
+				)
+			finally:
+				frappe.set_user("Administrator")
 
 	# --- M3 access control (Workforce / Equipment / Project Finance) ----------
 	def test_store_keeper_maintains_machinery(self):

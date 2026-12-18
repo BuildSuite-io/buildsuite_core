@@ -105,7 +105,7 @@ onMounted(() => {
 			<template v-else-if="report">
 				<!-- Plain-language read, surfaced first. -->
 				<DeskSection id="likely-cause" :title="__('Likely cause')">
-					<ul class="list-disc pl-5 space-y-1.5 text-sm text-ink-800">
+					<ul class="list-disc ps-5 space-y-1.5 text-sm text-ink-800">
 						<li v-for="(h, i) in report.hints || []" :key="i">{{ h }}</li>
 					</ul>
 				</DeskSection>

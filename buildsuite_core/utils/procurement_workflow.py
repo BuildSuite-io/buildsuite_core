@@ -29,6 +29,8 @@ import frappe
 from frappe import _
 from frappe.utils import escape_html, flt
 
+from buildsuite_core.permissions.roles import PLAIN_STATUS_ROLES, PM, PROCUREMENT_OFFICER
+
 PURCHASE_ORDER = "Purchase Order"
 MATERIAL_REQUEST = "Material Request"
 
@@ -43,7 +45,7 @@ STATUS_STATES = {
 }
 
 # Who takes the status steps: these plainly, the team roles only on the document's project team.
-_PLAIN_ROLES = ("BuildSuite Director", "BuildSuite Administrator", "System Manager")
+_PLAIN_ROLES = PLAIN_STATUS_ROLES
 _SUBMITTED = None  # stands for the workflow's own submitted state (Submitted, Approved, ...)
 
 # The states and transitions each doctype's workflow needs for its status steps; the patch
@@ -60,13 +62,13 @@ STATUS_STEPS = {
 			("Closed", "Re-open", _SUBMITTED),
 		],
 		"plain": _PLAIN_ROLES,
-		"team": ("BuildSuite Procurement Officer",),
+		"team": (PROCUREMENT_OFFICER,),
 	},
 	MATERIAL_REQUEST: {
 		"states": [("Stopped", 0)],
 		"transitions": [(_SUBMITTED, "Stop", "Stopped"), ("Stopped", "Resume", _SUBMITTED)],
 		"plain": _PLAIN_ROLES,
-		"team": ("BuildSuite PM",),
+		"team": (PM,),
 	},
 }
 

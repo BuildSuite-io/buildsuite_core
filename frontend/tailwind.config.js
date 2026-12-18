@@ -2,7 +2,6 @@
 export default {
 	content: [
 		"./index.html",
-		"./field.html",
 		"./src/**/*.{vue,js,ts,jsx,tsx}",
 		// frappe-ui's TextEditor (RichTextEditor.vue) is imported from source, so Tailwind must scan
 		// it too — otherwise its utility classes (e.g. the colour-picker's grid-cols-6 + text-red-600
@@ -13,7 +12,14 @@ export default {
 	theme: {
 		extend: {
 			fontFamily: {
-				sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+				// Inter covers Latin; the browser falls back per glyph to IBM Plex Sans Arabic for Arabic.
+				sans: [
+					"Inter",
+					"IBM Plex Sans Arabic",
+					"ui-sans-serif",
+					"system-ui",
+					"sans-serif",
+				],
 				mono: ["JetBrains Mono", "ui-monospace", "monospace"],
 			},
 			colors: {

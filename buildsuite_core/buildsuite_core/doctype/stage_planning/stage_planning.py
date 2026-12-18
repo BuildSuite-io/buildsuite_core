@@ -47,18 +47,26 @@ class StagePlanning(Document):
 		# (Approved -> Draft), which changes workflow_state and so isn't blocked
 		# here. Editing a Rejected stage is no longer auto-flipped to Draft
 		# (SAW-006) — the frontend clones it via revise_stage_planning() instead.
+		# Rejected and Cancelled stages are final records: their task list is
+		# locked too. Only a change made while the stored state stays the same is
+		# refused, so the workflow transitions into those states still go through.
 		if not self.is_new():
 			before = self.get_doc_before_save()
 			if (
 				before
-				and before.workflow_state == "Approved"
-				and self.workflow_state == "Approved"
+				and before.workflow_state in ("Approved", "Rejected", "Cancelled")
+				and self.workflow_state == before.workflow_state
 				and self._stage_tasks_changed(before)
 			):
+				if before.workflow_state == "Approved":
+					frappe.throw(
+						_(
+							"An approved stage is locked. Revise it back to Draft to change tasks or planned quantities."
+						)
+					)
 				frappe.throw(
 					_(
-						"An approved stage is locked. Revise it back to Draft to "
-						"change tasks or planned quantities."
+						"A rejected or cancelled stage is locked. Its tasks and planned quantities can't change."
 					)
 				)
 
@@ -151,18 +159,47 @@ def _stage_transition_label(old, new, reason=None):
 	return None
 
 
+def _activity_prefixes():
+	"""(English text, text in the reader's language, type) for what each activity entry starts
+	with: the labels _stage_transition_label writes, the note revise_stage_planning leaves on a
+	clone, and the bare state name Frappe's own apply_workflow adds."""
+	return (
+		("Submitted for approval", _("Submitted for approval"), "submitted"),
+		("Pending Approval", _("Pending Approval"), "submitted"),
+		("Approved", _("Approved"), "approved"),
+		("Rejected", _("Rejected"), "rejected"),
+		("Revised — reopened to Draft", _("Revised — reopened to Draft"), "revised"),
+		("Revised from rejected stage {0}", _("Revised from rejected stage {0}"), "revised"),
+		("Draft", _("Draft"), "revised"),
+		("Cancelled", _("Cancelled"), "cancelled"),
+	)
+
+
+def _bare_state_names():
+	"""The Stage Planning Approval states, as Frappe's apply_workflow writes them on the timeline."""
+	return {
+		"Draft",
+		_("Draft"),
+		"Pending Approval",
+		_("Pending Approval"),
+		"Approved",
+		_("Approved"),
+		"Rejected",
+		_("Rejected"),
+		"Cancelled",
+		_("Cancelled"),
+	}
+
+
 def _activity_type_from_content(content):
-	c = (content or "").lower()
-	if "submitt" in c:
-		return "submitted"
-	if "approv" in c:
-		return "approved"
-	if "reject" in c:
-		return "rejected"
-	if "revis" in c:
-		return "revised"
-	if "cancel" in c:
-		return "cancelled"
+	"""The activity type of a timeline comment, matched on the START of its text, never anywhere
+	in it: a reject reason or a stage name may contain any of these words."""
+	c = (content or "").strip().lower()
+	for english, translated, kind in _activity_prefixes():
+		for text in (english, translated):
+			prefix = text.split("{0}")[0].strip().lower()
+			if prefix and c.startswith(prefix):
+				return kind
 	return "info"
 
 
@@ -175,6 +212,8 @@ def reject_stage_planning(name: str, reason: str):
 	enforces that the calling user is allowed to perform the transition from the
 	current state.
 	"""
+	# Permission first: the reason is written straight to the column below.
+	frappe.get_doc("Stage Planning", name).check_permission("write")
 	reason = (reason or "").strip()
 	if not reason:
 		frappe.throw(_("A rejection reason is required."))
@@ -240,7 +279,7 @@ def add_stage_delay_reason(
 	return row.as_dict()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def revise_stage_planning(name: str):
 	"""SAW-006 — clone a Rejected stage into a fresh Draft.
 
@@ -252,6 +291,10 @@ def revise_stage_planning(name: str):
 	source = frappe.get_doc("Stage Planning", name)
 	if not source.has_permission("read"):
 		frappe.throw(_("You do not have access to this stage."), frappe.PermissionError)
+	# Only a rejected stage is copied this way: an Approved one goes back to Draft through the
+	# workflow's own Revise transition, and a Draft or Pending one is still editable.
+	if source.workflow_state != "Rejected":
+		frappe.throw(_("Only a rejected stage can be revised into a new copy."))
 
 	clone = frappe.copy_doc(source)
 	clone.workflow_state = "Draft"
@@ -260,6 +303,19 @@ def revise_stage_planning(name: str):
 	clone.insert()
 	clone.add_comment("Info", _("Revised from rejected stage {0}").format(name))
 	return {"name": clone.name}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_stage_access(name: str):
+	"""What the session user may do to this stage, as the server decides it (DocPerm plus the
+	own-scope and team rules in permissions/stage_planning.py). The page gates Edit, Delete and
+	the task-list controls on these flags, since its role-based gates can't tell whose stage it is."""
+	frappe.has_permission("Stage Planning", "read", name, throw=True)
+	doc = frappe.get_doc("Stage Planning", name)
+	return {
+		"can_write": bool(frappe.has_permission("Stage Planning", "write", doc=doc)),
+		"can_delete": bool(frappe.has_permission("Stage Planning", "delete", doc=doc)),
+	}
 
 
 @frappe.whitelist()
@@ -290,14 +346,27 @@ def get_stage_activity(name: str):
 			"reference_name": name,
 			"comment_type": ["in", ["Workflow", "Info"]],
 		},
-		fields=["owner", "creation", "content"],
+		fields=["owner", "creation", "content", "comment_type"],
 		order_by="creation asc",
 	)
+	states = _bare_state_names()
+	last_workflow = None
 	for c in comments:
 		text = frappe.utils.strip_html(c.content or "").strip()
+		kind = _activity_type_from_content(text)
+		# Frappe's own apply_workflow adds the bare state name ("Approved", "Pending Approval")
+		# right after the label on_update logged for the same transition: show it once.
+		if (
+			c.comment_type == "Workflow"
+			and text in states
+			and last_workflow
+			and last_workflow == (c.owner, kind)
+		):
+			continue
+		last_workflow = (c.owner, kind) if c.comment_type == "Workflow" else None
 		entries.append(
 			{
-				"type": _activity_type_from_content(text),
+				"type": kind,
 				"by": c.owner,
 				"by_name": user_name(c.owner),
 				"at": str(c.creation),

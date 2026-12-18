@@ -109,7 +109,12 @@ confirming Accountant read + `_BILL_FULL_ROLES` submit; standard Payment Entry p
   - `SubcontractorBillDetailView.vue` — summary strip, lines, **Taxes & Charges editor**
     (template picker → editable `taxes[]`), TDS/discount/retention/advance inputs, live
     **waterfall**, Submit (confirm → PI ref banner), Cancel, and a **Payment** panel
-    (outstanding read-through + Record Payment).
+    (outstanding read-through + Record Payment). Each section is a component in
+    `components/subcontract/` (`BillSummaryStrip`, `BillLinesTable`, `BillTaxesTable`,
+    `BillBillingPanel`, `BillWaterfall`, `BillAdvancesTable`, `BillAttachments`, `BillNotices`,
+    `BillPaymentsTable`, `BillInvoiceReference`, `BillPaymentModal`, `BillLinkAdvanceModal`; the
+    attachments list via `composables/useBillAttachments.js`); the view keeps the bill, its loads and
+    every write.
 - `router/index.js` — add `subcontractor-bills` list/new/`:id`/`:id/edit` routes.
 - Tax templates + TDS categories fetched **dynamically** (no hard-coded GST list).
 - `workspaces/SubcontractWorkspace.vue` — change the "RA Bills" shortcut from the Desk `href`

@@ -20,7 +20,9 @@ from urllib.parse import quote
 import frappe
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
+from buildsuite_core.permissions.roles import SYSTEM_MANAGER
 from buildsuite_core.utils.project import default_company
+from buildsuite_core.utils.task import assigned_to_filter
 
 _ACTIVE = ("New", "Ongoing", "Delayed")
 _BOQ_RANK = {"Approved": 2, "Submitted": 1}
@@ -124,7 +126,7 @@ def _resolve_role(user):
 	if role:
 		return role
 	roles = set(frappe.get_roles(user))
-	if user == "Administrator" or "System Manager" in roles:
+	if user == "Administrator" or SYSTEM_MANAGER in roles:
 		return "admin"
 	return "site-engineer"
 
@@ -411,7 +413,7 @@ def get_home_dashboard():
 
 	# --- my-task metrics (field roles) ---
 	def _my(extra=None):
-		f = {**_OPEN_TASK_FILTERS, "_assign": ["like", f"%{user}%"]}
+		f = {**_OPEN_TASK_FILTERS, "_assign": assigned_to_filter(user)}
 		if extra:
 			f.update(extra)
 		return _visible_count("Task", f)

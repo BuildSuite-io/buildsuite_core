@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-ADMIN_ROLES = {"System Manager", "BuildSuite Administrator"}
+from buildsuite_core.permissions.roles import ADMIN_ROLES, SYSTEM_MANAGER
 
 
 def _require_admin():
@@ -77,8 +77,8 @@ def list_assignable_roles():
 			pluck="name",
 		)
 	)
-	if frappe.db.exists("Role", "System Manager"):
-		roles.add("System Manager")
+	if frappe.db.exists("Role", SYSTEM_MANAGER):
+		roles.add(SYSTEM_MANAGER)
 	return sorted(roles - {WORKFLOW_EDITOR_ROLE})
 
 

@@ -250,12 +250,12 @@ const breadcrumbs = computed(() => [
 			<DeskSection :title="__('Usage logs ({0})', [usageRows.length])" :cols="1">
 				<table v-if="usageRows.length" class="w-full text-sm">
 					<thead>
-						<tr class="text-left text-ink-500 border-b border-ink-100">
-							<th class="py-1.5 pr-3 font-medium">{{ __("Date") }}</th>
-							<th class="py-1.5 pr-3 font-medium">{{ __("Project") }}</th>
-							<th class="py-1.5 pr-3 font-medium">{{ __("Cost code") }}</th>
-							<th class="py-1.5 pr-3 font-medium text-right">{{ __("Qty") }}</th>
-							<th class="py-1.5 font-medium text-right">{{ __("Total") }}</th>
+						<tr class="text-start text-ink-500 border-b border-ink-100">
+							<th class="py-1.5 pe-3 font-medium">{{ __("Date") }}</th>
+							<th class="py-1.5 pe-3 font-medium">{{ __("Project") }}</th>
+							<th class="py-1.5 pe-3 font-medium">{{ __("Cost code") }}</th>
+							<th class="py-1.5 pe-3 font-medium text-end">{{ __("Qty") }}</th>
+							<th class="py-1.5 font-medium text-end">{{ __("Total") }}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -265,17 +265,17 @@ const breadcrumbs = computed(() => [
 							class="border-b border-ink-50 hover:bg-ink-50 cursor-pointer"
 							@click="router.push(`/machinery-usage/${u.name}`)"
 						>
-							<td class="py-1.5 pr-3 text-ink-500">{{ fmtDate(u.date) }}</td>
-							<td class="py-1.5 pr-3 text-ink-700">
+							<td class="py-1.5 pe-3 text-ink-500">{{ fmtDate(u.date) }}</td>
+							<td class="py-1.5 pe-3 text-ink-700">
 								{{ projectName(u.project) || "—" }}
 							</td>
-							<td class="py-1.5 pr-3 text-ink-500">
+							<td class="py-1.5 pe-3 text-ink-500">
 								{{ u.cost_code_label || (u.task ? `${u.task}` : "—") }}
 							</td>
-							<td class="py-1.5 pr-3 text-right tabular-nums">
+							<td class="py-1.5 pe-3 text-end tabular-nums">
 								{{ u.quantity }} {{ u.unit }}
 							</td>
-							<td class="py-1.5 text-right tabular-nums text-ink-900 font-medium">
+							<td class="py-1.5 text-end tabular-nums text-ink-900 font-medium">
 								{{ fmtINR(usageTotal(u)) }}
 							</td>
 						</tr>

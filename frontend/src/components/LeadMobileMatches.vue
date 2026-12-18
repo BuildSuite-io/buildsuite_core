@@ -44,7 +44,7 @@ function linkTo(match) {
 				<button
 					v-if="offerUse"
 					type="button"
-					class="desk-link ml-auto"
+					class="desk-link ms-auto"
 					@click="emit('use', m)"
 				>
 					{{ m.kind === "Lead" ? __("Use this lead") : __("Use this customer") }}
@@ -52,7 +52,7 @@ function linkTo(match) {
 				<RouterLink
 					v-else
 					:to="linkTo(m)"
-					class="desk-link ml-auto"
+					class="desk-link ms-auto"
 					@click="emit('open', m)"
 				>
 					{{ __("Open") }}

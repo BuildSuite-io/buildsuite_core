@@ -107,21 +107,42 @@ async function save() {
 				class="bg-white w-full sm:max-w-lg max-h-[92vh] sm:max-h-[86vh] flex flex-col rounded-t-2xl sm:rounded-xl border border-ink-200 shadow-xl"
 				@click.stop
 			>
-				<header class="px-4 sm:px-5 py-3 border-b border-ink-200 flex items-center justify-between gap-3 shrink-0">
-					<h2 class="text-sm font-semibold text-ink-900">{{ editing ? __("Edit to-do") : __("New to-do") }}</h2>
+				<header
+					class="px-4 sm:px-5 py-3 border-b border-ink-200 flex items-center justify-between gap-3 shrink-0"
+				>
+					<h2 class="text-sm font-semibold text-ink-900">
+						{{ editing ? __("Edit to-do") : __("New to-do") }}
+					</h2>
 					<button
 						type="button"
-						class="w-9 h-9 -mr-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
+						class="w-9 h-9 -me-1.5 flex items-center justify-center text-ink-500 hover:text-ink-900 hover:bg-ink-50 rounded-lg"
 						:aria-label="__('Close')"
 						@click="emit('close')"
 					>
-						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+						<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								stroke-width="2"
+								d="M6 18L18 6M6 6l12 12"
+							/>
+						</svg>
 					</button>
 				</header>
 
 				<div class="px-4 sm:px-5 py-4 overflow-y-auto flex-1 space-y-4">
-					<DeskField :label="__('What needs doing')" required :hint="__('The first line becomes the heading on the board.')">
-						<DeskTextarea v-model="form.description" :rows="3" :placeholder="__('e.g. Renew the company GST registration certificate')" />
+					<DeskField
+						:label="__('What needs doing')"
+						required
+						:hint="__('The first line becomes the heading on the board.')"
+					>
+						<DeskTextarea
+							v-model="form.description"
+							:rows="3"
+							:placeholder="
+								__('e.g. Renew the company GST registration certificate')
+							"
+						/>
 					</DeskField>
 
 					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -142,28 +163,46 @@ async function save() {
 					<div class="grid grid-cols-2 gap-4">
 						<DeskField :label="__('Priority')">
 							<DeskSelect v-model="form.priority">
-								<option v-for="p in TODO_PRIORITIES" :key="p" :value="p">{{ __(p) }}</option>
+								<option v-for="p in TODO_PRIORITIES" :key="p" :value="p">
+									{{ __(p) }}
+								</option>
 							</DeskSelect>
 						</DeskField>
 						<DeskField v-if="editing" :label="__('Status')">
 							<DeskSelect v-model="form.status">
-								<option v-for="st in TODO_STATUSES" :key="st" :value="st">{{ __(st) }}</option>
+								<option v-for="st in TODO_STATUSES" :key="st" :value="st">
+									{{ __(st) }}
+								</option>
 							</DeskSelect>
 						</DeskField>
 					</div>
 
-					<DeskField v-if="reference" :label="__('About')" :hint="__('Set by the record this was raised from.')">
-						<div class="flex items-center gap-2 text-sm text-ink-700 bg-ink-50 border border-ink-200 rounded-lg px-3 py-2">
-							<WorkspaceIcon :slug="reference.icon" :size="14" class="text-ink-500 shrink-0" />
+					<DeskField
+						v-if="reference"
+						:label="__('About')"
+						:hint="__('Set by the record this was raised from.')"
+					>
+						<div
+							class="flex items-center gap-2 text-sm text-ink-700 bg-ink-50 border border-ink-200 rounded-lg px-3 py-2"
+						>
+							<WorkspaceIcon
+								:slug="reference.icon"
+								:size="14"
+								class="text-ink-500 shrink-0"
+							/>
 							<span class="truncate">{{ reference.label }}</span>
-							<span class="text-[11px] text-ink-500 shrink-0">{{ __(reference.type) }}</span>
+							<span class="text-[11px] text-ink-500 shrink-0">{{
+								__(reference.type)
+							}}</span>
 						</div>
 					</DeskField>
 
 					<p v-if="error" class="text-xs text-danger-700">{{ error }}</p>
 				</div>
 
-				<footer class="px-4 sm:px-5 py-3 border-t border-ink-200 flex items-center justify-end gap-2 shrink-0">
+				<footer
+					class="px-4 sm:px-5 py-3 border-t border-ink-200 flex items-center justify-end gap-2 shrink-0"
+				>
 					<button
 						type="button"
 						class="text-xs font-medium px-3 h-10 sm:h-8 border border-ink-200 bg-white text-ink-700 hover:bg-ink-50 rounded-md"
@@ -171,7 +210,12 @@ async function save() {
 					>
 						{{ __("Cancel") }}
 					</button>
-					<button type="button" class="desk-save-btn !h-10 sm:!h-8 !px-4" :disabled="saving" @click="save">
+					<button
+						type="button"
+						class="desk-save-btn !h-10 sm:!h-8 !px-4"
+						:disabled="saving"
+						@click="save"
+					>
 						{{ saving ? __("Saving…") : editing ? __("Save") : __("Add to-do") }}
 					</button>
 				</footer>

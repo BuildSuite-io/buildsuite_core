@@ -12,24 +12,40 @@ missing persona; it never overwrites an admin's later edits to an existing one.
 
 import frappe
 
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	BUILDSUITE_ADMINISTRATOR,
+	DIRECTOR,
+	ESTIMATOR,
+	FOREMAN,
+	HR_MANAGER,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	SITE_ENGINEER,
+	STORE_KEEPER,
+	SYSTEM_MANAGER,
+)
+from buildsuite_core.utils.persona import DEFAULT_HOME_KIND
+
 # (persona_name, slug, sort_order, (roles…), backend_only)
 # persona_name doubles as the record name (autoname field:persona_name), so existing
 # User.persona string values resolve straight to these Link targets — no data migration.
 # backend_only=1 personas are assignable only from the Frappe desk, never the app's
 # user forms (the two admin personas — they grant platform-admin access).
 PERSONAS = (
-	("Director / Owner", "director", 1, ("BuildSuite Director",), 0),
-	("Project Manager", "pm", 2, ("BuildSuite PM",), 0),
-	("Estimator", "estimator", 3, ("BuildSuite Estimator",), 0),
-	("Quantity Surveyor", "qs", 4, ("BuildSuite QS",), 0),
-	("Site Engineer", "site-engineer", 5, ("BuildSuite Site Engineer",), 0),
-	("Foreman / Supervisor", "foreman", 6, ("BuildSuite Foreman",), 0),
-	("Procurement Officer", "procurement", 7, ("BuildSuite Procurement Officer",), 0),
-	("Store Keeper", "store-keeper", 8, ("BuildSuite Store Keeper",), 0),
-	("Accountant", "accountant", 9, ("BuildSuite Accountant",), 0),
-	("HR Manager", "hr-manager", 10, ("BuildSuite HR Manager",), 0),
-	("System Manager (Admin)", "admin", 11, ("System Manager",), 1),
-	("BuildSuite Administrator", "bsa", 12, ("BuildSuite Administrator",), 1),
+	("Director / Owner", "director", 1, (DIRECTOR,), 0),
+	("Project Manager", "pm", 2, (PM,), 0),
+	("Estimator", "estimator", 3, (ESTIMATOR,), 0),
+	("Quantity Surveyor", "qs", 4, (QS,), 0),
+	("Site Engineer", "site-engineer", 5, (SITE_ENGINEER,), 0),
+	("Foreman / Supervisor", "foreman", 6, (FOREMAN,), 0),
+	("Procurement Officer", "procurement", 7, (PROCUREMENT_OFFICER,), 0),
+	("Store Keeper", "store-keeper", 8, (STORE_KEEPER,), 0),
+	("Accountant", "accountant", 9, (ACCOUNTANT,), 0),
+	("HR Manager", "hr-manager", 10, (HR_MANAGER,), 0),
+	("System Manager (Admin)", "admin", 11, (SYSTEM_MANAGER,), 1),
+	("BuildSuite Administrator", "bsa", 12, (BUILDSUITE_ADMINISTRATOR,), 1),
 )
 
 
@@ -76,6 +92,7 @@ def seed_personas():
 				"enabled": 1,
 				"is_default": 1,
 				"backend_only": backend_only,
+				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)
@@ -151,6 +168,7 @@ def repair_default_personas():
 				"enabled": 1,
 				"is_default": 1,
 				"backend_only": backend_only,
+				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)

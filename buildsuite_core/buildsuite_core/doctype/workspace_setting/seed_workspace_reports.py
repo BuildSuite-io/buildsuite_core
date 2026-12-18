@@ -163,6 +163,21 @@ _SEED = {
 		},
 	),
 	"stock": STOCK_REPORT_TILES,
+	# The Equipment page's two report tiles, formerly hard-coded in its view.
+	"equipment": (
+		{
+			"label": "Machinery utilisation",
+			"icon": "chart-bar",
+			"route": "/machinery-usage",
+			"description": "Plant usage + cost by project / task.",
+		},
+		{
+			"label": "Equipment register",
+			"icon": "wrench",
+			"route": "/machinery",
+			"description": "Owned + hired plant with rates.",
+		},
+	),
 	"procurement": (
 		{
 			"label": "Requests waiting to be ordered",
