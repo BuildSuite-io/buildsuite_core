@@ -75,7 +75,8 @@ class TestProjectFinanceReportAccess(BuildSuiteTestCase):
 	"""The Project Finance report endpoints check who may open the report, server-side, as the
 	profit and loss does (report_access.is_route_permitted). The receivables and the financial
 	position also feed the Finance Overview, which is the Director's, the Accountant's and the
-	admins' only (client decision, 2026-12-16): a role that merely reads invoices does not get them."""
+	admins' only (client decision, 2026-12-16): a role that merely reads invoices does not get them.
+	The PM opens both reports for their own projects only (2026-12-18, test_access_decisions)."""
 
 	_ANCHORS = (
 		"BuildSuite Receivables and Payables",
