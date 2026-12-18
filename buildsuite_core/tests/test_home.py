@@ -9,7 +9,16 @@ import frappe
 from frappe.translate import MERGED_TRANSLATION_KEY
 
 from buildsuite_core.api.home import get_home_dashboard
-from buildsuite_core.permissions.roles import DIRECTOR, PM, SITE_ENGINEER
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	DIRECTOR,
+	ESTIMATOR,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	SITE_ENGINEER,
+	STORE_KEEPER,
+)
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
@@ -247,3 +256,39 @@ class TestHomeDashboard(BuildSuiteTestCase):
 		self.assertTrue(all(a["sub"] for a in dash["alerts"]))
 		stages = next(a for a in dash["alerts"] if a["key"] == "stages")
 		self.assertEqual(stages["title"], "Approbations d\u2019étapes en attente")
+
+	def test_invoice_readers_get_no_company_money_on_a_borrowed_dashboard(self):
+		# The QS, Estimator, Procurement Officer and Store Keeper read invoices, but the company's
+		# totals are the Finance Overview's (finance_report.finance_scope), not doctype read.
+		for role in (QS, ESTIMATOR, PROCUREMENT_OFFICER, STORE_KEEPER):
+			with self.subTest(role=role):
+				user, _ = self._custom_persona_user("Owner", role)
+				with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+					dash, _labels = self._labels(user)
+				values = {t["label"]: t["value"] for t in dash["snapshot"]}
+				self.assertEqual(values["Receivables"], 0)
+				self.assertEqual(values["Payables"], 0)
+
+	def test_the_accountant_sees_the_money_on_a_borrowed_dashboard(self):
+		user, _ = self._custom_persona_user("Owner", ACCOUNTANT)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, _labels = self._labels(user)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 1000.0)
+		self.assertEqual(values["Payables"], 1000.0)
+
+	def test_a_pm_sees_only_their_projects_money(self):
+		from buildsuite_core.tests.test_access_decisions import insert_open_invoice
+
+		user, _ = self._custom_persona_user("Owner", PM)
+		mine = self._home_project(member=user).name
+		theirs = self._home_project().name
+		customer = self._make_customer().name
+		insert_open_invoice("Sales Invoice", self.company, mine, customer, 100)
+		insert_open_invoice("Sales Invoice", self.company, theirs, customer, 200)
+		insert_open_invoice("Sales Invoice", self.company, None, customer, 400)
+		dash, _labels = self._labels(user)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 100)
+		alerts = {a["key"]: a["value"] for a in dash["alerts"]}
+		self.assertEqual(alerts["recv"], 1)

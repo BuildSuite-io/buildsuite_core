@@ -11,7 +11,7 @@ from frappe import _
 from frappe.query_builder.functions import Sum
 from frappe.utils import flt
 
-from buildsuite_core.permissions.roles import FINANCE_OVERVIEW_ROLES
+from buildsuite_core.permissions.roles import FINANCE_OVERVIEW_ROLES, PM
 from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils.project import default_company
 
@@ -23,9 +23,11 @@ CASHBANK_ROUTE = "/project-finance/report/cashbank"
 # The Finance Overview panel and the Project Finance workspace's cash tile read the receivables and
 # the financial position too: the company-wide money is for the Director, the Accountant and the
 # admins only (client decision, 2026-12-16). A role that merely reads invoices, bills or payments
-# (QS, Estimator, Procurement Officer, Store Keeper, PM, ...) keeps reading those documents, not
-# these totals (FINANCE_OVERVIEW_ROLES); the reports themselves stay with their anchors' roles
-# (report_access).
+# (QS, Estimator, Procurement Officer, Store Keeper, ...) keeps reading those documents, not these
+# totals (FINANCE_OVERVIEW_ROLES). The PM sees the money of their own projects only (client
+# decision, 2026-12-18): the Receivables and Payables and Financial Position reports (their
+# anchors' roles, report_access) and the Home money tiles narrow to the projects the PM may see.
+# Company money with no project (bank, cash, petty cash, advances) is not shown to them.
 
 
 def reads_finance_overview(user: str | None = None) -> bool:
@@ -38,6 +40,34 @@ def reads_finance_overview(user: str | None = None) -> bool:
 
 def _reads_finance_overview():
 	return reads_finance_overview()
+
+
+def visible_projects(user: str | None = None) -> list[str]:
+	"""The projects `user` may see: the Project list's own rule (their persona's Project
+	visibility, permissions/project), as Home and the Purchase Order scope read it."""
+	return frappe.get_list("Project", pluck="name", limit_page_length=0, user=user or frappe.session.user)
+
+
+def finance_scope(user: str | None = None) -> list[str] | None:
+	"""Whose money `user` sees: None for the company-wide figures (the Finance Overview's roles),
+	the PM's projects for a PM, and no project at all ([]) for anyone else."""
+	user = user or frappe.session.user
+	if reads_finance_overview(user):
+		return None
+	if PM in frappe.get_roles(user):
+		return visible_projects(user)
+	return []
+
+
+def _report_scope(route: str, message: str) -> list[str] | None:
+	"""The scope for a report that feeds the Finance Overview: company-wide for the overview's
+	roles, the projects they may see for anyone else who may open the report (the PM), else
+	refused."""
+	if _reads_finance_overview():
+		return None
+	if not is_route_permitted(route):
+		frappe.throw(message, frappe.PermissionError)
+	return visible_projects()
 
 
 def _bucket(days):
@@ -63,19 +93,24 @@ def receivables_and_payables(company: str | None = None):
 	so pinning this to the default company dropped the bills of projects under any other company."""
 	from buildsuite_core.utils.project import company_scope
 
-	# Whoever may open the report (its anchor's roles), or reads the Finance Overview it feeds.
-	if not (is_route_permitted(AGED_ROUTE) or _reads_finance_overview()):
-		frappe.throw(
-			_("You are not permitted to open the Receivables and Payables report."), frappe.PermissionError
-		)
+	# The Finance Overview's roles see the whole company; anyone else who may open the report (its
+	# anchor's roles: the PM) sees the invoices and bills of their own projects only.
+	projects = _report_scope(
+		AGED_ROUTE, _("You are not permitted to open the Receivables and Payables report.")
+	)
 	company = company or company_scope()
+	if projects is not None and not projects:
+		return {"receivables": [], "payables": [], "buckets": BUCKETS, "scope": "projects"}
+	# An empty tuple is never sent: `projects` is None (no filter) or non-empty here.
+	params = {"company": company, "scoped": int(projects is not None), "projects": tuple(projects or [""])}
 	receivables = frappe.db.sql(
 		"""SELECT name AS id, customer_name AS party, due_date AS due,
 			outstanding_amount AS outstanding, GREATEST(DATEDIFF(CURDATE(), due_date), 0) AS days_overdue
 		FROM `tabSales Invoice`
 		WHERE docstatus = 1 AND outstanding_amount > 0 AND (%(company)s IS NULL OR company = %(company)s)
+			AND (%(scoped)s = 0 OR project IN %(projects)s)
 		ORDER BY due_date""",
-		{"company": company},
+		params,
 		as_dict=True,
 	)
 	payables = frappe.db.sql(
@@ -87,8 +122,9 @@ def receivables_and_payables(company: str | None = None):
 		FROM `tabPurchase Invoice` pi
 		WHERE pi.docstatus = 1 AND pi.outstanding_amount > 0
 			AND (%(company)s IS NULL OR pi.company = %(company)s)
+			AND (%(scoped)s = 0 OR pi.project IN %(projects)s)
 		ORDER BY pi.due_date""",
-		{"company": company},
+		params,
 		as_dict=True,
 	)
 	for r in receivables:
@@ -102,7 +138,12 @@ def receivables_and_payables(company: str | None = None):
 		# only (or default) supplier group is "Subcontractor" put ordinary suppliers in it, and
 		# their bills then read as subcontractor rows, as if the supplier bills were missing.
 		r["kind"] = "subcontractor" if r.pop("subcontractor_bill", None) else "supplier"
-	return {"receivables": receivables, "payables": payables, "buckets": BUCKETS}
+	return {
+		"receivables": receivables,
+		"payables": payables,
+		"buckets": BUCKETS,
+		"scope": "company" if projects is None else "projects",
+	}
 
 
 def _account_names(company, account_type, contains=None, excludes=None):
@@ -155,62 +196,74 @@ def financial_position(company: str | None = None):
 	"""What we have (bank, cash, petty cash out with holders, customers owe) vs what we owe
 	(suppliers, subcontractors, retention held), and the net. Balances from the GL and open
 	documents. Supplier/customer advances and own-pocket reimbursements aren't broken out yet."""
-	# Whoever may open the report (its anchor's roles), or reads the Finance Overview it feeds.
-	if not (is_route_permitted(POSITION_ROUTE) or _reads_finance_overview()):
-		frappe.throw(
-			_("You are not permitted to open the Financial Position report."), frappe.PermissionError
-		)
+	# The Finance Overview's roles see the whole company. Anyone else who may open the report (its
+	# anchor's roles: the PM) sees what their own projects are owed and owe; the company's own money
+	# (bank, cash, petty cash, advances, reimbursements) belongs to no project and reads 0 for them.
+	projects = _report_scope(
+		POSITION_ROUTE, _("You are not permitted to open the Financial Position report.")
+	)
 	company = company or default_company()
+	scoped = projects is not None
+	# An empty tuple is never sent: ("",) matches no project.
+	params = {"company": company, "scoped": int(scoped), "projects": tuple(projects or [""])}
+	project_cond = " AND (%(scoped)s = 0 OR project IN %(projects)s)"
 
 	def doc_sum(doctype, field):
 		return flt(
 			frappe.db.sql(
 				# field/doctype are server-controlled identifiers (called with hardcoded values);
-				# the company value is parameterized. Concatenated to avoid an f-string in SQL.
+				# the values are parameterized. Concatenated to avoid an f-string in SQL.
 				"SELECT IFNULL(SUM(`"
 				+ field
 				+ "`), 0) FROM `tab"
 				+ doctype
-				+ "` WHERE docstatus = 1 AND company = %s",
+				+ "` WHERE docstatus = 1 AND company = %(company)s"
+				+ project_cond,
+				params,
+			)[0][0]
+		)
+
+	customers_owe = doc_sum("Sales Invoice", "outstanding_amount")
+	retention = doc_sum("Subcontractor Bill", "retention_amount")
+	if scoped:
+		bank = cash = petty_out = to_reimburse = advances_paid = advances_received = 0.0
+	else:
+		bank = _gl_balance(company, _account_names(company, "Bank"))
+		cash = _gl_balance(company, _account_names(company, "Cash", excludes=["Petty"]))
+		petty_out, to_reimburse = _petty_split(company)
+
+		# Advances = the still-unallocated portion of a party's advance Payment Entries: money we
+		# paid suppliers ahead (an asset) / customers paid us ahead (a liability), not yet drawn
+		# down against an invoice.
+		advances_paid = flt(
+			frappe.db.sql(
+				"""SELECT IFNULL(SUM(unallocated_amount), 0) FROM `tabPayment Entry`
+				WHERE docstatus = 1 AND payment_type = 'Pay' AND party_type = 'Supplier' AND company = %s""",
+				(company,),
+			)[0][0]
+		)
+		advances_received = flt(
+			frappe.db.sql(
+				"""SELECT IFNULL(SUM(unallocated_amount), 0) FROM `tabPayment Entry`
+				WHERE docstatus = 1 AND payment_type = 'Receive' AND party_type = 'Customer' AND company = %s""",
 				(company,),
 			)[0][0]
 		)
 
-	bank = _gl_balance(company, _account_names(company, "Bank"))
-	cash = _gl_balance(company, _account_names(company, "Cash", excludes=["Petty"]))
-	petty_out, to_reimburse = _petty_split(company)
-	customers_owe = doc_sum("Sales Invoice", "outstanding_amount")
-	retention = doc_sum("Subcontractor Bill", "retention_amount")
-
-	# Advances = the still-unallocated portion of a party's advance Payment Entries: money we
-	# paid suppliers ahead (an asset) / customers paid us ahead (a liability), not yet drawn
-	# down against an invoice.
-	advances_paid = flt(
-		frappe.db.sql(
-			"""SELECT IFNULL(SUM(unallocated_amount), 0) FROM `tabPayment Entry`
-			WHERE docstatus = 1 AND payment_type = 'Pay' AND party_type = 'Supplier' AND company = %s""",
-			(company,),
-		)[0][0]
-	)
-	advances_received = flt(
-		frappe.db.sql(
-			"""SELECT IFNULL(SUM(unallocated_amount), 0) FROM `tabPayment Entry`
-			WHERE docstatus = 1 AND payment_type = 'Receive' AND party_type = 'Customer' AND company = %s""",
-			(company,),
-		)[0][0]
-	)
-
-	# Split open payables into supplier vs subcontractor by the supplier's group.
+	# Split open payables into supplier vs subcontractor by where the bill came from (a Subcontractor
+	# Bill's generated invoice), the same rule as the Receivables and Payables report. Not the
+	# supplier's group: a site that put ordinary suppliers in a "Subcontractor" group read their
+	# bills as subcontractor money.
 	pay_rows = frappe.db.sql(
-		"""SELECT pi.outstanding_amount AS amt,
-			(SELECT s.supplier_group FROM `tabSupplier` s WHERE s.name = pi.supplier) AS grp
+		"""SELECT pi.outstanding_amount AS amt, pi.subcontractor_bill AS subcontractor_bill
 		FROM `tabPurchase Invoice` pi
-		WHERE pi.docstatus = 1 AND pi.company = %s AND pi.outstanding_amount > 0""",
-		(company,),
+		WHERE pi.docstatus = 1 AND pi.company = %(company)s AND pi.outstanding_amount > 0
+			AND (%(scoped)s = 0 OR pi.project IN %(projects)s)""",
+		params,
 		as_dict=True,
 	)
-	subcontractors = flt(sum(r.amt for r in pay_rows if r.grp == "Subcontractor"))
-	suppliers = flt(sum(r.amt for r in pay_rows if r.grp != "Subcontractor"))
+	subcontractors = flt(sum(r.amt for r in pay_rows if r.subcontractor_bill))
+	suppliers = flt(sum(r.amt for r in pay_rows if not r.subcontractor_bill))
 
 	have = {
 		"bank": bank,
@@ -226,7 +279,12 @@ def financial_position(company: str | None = None):
 		"advancesReceived": advances_received,
 		"toReimburse": to_reimburse,
 	}
-	return {"have": have, "owe": owe, "net": sum(have.values()) - sum(owe.values())}
+	return {
+		"have": have,
+		"owe": owe,
+		"net": sum(have.values()) - sum(owe.values()),
+		"scope": "projects" if scoped else "company",
+	}
 
 
 def _direct_expense_range(company):

@@ -21,6 +21,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
+from buildsuite_core.api.finance_report import finance_scope
 from buildsuite_core.permissions.roles import SYSTEM_MANAGER
 from buildsuite_core.utils.persona import home_kind
 from buildsuite_core.utils.project import default_company
@@ -446,24 +447,27 @@ def get_home_dashboard():
 	def boqs():
 		return _count("BOQ", {**proj_in, "status": "Draft"}), _count("BOQ", {**proj_in, "status": "Approved"})
 
-	# The money figures are read elevated (_sum / _count), so each shows only to a user who may read
-	# its document type; anyone else sees 0. A persona that gets another one's dashboard through its
-	# home kind never sees figures its own permissions would hide.
+	# The money figures are read elevated (_sum / _count), so they follow the Finance Overview's
+	# rule (api/finance_report.finance_scope), not doctype read: the company-wide money for the
+	# Director, the Accountant and the admins, the PM's own projects for a PM, and nothing for
+	# anyone else (a QS, Estimator, Procurement Officer or Store Keeper reads invoices, not the
+	# company's totals). A persona that gets another one's dashboard through its home kind never
+	# sees figures its own roles would hide.
+	money_scope = finance_scope(user)
+
 	def finance():
 		recv = pay = overdue_recv = 0
-		if frappe.has_permission("Sales Invoice", "read"):
-			recv = _sum("Sales Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
-			overdue_recv = _count(
-				"Sales Invoice",
-				{
-					"company": company,
-					"docstatus": 1,
-					"outstanding_amount": [">", 0],
-					"due_date": ["<", str(today)],
-				},
-			)
-		if frappe.has_permission("Purchase Invoice", "read"):
-			pay = _sum("Purchase Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
+		if money_scope is not None and not money_scope:
+			return recv, pay, overdue_recv
+		base = {"company": company, "docstatus": 1}
+		if money_scope is not None:
+			base["project"] = ["in", money_scope]
+		recv = _sum("Sales Invoice", base, "outstanding_amount")
+		overdue_recv = _count(
+			"Sales Invoice",
+			{**base, "outstanding_amount": [">", 0], "due_date": ["<", str(today)]},
+		)
+		pay = _sum("Purchase Invoice", base, "outstanding_amount")
 		return recv, pay, overdue_recv
 
 	def procurement():
@@ -612,7 +616,8 @@ def get_home_dashboard():
 		]
 	elif view == "accountant":
 		recv, pay, overdue_recv = finance()
-		cash = _cash_and_bank(company)
+		# Cash and bank is the company's own money: company-wide readers only.
+		cash = _cash_and_bank(company) if money_scope is None else 0
 		to_verify = _count("Expense Entry", {"company": company, "docstatus": 0})
 		petty = _count("Petty Cash Request", {"company": company, "status": "Requested"})
 		snapshot = [

@@ -201,13 +201,25 @@ reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate mas
   No caps change in the SPA: `canRead('purchaseOrder')` still answers the doctype question.
 - **Finance Overview: Director, Accountant and admins only.** The overview's company-wide money
   (cash and bank, receivables, payables, retention, net position) is
-  `api.finance_report.reads_finance_overview` (roles `FINANCE_OVERVIEW_ROLES`). The endpoints
-  (`receivables_and_payables`, `financial_position`) refuse anyone else unless they may open the
-  report itself (its anchor's roles, `report_access`). The boot payload carries
-  `finance_overview`; the SPA (`session.access.financeOverview`) hides the Project Finance
+  `api.finance_report.reads_finance_overview` (roles `FINANCE_OVERVIEW_ROLES`). The boot payload
+  carries `finance_overview`; the SPA (`session.access.financeOverview`) hides the Project Finance
   workspace's Overview tile and the `/project-finance/overview` panel for everyone else. Roles that
   read invoices, bills or payments (QS, Estimator, Procurement Officer, Store Keeper, PM) keep
-  reading those documents.
+  reading those documents; doctype read is never a way to the company's totals.
+- **The PM sees the money of their own projects (2026-12-18).** One rule,
+  `api.finance_report.finance_scope`, decides whose money a user sees: company-wide for the
+  Overview's roles, the projects the PM may see for a PM (the Project list's own rule, their
+  persona's Project visibility), nothing for anyone else.
+  - The Receivables and Payables and Financial Position reports (`receivables_and_payables`,
+    `financial_position`) refuse anyone who neither reads the Overview nor may open the report
+    (its anchor's roles, `report_access`: the PM). For a report-only user they narrow to their
+    projects (an invoice or bill with no project is left out), return `scope: "projects"`, and
+    the Financial Position reads 0 for the company's own money (bank, cash, petty cash, advances,
+    reimbursements) and the SPA hides those rows.
+  - Home (`api.home.get_home_dashboard`): the Receivables, Payables, overdue-receivables and Cash
+    & bank tiles follow the same rule, not doctype read, so a persona that borrows the Director's
+    dashboard through its home kind gets 0 unless its roles allow the money. Cash & bank is
+    company-wide readers only.
 - **Sales workspace: + Estimator and QS.** They see the workspace (BuildSuite Workspace `sales`,
   Visible To) and its Lost Quotations report ("Why we lose"); the PM is not added
   (`permissions.setup.SALES_WORKSPACE_ROLES`, patch `sales_workspace_estimator_qs`).

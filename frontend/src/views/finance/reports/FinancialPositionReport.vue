@@ -29,20 +29,36 @@ onMounted(async () => {
 	}
 });
 
-const haveRows = computed(() => [
-	{ label: __("Bank balance"), value: fp.value.have.bank },
-	{ label: __("Cash in hand"), value: fp.value.have.cash },
-	{ label: __("Customers owe us"), value: fp.value.have.customersOwe },
-	{ label: __("Petty cash with holders"), value: fp.value.have.pettyCashOut },
-	{ label: __("Advances paid to suppliers"), value: fp.value.have.advancesPaid },
-]);
-const oweRows = computed(() => [
-	{ label: __("Suppliers"), value: fp.value.owe.suppliers },
-	{ label: __("Subcontractors"), value: fp.value.owe.subcontractors },
-	{ label: __("Retention held"), value: fp.value.owe.retention },
-	{ label: __("Advances received from customers"), value: fp.value.owe.advancesReceived },
-	{ label: __("To reimburse (own-pocket)"), value: fp.value.owe.toReimburse },
-]);
+// The Director, the Accountant and the admins get the whole company; anyone else who may open the
+// report (the PM) gets their own projects only, without the company's own money (bank, cash, petty
+// cash, advances), which belongs to no project (backend: finance_report.financial_position).
+const projectsOnly = computed(() => fp.value.scope === "projects");
+const haveRows = computed(() =>
+	[
+		{ label: __("Bank balance"), value: fp.value.have.bank, company: true },
+		{ label: __("Cash in hand"), value: fp.value.have.cash, company: true },
+		{ label: __("Customers owe us"), value: fp.value.have.customersOwe },
+		{ label: __("Petty cash with holders"), value: fp.value.have.pettyCashOut, company: true },
+		{
+			label: __("Advances paid to suppliers"),
+			value: fp.value.have.advancesPaid,
+			company: true,
+		},
+	].filter((r) => !(projectsOnly.value && r.company))
+);
+const oweRows = computed(() =>
+	[
+		{ label: __("Suppliers"), value: fp.value.owe.suppliers },
+		{ label: __("Subcontractors"), value: fp.value.owe.subcontractors },
+		{ label: __("Retention held"), value: fp.value.owe.retention },
+		{
+			label: __("Advances received from customers"),
+			value: fp.value.owe.advancesReceived,
+			company: true,
+		},
+		{ label: __("To reimburse (own-pocket)"), value: fp.value.owe.toReimburse, company: true },
+	].filter((r) => !(projectsOnly.value && r.company))
+);
 const totalHave = computed(() => haveRows.value.reduce((s, r) => s + (Number(r.value) || 0), 0));
 const totalOwe = computed(() => oweRows.value.reduce((s, r) => s + (Number(r.value) || 0), 0));
 const net = computed(() => totalHave.value - totalOwe.value);
@@ -50,19 +66,34 @@ const net = computed(() => totalHave.value - totalOwe.value);
 
 <template>
 	<DeskPage :title="__('Financial Position')" :breadcrumbs="breadcrumbs" printable>
-		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">{{ __("Loading…") }}</div>
+		<div v-if="loading" class="text-sm text-ink-500 italic py-10 text-center">
+			{{ __("Loading…") }}
+		</div>
 		<div v-else-if="error" class="text-sm text-danger-600 py-10 text-center">{{ error }}</div>
 		<div v-else class="space-y-4">
 			<!-- Financial Position is a live whole-company snapshot with no project or
 			     date dimension, so it deliberately carries no filter row. -->
-			<p class="text-[11px] text-ink-500 mb-3 print:hidden">
-				{{ __("Whole company, as it stands right now — this one has no period or project filter.") }}
+			<p v-if="projectsOnly" class="text-[11px] text-ink-500 mb-3 print:hidden">
+				{{
+					__(
+						"Your projects only, as they stand right now. Bank, cash and advances are company-wide and not shown."
+					)
+				}}
+			</p>
+			<p v-else class="text-[11px] text-ink-500 mb-3 print:hidden">
+				{{
+					__(
+						"Whole company, as it stands right now — this one has no period or project filter."
+					)
+				}}
 			</p>
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<!-- Have -->
 				<section class="bg-white border border-ink-200 rounded-lg overflow-hidden">
 					<div class="px-4 py-2.5 bg-success-50 border-b border-success-100">
-						<h3 class="text-xs uppercase tracking-wider font-semibold text-success-700">
+						<h3
+							class="text-xs uppercase tracking-wider font-semibold text-success-700"
+						>
 							{{ __("What we have") }}
 						</h3>
 					</div>
@@ -128,11 +159,18 @@ const net = computed(() => totalHave.value - totalOwe.value);
 					</div>
 					<div class="text-[11px] text-ink-500">{{ __("Assets − liabilities") }}</div>
 				</div>
-				<div class="text-2xl font-semibold tabular-nums text-ink-900">{{ fmtINR(net) }}</div>
+				<div class="text-2xl font-semibold tabular-nums text-ink-900">
+					{{ fmtINR(net) }}
+				</div>
 			</section>
 
-			<p class="text-[11px] text-ink-400 print:hidden">
-				{{ __("Supplier/customer advances and own-pocket reimbursements aren't broken out yet — shown as {0}0 until modelled.", [currencySymbol()]) }}
+			<p v-if="!projectsOnly" class="text-[11px] text-ink-400 print:hidden">
+				{{
+					__(
+						"Supplier/customer advances and own-pocket reimbursements aren't broken out yet — shown as {0}0 until modelled.",
+						[currencySymbol()]
+					)
+				}}
 			</p>
 		</div>
 	</DeskPage>

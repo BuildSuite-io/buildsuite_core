@@ -1279,6 +1279,8 @@ What we have,ما نملكه
 What we owe,ما علينا
 What's it for?,ما الغرض منه؟
 "Whole company, as it stands right now — this one has no period or project filter.",الشركة بأكملها كما هي الآن — لا يوجد في هذا التقرير تصفية حسب الفترة أو المشروع.
+"Your projects only, as they stand right now. Bank, cash and advances are company-wide and not shown.",مشاريعك فقط كما هي الآن. لا تظهر أرصدة البنك والنقد والسلف لأنها على مستوى الشركة بأكملها.
+"Your projects only.",مشاريعك فقط.
 Withdraw,سحب
 Withdraw failed,تعذّر السحب
 Withdraw request?,هل تريد سحب الطلب؟

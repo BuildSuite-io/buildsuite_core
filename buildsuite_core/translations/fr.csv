@@ -1279,6 +1279,8 @@ What we have,Ce que nous avons
 What we owe,Ce que nous devons
 What's it for?,À quoi cela sert-il ?
 "Whole company, as it stands right now — this one has no period or project filter.","Toute la société, à l’instant présent — sans filtre de période ni de projet."
+"Your projects only, as they stand right now. Bank, cash and advances are company-wide and not shown.","Vos projets uniquement, à l’instant présent. La banque, la caisse et les avances concernent toute la société et ne sont pas affichées."
+"Your projects only.","Vos projets uniquement."
 Withdraw,Retirer
 Withdraw failed,Échec du retrait
 Withdraw request?,Retirer la demande ?
