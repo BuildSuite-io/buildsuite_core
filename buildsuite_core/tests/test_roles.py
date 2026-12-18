@@ -147,7 +147,6 @@ ALIASES = {
 	("permissions.procurement_status", "DIRECTOR"): "DIRECTOR",
 	("permissions.stock_entry", "_OWNERS"): "STOCK_ENTRY_OWNER_ROLES",
 	("permissions.stock_entry", "_UNRESTRICTED_ROLES"): "STOCK_UNRESTRICTED_ROLES",
-	("permissions.project_scope", "_COMPANY_WIDE"): "COMPANY_WIDE_DOCUMENT_ROLES",
 	("api.finance_account", "_MANAGE_ROLES"): "FINANCE_MANAGE_ROLES",
 	("api.finance_report", "FINANCE_OVERVIEW_ROLES"): "FINANCE_OVERVIEW_ROLES",
 	("buildsuite_core.doctype.expense_entry.expense_entry", "_SITE_CONFINED_ROLES"): "SITE_TEAM_ROLES",

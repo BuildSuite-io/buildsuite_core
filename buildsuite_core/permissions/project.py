@@ -8,7 +8,13 @@ beyond DocPerm, it only declines to object.
 
 import frappe
 
-from buildsuite_core.permissions.roles import ALWAYS_ALL_ROLES, FLIP_ROLES, OVERSIGHT_ROLES, SITE_TEAM_ROLES
+from buildsuite_core.permissions.roles import (
+	ALWAYS_ALL_ROLES,
+	COMPANY_WIDE_DOCUMENT_ROLES,
+	FLIP_ROLES,
+	OVERSIGHT_ROLES,
+	SITE_TEAM_ROLES,
+)
 
 # Persona.project_visibility — how much of the project tree a persona's users see. Set per persona
 # (Settings > Personas, or the Persona form in the desk), so a site can scope a persona differently
@@ -16,6 +22,13 @@ from buildsuite_core.permissions.roles import ALWAYS_ALL_ROLES, FLIP_ROLES, OVER
 ALL_PROJECTS = "All projects"  # every project their role permissions allow
 UNTIL_TEAMED = "All projects until added to a team"  # then only the projects whose team they're on
 TEAM_ONLY = "Team projects only"  # only the projects whose team they're on
+
+# Persona.document_visibility — which projects' documents (the project scope registry's orders,
+# receipts, requests, work orders, bills and invoices) a persona's users see. Separate from project
+# visibility: the Accountant pays every project's bills and the Procurement Officer runs every
+# project's orders, even once they are on one project's team.
+FOLLOW_PROJECTS = "Follow project visibility"  # the documents of the projects they see
+ALL_DOCUMENTS = "All projects' documents"  # every project's documents, whatever their projects
 
 # System Manager is the platform administrator: never scoped, whatever their persona says
 # (ALWAYS_ALL_ROLES).
@@ -54,6 +67,41 @@ def project_visibility(user):
 		if visibility:
 			return visibility
 	return visibility_from_roles(roles)
+
+
+def document_visibility_from_roles(roles):
+	"""The document visibility the role-based rule gives a set of roles: every project's documents
+	for a company-wide role (COMPANY_WIDE_DOCUMENT_ROLES), else the user's projects'. Used for a user
+	with no persona, and to seed each existing persona from its roles."""
+	return ALL_DOCUMENTS if set(roles) & set(COMPANY_WIDE_DOCUMENT_ROLES) else FOLLOW_PROJECTS
+
+
+def document_visibility(user):
+	"""Which projects' documents this user sees: their persona's setting, else (no persona, or a
+	persona not yet given one) the role-based rule. Administrator and System Manager see all.
+
+	A company-wide role given to the user on top of their persona (one the persona does not grant)
+	still shows every project's documents: the persona decides for the roles it grants, not for a
+	role an admin added to one user."""
+	if user == "Administrator":
+		return ALL_DOCUMENTS
+	roles = set(frappe.get_roles(user))
+	if roles & ALWAYS_ALL_ROLES:
+		return ALL_DOCUMENTS
+	persona = frappe.get_cached_value("User", user, "persona")
+	# The field arrives with a migrate: until then every user follows the role-based rule.
+	if persona and frappe.get_meta("Persona").has_field("document_visibility"):
+		doc = frappe.get_cached_doc("Persona", persona)
+		if doc.get("document_visibility"):
+			if doc.document_visibility == ALL_DOCUMENTS:
+				return ALL_DOCUMENTS
+			return document_visibility_from_roles(roles - {r.role for r in doc.roles})
+	return document_visibility_from_roles(roles)
+
+
+def sees_every_projects_documents(user):
+	"""Whether `user` sees every project's documents, whatever their project visibility."""
+	return document_visibility(user) == ALL_DOCUMENTS
 
 
 def _has_any_membership(user):

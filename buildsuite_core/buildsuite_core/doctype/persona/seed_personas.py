@@ -70,6 +70,20 @@ DEFAULT_PROJECT_VISIBILITY = {
 }
 
 
+# Persona.document_visibility for the defaults: the personas the project scope registry exempted by
+# role (COMPANY_WIDE_DOCUMENT_ROLES) see every project's documents; the rest follow their projects.
+# A seed value only: an admin may change it per persona.
+FOLLOW_PROJECTS = "Follow project visibility"
+ALL_DOCUMENTS = "All projects' documents"
+DEFAULT_DOCUMENT_VISIBILITY = {
+	"Director / Owner": ALL_DOCUMENTS,
+	"System Manager (Admin)": ALL_DOCUMENTS,
+	"BuildSuite Administrator": ALL_DOCUMENTS,
+	"Procurement Officer": ALL_DOCUMENTS,
+	"Accountant": ALL_DOCUMENTS,
+}
+
+
 def default_team_scoped_notifications(visibility):
 	"""The persona's "Workflow notifications follow the project team" seed: on for a persona scoped
 	to its teams' projects, off for one that sees all projects. A seed only: editable per persona."""
@@ -94,6 +108,7 @@ def seed_personas():
 				"backend_only": backend_only,
 				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
+				"document_visibility": DEFAULT_DOCUMENT_VISIBILITY.get(persona_name, FOLLOW_PROJECTS),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)
 				),
@@ -170,6 +185,7 @@ def repair_default_personas():
 				"backend_only": backend_only,
 				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
+				"document_visibility": DEFAULT_DOCUMENT_VISIBILITY.get(persona_name, FOLLOW_PROJECTS),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)
 				),

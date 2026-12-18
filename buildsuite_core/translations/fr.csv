@@ -5337,6 +5337,12 @@ No clauses for {0} yet.,Aucune clause pour {0} pour l’instant.
 Project access,Accès aux projets
 Project visibility,Visibilité des projets
 "Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.","S’applique aux projets et à leurs tâches, lots de travaux, saisies d’avancement et plans d’étapes. Le System Manager voit toujours tous les projets."
+Document visibility,Visibilité des documents
+Follow project visibility,Suivre la visibilité des projets
+All projects' documents,Documents de tous les projets
+The documents of the projects they see.,Les documents des projets qu’ils voient.
+"Every project's documents, even when they see only their team's projects.","Les documents de tous les projets, même s’ils ne voient que les projets de leur équipe."
+"Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.","S’applique aux bons de commande, réceptions, demandes de matériel, ordres de travaux, factures fournisseurs et factures. Les autorisations des rôles décident toujours de ce qu’ils peuvent ouvrir et faire."
 Workflow notifications follow the project team,Les notifications de workflow suivent l’équipe projet
 "For workflows marked ""Team-scoped notifications"": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected.","Pour les workflows marqués ""Team-scoped notifications"" : les utilisateurs de ce persona ne sont informés de l’étape suivante d’un document que s’ils font partie de l’équipe de son projet (si le projet a une équipe). Désactivez cette option pour un persona qui supervise tous les projets. Les autres workflows ne sont pas concernés."
 Set up app data?,Configurer les données de l’application ?

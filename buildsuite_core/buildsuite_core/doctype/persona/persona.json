@@ -19,6 +19,7 @@
   "roles",
   "section_break_project_access",
   "project_visibility",
+  "document_visibility",
   "team_scoped_notifications",
   "section_break_desc",
   "description"
@@ -116,6 +117,15 @@
    "description": "Which projects this persona's users see — and with them the projects' tasks, work packages, progress entries and stage plans. 'Team projects only': only projects whose team they are on. 'All projects until added to a team': every project until they join any project team, then only their teams. 'All projects': every project their role permissions allow. System Manager always sees all projects."
   },
   {
+   "default": "Follow project visibility",
+   "description": "Which projects' documents (purchase orders, receipts, material requests, work orders, bills and invoices) this persona's users see. 'Follow project visibility': the documents of the projects they see. 'All projects' documents': every project's documents, even when they see only their team's projects. Their role permissions still decide which documents they may open and what they may do.",
+   "fieldname": "document_visibility",
+   "fieldtype": "Select",
+   "label": "Document Visibility",
+   "options": "Follow project visibility\nAll projects' documents",
+   "reqd": 1
+  },
+  {
    "default": "0",
    "fieldname": "team_scoped_notifications",
    "fieldtype": "Check",
@@ -125,7 +135,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 07:21:39.569851",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Persona",
