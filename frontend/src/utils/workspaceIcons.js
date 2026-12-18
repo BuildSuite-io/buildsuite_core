@@ -23,6 +23,7 @@ const EMOJI_TO_SLUG = {
 	"⚙️": "settings",
 	"📋": "clipboard-list",
 	"✅": "check-circle",
+	"✓": "check-circle",
 	"📝": "file-text",
 	"📅": "calendar",
 	"📈": "chart-line",
