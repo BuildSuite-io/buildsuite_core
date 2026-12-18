@@ -54,7 +54,7 @@ class TestWorkspaceRegistry(_PersonaBase):
 		setup_record_permissions()
 		seed_workspaces()
 		seed_workspace_shortcuts()
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- seeded roles + registry must outlive each test's rollback
 		frappe.clear_cache()
 
 	def _visible(self, email):
@@ -237,7 +237,7 @@ class TestWorkspaceRegistry(_PersonaBase):
 				"enabled": 1,
 			}
 		).insert(ignore_permissions=True)
-		frappe.db.commit()
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the shortcut must survive the per-test rollback while the Foreman session reads it
 		try:
 			foreman = self._make_user("Foreman / Supervisor")
 			frappe.set_user(foreman)
@@ -252,7 +252,7 @@ class TestWorkspaceRegistry(_PersonaBase):
 		finally:
 			frappe.set_user("Administrator")
 			frappe.delete_doc("BuildSuite Workspace Shortcut", sc.name, ignore_permissions=True, force=True)
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- removes the committed test shortcut
 
 	def test_ordering_is_by_sort_order(self):
 		email = self._make_user("System Manager (Admin)")
