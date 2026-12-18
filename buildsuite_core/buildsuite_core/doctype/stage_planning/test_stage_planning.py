@@ -194,6 +194,21 @@ class TestStagePlanning(BuildSuiteTestCase):
 			list(frappe.allowed_http_methods_for_whitelisted_func[revise_stage_planning]), ["POST"]
 		)
 
+	def test_revise_copies_only_a_rejected_stage(self):
+		"""The revise-copy is for a Rejected stage; a Draft, Pending or Approved one is refused."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		before = frappe.db.count("Stage Planning", {"project": p.name})
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		apply_workflow(st, "Submit for Approval")
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		apply_workflow(frappe.get_doc("Stage Planning", st.name), "Approve")
+		with self.assertRaises(frappe.ValidationError):
+			revise_stage_planning(st.name)
+		self.assertEqual(frappe.db.count("Stage Planning", {"project": p.name}), before)
+
 	def test_new_stage_starts_in_draft(self):
 		# SAW-001 / STG-001
 		p = self._make_project()

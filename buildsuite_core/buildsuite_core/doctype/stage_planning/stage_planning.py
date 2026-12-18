@@ -283,6 +283,10 @@ def revise_stage_planning(name: str):
 	source = frappe.get_doc("Stage Planning", name)
 	if not source.has_permission("read"):
 		frappe.throw(_("You do not have access to this stage."), frappe.PermissionError)
+	# Only a rejected stage is copied this way: an Approved one goes back to Draft through the
+	# workflow's own Revise transition, and a Draft or Pending one is still editable.
+	if source.workflow_state != "Rejected":
+		frappe.throw(_("Only a rejected stage can be revised into a new copy."))
 
 	clone = frappe.copy_doc(source)
 	clone.workflow_state = "Draft"
