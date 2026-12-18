@@ -12,6 +12,7 @@ import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({
+	boq: { type: Object, default: null },
 	tree: { type: Object, required: true },
 	costs: { type: Object, required: true },
 	hasGroups: { type: Boolean, default: false },
@@ -253,6 +254,7 @@ const {
 					v-for="item in visibleItemsFor(g)"
 					:key="item.id"
 					:item="item"
+					:boq="boq"
 					:tree="tree"
 					:costs="costs"
 					:compare-mode="compareMode"

@@ -256,6 +256,45 @@ navigation, so it keeps its state, and receives `{ routeName, routePath }` as pr
 Position it yourself (`fixed`, Core's z-index scale: the sidebar drawer is 50, dropdowns 55-56) and
 use Core's colour tokens so it follows dark mode.
 
+## Slots on the BOQ page (SDK 1.8)
+
+The BOQ detail page (`/boq/<name>`) has three slots of its own, besides its `page.boq-detail.top` /
+`.bottom`. Each renders nothing when no app fills it, so the page looks the same without them.
+
+| Slot | Where | Props |
+| --- | --- | --- |
+| `boq.detail.toolbar` | the toolbar above the tree, at its end, just before "+ Add Group" | `boq`, `isEditable` |
+| `boq.item.actions` | each item row's actions, the box that appears at the row's end on hover, before Edit / Delete | `item`, `boq`, `isEditable` |
+| `boq.detail.side` | a column beside the tree on wide screens (1280px and up, 20rem wide); below the tree on narrower ones | `boq`, `isEditable` |
+
+- `boq` is the page's BOQ: `{ id, status, revision, title, projectId, customer, preparedBy,
+  preparedDate, approvedBy, approvedDate, baseRevisionId, sourceScoId }`.
+- `item` is the tree's item: `{ id, code, description, unit, plannedQty, rate, plannedAmount,
+  workPackageId, taskId, costHead, assemblyId, ... }`.
+- `isEditable` is true while the BOQ is a Draft. Core's own Edit / Delete need it; your components
+  are shown on approved (read-only) BOQs too, so check it yourself if your action changes the BOQ.
+- A click inside `boq.item.actions` does not open or close the row.
+
+Example:
+
+    const { h } = sdk.vue;
+
+    sdk.slots.add("boq.detail.toolbar", {
+      props: ["boq", "isEditable"],
+      setup: (props) => () =>
+        h("button", { type: "button", class: "desk-link text-xs",
+          onClick: () => sendToEstimator(props.boq.id) }, __("Send to estimator")),
+    });
+
+    sdk.slots.add("boq.item.actions", {
+      props: ["item", "boq"],
+      setup: (props) => () =>
+        h("button", { type: "button", class: "px-1.5 py-0.5 text-xs hover:bg-ink-50",
+          title: __("Price check"), onClick: () => priceCheck(props.item.code) }, "₹?"),
+    }, { when: (ctx) => ctx.boq?.status === "Draft" });
+
+    sdk.slots.add("boq.detail.side", BoqNotesPanel);   // receives { boq, isEditable }
+
 ## Writing components as .vue files (the build kit)
 
 `frontend/sdk-kit/vite.mjs` builds an extension written with single-file components into one
