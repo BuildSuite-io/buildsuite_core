@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.subcontractor_bill import can_read_bill_money
 from buildsuite_core.permissions.work_order import (
 	WORK_ORDER,
 	WORK_ORDER_LINE,
@@ -364,7 +365,11 @@ def subcontract_actual_by_cost_code(project: str):
 	to (never replaces) the task-progress actuals. Only submitted (docstatus 1) bills count."""
 	if not project:
 		return {}
-	bills = frappe.get_all(
+	# As committed_by_cost_code: the project's reader; and only the bills they may read.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	if not frappe.has_permission("Subcontractor Bill", "read") or not can_read_bill_money():
+		return {}  # a bill's amounts are level 1 (permissions/subcontractor_bill)
+	bills = frappe.get_list(
 		"Subcontractor Bill",
 		filters={"project": project, "docstatus": 1},
 		pluck="name",
@@ -678,6 +683,8 @@ def get_wo_billed_by_line(work_order: str):
 	frappe.get_doc(WORK_ORDER, work_order).check_permission("read")
 	if not frappe.has_permission("Subcontractor Bill", "read"):
 		return {}  # e.g. the Estimator reads work orders but no bills: nothing billed to show
+	if not can_read_bill_money():
+		return {}  # the Site Engineer reads bills without their amounts (permissions/subcontractor_bill)
 	bills = frappe.get_list(
 		"Subcontractor Bill",
 		filters={"work_order": work_order, "docstatus": 1},

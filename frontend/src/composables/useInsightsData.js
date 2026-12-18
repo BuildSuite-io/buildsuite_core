@@ -100,7 +100,8 @@ export function useInsightsData() {
 			"subcontractor_name",
 			"date",
 			"status",
-			"gross",
+			// A bill's Gross is permission level 1 (not the Site Engineer's), as a work order's value.
+			...(canReadLevel("subcontractorBill", 1) ? ["gross"] : []),
 		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,

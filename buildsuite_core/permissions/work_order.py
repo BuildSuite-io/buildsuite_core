@@ -14,7 +14,7 @@ each key (null) so a client reading the payload, the BuildSuite Field mobile app
 its shape.
 """
 
-import frappe
+from buildsuite_core.permissions.permlevel import reads_permlevel
 
 WORK_ORDER = "Subcontractor Work Order"
 WORK_ORDER_LINE = "Subcontractor Work Order Line"
@@ -30,14 +30,7 @@ RATE_FIELDS = {
 def can_read_rates(user: str | None = None) -> bool:
 	"""Whether `user` reads a work order's money: a level-1 read rule on Subcontractor Work Order
 	for one of their roles. Administrator always does."""
-	user = user or frappe.session.user
-	if user == "Administrator":
-		return True
-	roles = set(frappe.get_roles(user))
-	return any(
-		perm.role in roles and perm.get("read") and perm.permlevel == RATE_PERMLEVEL
-		for perm in frappe.get_meta(WORK_ORDER).get_permissions()
-	)
+	return reads_permlevel(WORK_ORDER, RATE_PERMLEVEL, user)
 
 
 def blank_rates(row: dict, doctype: str = WORK_ORDER_LINE, visible: bool | None = None) -> dict:

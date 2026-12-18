@@ -7,6 +7,8 @@ import { __ } from "@/utils/translate";
 defineProps({
 	bill: { type: Object, required: true },
 	wf: { type: Object, required: true },
+	// False for someone without the bill's level-1 read (the Site Engineer): no amounts shown.
+	money: { type: Boolean, default: true },
 });
 </script>
 
@@ -41,11 +43,13 @@ defineProps({
 							{{ bill.is_direct ? __("Scope") : __("Scope (from WO)") }}
 						</th>
 						<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
-						<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
+						<th v-if="money" class="text-end px-3 py-2">{{ __("Rate") }}</th>
 						<th class="text-end px-3 py-2">{{ __("Measured to date") }}</th>
 						<th class="text-end px-3 py-2">{{ __("Previously billed") }}</th>
 						<th class="text-end px-3 py-2">{{ __("This period qty") }}</th>
-						<th class="text-end px-3 py-2">{{ __("This period amount") }}</th>
+						<th v-if="money" class="text-end px-3 py-2">
+							{{ __("This period amount") }}
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -63,7 +67,7 @@ defineProps({
 							>
 							<span v-else class="text-ink-300">—</span>
 						</td>
-						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
+						<td v-if="money" class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ l.rate ? fmtINR(l.rate) + "/" + (l.uom || "") : "—" }}
 						</td>
 						<td class="px-3 py-2 text-end tabular-nums text-info-700 font-medium">
@@ -96,12 +100,15 @@ defineProps({
 									: "—"
 							}}
 						</td>
-						<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
+						<td
+							v-if="money"
+							class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
+						>
 							{{ fmtINR(l.this_period_amount) }}
 						</td>
 					</tr>
 				</tbody>
-				<tfoot>
+				<tfoot v-if="money">
 					<tr class="border-t-2 border-ink-200 bg-ink-50">
 						<td
 							colspan="6"

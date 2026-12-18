@@ -9,12 +9,14 @@ defineProps({
 	bill: { type: Object, required: true },
 	wf: { type: Object, required: true },
 	retPct: { type: Number, required: true },
+	// False for someone without the bill's level-1 read (the Site Engineer): no amounts shown.
+	money: { type: Boolean, default: true },
 });
 </script>
 
 <template>
 	<!-- Summary strip -->
-	<div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
+	<div class="grid grid-cols-2 gap-2 mb-4" :class="money ? 'md:grid-cols-5' : 'md:grid-cols-2'">
 		<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
 			<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
 				{{ bill.is_direct ? __("Subcontractor") : __("Work Order") }}
@@ -46,30 +48,32 @@ defineProps({
 				>
 			</div>
 		</div>
-		<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
-			<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
-				{{ __("Gross this period") }}
+		<template v-if="money">
+			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
+					{{ __("Gross this period") }}
+				</div>
+				<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
+					{{ fmtINR(wf.gross) }}
+				</div>
 			</div>
-			<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
-				{{ fmtINR(wf.gross) }}
+			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
+					{{ __("Retention") }}
+				</div>
+				<div class="text-base font-semibold text-warning-700 tabular-nums mt-0.5">
+					{{ fmtINR(wf.retention) }}
+				</div>
+				<div class="text-[10px] text-ink-500">{{ __("{0}% withheld", [retPct]) }}</div>
 			</div>
-		</div>
-		<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
-			<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
-				{{ __("Retention") }}
+			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
+					{{ __("Net payable") }}
+				</div>
+				<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
+					{{ fmtINR(wf.netPayable) }}
+				</div>
 			</div>
-			<div class="text-base font-semibold text-warning-700 tabular-nums mt-0.5">
-				{{ fmtINR(wf.retention) }}
-			</div>
-			<div class="text-[10px] text-ink-500">{{ __("{0}% withheld", [retPct]) }}</div>
-		</div>
-		<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
-			<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
-				{{ __("Net payable") }}
-			</div>
-			<div class="text-base font-semibold text-ink-900 tabular-nums mt-0.5">
-				{{ fmtINR(wf.netPayable) }}
-			</div>
-		</div>
+		</template>
 	</div>
 </template>

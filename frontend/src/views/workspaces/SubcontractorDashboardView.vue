@@ -32,6 +32,9 @@ const store = useDataStore();
 // asked for (the list read would be refused) and no value or % billed shows for them.
 const { canReadLevel } = usePermissions();
 const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
+// A bill's money (gross, retention, net payable) is level 1 on the bill the same way: the Site
+// Engineer sees the bills, not what they are worth.
+const canReadBillMoney = computed(() => canReadLevel("subcontractorBill", 1));
 // Client-side company scope (this dashboard fetches all + counts client-side): filter to the
 // working company when awareness is on, else pass through (all companies).
 function scoped(rows) {
@@ -84,9 +87,7 @@ const billsRes = useDocTypeList("Subcontractor Bill", {
 		"work_order",
 		"date",
 		"status",
-		"gross",
-		"retention_amount",
-		"net_payable",
+		...(canReadBillMoney.value ? ["gross", "retention_amount", "net_payable"] : []),
 		"modified",
 	],
 	orderBy: "modified desc",
@@ -188,6 +189,7 @@ function woPercent(wo) {
 					</div>
 				</RouterLink>
 				<RouterLink
+					v-if="canReadBillMoney"
 					to="/subcontractor-bills"
 					class="p-4 bg-white border border-ink-200 rounded-lg block hover:border-brand-300 transition-colors"
 				>
@@ -216,6 +218,7 @@ function woPercent(wo) {
 					</div>
 				</RouterLink>
 				<RouterLink
+					v-if="canReadBillMoney"
 					to="/subcontractor-bills"
 					class="p-4 bg-white border border-ink-200 rounded-lg block hover:border-brand-300 transition-colors"
 				>
@@ -298,7 +301,7 @@ function woPercent(wo) {
 									>· {{ wo.delivery_type }}</span
 								>
 							</div>
-							<div class="text-[11px] text-ink-500 mt-0.5">
+							<div v-if="canReadBillMoney" class="text-[11px] text-ink-500 mt-0.5">
 								<template v-if="canReadRates">
 									<span class="text-ink-700 tabular-nums"
 										>{{ woPercent(wo) }}%</span
@@ -355,9 +358,11 @@ function woPercent(wo) {
 									{{ __("Subcontractor Bill {0}", [b.ra_no]) }} ·
 									{{ b.subcontractor_name || b.name }}
 								</RouterLink>
-								<span class="text-xs tabular-nums text-ink-700">{{
-									fmtCompactINR(b.gross)
-								}}</span>
+								<span
+									v-if="canReadBillMoney"
+									class="text-xs tabular-nums text-ink-700"
+									>{{ fmtCompactINR(b.gross) }}</span
+								>
 							</div>
 							<div
 								class="text-[11px] text-ink-500 mt-0.5 truncate flex items-center gap-1.5 flex-wrap"
@@ -366,7 +371,10 @@ function woPercent(wo) {
 								<span>· {{ projectName(b.project) }}</span>
 								<span class="text-ink-400">· {{ fmtDate(b.date) }}</span>
 							</div>
-							<div class="text-[11px] text-ink-500 mt-0.5 tabular-nums">
+							<div
+								v-if="canReadBillMoney"
+								class="text-[11px] text-ink-500 mt-0.5 tabular-nums"
+							>
 								{{ __("Retention") }}
 								<span class="text-warning-700 font-medium">{{
 									fmtINR(b.retention_amount)

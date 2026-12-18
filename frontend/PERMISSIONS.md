@@ -287,6 +287,27 @@ the scope and quantities only.
   subcontractor page, the Subcontract dashboard, the Labour Count (Not yet billed, the per-man-day
   rate, Pending amount) and Insights.
 
+### Subcontractor bill money: not the Site Engineer's
+
+A Subcontractor Bill's money is permission level 1 the same way (client decision, 2026-12-18): each
+line's **Rate** and **This period amount**, each tax row's **Amount**, and the totals (Gross,
+Taxable value, Taxes, Grand total, TDS, Retention, Invoice value, Net payable, the discount amount
+and the advance recovery). Whoever writes bills (PM, QS, Procurement Officer, Accountant, the
+admins) reads and writes them; the Director reads them; the Site Engineer reads a bill's
+quantities, dates and status only.
+
+- **Server:** the bill page (`api/subcontractor_bill.get_bill`) and list (`list_bills`) send the
+  amounts as `null`, keys kept, through `permissions/subcontractor_bill.blank_bill_money`; the
+  payment status stays but its amounts go; `list_payments` and `available_advances` refuse; the
+  Labour Count sends billed / paid / still payable as `null`; `get_wo_billed_by_line` and
+  `subcontract_actual_by_cost_code` send nothing.
+- **Screens:** `usePermissions().canReadLevel('subcontractorBill', 1)`. Without it: the bill list
+  has no Gross / Retention / Net payable; the bill page shows no rates, amounts, taxes, billing
+  panel, waterfall, payments or advances; the work order page has no Billed to date, Retention
+  held, Billed column or bill amounts; the subcontractor page no % Billed; the Subcontract
+  dashboard no Billed to date / Retention held tiles or bill amounts; the Labour Count no Billed,
+  Paid or Still payable; Insights no bill Gross.
+
 ---
 
 ## 2. Screens — route guards

@@ -26,6 +26,9 @@ const { canRead, canReadLevel } = usePermissions();
 // "Not yet billed" is the man-days at the work orders' rates, permission level 1: the site team
 // read the count without it (the server sends it as null).
 const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
+// Billed, paid and still payable are the bills' money, level 1 on the bill: the Site Engineer reads
+// the count without them (the server sends them as null).
+const canReadBillMoney = computed(() => canReadLevel("subcontractorBill", 1));
 
 const search = ref("");
 const BLANK = { project: "", subcontractor: "", from: "", to: "" };
@@ -82,9 +85,13 @@ const columns = computed(() => [
 	...(canReadRates.value
 		? [{ key: "not_billed", label: __("Not yet billed"), align: "right" }]
 		: []),
-	{ key: "billed", label: __("Billed"), align: "right" },
-	{ key: "paid", label: __("Paid"), align: "right" },
-	{ key: "outstanding", label: __("Still payable"), align: "right" },
+	...(canReadBillMoney.value
+		? [
+				{ key: "billed", label: __("Billed"), align: "right" },
+				{ key: "paid", label: __("Paid"), align: "right" },
+				{ key: "outstanding", label: __("Still payable"), align: "right" },
+		  ]
+		: []),
 ]);
 
 // Drill-down and Create bill.
@@ -200,7 +207,7 @@ const breadcrumbs = [
 					{{ fmtCurrency(total("not_billed")) }}
 				</div>
 			</div>
-			<div class="card p-4">
+			<div v-if="canReadBillMoney" class="card p-4">
 				<div class="text-[11px] text-ink-500 uppercase tracking-wider font-medium">
 					{{ __("Paid") }}
 				</div>
@@ -208,7 +215,7 @@ const breadcrumbs = [
 					{{ fmtCurrency(total("paid")) }}
 				</div>
 			</div>
-			<div class="card p-4">
+			<div v-if="canReadBillMoney" class="card p-4">
 				<div class="text-[11px] text-ink-500 uppercase tracking-wider font-medium">
 					{{ __("Still payable") }}
 				</div>
@@ -300,6 +307,7 @@ const breadcrumbs = [
 		<SubcontractorLabourDrawer
 			:row="drawerRow"
 			:can-bill="data.can_bill"
+			:money="canReadBillMoney"
 			@close="openSub = null"
 			@create-bill="
 				(w) => {

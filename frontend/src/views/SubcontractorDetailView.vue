@@ -32,6 +32,8 @@ const { canEdit, canDelete, canCreate, canReadLevel } = usePermissions();
 // A work order's Value is permission level 1 (the site team read quantities only): not asked for,
 // and no Value / % Billed columns, for someone without it.
 const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
+// A bill's Gross is level 1 on the bill the same way: % Billed needs both.
+const canReadBillMoney = computed(() => canReadLevel("subcontractorBill", 1));
 const adapter = createDataAdapter(); // delete only
 const { projectName } = useProjectNames();
 const { errors, applyServerErrors, setErrors } = useFormErrors({
@@ -71,8 +73,10 @@ const wosRes = useDocTypeList("Subcontractor Work Order", {
 });
 const linkedWOs = computed(() => wosRes.data || []);
 
-// This subcontractor's bills → billed-to-date per work order for the "% Billed" column.
+// This subcontractor's bills → billed-to-date per work order for the "% Billed" column (read only
+// by someone who sees both the work order's value and the bills' money).
 const billsRes = useDocTypeList("Subcontractor Bill", {
+	auto: canReadRates.value && canReadBillMoney.value,
 	fields: ["name", "work_order", "gross", "docstatus"],
 	filters: [["subcontractor", "=", props.id]],
 	orderBy: "modified desc",
@@ -297,10 +301,15 @@ const breadcrumbs = computed(() => [
 								<th class="text-start px-3 py-2">{{ __("WO") }}</th>
 								<th class="text-start px-3 py-2">{{ __("Project") }}</th>
 								<th class="text-start px-3 py-2">{{ __("Date") }}</th>
-								<template v-if="canReadRates">
-									<th class="text-end px-3 py-2">{{ __("Value") }}</th>
-									<th class="text-end px-3 py-2">{{ __("% Billed") }}</th>
-								</template>
+								<th v-if="canReadRates" class="text-end px-3 py-2">
+									{{ __("Value") }}
+								</th>
+								<th
+									v-if="canReadRates && canReadBillMoney"
+									class="text-end px-3 py-2"
+								>
+									{{ __("% Billed") }}
+								</th>
 								<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 							</tr>
 						</thead>
@@ -328,16 +337,18 @@ const breadcrumbs = computed(() => [
 									{{ projectName(wo.project) }}
 								</td>
 								<td class="px-3 py-2 text-ink-500">{{ fmtDate(wo.date) }}</td>
-								<template v-if="canReadRates">
-									<td
-										class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
-									>
-										{{ fmtCompactINR(wo.total_value) }}
-									</td>
-									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
-										{{ woPercentBilled(wo) }}%
-									</td>
-								</template>
+								<td
+									v-if="canReadRates"
+									class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
+								>
+									{{ fmtCompactINR(wo.total_value) }}
+								</td>
+								<td
+									v-if="canReadRates && canReadBillMoney"
+									class="px-3 py-2 text-end tabular-nums text-ink-700"
+								>
+									{{ woPercentBilled(wo) }}%
+								</td>
 								<td class="px-3 py-2">
 									<StatusBadge
 										:status="

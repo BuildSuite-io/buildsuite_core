@@ -23,7 +23,10 @@ import { fmtDate, fmtINR } from "@/utils/format";
 const router = useRouter();
 const store = useDataStore();
 const { projectName } = useProjectNames();
-const { canCreate } = usePermissions();
+const { canCreate, canReadLevel } = usePermissions();
+// A bill's money is permission level 1: the Site Engineer reads the bills without it (the server
+// sends it as null), so the money columns are left out for them.
+const canReadMoney = computed(() => canReadLevel("subcontractorBill", 1));
 
 // Loaded via list_bills so each row carries the workflow state AND the derived payment status.
 const allBills = ref([]);
@@ -96,17 +99,21 @@ const rows = computed(() => {
 	return data;
 });
 
-const columns = [
+const columns = computed(() => [
 	{ key: "id", label: __("Bill ID") },
 	{ key: "ra_no", label: __("Bill #") },
 	{ key: "subcontractor", label: __("Subcontractor") },
 	{ key: "project", label: __("Project") },
 	{ key: "date", label: __("Date") },
-	{ key: "gross", label: __("Gross"), align: "right" },
-	{ key: "retention", label: __("Retention"), align: "right" },
-	{ key: "net", label: __("Net payable"), align: "right" },
+	...(canReadMoney.value
+		? [
+				{ key: "gross", label: __("Gross"), align: "right" },
+				{ key: "retention", label: __("Retention"), align: "right" },
+				{ key: "net", label: __("Net payable"), align: "right" },
+		  ]
+		: []),
 	{ key: "status", label: __("Status") },
-];
+]);
 
 const breadcrumbs = [
 	{ label: __("BuildSuite Core"), to: "/" },
