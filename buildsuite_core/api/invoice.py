@@ -734,23 +734,9 @@ def unlink_advance(name: str, payment_entry: str):
 		si.flags.ignore_permissions = True
 		si.save()
 	elif si.docstatus == 1:
-		from erpnext.accounts.doctype.unreconcile_payment.unreconcile_payment import (
-			create_unreconcile_doc_for_selection,
-		)
+		from buildsuite_core.utils.payment import unreconcile_advance
 
-		create_unreconcile_doc_for_selection(
-			frappe.as_json(
-				[
-					{
-						"company": si.company,
-						"voucher_type": PE,
-						"voucher_no": payment_entry,
-						"against_voucher_type": SI,
-						"against_voucher_no": si.name,
-					}
-				]
-			)
-		)
+		unreconcile_advance(si.company, payment_entry, SI, si.name)
 	else:
 		frappe.throw(_("Nothing to unlink on a cancelled invoice."))
 	return {"payment": _payment_summary(name)}

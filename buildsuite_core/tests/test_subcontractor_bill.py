@@ -404,6 +404,39 @@ class TestSubcontractorBill(BuildSuiteTestCase):
 		)
 		self.assertEqual(len(SC.get_bill(bill.name)["advances"]), 0)
 
+	def test_an_accountant_can_unlink_an_advance(self):
+		"""Unlink works for a BuildSuite Accountant, not only Administrator: ERPNext's Unreconcile
+		Payment is created with elevated rights once the bill's write check has passed."""
+		from buildsuite_core.api import subcontractor_bill as SC
+		from buildsuite_core.api.supplier_bill import record_advance
+		from buildsuite_core.permissions.roles import ACCOUNTANT
+		from buildsuite_core.utils.subcontract_billing import _ensure_account
+
+		sub = self._subcontractor()
+		cash = _ensure_account(self.company, "Cash", "Asset", "Cash", "Current Assets")
+		bill = self._direct_bill(sub, amount=100000, retention=10)  # net payable 90000
+		bill.submit()
+		bill.reload()
+		pe = record_advance(sub.name, amount=40000, date="2026-07-21", pay_from=cash, mode_of_payment="Cash")[
+			"payment_entry"
+		]
+		SC.link_advance(bill.name, pe, 30000)
+
+		user = f"sb-unlink-{frappe.generate_hash(length=6)}@example.com"
+		u = frappe.get_doc(
+			{"doctype": "User", "email": user, "first_name": "Accountant", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		u.add_roles(ACCOUNTANT)
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user)
+		SC.unlink_advance(bill.name, pe)
+		frappe.set_user("Administrator")
+
+		self.assertAlmostEqual(
+			flt(frappe.get_doc("Purchase Invoice", bill.purchase_invoice).outstanding_amount), 90000, places=2
+		)
+		self.assertEqual(len(SC.get_bill(bill.name)["advances"]), 0)
+
 	def test_advance_linking_needs_a_submitted_bill(self):
 		"""A draft bill has no Purchase Invoice, so it offers no advances and rejects a link."""
 		from buildsuite_core.api import subcontractor_bill as SC

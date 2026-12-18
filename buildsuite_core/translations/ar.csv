@@ -6295,3 +6295,4 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 "In Review, a material request line priced more than this over its Rate Master is flagged.",في المراجعة، يُعلَّم بند طلب المواد إذا زاد سعره على دليل الأسعار الخاص به بأكثر من هذه النسبة.
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
+This payment is not linked to {0}.,هذه الدفعة غير مرتبطة بـ {0}.
