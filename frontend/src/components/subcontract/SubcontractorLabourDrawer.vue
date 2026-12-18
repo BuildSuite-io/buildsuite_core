@@ -13,6 +13,8 @@ import { __ } from "@/utils/translate";
 defineProps({
 	row: { type: Object, default: null }, // a labour_count row
 	canBill: { type: Boolean, default: false },
+	// False for someone without the bills' level-1 read (the Site Engineer): no paid / payable.
+	money: { type: Boolean, default: true },
 });
 const emit = defineEmits(["close", "create-bill"]);
 </script>
@@ -88,7 +90,7 @@ const emit = defineEmits(["close", "create-bill"]);
 								{{ row.not_billed == null ? "—" : fmtCurrency(row.not_billed) }}
 							</div>
 						</div>
-						<div>
+						<div v-if="money">
 							<div
 								class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 							>
@@ -98,7 +100,7 @@ const emit = defineEmits(["close", "create-bill"]);
 								{{ fmtCurrency(row.paid) }}
 							</div>
 						</div>
-						<div>
+						<div v-if="money">
 							<div
 								class="text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 							>
@@ -236,7 +238,7 @@ const emit = defineEmits(["close", "create-bill"]);
 					<div
 						class="px-5 pt-2 pb-1 text-[10px] uppercase tracking-wider text-ink-500 font-semibold"
 					>
-						{{ __("Bills and payments") }}
+						{{ money ? __("Bills and payments") : __("Bills") }}
 					</div>
 					<div class="mx-5 mb-5 border border-ink-200 rounded-lg overflow-hidden">
 						<div
@@ -266,7 +268,7 @@ const emit = defineEmits(["close", "create-bill"]);
 										>
 									</div>
 								</div>
-								<div class="text-end">
+								<div v-if="money" class="text-end">
 									<div class="tabular-nums text-ink-900">
 										{{ fmtCurrency(b.net) }}
 									</div>
@@ -293,7 +295,7 @@ const emit = defineEmits(["close", "create-bill"]);
 								</div>
 							</div>
 							<div
-								v-for="pe in b.payments"
+								v-for="pe in money ? b.payments : []"
 								:key="pe.payment_entry"
 								class="flex gap-3 text-[11px] text-ink-500 mt-1 ps-3 border-s-2 border-ink-100"
 							>

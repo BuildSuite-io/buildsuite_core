@@ -1146,14 +1146,50 @@ def grant_work_order_rate_permissions():
 	"""The level-1 rules on Subcontractor Work Order (WORK_ORDER_RATE_ROLE_PERMS), turned on where
 	missing. Add-only and idempotent: a rule a site already has is raised, never lowered, and no
 	rule is removed, so it serves install, Restore Default Permissions and the patch alike."""
+	_grant_level_rules(
+		"Subcontractor Work Order",
+		WORK_ORDER_RATE_ROLE_PERMS,
+		WORK_ORDER_RATE_PERMLEVEL,
+		WORK_ORDER_RATE_PTYPES,
+	)
+
+
+# A subcontractor bill's money is permission level 1 the same way (client decision, 2026-12-18): the
+# line Rate and This Period Amount, each tax row's Amount and the totals waterfall
+# (permissions/subcontractor_bill.MONEY_FIELDS). Every bill reader but the Site Engineer keeps it:
+# whoever writes bills reads and writes it, the Director reads it. The Site Engineer reads a bill's
+# quantities, dates and status only.
+SUBCONTRACT_BILL_MONEY_PERMLEVEL = 1
+SUBCONTRACT_BILL_MONEY_ROLE_PERMS = {
+	**{
+		role: _RATE_WRITE if perms.get("write") else _RATE_READ
+		for role, perms in SUBCONTRACT_BILL_ROLE_PERMS.items()
+		if role != SITE_ENGINEER
+	},
+	SYSTEM_MANAGER: _RATE_WRITE,
+}
+
+
+def grant_subcontractor_bill_money_permissions():
+	"""The level-1 rules on Subcontractor Bill (SUBCONTRACT_BILL_MONEY_ROLE_PERMS), turned on where
+	missing. Add-only and idempotent, as grant_work_order_rate_permissions."""
+	_grant_level_rules(
+		"Subcontractor Bill",
+		SUBCONTRACT_BILL_MONEY_ROLE_PERMS,
+		SUBCONTRACT_BILL_MONEY_PERMLEVEL,
+		WORK_ORDER_RATE_PTYPES,
+	)
+
+
+def _grant_level_rules(doctype, role_perms, level, ptypes):
+	"""Each role's rule at permission `level` on `doctype`, added where missing and each permission
+	in `role_perms` turned on where off. Nothing is turned off and no rule is removed."""
 	from frappe.permissions import add_permission, setup_custom_perms, update_permission_property
 
-	doctype = "Subcontractor Work Order"
 	if not frappe.db.exists("DocType", doctype):
 		return
 	setup_custom_perms(doctype)
-	level = WORK_ORDER_RATE_PERMLEVEL
-	for role, perms in WORK_ORDER_RATE_ROLE_PERMS.items():
+	for role, perms in role_perms.items():
 		if not frappe.db.exists("Role", role):
 			continue
 		if not _level_rule(doctype, role, level):
@@ -1161,10 +1197,10 @@ def grant_work_order_rate_permissions():
 		rule = frappe.db.get_value(
 			"Custom DocPerm",
 			{"parent": doctype, "role": role, "permlevel": level, "if_owner": 0},
-			list(WORK_ORDER_RATE_PTYPES),
+			list(ptypes),
 			as_dict=True,
 		)
-		for ptype in WORK_ORDER_RATE_PTYPES:
+		for ptype in ptypes:
 			if perms.get(ptype) and not rule.get(ptype):
 				update_permission_property(doctype, role, level, ptype, 1, validate=False)
 	frappe.clear_cache(doctype=doctype)
@@ -1327,6 +1363,7 @@ def setup_subcontract_permissions():
 	grant_work_order_rate_permissions()  # the money fields (level 1): not the site team
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
+	grant_subcontractor_bill_money_permissions()  # the money fields (level 1): not the Site Engineer
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)

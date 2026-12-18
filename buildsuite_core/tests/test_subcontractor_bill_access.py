@@ -7,6 +7,8 @@ not pick a tax template does not get its rows."""
 
 import frappe
 
+from buildsuite_core.permissions.setup import grant_subcontractor_bill_money_permissions
+
 # Import the module, not the class: a TestCase class in this module's namespace would run again here.
 from buildsuite_core.tests import test_subcontractor_bill
 from buildsuite_core.tests.base import BuildSuiteTestCase
@@ -17,7 +19,11 @@ class TestSubcontractorBillAccess(BuildSuiteTestCase):
 	_direct_bill = test_subcontractor_bill.TestSubcontractorBill._direct_bill
 
 	def setUp(self):
+		# Registered first so it runs last, after the rollback: the grant below changes the cached meta.
+		self.addCleanup(frappe.clear_cache)
 		super().setUp()
+		# A bill's payments are its money, permission level 1: the level-1 rules (install / patch).
+		grant_subcontractor_bill_money_permissions()
 		self.company = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
 		self.project = self._make_project(company=self.company).name
 

@@ -34,6 +34,9 @@ const { canCreate, canEdit, canDelete, canSubmit, canRead, canReadLevel } = useP
 // The work order's money (Total value, each line's Rate and Line value) is permission level 1: the
 // site team read the scope and quantities only (the server sends those fields as null).
 const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
+// A bill's money (gross, retention, net payable) is level 1 on the bill the same way: the Site
+// Engineer reads its number, date and status only (a list read asking for more is refused).
+const canReadBillMoney = computed(() => canReadLevel("subcontractorBill", 1));
 // The daily manpower count against this order (its own tab), for those who may read it.
 const canReadManpower = computed(() => canRead("subcontractorManpower"));
 const manpowerCount = ref(null);
@@ -85,7 +88,13 @@ const mbs = computed(() => measurements.value.books || []);
 
 // Bills raised against this WO (state derives from docstatus).
 const billsRes = useDocTypeList("Subcontractor Bill", {
-	fields: ["name", "ra_no", "date", "gross", "retention_amount", "net_payable", "docstatus"],
+	fields: [
+		"name",
+		"ra_no",
+		"date",
+		"docstatus",
+		...(canReadBillMoney.value ? ["gross", "retention_amount", "net_payable"] : []),
+	],
 	filters: [["work_order", "=", props.id]],
 	orderBy: "ra_no asc",
 	pageLength: 0,
@@ -120,7 +129,8 @@ function pctOf(billed, total) {
 }
 // Billed against the line's value; without the money (the site team) measured against its qty.
 function linePct(line) {
-	if (!canReadRates.value) return pctOf(lineMeasured(line.name), line.qty);
+	if (!canReadRates.value || !canReadBillMoney.value)
+		return pctOf(lineMeasured(line.name), line.qty);
 	return pctOf(lineBilled(line.name), line.amount);
 }
 const sovBilled = computed(() =>
@@ -382,7 +392,11 @@ const tabs = computed(() => [
 					{{ __("Retention {0}%", [wo.retention_percent]) }}
 				</div>
 			</div>
-			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+			<div
+				v-if="canReadBillMoney"
+				class="bg-white border border-ink-200 px-3 py-2"
+				style="border-radius: 6px"
+			>
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
 					{{ __("Billed to date") }}
 				</div>
@@ -397,7 +411,11 @@ const tabs = computed(() => [
 					{{ sovPct }}%
 				</div>
 			</div>
-			<div class="bg-white border border-ink-200 px-3 py-2" style="border-radius: 6px">
+			<div
+				v-if="canReadBillMoney"
+				class="bg-white border border-ink-200 px-3 py-2"
+				style="border-radius: 6px"
+			>
 				<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
 					{{ __("Retention held") }}
 				</div>
@@ -460,7 +478,9 @@ const tabs = computed(() => [
 							<th class="text-end px-3 py-2">{{ __("Line value") }}</th>
 						</template>
 						<th class="text-end px-3 py-2">{{ __("Measured to date") }}</th>
-						<th class="text-end px-3 py-2">{{ __("Billed") }}</th>
+						<th v-if="canReadBillMoney" class="text-end px-3 py-2">
+							{{ __("Billed") }}
+						</th>
 						<th class="text-end px-3 py-2">{{ __("% Complete") }}</th>
 					</tr>
 				</thead>
@@ -513,7 +533,10 @@ const tabs = computed(() => [
 							{{ lineMeasured(line.name).toLocaleString(numberLocale("INR"), LATN) }}
 							{{ line.uom }}
 						</td>
-						<td class="px-3 py-2 text-end tabular-nums text-ink-700">
+						<td
+							v-if="canReadBillMoney"
+							class="px-3 py-2 text-end tabular-nums text-ink-700"
+						>
 							{{ fmtINR(lineBilled(line.name)) }}
 						</td>
 						<td class="px-3 py-2 text-end">
@@ -566,10 +589,13 @@ const tabs = computed(() => [
 							{{ fmtINR(wo.total_value) }}
 						</td>
 						<td></td>
-						<td class="px-3 py-2 text-end tabular-nums text-sm text-ink-900">
+						<td
+							v-if="canReadBillMoney"
+							class="px-3 py-2 text-end tabular-nums text-sm text-ink-900"
+						>
 							{{ fmtINR(sovBilled) }}
 						</td>
-						<td v-if="!canReadRates"></td>
+						<td v-if="!canReadRates || !canReadBillMoney"></td>
 						<td
 							v-else
 							class="px-3 py-2 text-end tabular-nums text-sm"
@@ -680,8 +706,10 @@ const tabs = computed(() => [
 						<tr>
 							<th class="text-start px-3 py-2">{{ __("Bill") }}</th>
 							<th class="text-start px-3 py-2">{{ __("Date") }}</th>
-							<th class="text-end px-3 py-2">{{ __("Gross") }}</th>
-							<th class="text-end px-3 py-2">{{ __("Net payable") }}</th>
+							<template v-if="canReadBillMoney">
+								<th class="text-end px-3 py-2">{{ __("Gross") }}</th>
+								<th class="text-end px-3 py-2">{{ __("Net payable") }}</th>
+							</template>
 							<th class="text-start px-3 py-2">{{ __("Status") }}</th>
 						</tr>
 					</thead>
@@ -698,12 +726,16 @@ const tabs = computed(() => [
 								}}</DeskLink>
 							</td>
 							<td class="px-3 py-2 text-ink-500">{{ fmtDate(b.date) }}</td>
-							<td class="px-3 py-2 text-end tabular-nums text-ink-700">
-								{{ fmtINR(b.gross) }}
-							</td>
-							<td class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium">
-								{{ fmtINR(b.net_payable) }}
-							</td>
+							<template v-if="canReadBillMoney">
+								<td class="px-3 py-2 text-end tabular-nums text-ink-700">
+									{{ fmtINR(b.gross) }}
+								</td>
+								<td
+									class="px-3 py-2 text-end tabular-nums text-ink-900 font-medium"
+								>
+									{{ fmtINR(b.net_payable) }}
+								</td>
+							</template>
 							<td class="px-3 py-2"><StatusBadge :status="b.status" size="xs" /></td>
 						</tr>
 					</tbody>
