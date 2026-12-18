@@ -87,13 +87,11 @@ class TestScheduleApi(BuildSuiteTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			sc.get_task_dependencies("")
 
-	def test_any_signed_in_user_reads_a_tasks_dependencies(self):
-		# documents current behaviour: no permission check (see TODO)
+	def test_a_user_without_task_read_may_not_read_its_dependencies(self):
 		sc.add_task_predecessor(self.b.name, self.a.name)
 		frappe.set_user(self._plain_user())
-		self.assertEqual(
-			[r["task"] for r in sc.get_task_dependencies(self.b.name)["predecessors"]], [self.a.name]
-		)
+		with self.assertRaises(frappe.PermissionError):
+			sc.get_task_dependencies(self.b.name)
 
 	# --- add_task_predecessor -----------------------------------------------------------------
 	def test_adding_twice_updates_the_edge_in_place(self):

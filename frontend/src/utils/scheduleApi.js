@@ -32,7 +32,9 @@ async function request(method, { params, body, base = BASE } = {}) {
 		...(body ? { body: JSON.stringify(body) } : {}),
 	});
 	const payload = await res.json().catch(() => ({}));
-	if (!res.ok) throw new Error(serverMessage(payload, res.status));
+	// status: so a caller can tell a refusal (403) from a failure (isPermissionDenied)
+	if (!res.ok)
+		throw Object.assign(new Error(serverMessage(payload, res.status)), { status: res.status });
 	return payload.message;
 }
 

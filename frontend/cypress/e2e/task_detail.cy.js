@@ -1,0 +1,95 @@
+// Task detail page (views/TaskDetailView.vue). Each test seeds its own project and tasks over the
+// REST API and deletes them afterwards.
+
+const seeded = [];
+
+// POST/DELETE need the session's CSRF token, which the SPA exposes on window once loaded.
+function withCsrf(fn) {
+	cy.visitApp("/tasks");
+	cy.get("h1", { timeout: 60000 }).should("be.visible");
+	return cy.window().then((win) => fn(win.csrf_token));
+}
+
+function insert(token, doctype, doc) {
+	return cy
+		.request({
+			method: "POST",
+			url: `/api/resource/${encodeURIComponent(doctype)}`,
+			headers: { "X-Frappe-CSRF-Token": token },
+			body: doc,
+		})
+		.its("body.data.name")
+		.then((name) => {
+			seeded.unshift({ doctype, name });
+			return name;
+		});
+}
+
+// A project with one task (start .. end) and, optionally, progress entries [[pct, date], ...].
+function seedTask(start, end, entries = []) {
+	const title = `Cypress TaskDetail ${Date.now()}`;
+	return withCsrf((token) =>
+		insert(token, "Project", { project_name: title, expected_start_date: "2026-01-01" }).then(
+			(project) =>
+				insert(token, "Task", {
+					subject: `${title} task`,
+					project,
+					type: "Activity",
+					exp_start_date: start,
+					exp_end_date: end,
+				}).then((task) => {
+					entries.forEach(([pct, date]) =>
+						insert(token, "Task Progress Entry", {
+							task,
+							entry_date: date,
+							cumulative_progress: pct,
+						})
+					);
+					return cy.wrap(null).then(() => ({ project, task, token }));
+				})
+		)
+	);
+}
+
+function openTask(task) {
+	cy.visitApp(`/tasks/${task}`);
+	cy.get("h1", { timeout: 60000 }).should("be.visible");
+}
+
+describe("Task detail page", () => {
+	beforeEach(() => cy.login());
+
+	it("raises no error toast when the dependency read is refused", () => {
+		seedTask("2027-01-10", "2027-02-10").then(({ task }) => {
+			const refusal = "You need the 'read' permission on Task to perform this action.";
+			cy.intercept("GET", "**/*get_task_dependencies*", {
+				statusCode: 403,
+				body: {
+					exc_type: "PermissionError",
+					_server_messages: JSON.stringify([JSON.stringify({ message: refusal })]),
+				},
+			}).as("deps");
+			openTask(task);
+			cy.wait("@deps");
+			cy.wait(500);
+			// a toast would show now (and leave after 4 s), so look once, without retrying
+			cy.get("body").then(($b) => expect($b.text()).not.to.contain(refusal));
+		});
+	});
+
+	after(() => {
+		cy.login();
+		withCsrf((token) =>
+			seeded.forEach(({ doctype, name }) =>
+				cy.request({
+					method: "DELETE",
+					url: `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(
+						name
+					)}`,
+					headers: { "X-Frappe-CSRF-Token": token },
+					failOnStatusCode: false,
+				})
+			)
+		);
+	});
+});

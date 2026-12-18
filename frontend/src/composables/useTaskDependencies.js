@@ -9,6 +9,7 @@ import {
 	removeTaskPredecessor,
 } from "@/utils/scheduleApi";
 import { showToast } from "@/utils/appToast";
+import { isPermissionDenied } from "@/utils/frappeError";
 import { __ } from "@/utils/translate";
 
 /** Run an extension scope's beforeSave (required rules, FieldErrors, hooks). Returns the error that refuses
@@ -33,7 +34,9 @@ export function useTaskDependencies(props, { task, depScope }) {
 		try {
 			deps.value = await getTaskDependencies(props.id);
 		} catch (err) {
-			showToast(err.message || __("Failed to load dependencies"), "error");
+			// Refused (no read on the task): the page shows its access-denied screen, no toast on top.
+			if (!isPermissionDenied(err))
+				showToast(err.message || __("Failed to load dependencies"), "error");
 		}
 	}
 	watch(() => props.id, loadDeps, { immediate: true });
