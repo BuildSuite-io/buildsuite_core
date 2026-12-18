@@ -1,12 +1,12 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Home dashboard — the role-aware snapshot backing AppHomeView (`/home`), plus the legacy
-fields the denser Desk overview (`/dashboard`) still renders.
+"""Home dashboard — the role-aware snapshot, call to action and alerts the Dashboard
+(`/dashboard`, DashboardView) shows at its top, plus the overview fields below them.
 
 One aggregate read. It resolves the logged-in user's role (their Persona) and returns that
 role's four snapshot tiles, a primary CTA, and three alert cards — the same per-role content
-as the prototype's HomeWorkspaceView. The *project* rows go through get_list, so the permission
+as the prototype's HomeWorkspaceView — with their text in the user's language. The *project* rows go through get_list, so the permission
 query conditions apply (a team-scoped user sees only their own projects; admins/PMs see the
 whole company). Every aggregate metric, by contrast, is an elevated, exception-safe count/sum
 (`_count`/`_sum`) gated by which tiles the role gets — NOT by the caller's doctype permissions.
@@ -18,6 +18,7 @@ import json
 from urllib.parse import quote
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from buildsuite_core.permissions.roles import SYSTEM_MANAGER
@@ -226,93 +227,97 @@ def _dashboard_view(role):
 	return _KIND_VIEW.get(home_kind(role), "site-engineer")
 
 
-# CTA per role — (title, sub, cta-label, route, icon slug).
-_CTAS = {
-	"admin": (
-		"Settings",
-		"Manage workspaces, users, project types, and data.",
-		"Open Settings",
-		"/settings",
-		"settings",
-	),
-	"bsa": (
-		"Settings",
-		"Manage workspaces, users, project types, and data.",
-		"Open Settings",
-		"/settings",
-		"settings",
-	),
-	"director": (
-		"Project Dashboard",
-		"Portfolio health, risks, and high-value approvals.",
-		"Open",
-		"/project-dashboard",
-		"chart-bar",
-	),
-	"pm": (
-		"Project Dashboard",
-		"Portfolio health, risks, and high-value approvals.",
-		"Open",
-		"/project-dashboard",
-		"chart-bar",
-	),
-	"accountant": (
-		"Project Finance",
-		"Cash position, receivables, payables and the day's queues.",
-		"Open",
-		"/project-finance",
-		"wallet",
-	),
-	"estimator": (
-		"BOQ Workbench",
-		"Bill of quantities register, templates and revision compare.",
-		"Open",
-		"/boq",
-		"estimation",
-	),
-	"qs": (
-		"Measurement Books",
-		"Certify site measurements — certified MBs drive subcontractor bills.",
-		"Open",
-		"/measurement-books",
-		"clipboard-list",
-	),
-	"site-engineer": (
-		"File progress entry",
-		"Report today's progress, labour and any blockers.",
-		"Open",
-		"/progress-entries/new",
-		"file-text",
-	),
-	"foreman": (
-		"Mark attendance",
-		"Log the crew for today — wages and labour cost derive from it.",
-		"Open",
-		"/workforce",
-		"users",
-	),
-	"procurement": (
-		"Procurement Dashboard",
-		"Open requests, on-order value, receipts and rate variances.",
-		"Open",
-		"/procurement-dashboard",
-		"chart-bar",
-	),
-	"store-keeper": (
-		"Procurement",
-		"Confirm deliveries against their purchase orders.",
-		"Open",
-		"/procurement",
-		"stock",
-	),
-	"hr-manager": (
-		"Workforce",
-		"Man-days, labour cost and attendance across projects.",
-		"Open",
-		"/workforce",
-		"workforce",
-	),
-}
+def _cta(view):
+	"""The primary call to action for the dashboard ``view``: title, sub, button label, route and
+	icon slug. Built per call so its text is in the user's language."""
+	ctas = {
+		"admin": (
+			_("Settings"),
+			_("Manage workspaces, users, project types, and data."),
+			_("Open Settings"),
+			"/settings",
+			"settings",
+		),
+		"bsa": (
+			_("Settings"),
+			_("Manage workspaces, users, project types, and data."),
+			_("Open Settings"),
+			"/settings",
+			"settings",
+		),
+		"director": (
+			_("Project Dashboard"),
+			_("Portfolio health, risks, and high-value approvals."),
+			_("Open"),
+			"/project-dashboard",
+			"chart-bar",
+		),
+		"pm": (
+			_("Project Dashboard"),
+			_("Portfolio health, risks, and high-value approvals."),
+			_("Open"),
+			"/project-dashboard",
+			"chart-bar",
+		),
+		"accountant": (
+			_("Project Finance"),
+			_("Cash position, receivables, payables and the day's queues."),
+			_("Open"),
+			"/project-finance",
+			"wallet",
+		),
+		"estimator": (
+			_("BOQ Workbench"),
+			_("Bill of quantities register, templates and revision compare."),
+			_("Open"),
+			"/boq",
+			"estimation",
+		),
+		"qs": (
+			_("Measurement Books"),
+			_("Certify site measurements — certified MBs drive subcontractor bills."),
+			_("Open"),
+			"/measurement-books",
+			"clipboard-list",
+		),
+		"site-engineer": (
+			_("File progress entry"),
+			_("Report today's progress, labour and any blockers."),
+			_("Open"),
+			"/progress-entries/new",
+			"file-text",
+		),
+		"foreman": (
+			_("Mark attendance"),
+			_("Log the crew for today — wages and labour cost derive from it."),
+			_("Open"),
+			"/workforce",
+			"users",
+		),
+		"procurement": (
+			_("Procurement Dashboard"),
+			_("Open requests, on-order value, receipts and rate variances."),
+			_("Open"),
+			"/procurement-dashboard",
+			"chart-bar",
+		),
+		"store-keeper": (
+			_("Procurement"),
+			_("Confirm deliveries against their purchase orders."),
+			_("Open"),
+			"/procurement",
+			"stock",
+		),
+		"hr-manager": (
+			_("Workforce"),
+			_("Man-days, labour cost and attendance across projects."),
+			_("Open"),
+			"/workforce",
+			"workforce",
+		),
+	}
+	title, sub, cta_label, to, slug = ctas[view]
+	return {"title": title, "sub": sub, "cta": cta_label, "to": to, "slug": slug}
 
 
 @frappe.whitelist()
@@ -487,18 +492,20 @@ def get_home_dashboard():
 	# --- role → snapshot + alerts ---
 	stage_alert = _alert(
 		"stages",
-		"Stage approvals pending",
+		_("Stage approvals pending"),
 		stage_pending,
-		f"{stage_pending} awaiting your approval" if stage_pending else "No stages waiting",
+		_("{0} awaiting your approval").format(stage_pending) if stage_pending else _("No stages waiting"),
 		"check-circle",
 		"/stage-plannings?status=Pending Approval",
 		stage_pending > 0,
 	)
 	sco_alert = _alert(
 		"sco",
-		"Pending SCOs",
+		_("Pending SCOs"),
 		pending_scos_ct,
-		f"{pending_scos_ct} awaiting approval" if pending_scos_ct else "No scope changes waiting",
+		_("{0} awaiting approval").format(pending_scos_ct)
+		if pending_scos_ct
+		else _("No scope changes waiting"),
 		"refresh-ccw",
 		"/sco",
 		pending_scos_ct > 0,
@@ -506,11 +513,11 @@ def get_home_dashboard():
 
 	if view in _ADMIN_ROLES:
 		snapshot = [
-			_tile("Active projects", active_ct, "clipboard-list", to="/projects?status=active"),
-			_tile("Open tasks", open_tasks, "check-circle", "info", to=_open_tasks_link()),
-			_tile("Users", users, "users", "success", to="/settings/users"),
+			_tile(_("Active projects"), active_ct, "clipboard-list", to="/projects?status=active"),
+			_tile(_("Open tasks"), open_tasks, "check-circle", "info", to=_open_tasks_link()),
+			_tile(_("Users"), users, "users", "success", to="/settings/users"),
 			_tile(
-				"Pending stage approvals",
+				_("Pending stage approvals"),
 				stage_pending,
 				"check-circle",
 				"warning" if stage_pending else "brand",
@@ -522,9 +529,9 @@ def get_home_dashboard():
 			sco_alert,
 			_alert(
 				"overdue",
-				"Overdue tasks",
+				_("Overdue tasks"),
 				overdue_tasks,
-				f"{overdue_tasks} past their end date" if overdue_tasks else "Nothing overdue",
+				_("{0} past their end date").format(overdue_tasks) if overdue_tasks else _("Nothing overdue"),
 				"refresh-ccw",
 				_open_tasks_link(overdue_before=str(today)),
 				overdue_tasks > 0,
@@ -534,19 +541,21 @@ def get_home_dashboard():
 	elif view == "director":
 		recv, pay, overdue_recv = finance()
 		snapshot = [
-			_tile("Active projects", active_ct, "clipboard-list"),
-			_tile("Projects at risk", at_risk, "chart-line", "danger" if at_risk else "success"),
-			_tile("Receivables", recv, "banknote", "info", "currency"),
-			_tile("Payables", pay, "receipt", "warning", "currency"),
+			_tile(_("Active projects"), active_ct, "clipboard-list"),
+			_tile(_("Projects at risk"), at_risk, "chart-line", "danger" if at_risk else "success"),
+			_tile(_("Receivables"), recv, "banknote", "info", "currency"),
+			_tile(_("Payables"), pay, "receipt", "warning", "currency"),
 		]
 		alerts = [
 			stage_alert,
 			sco_alert,
 			_alert(
 				"recv",
-				"Overdue receivables",
+				_("Overdue receivables"),
 				overdue_recv,
-				f"{overdue_recv} invoice(s) past due" if overdue_recv else "No customer invoices past due",
+				_("{0} invoice(s) past due").format(overdue_recv)
+				if overdue_recv
+				else _("No customer invoices past due"),
 				"banknote",
 				"/project-finance",
 				overdue_recv > 0,
@@ -556,17 +565,17 @@ def get_home_dashboard():
 	elif view == "pm":
 		on_order, on_order_ct, overdue_del, mrs_pending, _rw = procurement()
 		snapshot = [
-			_tile("Active projects", active_ct, "clipboard-list", to="/projects?status=active"),
-			_tile("Open tasks", open_tasks, "check-circle", "info", to=_open_tasks_link()),
+			_tile(_("Active projects"), active_ct, "clipboard-list", to="/projects?status=active"),
+			_tile(_("Open tasks"), open_tasks, "check-circle", "info", to=_open_tasks_link()),
 			_tile(
-				"Stage approvals",
+				_("Stage approvals"),
 				stage_pending,
 				"check-circle",
 				"warning" if stage_pending else "success",
 				to="/stage-plannings?status=Pending Approval",
 			),
 			_tile(
-				"MRs awaiting approval",
+				_("MRs awaiting approval"),
 				mrs_pending,
 				"procurement",
 				"warning" if mrs_pending else "muted",
@@ -579,18 +588,22 @@ def get_home_dashboard():
 			stage_alert,
 			_alert(
 				"mrs",
-				"MRs awaiting approval",
+				_("MRs awaiting approval"),
 				mrs_pending,
-				f"{mrs_pending} request(s) to review" if mrs_pending else "No requests waiting",
+				_("{0} request(s) to review").format(mrs_pending)
+				if mrs_pending
+				else _("No requests waiting"),
 				"procurement",
 				_filtered("/procurement/material-requests", [["docstatus", "=", 0]]),
 				mrs_pending > 0,
 			),
 			_alert(
 				"overdue-del",
-				"Overdue deliveries",
+				_("Overdue deliveries"),
 				overdue_del,
-				f"{overdue_del} PO(s) past required-by" if overdue_del else "Supply is on schedule",
+				_("{0} PO(s) past required-by").format(overdue_del)
+				if overdue_del
+				else _("Supply is on schedule"),
 				"refresh-ccw",
 				"/procurement/purchase-orders",
 				overdue_del > 0,
@@ -603,17 +616,19 @@ def get_home_dashboard():
 		to_verify = _count("Expense Entry", {"company": company, "docstatus": 0})
 		petty = _count("Petty Cash Request", {"company": company, "status": "Requested"})
 		snapshot = [
-			_tile("Cash & bank", cash, "wallet", "brand", "currency"),
-			_tile("Receivables", recv, "banknote", "info", "currency"),
-			_tile("Payables", pay, "receipt", "warning", "currency"),
-			_tile("Expenses to verify", to_verify, "file-text", "danger" if to_verify else "success"),
+			_tile(_("Cash & bank"), cash, "wallet", "brand", "currency"),
+			_tile(_("Receivables"), recv, "banknote", "info", "currency"),
+			_tile(_("Payables"), pay, "receipt", "warning", "currency"),
+			_tile(_("Expenses to verify"), to_verify, "file-text", "danger" if to_verify else "success"),
 		]
 		alerts = [
 			_alert(
 				"exp",
-				"Expenses to verify",
+				_("Expenses to verify"),
 				to_verify,
-				f"{to_verify} draft expense(s) to submit" if to_verify else "Verification queue is clear",
+				_("{0} draft expense(s) to submit").format(to_verify)
+				if to_verify
+				else _("Verification queue is clear"),
 				"file-text",
 				"/project-finance/expenses",
 				to_verify > 0,
@@ -621,18 +636,20 @@ def get_home_dashboard():
 			),
 			_alert(
 				"petty",
-				"Petty cash to disburse",
+				_("Petty cash to disburse"),
 				petty,
-				f"{petty} request(s) to disburse" if petty else "No requests waiting",
+				_("{0} request(s) to disburse").format(petty) if petty else _("No requests waiting"),
 				"wallet",
 				"/project-finance/petty-cash",
 				petty > 0,
 			),
 			_alert(
 				"recv",
-				"Overdue receivables",
+				_("Overdue receivables"),
 				overdue_recv,
-				f"{overdue_recv} invoice(s) past due" if overdue_recv else "No customer invoices past due",
+				_("{0} invoice(s) past due").format(overdue_recv)
+				if overdue_recv
+				else _("No customer invoices past due"),
 				"banknote",
 				"/project-finance",
 				overdue_recv > 0,
@@ -644,17 +661,17 @@ def get_home_dashboard():
 		templates = _count("Estimate Template", {})
 		assemblies = _count("Assembly", {})
 		snapshot = [
-			_tile("Draft BOQs", draft_boqs, "file-text", "warning"),
-			_tile("Approved BOQs", approved_boqs, "check-circle", "success"),
-			_tile("Estimate templates", templates, "layout-grid", "info"),
-			_tile("Assemblies", assemblies, "chart-bar"),
+			_tile(_("Draft BOQs"), draft_boqs, "file-text", "warning"),
+			_tile(_("Approved BOQs"), approved_boqs, "check-circle", "success"),
+			_tile(_("Estimate templates"), templates, "layout-grid", "info"),
+			_tile(_("Assemblies"), assemblies, "chart-bar"),
 		]
 		alerts = [
 			_alert(
 				"drafts",
-				"Draft BOQs",
+				_("Draft BOQs"),
 				draft_boqs,
-				f"{draft_boqs} open" if draft_boqs else "No drafts in flight",
+				_("{0} open").format(draft_boqs) if draft_boqs else _("No drafts in flight"),
 				"file-text",
 				"/boq",
 				draft_boqs > 0,
@@ -662,9 +679,9 @@ def get_home_dashboard():
 			),
 			_alert(
 				"templates",
-				"Estimate templates",
+				_("Estimate templates"),
 				templates,
-				f"{templates} configured",
+				_("{0} configured").format(templates),
 				"layout-grid",
 				"/estimation",
 				templates > 0,
@@ -672,9 +689,9 @@ def get_home_dashboard():
 			),
 			_alert(
 				"assemblies",
-				"Assemblies",
+				_("Assemblies"),
 				assemblies,
-				f"{assemblies} in the library",
+				_("{0} in the library").format(assemblies),
 				"chart-bar",
 				"/assembly",
 				assemblies > 0,
@@ -685,17 +702,17 @@ def get_home_dashboard():
 		draft_boqs, approved_boqs = boqs()
 		mbs = _count("Measurement Book", {"company": company, "status": "Draft"})
 		snapshot = [
-			_tile("Draft BOQs", draft_boqs, "file-text", "warning"),
-			_tile("Approved BOQs", approved_boqs, "check-circle", "success"),
-			_tile("MBs to certify", mbs, "clipboard-list", "danger" if mbs else "muted"),
-			_tile("Active projects", active_ct, "building-2"),
+			_tile(_("Draft BOQs"), draft_boqs, "file-text", "warning"),
+			_tile(_("Approved BOQs"), approved_boqs, "check-circle", "success"),
+			_tile(_("MBs to certify"), mbs, "clipboard-list", "danger" if mbs else "muted"),
+			_tile(_("Active projects"), active_ct, "building-2"),
 		]
 		alerts = [
 			_alert(
 				"mbs",
-				"MBs to certify",
+				_("MBs to certify"),
 				mbs,
-				f"{mbs} awaiting certification" if mbs else "No draft measurement books",
+				_("{0} awaiting certification").format(mbs) if mbs else _("No draft measurement books"),
 				"clipboard-list",
 				"/measurement-books",
 				mbs > 0,
@@ -703,9 +720,9 @@ def get_home_dashboard():
 			),
 			_alert(
 				"drafts",
-				"Draft BOQs",
+				_("Draft BOQs"),
 				draft_boqs,
-				f"{draft_boqs} open" if draft_boqs else "No drafts in flight",
+				_("{0} open").format(draft_boqs) if draft_boqs else _("No drafts in flight"),
 				"file-text",
 				"/boq",
 				draft_boqs > 0,
@@ -716,17 +733,21 @@ def get_home_dashboard():
 	elif view == "procurement":
 		on_order, on_order_ct, overdue_del, mrs_pending, received_week = procurement()
 		snapshot = [
-			_tile("MRs to approve", mrs_pending, "clipboard-list", "warning" if mrs_pending else "muted"),
-			_tile("Received this week", received_week, "check-circle", "success"),
-			_tile("On order", on_order, "procurement", "brand", "currency"),
-			_tile("Overdue deliveries", overdue_del, "refresh-ccw", "danger" if overdue_del else "success"),
+			_tile(_("MRs to approve"), mrs_pending, "clipboard-list", "warning" if mrs_pending else "muted"),
+			_tile(_("Received this week"), received_week, "check-circle", "success"),
+			_tile(_("On order"), on_order, "procurement", "brand", "currency"),
+			_tile(
+				_("Overdue deliveries"), overdue_del, "refresh-ccw", "danger" if overdue_del else "success"
+			),
 		]
 		alerts = [
 			_alert(
 				"overdue-del",
-				"Overdue deliveries",
+				_("Overdue deliveries"),
 				overdue_del,
-				f"{overdue_del} PO(s) past required-by" if overdue_del else "Supply is on schedule",
+				_("{0} PO(s) past required-by").format(overdue_del)
+				if overdue_del
+				else _("Supply is on schedule"),
 				"refresh-ccw",
 				"/procurement/purchase-orders",
 				overdue_del > 0,
@@ -734,18 +755,22 @@ def get_home_dashboard():
 			),
 			_alert(
 				"mrs",
-				"MRs to approve",
+				_("MRs to approve"),
 				mrs_pending,
-				f"{mrs_pending} request(s) to review" if mrs_pending else "No requests waiting",
+				_("{0} request(s) to review").format(mrs_pending)
+				if mrs_pending
+				else _("No requests waiting"),
 				"clipboard-list",
 				"/procurement/material-requests",
 				mrs_pending > 0,
 			),
 			_alert(
 				"on-order",
-				"On order",
+				_("On order"),
 				on_order_ct,
-				f"{on_order_ct} PO(s) awaiting delivery" if on_order_ct else "Nothing on order",
+				_("{0} PO(s) awaiting delivery").format(on_order_ct)
+				if on_order_ct
+				else _("Nothing on order"),
 				"procurement",
 				"/procurement/purchase-orders",
 				on_order_ct > 0,
@@ -755,17 +780,19 @@ def get_home_dashboard():
 	elif view == "store-keeper":
 		on_order, on_order_ct, overdue_del, _mp, received_week = procurement()
 		snapshot = [
-			_tile("Deliveries open", on_order_ct, "procurement"),
-			_tile("Received this week", received_week, "stock", "success"),
-			_tile("Overdue deliveries", overdue_del, "refresh-ccw", "danger" if overdue_del else "muted"),
-			_tile("Active projects", active_ct, "building-2", "info"),
+			_tile(_("Deliveries open"), on_order_ct, "procurement"),
+			_tile(_("Received this week"), received_week, "stock", "success"),
+			_tile(_("Overdue deliveries"), overdue_del, "refresh-ccw", "danger" if overdue_del else "muted"),
+			_tile(_("Active projects"), active_ct, "building-2", "info"),
 		]
 		alerts = [
 			_alert(
 				"overdue-del",
-				"Overdue deliveries",
+				_("Overdue deliveries"),
 				overdue_del,
-				f"{overdue_del} PO(s) past required-by" if overdue_del else "Nothing overdue on the way",
+				_("{0} PO(s) past required-by").format(overdue_del)
+				if overdue_del
+				else _("Nothing overdue on the way"),
 				"refresh-ccw",
 				"/procurement/purchase-orders",
 				overdue_del > 0,
@@ -773,18 +800,20 @@ def get_home_dashboard():
 			),
 			_alert(
 				"open-del",
-				"Deliveries open",
+				_("Deliveries open"),
 				on_order_ct,
-				f"{on_order_ct} awaiting receipt" if on_order_ct else "No open deliveries",
+				_("{0} awaiting receipt").format(on_order_ct) if on_order_ct else _("No open deliveries"),
 				"procurement",
 				"/procurement/purchase-orders",
 				on_order_ct > 0,
 			),
 			_alert(
 				"received",
-				"Received this week",
+				_("Received this week"),
 				received_week,
-				f"{received_week} receipt(s) booked" if received_week else "Nothing received yet",
+				_("{0} receipt(s) booked").format(received_week)
+				if received_week
+				else _("Nothing received yet"),
 				"stock",
 				"/procurement/receipts",
 				received_week > 0,
@@ -796,11 +825,11 @@ def get_home_dashboard():
 			"Field Attendance", {"company": company, "date": str(today), "docstatus": ["<", 2]}
 		)
 		snapshot = [
-			_tile("Attendance today", att_today, "users", "success" if att_today else "warning"),
-			_tile("My open tasks", my_open, "check-circle"),
-			_tile("Overdue", my_overdue, "refresh-ccw", "danger" if my_overdue else "muted"),
+			_tile(_("Attendance today"), att_today, "users", "success" if att_today else "warning"),
+			_tile(_("My open tasks"), my_open, "check-circle"),
+			_tile(_("Overdue"), my_overdue, "refresh-ccw", "danger" if my_overdue else "muted"),
 			_tile(
-				"Progress today",
+				_("Progress today"),
 				my_progress_today,
 				"file-text",
 				"success" if my_progress_today else "warning",
@@ -809,9 +838,11 @@ def get_home_dashboard():
 		alerts = [
 			_alert(
 				"att",
-				"Attendance today",
+				_("Attendance today"),
 				att_today,
-				f"{att_today} sheet(s) marked" if att_today else "Not marked yet — mark it before noon",
+				_("{0} sheet(s) marked").format(att_today)
+				if att_today
+				else _("Not marked yet — mark it before noon"),
 				"users",
 				"/workforce",
 				att_today > 0,
@@ -819,9 +850,11 @@ def get_home_dashboard():
 			),
 			_alert(
 				"overdue",
-				"My overdue tasks",
+				_("My overdue tasks"),
 				my_overdue,
-				f"{my_overdue} past their end date" if my_overdue else "On track — nothing past due",
+				_("{0} past their end date").format(my_overdue)
+				if my_overdue
+				else _("On track — nothing past due"),
 				"refresh-ccw",
 				"/tasks",
 				my_overdue > 0,
@@ -829,9 +862,11 @@ def get_home_dashboard():
 			),
 			_alert(
 				"progress",
-				"Progress today",
+				_("Progress today"),
 				my_progress_today,
-				f"{my_progress_today} filed today" if my_progress_today else "No entries filed yet",
+				_("{0} filed today").format(my_progress_today)
+				if my_progress_today
+				else _("No entries filed yet"),
 				"file-text",
 				"/progress-entries",
 				my_progress_today > 0,
@@ -843,17 +878,17 @@ def get_home_dashboard():
 		ot_hours = _sum("Overtime Attendance Register", {"company": company}, "overtime_hours")
 		workers = _count("Employee", {"status": "Active"})
 		snapshot = [
-			_tile("Active workers", workers, "users", "brand"),
-			_tile("Attendance this week", att_week, "check-circle", "success" if att_week else "muted"),
-			_tile("Overtime (hrs) this week", round(ot_hours), "calendar", "info"),
-			_tile("Active projects", active_ct, "building-2"),
+			_tile(_("Active workers"), workers, "users", "brand"),
+			_tile(_("Attendance this week"), att_week, "check-circle", "success" if att_week else "muted"),
+			_tile(_("Overtime (hrs) this week"), round(ot_hours), "calendar", "info"),
+			_tile(_("Active projects"), active_ct, "building-2"),
 		]
 		alerts = [
 			_alert(
 				"att-week",
-				"Attendance this week",
+				_("Attendance this week"),
 				att_week,
-				f"{att_week} sheet(s) submitted" if att_week else "No sheets submitted yet",
+				_("{0} sheet(s) submitted").format(att_week) if att_week else _("No sheets submitted yet"),
 				"check-circle",
 				"/workforce",
 				att_week > 0,
@@ -861,18 +896,20 @@ def get_home_dashboard():
 			),
 			_alert(
 				"ot",
-				"Overtime this week",
+				_("Overtime this week"),
 				round(ot_hours),
-				f"{round(ot_hours)} hrs across the crews" if ot_hours else "No overtime recorded",
+				_("{0} hrs across the crews").format(round(ot_hours))
+				if ot_hours
+				else _("No overtime recorded"),
 				"calendar",
 				"/workforce",
 				ot_hours > 0,
 			),
 			_alert(
 				"workers",
-				"Active workers",
+				_("Active workers"),
 				workers,
-				f"{workers} on the books",
+				_("{0} on the books").format(workers),
 				"users",
 				"/workforce",
 				workers > 0,
@@ -881,11 +918,11 @@ def get_home_dashboard():
 		]
 	else:  # site-engineer, and a persona of the Site kind or of no kind
 		snapshot = [
-			_tile("My open tasks", my_open, "check-circle"),
-			_tile("Due this week", my_due_week, "calendar", "info"),
-			_tile("Overdue", my_overdue, "refresh-ccw", "danger" if my_overdue else "muted"),
+			_tile(_("My open tasks"), my_open, "check-circle"),
+			_tile(_("Due this week"), my_due_week, "calendar", "info"),
+			_tile(_("Overdue"), my_overdue, "refresh-ccw", "danger" if my_overdue else "muted"),
 			_tile(
-				"Progress today",
+				_("Progress today"),
 				my_progress_today,
 				"file-text",
 				"success" if my_progress_today else "warning",
@@ -895,9 +932,11 @@ def get_home_dashboard():
 		alerts = [
 			_alert(
 				"overdue",
-				"My overdue tasks",
+				_("My overdue tasks"),
 				my_overdue,
-				f"{my_overdue} past their end date" if my_overdue else "On track — nothing past due",
+				_("{0} past their end date").format(my_overdue)
+				if my_overdue
+				else _("On track — nothing past due"),
 				"refresh-ccw",
 				"/tasks",
 				my_overdue > 0,
@@ -905,18 +944,22 @@ def get_home_dashboard():
 			),
 			_alert(
 				"deliveries",
-				"Deliveries expected",
+				_("Deliveries expected"),
 				overdue_del,
-				f"{overdue_del} PO(s) past required-by" if overdue_del else "Nothing overdue on the way",
+				_("{0} PO(s) past required-by").format(overdue_del)
+				if overdue_del
+				else _("Nothing overdue on the way"),
 				"procurement",
 				"/procurement/purchase-orders",
 				overdue_del > 0,
 			),
 			_alert(
 				"progress",
-				"Progress today",
+				_("Progress today"),
 				my_progress_today,
-				f"{my_progress_today} filed today" if my_progress_today else "No entries filed yet",
+				_("{0} filed today").format(my_progress_today)
+				if my_progress_today
+				else _("No entries filed yet"),
 				"file-text",
 				"/progress-entries",
 				my_progress_today > 0,
@@ -924,8 +967,7 @@ def get_home_dashboard():
 			),
 		]
 
-	title, sub, cta_label, to, cta_slug = _CTAS[view]
-	cta = {"title": title, "sub": sub, "cta": cta_label, "to": to, "slug": cta_slug}
+	cta = _cta(view)
 
 	return {
 		"role": role,
@@ -934,7 +976,7 @@ def get_home_dashboard():
 		"snapshot": snapshot,
 		"cta": cta,
 		"alerts": alerts,
-		# --- legacy fields still rendered by DashboardView (/dashboard) ---
+		# --- the overview DashboardView (/dashboard) shows below the persona's tiles ---
 		"kpis": {
 			"active_projects": active_ct,
 			"open_tasks": open_tasks,
