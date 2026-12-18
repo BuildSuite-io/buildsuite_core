@@ -111,6 +111,15 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("dates the New Progress Entry page today in the user's timezone", () => {
+		cy.clock(new Date(2026, 11, 18, 0, 30).getTime(), ["Date"]);
+		cy.visitApp("/progress-entries/new");
+		cy.get('[data-field="entry_date"] input', { timeout: 60000 }).should(
+			"have.value",
+			"2026-12-18"
+		);
+	});
+
 	it("saves a Milestone whose due date is before the old start", () => {
 		seedTask("2027-01-10", "2027-02-10").then(({ task }) => {
 			openTask(task);
