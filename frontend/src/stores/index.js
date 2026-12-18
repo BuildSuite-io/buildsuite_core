@@ -771,6 +771,9 @@ export const useDataStore = defineStore("data", {
 					name: w.label,
 					icon: w.icon,
 					to: w.route,
+					// An installed app moved this workspace's landing page (buildsuite_workspace_overrides).
+					routeOverridden: !!w.route_overridden,
+					defaultRoute: w.default_route || w.route,
 					group: w.group,
 					order: w.order,
 					access: w.access,

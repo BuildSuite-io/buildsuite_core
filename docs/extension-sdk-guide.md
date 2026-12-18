@@ -34,6 +34,8 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Rename a side panel group (1.7) | `sdk.nav.setGroupTitle("main", "Park")` |
 | Add an app-wide component (floating button, side panel) (1.7) | `sdk.slots.add("shell.overlay", Component)` |
 | Extend the BOQ from Python (1.8) | hooks `buildsuite_boq_*` and `buildsuite_core.sdk` BOQ helpers: see "Backend hooks: the BOQ" |
+| Add, or hide, a shortcut on a BuildSuite workspace (1.9) | hook `buildsuite_workspace_shortcuts`: see "Workspaces: shortcuts and overrides" |
+| Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -362,3 +364,70 @@ hides the explode action on the BOQ page.
 business, Office its projects' plan and paperwork, Site the work assigned to it. Set it on a custom
 persona (in a fixture or patch) to give it a home. Blank uses the built-in default
 (`buildsuite_core.utils.persona.DEFAULT_HOME_KIND`), so the built-in personas behave as before.
+
+## Workspaces: shortcuts and overrides (SDK 1.9)
+
+Every BuildSuite workspace page renders its shortcut tiles from records (**BuildSuite Workspace
+Shortcut**), not from code. Core seeds its own (marked **Standard**), a site edits them all in
+**Settings › Workspace Setting**, and your app adds or hides them from its own `hooks.py`.
+
+A shortcut has a label, an icon (a Core icon name such as `wrench`, see `WORKSPACE_ICON_NAMES` in
+`frontend/src/utils/workspaceIcons.js`), an optional description and group heading (`section`), a sort
+order, an Enabled flag, and where it goes:
+
+- **Route**: an in-app path, filters included (`/tasks?status=Open`, `/procurement/material-requests/new`).
+  A person sees it when they may open it: read permission on the DocType behind the route
+  (`permissions/resource_map.SHORTCUT_ROUTE_RESOURCES`), or the roles of a bespoke report's anchor. A
+  route with neither (a dashboard, your own page) shows to whoever sees the workspace.
+- **External URL**: an `http(s)` address, opened in a new tab (`rel="noopener"`), shown to whoever sees
+  the workspace.
+
+**Adding and hiding shortcuts.** List them per workspace (its slug: `site-execution`, `sales`,
+`estimation`, `procurement`, `stock`, `subcontract`, `workforce`, `equipment`, `project-finance`, or
+any BuildSuite Workspace record):
+
+    # acme/hooks.py
+    buildsuite_workspace_shortcuts = {
+        "procurement": [
+            {"label": "Vendor Portal", "url": "https://vendors.acme.test", "icon": "building-2"},
+            {"label": "Site Diaries", "route": "/acme/diaries", "sort_order": 15},
+            {"label": "Delivery Notes", "route": "/acme/delivery-notes", "section": "Acme"},
+            {"label": "Suppliers", "hidden": 1},
+        ],
+    }
+
+Keys: `label` (required), `route` or `url`, and optionally `icon`, `description`, `section`,
+`sort_order` (Core numbers its tiles from 1; yours default to 101, 102, … after them), `link_type`
+(`"Route"` / `"External URL"`, inferred from `url`) and `hidden`.
+
+- The shortcuts are synced when your app is installed (Frappe's `after_app_install`) and after every
+  migrate. A shortcut is created only when the workspace has none with that label, tagged with your
+  app (`app`), so a site's edits to it are kept and nothing is duplicated.
+- `"hidden": 1` with the label of an existing shortcut (Core's or another app's) turns it off once,
+  the first time your app applies it, and records that (`hidden_by_app`). A site that turns it back
+  on keeps it on.
+- Uninstalling your app (`after_app_uninstall`) deletes the shortcuts it added and turns back on the
+  ones it hid.
+- In Workspace Setting your shortcuts carry your app's tag: a site may turn them off and reorder them,
+  but not edit or delete them.
+
+**Hiding a workspace or replacing its landing page.**
+
+    # acme/hooks.py
+    buildsuite_workspace_overrides = {
+        "equipment": {"hidden": 1},
+        "stock": {"route": "/acme/stock"},
+    }
+
+Overrides apply when the workspace list is read (`get_visible_workspaces`), so nothing is written:
+they survive migrates and end when your app is uninstalled. A hidden workspace leaves the side
+panel, the app switcher and the landing pages for everyone, and its landing route redirects home.
+A `route` (an in-app path) replaces where the workspace's entry opens, and its own landing route
+(e.g. `/stock`) redirects there; its other pages are unchanged. Register the page itself with your
+extension (`sdk.routes.add`). To keep Core's route but draw a different page there, use
+`sdk.views.override("<route name>", Component)` instead (the landing route names are the slugs, e.g.
+`stock`, `site-execution`).
+
+The workspace records themselves (label, icon, order, who sees them) stay site data: Core's seed
+creates missing ones and fills empty fields but never overwrites a site's changes.
+

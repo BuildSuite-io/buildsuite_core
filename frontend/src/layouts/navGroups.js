@@ -119,7 +119,7 @@ export function buildNavGroups({
 			hint,
 			badge: null,
 		};
-		if (ws.group === "erpnext") {
+		if (ws.group === "erpnext" && !ws.routeOverridden) {
 			// The SPA doesn't reimplement Accounting / Buying / Stock / Assets / HR: these rows open
 			// the real ERPNext desk workspace (full-page nav), not an SPA route.
 			erpnext.push({ ...item, external: true, href: deskWorkspaceUrl(ws.slug) });

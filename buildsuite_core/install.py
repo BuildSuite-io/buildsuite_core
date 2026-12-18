@@ -54,6 +54,11 @@ def after_migrate():
 	backfill_work_order_company()
 	backfill_bill_company()
 	seed_master_data()
+	# Shortcuts other apps add to (or hide from) a BuildSuite workspace through their hooks.py
+	# (buildsuite_workspace_shortcuts): created where missing, a site's edits kept.
+	from buildsuite_core.sdk.workspaces import sync_app_shortcuts
+
+	sync_app_shortcuts()
 	# NOTE: an app update no longer touches DocPerms. The SPA now derives its gating entirely
 	# from backend DocPerms, so silently re-applying the default matrix on migrate would clobber
 	# a client's own permission tuning. Restoring the shipped defaults (which includes the

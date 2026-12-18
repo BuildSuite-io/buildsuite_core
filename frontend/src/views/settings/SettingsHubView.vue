@@ -163,9 +163,7 @@ const groups = computed(() => [
 				slug: "workspace-setting",
 				icon: "layout-grid",
 				label: __("Workspace Setting"),
-				desc: __(
-					"Report-style shortcut tiles shown in each workspace — one tab per workspace."
-				),
+				desc: __("Shortcuts, reports and records on each workspace page"),
 				to: "/settings/workspaces",
 				adminOnly: true,
 			},

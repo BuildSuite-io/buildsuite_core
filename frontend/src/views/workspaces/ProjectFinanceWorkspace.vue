@@ -8,18 +8,16 @@
 // company-scoped (finance_report.financial_position), not the finance mock.
 import { computed, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { usePermissions } from "@/composables/usePermissions";
 import { useSessionStore } from "@/stores/session";
 import { getFinancialPosition } from "@/data/financeReportApi";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
 import { fmtINR, LATN_DATE } from "@/utils/format";
 import { __, currentLang } from "@/utils/translate";
 
-const { canRead } = usePermissions();
 const session = useSessionStore();
 const activeCompany = useActiveCompany();
 
@@ -30,36 +28,11 @@ const today = new Date().toLocaleDateString(currentLang(), {
 	day: "numeric",
 });
 
-// Per-persona gating — each tile follows the persona's read cap, now derived from the
-// backend DocPerms (usePermissions → api.permission.get_resource_permissions), so the
-// workspace shows exactly what the backend grants (e.g. Foreman reads Customer and Petty
-// Cash / Expenses, but not Invoices / Bills / Payments). This is the cap-gating every
-// other workspace already uses; Project Finance was the last outlier still gating by
-// coarse session-role buckets, which is why a Foreman (or Procurement, Store Keeper, …)
-// saw fewer tiles than the backend grants.
-
-// Per the prototype's Site Execution rule (S50), DocType shortcut tiles render WITHOUT a
-// description — only the Reports group below carries subtext.
-const TRANSACTIONS = [
-	{ section: "petty-cash", icon: "hand-coins", label: "Petty Cash", cap: "pettyCash" },
-	{ section: "expenses", icon: "receipt", label: "Expenses", cap: "expense" },
-	{ section: "invoices", icon: "file-text", label: "Invoices", cap: "salesInvoice" },
-	{ section: "bills", icon: "banknote", label: "Bills", cap: "supplierBill" },
-	{ section: "payments", icon: "refresh-ccw", label: "Payments", cap: "advance" },
-];
-const MASTERS = [
-	{ section: "customers", icon: "users-round", label: "Customers", cap: "customer" },
-	{ section: "suppliers", icon: "building-2", label: "Suppliers", cap: "supplier" },
-];
-const txTiles = computed(() => TRANSACTIONS.filter((t) => canRead(t.cap)));
-const masterTiles = computed(() => MASTERS.filter((t) => canRead(t.cap)));
-const recordTiles = computed(() =>
-	[...txTiles.value, ...masterTiles.value].map((t) => ({
-		icon: t.icon,
-		label: __(t.label),
-		route: `/project-finance/${t.section}`,
-	}))
-);
+// The record tiles (Petty Cash, Expenses, Invoices, Bills, Payments, Customers, Suppliers) are the
+// workspace's shortcut records, shown as its "Records" group. The server returns only the ones
+// the user may read (the DocType behind each route), as every other workspace does. Per the
+// prototype's Site Execution rule (S50), they render WITHOUT a description.
+const shortcutCount = ref(null); // null until the shortcuts have loaded
 // The Financial Overview (company-wide cash & bank, receivables, payables) is for the Director,
 // the Accountant and the admins (backend: finance_report.reads_finance_overview). Everyone else
 // still gets their permitted tiles, but not the company-wide money.
@@ -91,11 +64,7 @@ watch([activeCompany, showOverview], loadCashBank, { immediate: true });
 // A persona with only a permitted report (no transaction / master tiles, no ledger overview)
 // still has access to the workspace — its Reports group.
 const noAccess = computed(
-	() =>
-		!txTiles.value.length &&
-		!masterTiles.value.length &&
-		!showOverview.value &&
-		!hasReports.value
+	() => shortcutCount.value === 0 && !showOverview.value && !hasReports.value
 );
 </script>
 
@@ -115,7 +84,7 @@ const noAccess = computed(
 				{{ __("You don't have access to Project Finance.") }}
 			</div>
 
-			<template v-else>
+			<template v-if="!noAccess">
 				<!-- Overview CTA -->
 				<RouterLink
 					v-if="showOverview"
@@ -168,8 +137,15 @@ const noAccess = computed(
 					</div>
 				</RouterLink>
 
-				<!-- Records — transactions and masters as one group, plus admin-curated DocTypes -->
-				<WorkspaceRecordsSection workspace="project-finance" :tiles="recordTiles" />
+				<!-- Records — the transaction and master shortcuts, then admin-curated DocTypes -->
+				<WorkspaceShortcutsSection
+					workspace="project-finance"
+					:heading="__('Records')"
+					:skeleton-count="4"
+					class="mb-8"
+					@loaded="(tiles) => (shortcutCount = tiles.length)"
+				/>
+				<WorkspaceRecordsSection workspace="project-finance" />
 
 				<!-- Reports — per-report backend permission, not the ledger caps; shared section
 				     owns fetch + skeleton and renders only the tiles the backend returns -->

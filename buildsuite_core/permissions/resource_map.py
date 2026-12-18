@@ -100,12 +100,16 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/rate-master": "rateMaster",
 	"/assembly": "assembly",
 	"/estimate-template": "estimateTemplate",
+	# Sales (Quotations, Tenders and Payment terms templates have no read gate on their tiles)
+	"/leads": "lead",
+	"/customers": "customer",
 	# Procurement
 	"/procurement/material-requests": "materialRequest",
 	"/procurement/rfqs": "rfq",
 	"/procurement/supplier-quotations": "supplierQuotation",
 	"/procurement/purchase-orders": "purchaseOrder",
 	"/procurement/receipts": "purchaseReceipt",
+	"/procurement/supplier-bills": "supplierBill",
 	"/items": "item",
 	"/material-consumption": "materialConsumption",
 	# Stock
@@ -128,6 +132,15 @@ SHORTCUT_ROUTE_RESOURCES = {
 	"/field-attendance": "fieldAttendance",
 	"/labour-attendance": "fieldAttendance",
 	"/overtime-attendance": "fieldAttendance",
+	"/timesheets": "fieldAttendance",  # the attendance, by worker and week
+	# Project Finance
+	"/project-finance/petty-cash": "pettyCash",
+	"/project-finance/expenses": "expense",
+	"/project-finance/invoices": "salesInvoice",
+	"/project-finance/bills": "supplierBill",
+	"/project-finance/payments": "advance",
+	"/project-finance/customers": "customer",
+	"/project-finance/suppliers": "supplier",
 }
 
 

@@ -156,6 +156,7 @@ Financial Overview,Aperçu financier
 Field Attendance,Présence chantier
 Field Employees,Employés de chantier
 Crews,Équipes
+Timesheets,Feuilles de temps
 Labour Register,Registre de main-d'œuvre
 Users,Utilisateurs
 Project Dashboard,Tableau de bord projet
@@ -235,6 +236,8 @@ Delete project,Supprimer le projet
 Delete {0},Supprimer {0}
 Deliveries received,Livraisons reçues
 Description,Description
+Optional one-line caption under the label.,Légende facultative d’une ligne sous le libellé.
+Caption (optional),Légende (facultatif)
 Edit project,Modifier le projet
 End,Fin
 End date,Date de fin
@@ -2585,6 +2588,8 @@ unit,unité
 (off),(désactivé)
 + Add record,+ Ajouter un enregistrement
 + Add report,+ Ajouter un rapport
+Label (defaults to the report),Libellé (par défaut le rapport)
+Kind,Type
 + Add shortcut,+ Ajouter un raccourci
 + New Persona,+ Nouveau persona
 + New User,+ Nouvel utilisateur
@@ -2704,6 +2709,8 @@ End (day),Fin (jour)
 Enter a valid email address.,Saisissez une adresse e-mail valide.
 Every record row needs a DocType.,Chaque ligne d’enregistrement nécessite un DocType.
 Every report row needs a report or a route.,Chaque ligne de rapport nécessite un rapport ou une route.
+Every report needs a report or a page.,Chaque rapport nécessite un rapport ou une page.
+Every record needs a DocType.,Chaque enregistrement nécessite un DocType.
 Export,Exporter
 Export as JSON,Exporter en JSON
 Export permissions,Exporter les permissions
@@ -2804,6 +2811,8 @@ No projects reference this company · safe to delete,Aucun projet ne référence
 No projects reference this company. Safe to delete.,Aucun projet ne référence cette société. Suppression sûre.
 No records configured for {0} yet.,Aucun enregistrement configuré pour {0} pour l’instant.
 No reports configured for {0} yet.,Aucun rapport configuré pour {0} pour l’instant.
+No reports on {0} yet.,Aucun rapport sur {0} pour l’instant.
+No records on {0} yet.,Aucun enregistrement sur {0} pour l’instant.
 No roles,Aucun rôle
 No shortcuts.,Aucun raccourci.
 No stages yet.,Aucune étape pour l’instant.
@@ -2889,11 +2898,22 @@ Roles,Rôles
 Roles & Permissions,Rôles et permissions
 Rose,Rose
 Route,Route
+Link Type,Type de lien
+Link type,Type de lien
+External URL,URL externe
+URL,URL
+"An http(s) address, opened in a new tab. Shown to everyone who sees the workspace.","Une adresse http(s), ouverte dans un nouvel onglet. Visible par tous ceux qui voient l’espace de travail."
+"In-app route the shortcut opens (e.g. /projects or /tasks?status=Open). Users see the shortcut when they may open it: read permission on the DocType behind the route, or the report's roles.","Chemin de l’application ouvert par le raccourci (p. ex. /projects ou /tasks?status=Open). Les utilisateurs voient le raccourci s’ils peuvent l’ouvrir : droit de lecture sur le DocType derrière le chemin, ou rôles du rapport."
+Page in the app,Page de l’application
+Opens,Ouvre
 "SMTP, notification rules, email templates, recipients.","SMTP, règles de notification, modèles d’e-mail, destinataires."
 Save branding,Enregistrer l’image de marque
 Save failed,Échec de l’enregistrement
 Save template,Enregistrer le modèle
 Save {0},Enregistrer {0}
+Unsaved changes,Modifications non enregistrées
+Discard changes,Annuler les modifications
+Changes saved,Modifications enregistrées
 "Search by id, name, description…","Rechercher par id, nom, description…"
 "Search by name, email, persona…","Rechercher par nom, e-mail, persona…"
 Search categories…,Rechercher des catégories…
@@ -2969,6 +2989,21 @@ Work Package label,Libellé du lot de travaux
 Workflows,Flux de travail
 Workspace,Espace de travail
 Workspace Setting,Paramètres d’espace de travail
+"Shortcuts, reports and records on each workspace page","Raccourcis, rapports et enregistrements de chaque page d’espace de travail"
+Shortcuts,Raccourcis
+The tiles at the top of the page. Each person sees those they may open.,Les tuiles en haut de la page. Chacun voit celles qu’il peut ouvrir.
+"The Reports group: a report, or a page in the app. Each person sees those they may open.","Le groupe Rapports : un rapport, ou une page de l’application. Chacun voit ceux qu’il peut ouvrir."
+"The Records group: each opens the list of a DocType, with its own columns and filters.","Le groupe Enregistrements : chacun ouvre la liste d’un DocType, avec ses propres colonnes et filtres."
+"{0} shortcuts, {1} reports, {2} records","{0} raccourcis, {1} rapports, {2} enregistrements"
+Heading the shortcut is grouped under on the workspace page (e.g. Setup). Blank shows it in the main grid.,Titre sous lequel le raccourci est regroupé sur la page de l’espace de travail (p. ex. Configuration). Vide : il s’affiche dans la grille principale.
+Main,Principal
+Setup,Configuration
+App,Application
+The app that added this shortcut (buildsuite_workspace_shortcuts hook). Blank: BuildSuite Core or this site. Removed when the app is uninstalled.,L’application qui a ajouté ce raccourci (hook buildsuite_workspace_shortcuts). Vide : BuildSuite Core ou ce site. Supprimé lors de la désinstallation de l’application.
+Is Standard,Standard
+Seeded by BuildSuite Core.,Fourni par BuildSuite Core.
+Hidden By App,Masqué par l’application
+"The app that disabled this shortcut once, when it was installed. Enabling it again is kept.","L’application qui a désactivé ce raccourci une fois, lors de son installation. Le réactiver est conservé."
 Workspace Structure,Structure des espaces de travail
 Workspace shortcuts saved.,Raccourcis d’espace de travail enregistrés.
 You don't have permission to create machinery.,Vous n’avez pas la permission de créer une machine.
@@ -3012,6 +3047,13 @@ Owner view,Vue propriétaire
 "Portfolio health, top risks, and high-value approvals at a glance.","Santé du portefeuille, principaux risques et approbations à fort enjeu en un coup d'œil."
 No Site Execution shortcuts available.,Aucun raccourci d'exécution de chantier disponible.
 Configure shortcuts,Configurer les raccourcis
+Added by the {0} app; removed when the app is uninstalled.,Ajouté par l’application {0} ; supprimé lors de sa désinstallation.
+Shipped with BuildSuite. Turn it off instead of removing it.,Fourni avec BuildSuite. Désactivez-le plutôt que de le supprimer.
+Turn it off instead: it comes with BuildSuite or an app.,Désactivez-le plutôt : il vient de BuildSuite ou d’une application.
+No shortcuts on {0} yet.,Aucun raccourci sur {0} pour l’instant.
+Every shortcut needs a label and a route or URL.,Chaque raccourci nécessite un libellé et un chemin ou une URL.
+A shortcut's URL must start with http:// or https://.,L’URL d’un raccourci doit commencer par http:// ou https://.
+A shortcut's route must start with /.,Le chemin d’un raccourci doit commencer par /.
 "General ledger, receivables, payables and financial reports","Grand livre, créances, dettes et rapports financiers"
 Outstanding receivables,Créances en souffrance
 AR aging,Ancienneté des créances
@@ -5288,6 +5330,8 @@ ERPNext navigation shown.,Navigation ERPNext affichée.
 ERPNext navigation hidden.,Navigation ERPNext masquée.
 Failed to update the setting,Échec de la mise à jour du paramètre
 Show ERPNext navigation in sidebar,Afficher la navigation ERPNext dans la barre latérale
+For everyone. The ERPNext workspaces still exist when this is off; only their section in the sidebar is hidden.,Pour tout le monde. Les espaces de travail ERPNext existent toujours quand ceci est désactivé ; seule leur section dans la barre latérale est masquée.
+Sidebar,Barre latérale
 "When on, the ERPNext section appears in the app sidebar for everyone. Off (default) hides it — the ERPNext workspaces still exist, only their nav is hidden.","Activé, la section ERPNext apparaît dans la barre latérale pour tous. Désactivé (par défaut), elle est masquée — les espaces de travail ERPNext existent toujours, seule leur navigation est masquée."
 Optional — printed on Purchase Orders when this user is the site contact.,Facultatif — imprimé sur les bons de commande lorsque cet utilisateur est le contact chantier.
 Failed to load terms,Échec du chargement des conditions
@@ -6028,6 +6072,9 @@ Both source and target Work Package are required for a within-project clone.,Les
 You are not permitted to read estimate templates.,Vous n’êtes pas autorisé à lire les modèles d’estimation.
 Only an administrator can manage settings.,Seul un administrateur peut gérer les paramètres.
 Unknown workspace: {0},Espace de travail inconnu : {0}
+The URL of shortcut {0} must start with http:// or https://.,L’URL du raccourci {0} doit commencer par http:// ou https://.
+The route of shortcut {0} must be an in-app path starting with /.,Le chemin du raccourci {0} doit être un chemin de l’application commençant par /.
+Shortcuts must be a list.,Les raccourcis doivent être une liste.
 {0} is not available here.,{0} n’est pas disponible ici.
 You don't have access to {0}.,Vous n’avez pas accès à {0}.
 You are not permitted to create {0}.,Vous n’êtes pas autorisé à créer {0}.
