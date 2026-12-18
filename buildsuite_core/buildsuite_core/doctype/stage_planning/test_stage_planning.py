@@ -187,6 +187,13 @@ class TestStagePlanning(BuildSuiteTestCase):
 		types = [a["type"] for a in get_stage_activity(st.name)]
 		self.assertEqual(types, ["created", "submitted", "approved", "revised", "submitted", "rejected"])
 
+	def test_revise_accepts_post_only(self):
+		"""revise_stage_planning inserts a clone: a GET would report success and save nothing
+		(Frappe rolls back after a GET), so like every write it is POST-only."""
+		self.assertEqual(
+			list(frappe.allowed_http_methods_for_whitelisted_func[revise_stage_planning]), ["POST"]
+		)
+
 	def test_new_stage_starts_in_draft(self):
 		# SAW-001 / STG-001
 		p = self._make_project()

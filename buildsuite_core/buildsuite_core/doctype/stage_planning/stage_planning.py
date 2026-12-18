@@ -269,7 +269,7 @@ def add_stage_delay_reason(
 	return row.as_dict()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def revise_stage_planning(name: str):
 	"""SAW-006 — clone a Rejected stage into a fresh Draft.
 
