@@ -41,6 +41,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Add a workspace without writing its page (1.13) | a BuildSuite Workspace record with no route: see "A workspace without a page of its own" |
 | Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
 | Add a tab to the Project page (1.14) | `sdk.project.addTab({ id, label, component, order?, count?, when? })`: see "Tabs on the Project page" |
+| Add your own approvals to Review and My Work (1.15) | hook `buildsuite_review_kinds` (Python, document types with an active workflow): see "Approval kinds in Review" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -573,3 +574,54 @@ App tabs are not in **Page tabs** (Project Settings, or the "..." menu on a proj
 settings cover Core's tabs only. Whether an app tab shows is up to `when` and your app's own
 permissions: check them in `when` (e.g. with `sdk.composables.usePermissions()`), and load the
 tab's data through endpoints that check permission.
+
+## Approval kinds in Review (SDK 1.15)
+
+Review (and My Work's "needs you" rows) lists the decisions waiting on the signed-in person. Add
+your own document types to it in your app's `hooks.py`:
+
+    buildsuite_review_kinds = ["pioneer.review.kinds"]
+
+Each entry names a function that returns a list of kinds (a function, so it can translate its
+labels and read its settings):
+
+    from frappe import _
+
+    def kinds():
+        return [
+            {
+                "key": "indent",
+                "doctype": "Pioneer Indent",
+                "label": _("Indents"),
+                "one": _("Indent"),
+                "fields": ["required_by", "total"],
+                "title_field": "purpose",
+                "by": "requested_by",
+                "route": "/pioneer/indents/{name}",
+                "checks": "pioneer.review.indent_checks",
+            },
+        ]
+
+    def indent_checks(doc):
+        return [{"ok": doc.total < 100000, "text": _("Under the site's spending limit")}]
+
+| Key | Meaning |
+| --- | --- |
+| `key` | unique, without a colon; not one of Core's (`mr`, `stage`, `sco`, `boq`, `mb`, `expense`, `petty`) |
+| `doctype` | the document type; it needs an **active Workflow** |
+| `label`, `one` | the kind chip ("Indents") and one item ("Indent · IND-0001") |
+| `fields` | optional: extra fields to read |
+| `title_field` | optional: the item's title (default: the DocType's title field, else the name) |
+| `by` | optional: the field holding who raised it (default `owner`): "Waiting on others" and send back use it |
+| `route` | optional: the record's page in your app, with `{name}` (default: the generic record view) |
+| `checks` | optional: a function `fn(doc)` returning `[{ "ok": bool, "text": str }]`, shown as "Review checked" |
+
+It works like Core's material requests and stage plans. A record waits while it is in a review
+state of the workflow (a state with an approve and a reject or send-back transition out of it). A
+person sees it when they can read the document type and the workflow lets them take one of those
+transitions (role, condition, self-approval). Approve and Send back run the workflow's
+transitions; Send back also keeps the reason as a comment and gives the requester a to-do.
+
+A kind whose key or document type is already in Review, or whose document type is missing or has
+no active workflow, is left out with a warning in the log; Review keeps working. Each kind adds the
+same queries as Core's workflow kinds, so keep `checks` cheap: it runs for each item on the page.
