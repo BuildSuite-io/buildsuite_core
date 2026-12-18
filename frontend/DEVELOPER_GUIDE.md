@@ -417,7 +417,7 @@ switcher only when an installed app declares it (`buildsuite_apps` hook, `builds
 
 | Area | File(s) |
 |---|---|
-| Adapter seam | `src/data/adapters/{index,remoteDataAdapter,localDataAdapter}.js` |
+| Adapter seam | `src/data/adapters/{index,remoteDataAdapter}.js` |
 | List stack | `src/components/doctype/DocTypeListView.vue`, `src/components/desk/DeskList.vue` |
 | Link picker | `src/components/desk/DeskLinkPicker.vue` |
 | Composables | `src/composables/{useDocTypeList,useFormErrors,useConfirm,usePermissions}.js` |
