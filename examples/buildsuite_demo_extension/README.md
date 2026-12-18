@@ -16,7 +16,7 @@ buildsuite_frontend_extensions = [
 | A page | `sdk.routes.add` | `/demo-extension` |
 | A banner component | `sdk.slots.add("page.settings.top", …)` | top of the Settings page |
 | A workspace tile | `sdk.workspaces.addTile("sales", …)` | Sales workspace, Reports group |
-| Wrap a Core page | `sdk.views.wrap("settings-data", …)` | Settings → Data Tools gets a notice above the unchanged Core page |
+| Wrap a Core page | `sdk.views.wrap("settings-core", …)` | Settings → BuildSuite Core Settings gets a notice above the unchanged Core page |
 | Replace a Core page | `sdk.views.override("settings-app-icon-diagnostics", …)` | that page is the extension's |
 | DocType hooks and a form slot | `sdk.doctype("*").on(…)`, `sdk.slots.add("form.Account Category.top", …)` | `/records/Account Category/new`; a value containing `FORBIDDEN-DEMO` is refused on save |
 | A Home page slot (bespoke page, not `DeskPage`) | `sdk.slots.add("page.app-home.top", …)` | top of Home |

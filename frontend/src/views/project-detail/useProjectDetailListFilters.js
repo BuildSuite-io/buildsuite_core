@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
 
-export function useProjectDetailListFilters({ project, subs, workPackages, tasks, scos, boqs }) {
+export function useProjectDetailListFilters({ project, subs, workPackages, tasks, boqs }) {
 	const subSearch = ref("");
 	const wpSearch = ref("");
 	const wpProjectFilter = ref("");
@@ -9,7 +9,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 	const taskStatusFilter = ref("");
 	const taskTypeFilter = ref("");
 	const taskPriorityFilter = ref("");
-	const scoSearch = ref("");
 	const boqSearch = ref("");
 
 	const wpProjectFilterOptions = computed(() => {
@@ -85,14 +84,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 		});
 	});
 
-	const scosFiltered = computed(() => {
-		const term = scoSearch.value.trim().toLowerCase();
-		if (!term) return scos.value;
-		return scos.value.filter(
-			(s) => s.title.toLowerCase().includes(term) || s.id.toLowerCase().includes(term)
-		);
-	});
-
 	const boqsFiltered = computed(() => {
 		const term = boqSearch.value.trim().toLowerCase();
 		if (!term) return boqs.value;
@@ -122,8 +113,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 	return {
 		boqSearch,
 		boqsFiltered,
-		scoSearch,
-		scosFiltered,
 		subSearch,
 		subsFiltered,
 		taskProjectFilter,

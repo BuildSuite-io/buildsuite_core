@@ -130,11 +130,7 @@ function loadTaskResource() {
 
 watch(() => props.id, loadTaskResource, { immediate: true });
 
-const task = computed(() => {
-	const backendTask = firstResourceRow(taskResource.value);
-	if (backendTask) return backendTask;
-	return store.taskById(props.id) || null;
-});
+const task = computed(() => firstResourceRow(taskResource.value));
 
 // ===== Dependencies — Connections-style cards (prototype S135); see useTaskDependencies. =====
 // The extension scopes of the two sub-forms on this page (see ExtensionFormScope): they carry the field

@@ -12,7 +12,6 @@ const REAL_TILES = [
 	"Terms & Conditions",
 	"Workspace Setting",
 	"Project Categories",
-	"Data Tools",
 	"App Icon Diagnostics",
 ];
 const GONE_STUBS = [
@@ -25,6 +24,8 @@ const GONE_STUBS = [
 	"Print Templates",
 	"Integrations",
 	"Audit Log",
+	// The prototype's export / reset of its demo data.
+	"Data Tools",
 ];
 
 describe("Settings cleanup", () => {

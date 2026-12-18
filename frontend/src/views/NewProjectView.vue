@@ -1,7 +1,7 @@
 <script setup>
-// New Project — Desk-styled (CLAUDE.md §12.4). Behavior preserved exactly: same
-// validate() rules, same store.addProject call, parentId pre-fill from the route
-// query for the "+ Add Subproject" entry point.
+// New Project — Desk-styled (CLAUDE.md §12.4). Creates the Project through the data
+// adapter; parentId is pre-filled from the route query for the "+ Add Subproject"
+// entry point.
 
 import { reactive, ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
@@ -166,9 +166,7 @@ async function loadDefaultCompany() {
 }
 loadDefaultCompany();
 
-const parentProject = computed(
-	() => fetchedParent.value || (form.parentId ? store.projectById(form.parentId) : null)
-);
+const parentProject = computed(() => fetchedParent.value);
 
 // The "Allow subprojects" toggle only controls is_group on a top-level project —
 // it no longer touches parentId (subprojects come solely from the ?parentId=

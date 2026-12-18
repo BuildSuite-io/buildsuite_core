@@ -1,6 +1,6 @@
 <script setup>
 // Reusable "+ Add Task" modal. Opens with v-model:open and a pre-filled
-// project (+ optional work package). On save calls store.addTask and emits
+// project (+ optional work package). On save creates the Task and emits
 // `created` with the new record so the parent can react (refresh list,
 // route, etc). Pure presentational — no routing.
 

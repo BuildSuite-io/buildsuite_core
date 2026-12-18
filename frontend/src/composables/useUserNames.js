@@ -1,6 +1,5 @@
 // Shared directory of real Frappe users → full_name. UserAvatar (and any caller
-// that has only a user id/email) uses this to render a human name, since the
-// prototype `store.team` only knows demo users, not real backend Users.
+// that has only a user id/email) uses this to render a human name.
 //
 // One cached resource is shared across every caller (frappe-ui dedupes by the
 // cache key + the module-level singleton), so mounting many avatars triggers a

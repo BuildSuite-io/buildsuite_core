@@ -205,7 +205,7 @@ buildsuite_settings_pages = [{
 
   <span class="d">// replace a Core page, or render around it</span>
   sdk.views.override(<span class="s">"settings-app-icon-diagnostics"</span>, MyDiagnostics);
-  sdk.views.wrap(<span class="s">"settings-data"</span>, MyFrame);
+  sdk.views.wrap(<span class="s">"settings-core"</span>, MyFrame);
 
   <span class="d">// hooks on the generic DocType form ("*" = every doctype)</span>
   sdk.doctype(<span class="s">"*"</span>).on({ beforeSave(payload) { <span class="d">/* throw to refuse */</span> } });

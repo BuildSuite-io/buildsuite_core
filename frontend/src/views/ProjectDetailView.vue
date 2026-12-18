@@ -87,8 +87,7 @@ function firstResourceRow(resource) {
 const projectResource = ref(null);
 const accessDenied = computed(() => isPermissionDenied(projectResource.value?.error));
 
-// Route param is a Frappe record name first; seed-data aliases are only a
-// fallback for local prototype sessions that still carry older records.
+// The route param is the Project's record name.
 function loadProjectResource() {
 	if (!props.id) {
 		projectResource.value = null;
@@ -163,18 +162,7 @@ function loadProjectResource() {
 
 watch(() => props.id, loadProjectResource, { immediate: true });
 
-const project = computed(() => {
-	const backendProject = firstResourceRow(projectResource.value);
-	if (backendProject) return backendProject;
-
-	const key = props.id;
-	return (
-		store.projectById(key) ||
-		store.projects.find((p) => p.code === key) ||
-		store.projects.find((p) => p.name === key) ||
-		null
-	);
-});
+const project = computed(() => firstResourceRow(projectResource.value));
 
 // Resolve the Project Manager's full name (project.pm is a User id/email).
 const pmUserResource = ref(null);
@@ -446,8 +434,6 @@ const tasks = computed(() => {
 	return [];
 });
 
-const scos = computed(() => store.scosByProject(resolvedProjectId.value));
-
 const stageCount = ref(null);
 const stageListRef = ref(null);
 const stageBaseFilters = computed(() => {
@@ -519,9 +505,8 @@ const attachmentCount = computed(() => {
 });
 // BOQ tab — backend-backed (like the standalone BOQ module). Fetch the project's
 // BOQs straight from the server, scoped to the project + its subprojects, so a BOQ
-// created for the project actually shows here. (The old store.boqsByProject read
-// the seed/localStorage store, which is never hydrated from the backend, so real
-// BOQs never appeared.) The transform mirrors BoqView so the row shape is identical.
+// created for the project actually shows here. The transform mirrors BoqView so the row shape
+// is identical.
 const boqsResource = ref(null);
 function loadBoqsResource() {
 	if (!resolvedProjectId.value) {
@@ -825,8 +810,6 @@ watch(() => project.value?.type, loadTemplateSummary, { immediate: true });
 const {
 	boqSearch,
 	boqsFiltered,
-	scoSearch,
-	scosFiltered,
 	subSearch,
 	subsFiltered,
 	taskProjectFilter,
@@ -848,7 +831,6 @@ const {
 	subs,
 	workPackages,
 	tasks,
-	scos,
 	boqs,
 });
 

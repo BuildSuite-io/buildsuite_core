@@ -146,12 +146,7 @@ function loadStageResource() {
 
 watch(() => props.id, loadStageResource, { immediate: true });
 
-const stage = computed(() => {
-	const backend = firstResourceRow(stageResource.value);
-	if (backend) return backend;
-	const local = store.stagePlanningById(props.id);
-	return local || null;
-});
+const stage = computed(() => firstResourceRow(stageResource.value));
 
 // Derived operational status, shown beside the approval state (workflowState) after the
 // title. Same rule as the stage list (StagePlanningsView): the server-maintained mean task
@@ -186,11 +181,7 @@ function loadProjectResource(projectId) {
 
 watch(() => stage.value?.project, loadProjectResource, { immediate: true });
 
-const project = computed(() => {
-	const backend = firstResourceRow(projectResource.value);
-	if (backend) return backend;
-	return stage.value ? store.projectById(stage.value.project) : null;
-});
+const project = computed(() => firstResourceRow(projectResource.value));
 
 const projectStagesResource = ref(null);
 
@@ -267,9 +258,6 @@ const tasksById = computed(() => {
 	const map = {};
 	for (const t of resourceRows(tasksResource.value)) {
 		map[t.id] = t;
-	}
-	for (const t of stage.value?.project ? store.tasksByProject(stage.value.project) : []) {
-		if (!map[t.id]) map[t.id] = t;
 	}
 	return map;
 });

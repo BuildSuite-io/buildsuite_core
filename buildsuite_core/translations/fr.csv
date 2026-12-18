@@ -2667,7 +2667,7 @@ Current balance,Solde courant
 Custom Fields,Champs personnalisés
 Cyan,Cyan
 Danger zone,Zone sensible
-Data & Diagnostics,Données et diagnostics
+Diagnostics,Diagnostics
 Data Tools,Outils de données
 "Date format, currency, time zone, default company, fiscal year.","Format de date, devise, fuseau horaire, société par défaut, exercice fiscal."
 Day,Jour
@@ -2692,7 +2692,6 @@ Deleting a persona is permanent and only allowed when no user is assigned it.,La
 Disabled users keep their record but cannot log in.,Les utilisateurs désactivés conservent leur fiche mais ne peuvent pas se connecter.
 Disabled — hidden from the new-project dropdown,Désactivé — masqué de la liste de nouveau projet
 DocType,DocType
-Download the full payload as JSON — useful for sharing a snapshot with the dev team or attaching to a bug report. Includes every slice from saveToStorage plus the active role + company.,Téléchargez la charge complète en JSON — utile pour partager un instantané avec l’équipe de développement ou l’attacher à un rapport de bug. Inclut chaque tranche de saveToStorage plus le rôle et la société actifs.
 Each task is assigned to a Work Package and a Stage. On import it becomes a project task and lands in that stage's plan.,"Chaque tâche est affectée à un lot de travaux et à une étape. À l’import, elle devient une tâche de projet et rejoint le plan de cette étape."
 Each task needs a subject and a valid Work Package / Stage.,Chaque tâche nécessite un objet et un lot de travaux / une étape valides.
 Edit account,Modifier le compte
@@ -2712,9 +2711,7 @@ Every report row needs a report or a route.,Chaque ligne de rapport nécessite u
 Every report needs a report or a page.,Chaque rapport nécessite un rapport ou une page.
 Every record needs a DocType.,Chaque enregistrement nécessite un DocType.
 Export,Exporter
-Export as JSON,Exporter en JSON
 Export permissions,Exporter les permissions
-"Export the dataset, reset to defaults, inspect local storage.","Exportez le jeu de données, réinitialisez aux valeurs par défaut, inspectez le stockage local."
 Exporting…,Exportation…
 Failed to create category,Échec de la création de la catégorie
 Failed to create company,Échec de la création de la société
@@ -2837,7 +2834,6 @@ Ownership,Propriété
 Password reset link,Lien de réinitialisation du mot de passe
 Password-reset link queued,Lien de réinitialisation du mot de passe en file d’attente
 People who can log in. Role assignment and enabled status.,Personnes pouvant se connecter. Attribution des rôles et statut d’activation.
-Persistence model,Modèle de persistance
 Persona,Persona
 Persona created,Persona créé
 Persona deleted,Persona supprimé
@@ -2868,7 +2864,6 @@ Require submission before approval,Exiger la soumission avant l’approbation
 Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,"Seul un devis quantitatif soumis peut être approuvé (par défaut, un brouillon peut être approuvé directement)."
 Disable assembly explosion,Désactiver la décomposition des assemblages
 "Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.","Désactive la décomposition d’un élément en sous-éléments depuis son assemblage, pour les sites qui créent les sous-éléments autrement. Les imports de modèle gardent alors le tarif du modèle."
-Prototype dataset · export · reset · localStorage inspector,Jeu de données prototype · export · réinitialisation · inspecteur localStorage
 Quantity,Quantité
 Rate (₹),Tarif (₹)
 Rate Unit,Unité de tarif
@@ -2884,7 +2879,6 @@ Replace logo,Remplacer le logo
 Report-style shortcut tiles shown in each workspace,Tuiles de raccourci de type rapport affichées dans chaque espace de travail
 Report-style shortcut tiles shown in each workspace — one tab per workspace.,Tuiles de raccourci de type rapport affichées dans chaque espace de travail — un onglet par espace de travail.
 Reset,Réinitialiser
-Reset all data,Réinitialiser toutes les données
 "Reset all data to initial seed values?\n\nAny projects, tasks, SCOs, attachments, and stage plannings you created will be lost. Role and active-company preferences are preserved (they live under separate localStorage keys).","Réinitialiser toutes les données aux valeurs initiales ?\n\nTous les projets, tâches, OM, pièces jointes et planifications d’étapes que vous avez créés seront perdus. Les préférences de rôle et de société active sont conservées (elles se trouvent sous des clés localStorage distinctes)."
 Restore default permissions?,Restaurer les permissions par défaut ?
 Restore defaults,Restaurer les valeurs par défaut
@@ -2960,7 +2954,6 @@ This machinery record will be removed permanently. Its usage logs will remain.,C
 This overwrites ALL BuildSuite role permissions on this site back to the shipped defaults. Any permission changes made in Desk will be lost. This cannot be undone — export the current permissions first if you want to keep them.,Cela écrase TOUTES les permissions des rôles BuildSuite de ce site par les valeurs par défaut livrées. Toute modification de permission effectuée dans Desk sera perdue. Cette action est irréversible — exportez d’abord les permissions actuelles si vous souhaitez les conserver.
 This record type isn't available here.,Ce type d’enregistrement n’est pas disponible ici.
 This usage log entry will be removed permanently.,Cette entrée du journal d’utilisation sera supprimée définitivement.
-Three independent keys:,Trois clés indépendantes :
 Tile title,Titre de la tuile
 Tile title (defaults to DocType),Titre de la tuile (par défaut le DocType)
 Topbar pill text.,Texte de la pastille de la barre supérieure.
@@ -4449,16 +4442,7 @@ Latest:,Dernière :
 Logo and subtext for,Logo et sous-titre pour
 ", shown in the",", affichés dans l’"
 "that fronts every print of this company's documents (Work Order, Purchase Order, Invoice…). No logo? The letter head shows the company's initials.","qui figure en tête de chaque impression des documents de cette société (ordre de travaux, bon de commande, facture…). Pas de logo ? L’en-tête affiche les initiales de la société."
-All domain data lives in your browser's,Toutes les données métier résident dans le
-"— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and stage plannings persist across reloads in","de votre navigateur — sans serveur, sans API. Les projets, tâches, OM, devis quantitatifs, pièces jointes et plannings d’étapes créés persistent entre les rechargements dans"
-this browser only,ce navigateur uniquement
-— full domain payload (rehydrated by store.hydrate()).,— données métier complètes (réhydratées par store.hydrate()).
-— active role (separate so resetAll() preserves UI preference).,— rôle actif (séparé pour que resetAll() conserve la préférence d’interface).
-— active company (same independent-persistence pattern).,— société active (même principe de persistance indépendante).
-Attachment file bytes live as,Les octets des pièces jointes résident sous forme d’URL
-"URLs in the renderer process — session-only, lost on tab close (per §13.3 items 13 + 26).","dans le processus de rendu — uniquement pour la session, perdus à la fermeture de l’onglet (selon §13.3 points 13 + 26)."
 Wipe,Effacer
-and re-hydrate from seed. Role / active-company preferences survive (separate keys). Useful when seed data has been updated and you want to pick up the new shape.,et réhydrater depuis les données initiales. Les préférences de rôle / société active sont conservées (clés séparées). Utile lorsque les données initiales ont été mises à jour et que vous voulez récupérer la nouvelle structure.
 You're viewing this form as,Vous consultez ce formulaire en tant que
 . Saving requires the System Manager role.,. L’enregistrement nécessite le rôle System Manager.
 India,Inde

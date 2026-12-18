@@ -1,7 +1,7 @@
 <script setup>
 // Topbar Company switcher. CLAUDE.md §14.6.
 //
-// Visible only when more than one company exists in the seed (via store.isMultiCompany).
+// Visible only when company awareness is on and more than one company exists (store.isMultiCompany).
 // Same UX shape as RoleSwitcher — pill trigger + dropdown panel + "Prototype affordance"
 // caption so reviewers don't mistake this for a real authorization mechanism.
 //

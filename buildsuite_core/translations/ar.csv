@@ -2667,7 +2667,7 @@ Current balance,الرصيد الحالي
 Custom Fields,الحقول المخصصة
 Cyan,سماوي
 Danger zone,منطقة الخطر
-Data & Diagnostics,البيانات والتشخيص
+Diagnostics,التشخيص
 Data Tools,أدوات البيانات
 "Date format, currency, time zone, default company, fiscal year.",تنسيق التاريخ، والعملة، والمنطقة الزمنية، والشركة الافتراضية، والسنة المالية.
 Day,اليوم
@@ -2692,7 +2692,6 @@ Deleting a persona is permanent and only allowed when no user is assigned it.,ح
 Disabled users keep their record but cannot log in.,يحتفظ المستخدمون المعطّلون بسجلاتهم لكن لا يمكنهم تسجيل الدخول.
 Disabled — hidden from the new-project dropdown,معطّل — مخفي من القائمة المنسدلة للمشروع الجديد
 DocType,نوع المستند
-Download the full payload as JSON — useful for sharing a snapshot with the dev team or attaching to a bug report. Includes every slice from saveToStorage plus the active role + company.,نزّل الحمولة الكاملة بصيغة JSON — مفيدة لمشاركة لقطة مع فريق التطوير أو إرفاقها بتقرير خطأ. تتضمن كل الأجزاء من saveToStorage إضافة إلى الدور والشركة النشطين.
 Each task is assigned to a Work Package and a Stage. On import it becomes a project task and lands in that stage's plan.,تُسند كل مهمة إلى حزمة عمل ومرحلة. عند الاستيراد تصبح مهمة في المشروع وتُدرج في خطة تلك المرحلة.
 Each task needs a subject and a valid Work Package / Stage.,تحتاج كل مهمة إلى موضوع وحزمة عمل / مرحلة صالحة.
 Edit account,تحرير الحساب
@@ -2712,9 +2711,7 @@ Every report row needs a report or a route.,يحتاج كل صف تقرير إل
 Every report needs a report or a page.,يحتاج كل تقرير إلى تقرير أو صفحة.
 Every record needs a DocType.,يحتاج كل سجل إلى DocType.
 Export,تصدير
-Export as JSON,تصدير بصيغة JSON
 Export permissions,تصدير الصلاحيات
-"Export the dataset, reset to defaults, inspect local storage.",تصدير مجموعة البيانات، وإعادة الضبط إلى الإعدادات الافتراضية، وفحص التخزين المحلي.
 Exporting…,جارٍ التصدير…
 Failed to create category,تعذّر إنشاء الفئة
 Failed to create company,تعذّر إنشاء الشركة
@@ -2837,7 +2834,6 @@ Ownership,الملكية
 Password reset link,رابط إعادة تعيين كلمة المرور
 Password-reset link queued,تمت جدولة إرسال رابط إعادة تعيين كلمة المرور
 People who can log in. Role assignment and enabled status.,الأشخاص الذين يمكنهم تسجيل الدخول. إسناد الأدوار وحالة التفعيل.
-Persistence model,نموذج الحفظ
 Persona,الملف الوظيفي
 Persona created,تم إنشاء الملف الوظيفي
 Persona deleted,تم حذف الملف الوظيفي
@@ -2868,7 +2864,6 @@ Require submission before approval,اشتراط التقديم قبل الاعت
 Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,لا يُعتمد إلا جدول الكميات المقدَّم (افتراضيًا يمكن اعتماد المسودة مباشرة).
 Disable assembly explosion,تعطيل تفكيك البنود المركّبة
 "Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.",يوقف تفكيك البند من بنده المركّب إلى بنود فرعية، للمواقع التي تنشئ البنود الفرعية بطريقة أخرى. عندها تحتفظ عمليات الاستيراد من القوالب بسعر القالب.
-Prototype dataset · export · reset · localStorage inspector,مجموعة بيانات النموذج الأولي · تصدير · إعادة ضبط · فاحص localStorage
 Quantity,الكمية
 Rate (₹),السعر (₹)
 Rate Unit,وحدة السعر
@@ -2884,7 +2879,6 @@ Replace logo,استبدال الشعار
 Report-style shortcut tiles shown in each workspace,مربعات اختصارات بنمط التقارير معروضة في كل مساحة عمل
 Report-style shortcut tiles shown in each workspace — one tab per workspace.,مربعات اختصارات بنمط التقارير معروضة في كل مساحة عمل — علامة تبويب لكل مساحة عمل.
 Reset,إعادة الضبط
-Reset all data,إعادة ضبط جميع البيانات
 "Reset all data to initial seed values?\n\nAny projects, tasks, SCOs, attachments, and stage plannings you created will be lost. Role and active-company preferences are preserved (they live under separate localStorage keys).",إعادة ضبط جميع البيانات إلى القيم الأولية؟\n\nستُفقد أي مشاريع ومهام وأوامر تعاقد من الباطن ومرفقات وتخطيطات مراحل أنشأتها. تُحفظ تفضيلات الدور والشركة النشطة (فهي مخزنة تحت مفاتيح localStorage منفصلة).
 Restore default permissions?,استعادة الصلاحيات الافتراضية؟
 Restore defaults,استعادة الإعدادات الافتراضية
@@ -2960,7 +2954,6 @@ This machinery record will be removed permanently. Its usage logs will remain.,�
 This overwrites ALL BuildSuite role permissions on this site back to the shipped defaults. Any permission changes made in Desk will be lost. This cannot be undone — export the current permissions first if you want to keep them.,يؤدي هذا إلى استبدال جميع صلاحيات أدوار BuildSuite في هذا الموقع بالإعدادات الافتراضية المرفقة. ستُفقد أي تغييرات على الصلاحيات أُجريت في Desk. لا يمكن التراجع عن هذا الإجراء — صدّر الصلاحيات الحالية أولًا إذا أردت الاحتفاظ بها.
 This record type isn't available here.,نوع السجل هذا غير متاح هنا.
 This usage log entry will be removed permanently.,سيُحذف قيد سجل الاستخدام هذا نهائيًا.
-Three independent keys:,ثلاثة مفاتيح مستقلة:
 Tile title,عنوان المربع
 Tile title (defaults to DocType),عنوان المربع (الافتراضي هو نوع المستند)
 Topbar pill text.,نص الشارة في الشريط العلوي.
@@ -4445,16 +4438,7 @@ Latest:,الأحدث:
 Logo and subtext for,الشعار والنص الفرعي لـ
 ", shown in the",، المعروضان في
 "that fronts every print of this company's documents (Work Order, Purchase Order, Invoice…). No logo? The letter head shows the company's initials.",التي تتصدر كل مطبوعة لمستندات هذه الشركة (أمر العمل، أمر الشراء، الفاتورة…). لا يوجد شعار؟ تعرض الترويسة الأحرف الأولى من اسم الشركة.
-All domain data lives in your browser's,جميع بيانات المجال محفوظة في متصفحك ضمن
-"— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and stage plannings persist across reloads in",— بلا خادم ولا واجهة برمجية. المشاريع والمهام وأوامر تغيير النطاق وجداول الكميات والمرفقات وخطط المراحل المُنشأة تبقى بعد إعادة التحميل في
-this browser only,هذا المتصفح فقط
-— full domain payload (rehydrated by store.hydrate()).,— حمولة المجال الكاملة (يُعاد ترطيبها عبر store.hydrate()).
-— active role (separate so resetAll() preserves UI preference).,— الدور النشط (منفصل كي يحافظ resetAll() على تفضيلات الواجهة).
-— active company (same independent-persistence pattern).,— الشركة النشطة (نمط الحفظ المستقل نفسه).
-Attachment file bytes live as,بايتات ملفات المرفقات محفوظة كعناوين
-"URLs in the renderer process — session-only, lost on tab close (per §13.3 items 13 + 26).",في عملية العرض — للجلسة فقط، وتُفقد عند إغلاق علامة التبويب (وفق §13.3 البندين 13 + 26).
 Wipe,مسح
-and re-hydrate from seed. Role / active-company preferences survive (separate keys). Useful when seed data has been updated and you want to pick up the new shape.,وإعادة الترطيب من البيانات الأولية. تبقى تفضيلات الدور / الشركة النشطة (مفاتيح منفصلة). مفيد عند تحديث البيانات الأولية وتريد اعتماد البنية الجديدة.
 You're viewing this form as,أنت تعرض هذا النموذج بصفة
 . Saving requires the System Manager role.,. يتطلب الحفظ دور System Manager.
 India,الهند

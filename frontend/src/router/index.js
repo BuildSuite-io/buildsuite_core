@@ -173,7 +173,6 @@ const PAGE_TITLES = {
 	"settings-users": "Users",
 	"settings-user-new": "New User",
 	"settings-doc": "Settings",
-	"settings-data": "Data Tools",
 	"settings-core": "Core Settings",
 	"settings-app-icon-diagnostics": "App Icon Diagnostics",
 	"settings-terms": "Terms & Conditions",
@@ -1305,11 +1304,6 @@ const routes = [
 				component: () => import("@/views/settings/SettingsDocView.vue"),
 				props: true,
 				meta: { requiresAdmin: true },
-			},
-			{
-				path: "settings/data",
-				name: "settings-data",
-				component: () => import("@/views/settings/DataToolsView.vue"),
 			},
 			{
 				path: "settings/core",

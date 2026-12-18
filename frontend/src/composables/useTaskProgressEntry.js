@@ -32,17 +32,9 @@ export function useTaskProgressEntry(
 		blockerFlag: false,
 		blockerNote: "",
 	});
-	const enteredByName = computed(
-		() =>
-			store.teamMember(progressForm.enteredBy)?.name ||
-			userName(progressForm.enteredBy) ||
-			"—"
-	);
+	const enteredByName = computed(() => userName(progressForm.enteredBy) || "—");
 	const enteredByRole = computed(
-		() =>
-			store.teamMember(progressForm.enteredBy)?.role ||
-			(progressForm.enteredBy === session.user ? session.access?.persona : "") ||
-			""
+		() => (progressForm.enteredBy === session.user ? session.access?.persona : "") || ""
 	);
 
 	// --- Progress entry modal error handling ---

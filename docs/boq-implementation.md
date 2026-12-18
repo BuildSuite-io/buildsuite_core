@@ -252,8 +252,8 @@ would fail.
     search are `composables/useBoqTree.js`; the Committed / Actual figures and the drill-down
     loads are `composables/useBoqCosts.js`.
 
-Data seam: `createDataAdapter(store)` → `remoteDataAdapter` (real Frappe via `frappe.client.*`)
-by default; `VITE_DATA_MODE=local` uses the Pinia seed. See `frontend/DEVELOPER_GUIDE.md`.
+Data seam: `createDataAdapter()` → `remoteDataAdapter` (real Frappe via `frappe.client.*`).
+See `frontend/DEVELOPER_GUIDE.md`.
 
 ---
 
