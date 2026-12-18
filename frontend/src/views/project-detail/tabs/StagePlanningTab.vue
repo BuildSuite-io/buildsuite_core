@@ -23,7 +23,7 @@ const emit = defineEmits(["count-change"]);
 
 const router = useRouter();
 const confirmDialog = useConfirm();
-const { canCreate } = usePermissions();
+const { canCreate, canEdit } = usePermissions();
 const stageListRef = ref(null);
 defineExpose({ reload: () => stageListRef.value?.reload() });
 
@@ -177,7 +177,12 @@ function stageStatusClass(s) {
 					<div class="text-sm text-ink-500 italic mb-3">
 						{{ __("No stages planned yet.") }}
 					</div>
-					<div v-if="templateSummary" class="flex items-center gap-2 flex-wrap">
+					<!-- The seed writes to the project (the server checks Project write): offer it only to
+					     whoever may edit the project; anyone else plans stages by hand. -->
+					<div
+						v-if="templateSummary && canEdit('project')"
+						class="flex items-center gap-2 flex-wrap"
+					>
 						<button
 							v-if="canCreate('stagePlanning')"
 							type="button"
@@ -212,7 +217,10 @@ function stageStatusClass(s) {
 						>
 							{{ __("+ Plan first stage") }}
 						</RouterLink>
-						<div class="basis-full text-[11px] text-ink-500 mt-1 italic">
+						<div
+							v-if="!templateSummary"
+							class="basis-full text-[11px] text-ink-500 mt-1 italic"
+						>
 							{{
 								__(
 									'No template configured for project type "{0}" — plan stages manually.',
