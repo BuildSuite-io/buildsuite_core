@@ -432,7 +432,8 @@ async function confirmDelete() {
 		await nextTick();
 		showToast(__("Task deleted"));
 	} catch (err) {
-		showToast(__("Failed to delete task"), "error");
+		// say why (e.g. another task depends on this one)
+		showToast(parseFrappeError(err).summary ?? __("Failed to delete task"), "error");
 		console.error("confirmDelete failed:", err);
 	} finally {
 		deleteLoading.value = false;

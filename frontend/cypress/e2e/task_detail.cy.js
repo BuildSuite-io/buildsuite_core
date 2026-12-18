@@ -17,6 +17,8 @@ function insert(token, doctype, doc) {
 			url: `/api/resource/${encodeURIComponent(doctype)}`,
 			headers: { "X-Frappe-CSRF-Token": token },
 			body: doc,
+			// a deadlock with another writer (a 500 that rolled back) is worth one more try
+			retryOnStatusCodeFailure: true,
 		})
 		.its("body.data.name")
 		.then((name) => {
@@ -144,6 +146,29 @@ describe("Task detail page", () => {
 				"La date de début"
 			);
 			cy.get('[data-field="end_date"] [data-field-error]').should("not.exist");
+		});
+	});
+
+	it("says why a delete was refused", () => {
+		seedTask("2027-01-10", "2027-02-10").then(({ project, task, token }) => {
+			insert(token, "Task", {
+				subject: "Cypress TaskDetail successor",
+				project,
+				exp_start_date: "2027-02-11",
+				exp_end_date: "2027-02-20",
+			}).then((succ) =>
+				cy.request({
+					method: "POST",
+					url: "/api/method/buildsuite_core.api.schedule.add_task_predecessor",
+					headers: { "X-Frappe-CSRF-Token": token },
+					body: { task: succ, predecessor: task },
+				})
+			);
+			openTask(task);
+			cy.contains("button", /^\s*Delete\s*$/).click();
+			cy.confirmAccept();
+			cy.contains("is linked with Task").should("be.visible");
+			cy.location("pathname").should("contain", `/tasks/${task}`);
 		});
 	});
 
