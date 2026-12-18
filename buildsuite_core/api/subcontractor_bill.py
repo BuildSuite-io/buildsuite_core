@@ -572,10 +572,11 @@ def list_payments(name: str):
 	bill's Advance Payments instead), reusing the supplier-bill logic."""
 	from buildsuite_core.api import supplier_bill as _sb
 
-	pi = frappe.db.get_value(BILL, name, "purchase_invoice")
-	if not pi:
+	bill = frappe.get_doc(BILL, name)
+	bill.check_permission("read")
+	if not bill.purchase_invoice:
 		return []
-	return _sb.list_payments(pi)
+	return _sb.list_payments(bill.purchase_invoice)
 
 
 # --------------------------------------------------------------------------- #
