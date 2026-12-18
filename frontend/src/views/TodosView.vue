@@ -202,7 +202,9 @@ function onDrop(status) {
 			</div>
 			<!-- Right edge: the view toggle, then the create action LAST — the primary action belongs
 			     where the eye looks for it (matches the prototype). -->
-			<div class="ms-auto flex items-center gap-2 shrink-0">
+			<div
+				class="w-full sm:w-auto sm:ms-auto flex items-center justify-between sm:justify-start gap-2 shrink-0"
+			>
 				<div class="flex items-center gap-1 bg-ink-100 rounded-lg p-0.5">
 					<button
 						v-for="v in [
@@ -211,7 +213,7 @@ function onDrop(status) {
 						]"
 						:key="v.id"
 						type="button"
-						class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-xs font-medium transition-colors"
+						class="flex items-center gap-1.5 px-3 sm:px-2.5 h-10 sm:h-8 rounded-md text-xs font-medium transition-colors"
 						:class="
 							view === v.id
 								? 'bg-white text-ink-900 shadow-sm'
@@ -225,7 +227,7 @@ function onDrop(status) {
 						<span class="hidden sm:inline">{{ v.label }}</span>
 					</button>
 				</div>
-				<button type="button" class="desk-save-btn !h-9" @click="newOpen = true">
+				<button type="button" class="desk-save-btn !h-10 sm:!h-9" @click="newOpen = true">
 					+ {{ __("New to-do") }}
 				</button>
 			</div>
@@ -242,7 +244,7 @@ function onDrop(status) {
 					]"
 					:key="s.id"
 					type="button"
-					class="px-2.5 h-8 rounded-md text-xs font-medium transition-colors"
+					class="px-3 sm:px-2.5 h-10 sm:h-8 rounded-md text-xs font-medium transition-colors"
 					:class="
 						scope === s.id
 							? 'bg-white text-ink-900 shadow-sm'
@@ -263,7 +265,7 @@ function onDrop(status) {
 
 			<button
 				type="button"
-				class="sm:hidden flex items-center gap-1.5 px-2.5 h-8 rounded-lg border border-ink-200 bg-white text-xs font-medium text-ink-700"
+				class="sm:hidden flex items-center gap-1.5 px-3 h-10 rounded-lg border border-ink-200 bg-white text-xs font-medium text-ink-700"
 				:aria-expanded="filtersOpen"
 				@click="filtersOpen = !filtersOpen"
 			>

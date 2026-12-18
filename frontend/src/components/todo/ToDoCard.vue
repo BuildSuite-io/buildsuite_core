@@ -71,8 +71,11 @@ const nextStatus = computed(() => {
 				class="flex-1 min-w-0 text-start flex flex-col justify-center min-h-[40px]"
 				@click="emit('open', todo)"
 			>
+				<!-- w-full: a flex child of a <button> isn't stretched to the button's width, so
+				     without it the title sizes to its text and runs under the avatar + check. -->
 				<div
-					class="text-sm text-ink-900 truncate"
+					class="w-full text-sm text-ink-900 break-words line-clamp-2 sm:line-clamp-1"
+					data-test="todo-row-title"
 					:class="[
 						isDone ? 'line-through decoration-ink-400' : '',
 						isUnread ? 'font-semibold' : 'font-medium',
@@ -85,7 +88,9 @@ const nextStatus = computed(() => {
 					></span
 					>{{ title }}
 				</div>
-				<div class="flex items-center gap-2 mt-0.5 text-[11px] text-ink-500 min-w-0">
+				<div
+					class="w-full flex items-center gap-2 mt-0.5 text-[11px] text-ink-500 min-w-0"
+				>
 					<span
 						v-if="due"
 						class="px-1.5 py-0.5 rounded-full shrink-0"
@@ -104,31 +109,32 @@ const nextStatus = computed(() => {
 					</RouterLink>
 				</div>
 			</button>
-			<StatusBadge :status="todo.status" size="xs" class="shrink-0 hidden sm:inline-flex" />
-			<UserAvatar
-				v-if="todo.allocated_to"
-				:user-id="todo.allocated_to"
-				size="xs"
-				class="shrink-0"
-				:title="todo.allocated_to_name"
-			/>
-			<button
-				v-if="nextStatus"
-				type="button"
-				class="shrink-0 w-9 h-9 flex items-center justify-center rounded-lg text-ink-500 hover:text-brand-700 hover:bg-brand-50"
-				:title="__('Move to {0}', [__(nextStatus)])"
-				:aria-label="__('Move to {0}', [__(nextStatus)])"
-				@click.stop="emit('advance', todo)"
-			>
-				<WorkspaceIcon slug="check-circle" :size="16" />
-			</button>
+			<div class="shrink-0 flex items-center gap-3" data-test="todo-row-actions">
+				<StatusBadge :status="todo.status" size="xs" class="hidden sm:inline-flex" />
+				<UserAvatar
+					v-if="todo.allocated_to"
+					:user-id="todo.allocated_to"
+					size="xs"
+					:title="todo.allocated_to_name"
+				/>
+				<button
+					v-if="nextStatus"
+					type="button"
+					class="w-10 h-10 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg text-ink-500 hover:text-brand-700 hover:bg-brand-50"
+					:title="__('Move to {0}', [__(nextStatus)])"
+					:aria-label="__('Move to {0}', [__(nextStatus)])"
+					@click.stop="emit('advance', todo)"
+				>
+					<WorkspaceIcon slug="check-circle" :size="16" />
+				</button>
+			</div>
 		</template>
 
 		<!-- CARD -->
 		<template v-else>
 			<button type="button" class="w-full text-start" @click="emit('open', todo)">
 				<div
-					class="text-sm text-ink-900 leading-snug"
+					class="text-sm text-ink-900 leading-snug break-words"
 					:class="[
 						isDone ? 'line-through decoration-ink-400' : '',
 						isUnread ? 'font-semibold' : '',
