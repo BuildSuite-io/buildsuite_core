@@ -77,6 +77,18 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("counts every progress entry, past the first 20", () => {
+		const entries = Array.from({ length: 22 }, (_, i) => [
+			i + 1,
+			`2026-11-${String(i + 1).padStart(2, "0")}`,
+		]);
+		seedTask("2026-11-01", "2027-01-31", entries).then(({ task }) => {
+			openTask(task);
+			cy.contains("· 22 entries total").should("be.visible");
+			cy.contains("View all 22").should("be.visible");
+		});
+	});
+
 	after(() => {
 		cy.login();
 		withCsrf((token) =>

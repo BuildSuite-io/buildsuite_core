@@ -238,6 +238,9 @@ const entriesResource = adapter.list("Task Progress Entry", {
 	],
 	filters: [["task", "=", props.id]],
 	orderBy: "entry_date desc",
+	// Every entry, not a list's default 20: the entry count, "View all" and the progress photos
+	// (TaskAttachments) all read this list.
+	pageLength: 0,
 	transform(rows) {
 		return rows.map((row) => ({
 			id: row?.name || "",
