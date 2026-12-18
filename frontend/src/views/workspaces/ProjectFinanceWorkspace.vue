@@ -15,6 +15,7 @@ import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import { fmtINR, LATN_DATE } from "@/utils/format";
 import { __, currentLang } from "@/utils/translate";
 
@@ -76,6 +77,9 @@ const noAccess = computed(
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Project Finance") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.project-finance.top -->
+			<WorkspaceSlot workspace="project-finance" position="top" />
 
 			<div
 				v-if="noAccess"
@@ -155,6 +159,8 @@ const noAccess = computed(
 					spacing="mb-4"
 				/>
 			</template>
+
+			<WorkspaceSlot workspace="project-finance" position="bottom" />
 		</div>
 	</div>
 </template>

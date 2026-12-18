@@ -36,6 +36,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Extend the BOQ from Python (1.8) | hooks `buildsuite_boq_*` and `buildsuite_core.sdk` BOQ helpers: see "Backend hooks: the BOQ" |
 | Add, or hide, a shortcut on a BuildSuite workspace (1.9) | hook `buildsuite_workspace_shortcuts`: see "Workspaces: shortcuts and overrides" |
 | Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
+| Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -430,4 +431,35 @@ extension (`sdk.routes.add`). To keep Core's route but draw a different page the
 
 The workspace records themselves (label, icon, order, who sees them) stay site data: Core's seed
 creates missing ones and fills empty fields but never overwrites a site's changes.
+
+## Slots on the workspace pages (SDK 1.10)
+
+Every BuildSuite workspace landing page (`site-execution`, `sales`, `estimation`, `procurement`,
+`stock`, `subcontract`, `workforce`, `equipment`, `project-finance`) has these slots, so an app can
+add a widget (a count, pending approvals, a chart) to a Core workspace:
+
+| Slot | Where |
+| --- | --- |
+| `workspaces.top` | every workspace page, under the title (before the dashboard tile) |
+| `workspace.<slug>.top` | that page, under the title, after `workspaces.top` |
+| `workspace.<slug>.shortcuts.after` | that page, right after its shortcut tiles |
+| `workspace.<slug>.bottom` | that page, after its last group (Reports) |
+
+Each component gets these props: `workspace` (the slug), `label` (the workspace's label), `access`
+(the user's access hint on it: `full`, `read`, `approve`, `create-own`, `self-service`, ...) and
+`route`. `shortcuts.after` also gets `shortcuts`, the tiles this user sees
+(`[{ label, icon, route, external, description, section, app }]`). An empty slot renders nothing.
+
+    // acme extension.js
+    export default function register(sdk) {
+        const { h } = sdk.vue;
+        sdk.slots.add("workspace.procurement.top", {
+            props: ["workspace", "access"],
+            setup: (p) => () => h(PendingApprovals, { workspace: p.workspace }),
+        });
+        sdk.slots.add("workspaces.top", Banner, { when: (ctx) => ctx.access === "full" });
+    }
+
+The `when` option (as for every slot) receives the same props, so a widget can show on some
+workspaces or to some users only.
 

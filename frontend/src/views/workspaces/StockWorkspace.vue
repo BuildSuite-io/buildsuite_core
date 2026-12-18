@@ -7,6 +7,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { useReportAccess } from "@/composables/useReportAccess";
@@ -33,6 +34,9 @@ const today = computed(() =>
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Stock") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.stock.top -->
+			<WorkspaceSlot workspace="stock" position="top" />
 
 			<!-- Stock Dashboard tile -->
 			<RouterLink
@@ -90,6 +94,8 @@ const today = computed(() =>
 			<WorkspaceRecordsSection workspace="stock" />
 
 			<WorkspaceReportsSection workspace="stock" />
+
+			<WorkspaceSlot workspace="stock" position="bottom" />
 		</div>
 	</div>
 </template>

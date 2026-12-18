@@ -5,6 +5,7 @@
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
@@ -29,6 +30,9 @@ const today = computed(() => {
 				<div class="text-xs text-ink-500 mb-1">{{ today }}</div>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Equipment") }}</h1>
 			</div>
+
+			<!-- Extension SDK slots: workspaces.top, workspace.equipment.top -->
+			<WorkspaceSlot workspace="equipment" position="top" />
 
 			<!-- Equipment Dashboard CTA tile -->
 			<RouterLink
@@ -85,6 +89,8 @@ const today = computed(() => {
 			     Workspace Setting like every other workspace's. (Fuel & running cost was dropped,
 			     prototype S314: fuel is captured per usage entry and already in the utilisation.) -->
 			<WorkspaceReportsSection workspace="equipment" />
+
+			<WorkspaceSlot workspace="equipment" position="bottom" />
 		</div>
 	</div>
 </template>

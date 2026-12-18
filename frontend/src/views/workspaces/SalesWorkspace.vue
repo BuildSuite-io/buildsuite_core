@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from "vue";
 import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceSlot from "@/components/workspaces/WorkspaceSlot.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
 import { LATN_DATE } from "@/utils/format";
@@ -23,9 +24,14 @@ const today = computed(() =>
 				<h1 class="text-2xl font-semibold text-ink-900">{{ __("Sales") }}</h1>
 			</div>
 
+			<!-- Extension SDK slots: workspaces.top, workspace.sales.top -->
+			<WorkspaceSlot workspace="sales" position="top" />
+
 			<WorkspaceShortcutsSection workspace="sales" />
 
 			<WorkspaceReportsSection workspace="sales" />
+
+			<WorkspaceSlot workspace="sales" position="bottom" />
 		</div>
 	</div>
 </template>
