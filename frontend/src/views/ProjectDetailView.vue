@@ -935,6 +935,11 @@ function applyHashTab() {
 	tab.value = tabs.value.some((t) => t.id === id) ? id : "overview";
 }
 watch(() => route.hash, applyHashTab, { immediate: true });
+// The tab list changes after the first render: the project's own Show / Hide overrides load
+// after it, a subproject drops Subprojects, and Page tabs can hide the open tab. Resolve the
+// hash again so a tab that is no longer offered falls back to Overview (rather than its panel
+// staying open with no tab), and a deep link to a tab this project shows opens once it is.
+watch(() => tabs.value.map((t) => t.id).join("|"), applyHashTab);
 
 const breadcrumbs = computed(() => {
 	const out = [
