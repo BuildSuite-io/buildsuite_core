@@ -147,9 +147,17 @@ class TestFieldAttendance(BuildSuiteTestCase):
 			self.assertIn("employee_name", row)
 
 	def _save_with_overtime(self, hours, status="Present"):
+		# al_fikree_customizations refuses overtime over 4 hours without a comment on submit.
 		return self._save(
 			employee_list=frappe.as_json(
-				[{"employee": self.worker_a, "status": status, "overtime_hours": hours}]
+				[
+					{
+						"employee": self.worker_a,
+						"status": status,
+						"overtime_hours": hours,
+						"comments": "Overtime agreed",
+					}
+				]
 			)
 		)
 

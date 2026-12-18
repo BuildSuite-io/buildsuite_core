@@ -68,6 +68,13 @@ class TestTimesheetRegisters(BuildSuiteTestCase):
 			)
 
 	def _sheet(self, rows, date=None):
+		# al_fikree_customizations refuses overtime over 4 hours without a comment on submit.
+		rows = [
+			dict(r, comments=r.get("comments") or "Overtime agreed")
+			if (r.get("overtime_hours") or 0) > 4
+			else r
+			for r in rows
+		]
 		res = save_field_attendance(
 			project=self.project, date=date or self.day, status="Present", employee_list=frappe.as_json(rows)
 		)
