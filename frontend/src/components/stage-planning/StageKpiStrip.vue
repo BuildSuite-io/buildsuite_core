@@ -27,7 +27,9 @@ const stageTaskStats = computed(() => {
 		const t = props.tasksById[r.task];
 		if (!t) continue;
 		const progress = Number(t.progress) || 0;
-		if (progress >= 100) completed++;
+		// Done at 100% OR when Completed, as the list's done / total chip counts it (a
+		// Completed task whose progress was never synced to 100 is still done).
+		if (progress >= 100 || t.status === "Completed") completed++;
 		else if (progress > 0) inProgress++;
 	}
 	return { total: rows.length, completed, inProgress };

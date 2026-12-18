@@ -97,4 +97,17 @@ describe("Stage Planning detail", () => {
 		openStage("pm", stageDoc({ mean_progress: 100 }));
 		header().should("contain", "Completed");
 	});
+
+	// The Tasks KPI counts a task as done the way the list's done / total chip does: at 100%
+	// progress or when Completed.
+	it("counts a Completed task as done in the Tasks KPI", () => {
+		openStage("pm", stageDoc(), [
+			{ ...TASKS[0], task_status: "Completed", progress: 0 },
+			{ ...TASKS[1], task_status: "In Progress", progress: 40 },
+		]);
+		cy.contains("div", "done ·").within(() => {
+			cy.get("span").eq(0).should("have.text", "1");
+			cy.get("span").eq(1).should("have.text", "1");
+		});
+	});
 });
