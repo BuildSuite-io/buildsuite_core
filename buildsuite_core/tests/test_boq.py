@@ -604,6 +604,19 @@ class TestBOQ(BuildSuiteTestCase):
 		self.assertEqual(si.rate, 500)
 		self.assertEqual(si.amount, 1500)
 
+	def test_a_new_sub_item_rolls_its_item_up_once(self):
+		from unittest.mock import patch
+
+		from buildsuite_core.buildsuite_core.doctype.boq_sub_item import boq_sub_item
+
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 1, 1)
+		with patch.object(boq_sub_item, "roll_up_item_rate", wraps=boq_sub_item.roll_up_item_rate) as roll_up:
+			self._linked_sub_item(b.name, it.name, self._rate_master(rate=500).name)
+		self.assertEqual(roll_up.call_count, 1)
+		self.assertEqual(frappe.db.get_value("BOQ Item", it.name, "rate"), 1000)
+
 	def test_relinking_a_sub_item_takes_the_new_masters_rate(self):
 		p = self._make_project(company=self.company)
 		b = self._boq(p.name)

@@ -60,10 +60,8 @@ class BOQSubItem(Document):
 			return
 		roll_up_item_rate(self.boq_item)
 
-	def after_insert(self):
-		self._roll_up_parent()
-
 	def on_update(self):
+		# Runs on insert too (Frappe calls on_update after after_insert), so one roll-up per save.
 		self._roll_up_parent()
 
 	def after_delete(self):
