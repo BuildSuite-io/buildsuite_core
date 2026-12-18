@@ -9,6 +9,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import { recordSupplierBillPayment } from "@/data/supplierBillApi";
 import { showToast } from "@/utils/appToast";
 import { fmtCurrency } from "@/utils/format";
+import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({
@@ -28,7 +29,9 @@ const pay = ref({
 		props.payAccounts.find((a) => a.account_type === "Bank")?.name ||
 		props.payAccounts[0]?.name ||
 		"",
-	date: new Date().toISOString().slice(0, 10),
+	// Today in the user's time zone: the UTC date is still yesterday just after local midnight
+	// east of UTC (or already tomorrow just before it west of UTC).
+	date: localToday(),
 	mode_of_payment: props.payModes[0] || "",
 	reference_no: "",
 	saving: false,

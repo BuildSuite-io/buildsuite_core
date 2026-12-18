@@ -100,4 +100,18 @@ describe("Supplier bill detail", () => {
 		});
 		cy.contains("h2", "Pay bill").should("be.visible");
 	});
+
+	it("Pay starts on today's local date, not the UTC one", () => {
+		// Just after local midnight east of UTC, or just before it west of UTC, the UTC date is
+		// another day than the local one.
+		const probe = new Date(2026, 11, 19, 12, 0);
+		const east = probe.getTimezoneOffset() <= 0;
+		const now = east ? new Date(2026, 11, 19, 0, 30) : new Date(2026, 11, 19, 23, 30);
+		cy.loginAs("admin");
+		cy.clock(now.getTime(), ["Date"]);
+		visitBill();
+		cy.contains("button", /^\s*Pay\s*$/).click();
+		cy.contains("h2", "Pay bill").should("be.visible");
+		cy.contains("label", "Date").parent().find("input").should("have.value", "2026-12-19");
+	});
 });
