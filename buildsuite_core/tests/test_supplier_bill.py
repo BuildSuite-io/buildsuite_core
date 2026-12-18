@@ -1087,3 +1087,55 @@ class TestReceivablesPayablesCompanies(BuildSuiteTestCase):
 		ids = self._payable_ids()
 		self.assertIn(own, ids)
 		self.assertNotIn(other, ids)
+
+
+class TestSupplierBillPaymentPermissions(BuildSuiteTestCase):
+	"""The bill page's payments list checks the person, not only the screen: reading a bill's
+	payments needs read on the bill."""
+
+	_supplier = TestSupplierBill._supplier
+	_cash = TestSupplierBill._cash
+	_draft_bill = TestSupplierBill._draft_bill
+
+	def setUp(self):
+		super().setUp()
+		self.company = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
+		self.project = self._make_project(company=self.company).name
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		super().tearDown()
+
+	def _persona_user(self, persona, prefix):
+		email = f"{prefix}-pay-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": prefix.upper(),
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": persona,
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+		return email
+
+	def _submitted_bill(self, rate=10000):
+		from buildsuite_core.api.supplier_bill import submit_bill
+
+		name = self._draft_bill(self._supplier(), rate=rate)
+		submit_bill(name)
+		return name
+
+	def test_list_payments_needs_read_on_the_bill(self):
+		from buildsuite_core.api.supplier_bill import list_payments, record_payment
+
+		name = self._submitted_bill()
+		record_payment(name, amount=1000, pay_from=self._cash(), mode_of_payment="Cash")
+		self.assertEqual(len(list_payments(name)), 1)
+
+		# A Site Engineer has no access to supplier bills.
+		frappe.set_user(self._persona_user("Site Engineer", "se"))
+		with self.assertRaises(frappe.PermissionError):
+			list_payments(name)

@@ -923,6 +923,7 @@ def list_payments(name: str):
 	"""Cash payments allocated to this bill — plain Payment Entries only. Adjusted supplier
 	advances are excluded here; they show under the bill's Advance Payments instead."""
 	doc = frappe.get_doc(PI, name)
+	doc.check_permission("read")
 	advance_pes = {a["payment_entry"] for a in _linked_advances(doc)}
 	refs = frappe.get_all(
 		"Payment Entry Reference",
