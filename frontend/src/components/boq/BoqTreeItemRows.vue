@@ -1,16 +1,22 @@
 <script setup>
 // One BOQ item in the tree: its row (Committed / Actual drill-downs, variance, WP, task, cost head),
 // and when open its sub-items (the rate analysis) and the "+ Add sub-item" row. Rendered once per
-// item inside BoqTree's grid, so it has no wrapper element.
+// item inside BoqTree's grid, so it has no wrapper element. Installed apps add their own buttons to
+// the row's hover actions through the "boq.item.actions" slot ({ item, boq, isEditable }); those
+// show on read-only BOQs too.
+import { computed } from "vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
+import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { BOQ_TREE_GRID_STYLE, pctOf, variancePill } from "@/composables/useBoqTree";
 import { fmtINR, fmtCompactINR, LATN, numberLocale } from "@/utils/format";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
+import { slotsFor } from "@/sdk/registry";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({
 	item: { type: Object, required: true },
+	boq: { type: Object, default: null },
 	tree: { type: Object, required: true },
 	costs: { type: Object, required: true },
 	compareMode: { type: Boolean, default: false },
@@ -29,6 +35,8 @@ const emit = defineEmits([
 	"delete-sub-item",
 ]);
 const { canEdit } = usePermissions();
+const canEditRow = computed(() => props.isEditable && canEdit("boq"));
+const hasExtensionActions = computed(() => slotsFor("boq.item.actions").length > 0);
 
 // See BoqTree: the composables' objects never change identity.
 const { searching, filterState, itemExpanded, visibleSubsFor, boqSubItemsByItem, toggleItem } =
@@ -52,57 +60,63 @@ function wpName(id) {
 		:style="BOQ_TREE_GRID_STYLE"
 		@click="toggleItem(item.id)"
 	>
-		<!-- Edit / Delete (hover-visible, only when BOQ is Draft) -->
+		<!-- Edit / Delete (hover-visible, only when BOQ is Draft) and extension actions -->
 		<div
-			v-if="isEditable && canEdit('boq')"
+			v-if="canEditRow || hasExtensionActions"
+			data-test="boq-item-actions"
 			class="absolute end-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity flex bg-white border border-ink-200 shadow-fp-sm z-10"
 			style="border-radius: 2px"
 		>
-			<button
-				v-if="item.assemblyId && canExplode"
-				type="button"
-				@click.stop="emit('explode', item)"
-				class="px-1.5 py-0.5 text-xs text-brand-700 hover:bg-brand-50"
-				:title="__('Explode from assembly into sub-items')"
-			>
-				⚡
-			</button>
-			<button
-				type="button"
-				@click.stop="emit('edit-item', item)"
-				class="px-1.5 py-0.5 text-xs hover:bg-ink-50"
-				:title="__('Edit item')"
-			>
-				<svg
-					class="w-3.5 h-3.5"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					v-html="getWorkspaceIconPath('pencil')"
-				/>
-			</button>
-			<button
-				type="button"
-				@click.stop="emit('delete-item', item)"
-				class="px-1.5 py-0.5 text-xs text-danger-700 hover:bg-danger-50"
-				:title="__('Delete item')"
-			>
-				<svg
-					class="w-3.5 h-3.5"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					v-html="getWorkspaceIconPath('trash')"
-				/>
-			</button>
+			<div class="contents" @click.stop>
+				<ExtensionSlot name="boq.item.actions" :context="{ item, boq, isEditable }" />
+			</div>
+			<template v-if="canEditRow">
+				<button
+					v-if="item.assemblyId && canExplode"
+					type="button"
+					@click.stop="emit('explode', item)"
+					class="px-1.5 py-0.5 text-xs text-brand-700 hover:bg-brand-50"
+					:title="__('Explode from assembly into sub-items')"
+				>
+					⚡
+				</button>
+				<button
+					type="button"
+					@click.stop="emit('edit-item', item)"
+					class="px-1.5 py-0.5 text-xs hover:bg-ink-50"
+					:title="__('Edit item')"
+				>
+					<svg
+						class="w-3.5 h-3.5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						v-html="getWorkspaceIconPath('pencil')"
+					/>
+				</button>
+				<button
+					type="button"
+					@click.stop="emit('delete-item', item)"
+					class="px-1.5 py-0.5 text-xs text-danger-700 hover:bg-danger-50"
+					:title="__('Delete item')"
+				>
+					<svg
+						class="w-3.5 h-3.5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.8"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+						v-html="getWorkspaceIconPath('trash')"
+					/>
+				</button>
+			</template>
 		</div>
 		<!-- One step in from the group (16px): the chevron and the code. On every
 		     item; one with no sub-items shows a plain chevron and opens to

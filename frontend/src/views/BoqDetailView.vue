@@ -28,6 +28,7 @@ import BoqActionMenu from "@/components/boq/BoqActionMenu.vue";
 import BoqKpiStrip from "@/components/boq/BoqKpiStrip.vue";
 import BoqTreeToolbar from "@/components/boq/BoqTreeToolbar.vue";
 import BoqTree from "@/components/boq/BoqTree.vue";
+import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import BoqGroupModal from "@/components/boq/BoqGroupModal.vue";
 import BoqItemModal from "@/components/boq/BoqItemModal.vue";
 import BoqSubItemModal from "@/components/boq/BoqSubItemModal.vue";
@@ -844,41 +845,53 @@ const breadcrumbs = computed(() => {
 				:totals="totals"
 			/>
 
-			<BoqTreeToolbar
-				v-model:search="search"
-				:boq="boq"
-				:base-boq="baseBoq"
-				:searching="searching"
-				:filter-state="filterState"
-				:compare-mode="compareMode"
-				:is-editable="isEditable"
-				@expand-all="expandAll"
-				@collapse-all="collapseAll"
-				@add-group="openAddGroup"
-				@revision="openRevisionModal"
-			/>
+			<!-- The tree, with installed apps' "boq.detail.side" panel beside it on wide screens
+			     (below it on narrow ones). Nothing registered: the tree keeps the full width. -->
+			<div class="xl:flex xl:items-start xl:gap-3">
+				<div class="min-w-0 xl:flex-1">
+					<BoqTreeToolbar
+						v-model:search="search"
+						:boq="boq"
+						:base-boq="baseBoq"
+						:searching="searching"
+						:filter-state="filterState"
+						:compare-mode="compareMode"
+						:is-editable="isEditable"
+						@expand-all="expandAll"
+						@collapse-all="collapseAll"
+						@add-group="openAddGroup"
+						@revision="openRevisionModal"
+					/>
 
-			<BoqTree
-				:tree="tree"
-				:costs="costs"
-				:has-groups="groups.length > 0"
-				:has-project="hasProject"
-				:is-editable="isEditable"
-				:can-explode="canExplode"
-				:compare-mode="compareMode"
-				:base-amount="baseAmount"
-				:wp-map="wpMap"
-				@add-group="openAddGroup"
-				@edit-group="openEditGroup"
-				@delete-group="deleteGroupConfirm"
-				@add-item="openAddItem"
-				@explode="explode"
-				@edit-item="openEditItem"
-				@delete-item="deleteItemConfirm"
-				@add-sub-item="openAddSubItem"
-				@edit-sub-item="openEditSubItem"
-				@delete-sub-item="deleteSubItemConfirm"
-			/>
+					<BoqTree
+						:boq="boq"
+						:tree="tree"
+						:costs="costs"
+						:has-groups="groups.length > 0"
+						:has-project="hasProject"
+						:is-editable="isEditable"
+						:can-explode="canExplode"
+						:compare-mode="compareMode"
+						:base-amount="baseAmount"
+						:wp-map="wpMap"
+						@add-group="openAddGroup"
+						@edit-group="openEditGroup"
+						@delete-group="deleteGroupConfirm"
+						@add-item="openAddItem"
+						@explode="explode"
+						@edit-item="openEditItem"
+						@delete-item="deleteItemConfirm"
+						@add-sub-item="openAddSubItem"
+						@edit-sub-item="openEditSubItem"
+						@delete-sub-item="deleteSubItemConfirm"
+					/>
+				</div>
+				<ExtensionSlot
+					name="boq.detail.side"
+					:context="{ boq, isEditable }"
+					wrapper-class="mt-3 xl:mt-0 xl:w-80 xl:shrink-0 flex flex-col gap-3"
+				/>
+			</div>
 
 			<BoqGroupModal
 				v-if="groupModal"

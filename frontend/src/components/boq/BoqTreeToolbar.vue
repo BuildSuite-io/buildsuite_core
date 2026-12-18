@@ -1,7 +1,9 @@
 <script setup>
 // Toolbar above the BOQ tree: expand / collapse all, the tree search and its match count, the
-// compare note, the read-only note and "+ Add Group".
+// compare note, the read-only note and "+ Add Group". Installed apps add their own buttons beside
+// "+ Add Group" through the "boq.detail.toolbar" slot ({ boq, isEditable }).
 import { computed } from "vue";
+import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { __ } from "@/utils/translate";
 
@@ -94,6 +96,7 @@ const searchModel = computed({
 				</button>
 				{{ __("to make changes") }}
 			</span>
+			<ExtensionSlot name="boq.detail.toolbar" :context="{ boq, isEditable }" />
 			<button
 				v-if="isEditable && canEdit('boq')"
 				type="button"
