@@ -128,7 +128,9 @@ after_install = "buildsuite_core.install.after_install"
 # Name of the app being installed is passed as an argument
 
 # before_app_install = "buildsuite_core.utils.before_app_install"
-# after_app_install = "buildsuite_core.utils.after_app_install"
+# Another app's buildsuite_workspace_shortcuts are synced when it is installed (and after every
+# migrate, install.after_migrate), and removed when it is uninstalled.
+after_app_install = "buildsuite_core.sdk.workspaces.after_app_install"
 
 # Integration Cleanup
 # -------------------
@@ -136,7 +138,7 @@ after_install = "buildsuite_core.install.after_install"
 # Name of the app being uninstalled is passed as an argument
 
 # before_app_uninstall = "buildsuite_core.utils.before_app_uninstall"
-# after_app_uninstall = "buildsuite_core.utils.after_app_uninstall"
+after_app_uninstall = "buildsuite_core.sdk.workspaces.after_app_uninstall"
 
 # Build
 # ------------------

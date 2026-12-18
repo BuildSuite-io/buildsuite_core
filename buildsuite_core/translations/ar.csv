@@ -156,6 +156,7 @@ Financial Overview,النظرة المالية العامة
 Field Attendance,حضور الموقع
 Field Employees,موظفو الموقع
 Crews,الطواقم
+Timesheets,الجداول الزمنية
 Labour Register,سجل العمالة
 Users,المستخدمون
 Project Dashboard,لوحة معلومات المشروع
@@ -235,6 +236,8 @@ Delete project,حذف المشروع
 Delete {0},حذف {0}
 Deliveries received,التسليمات المستلمة
 Description,الوصف
+Optional one-line caption under the label.,تعليق اختياري من سطر واحد أسفل التسمية.
+Caption (optional),تعليق (اختياري)
 Edit project,تحرير المشروع
 End,النهاية
 End date,تاريخ الانتهاء
@@ -2585,6 +2588,8 @@ unit,الوحدة
 (off),(متوقف)
 + Add record,+ إضافة سجل
 + Add report,+ إضافة تقرير
+Label (defaults to the report),التسمية (افتراضيًا التقرير)
+Kind,النوع
 + Add shortcut,+ إضافة اختصار
 + New Persona,+ ملف وظيفي جديد
 + New User,+ مستخدم جديد
@@ -2704,6 +2709,8 @@ End (day),النهاية (يوم)
 Enter a valid email address.,أدخل عنوان بريد إلكتروني صالحًا.
 Every record row needs a DocType.,يحتاج كل صف سجل إلى نوع مستند.
 Every report row needs a report or a route.,يحتاج كل صف تقرير إلى تقرير أو مسار.
+Every report needs a report or a page.,يحتاج كل تقرير إلى تقرير أو صفحة.
+Every record needs a DocType.,يحتاج كل سجل إلى DocType.
 Export,تصدير
 Export as JSON,تصدير بصيغة JSON
 Export permissions,تصدير الصلاحيات
@@ -2804,6 +2811,8 @@ No projects reference this company · safe to delete,لا توجد مشاريع 
 No projects reference this company. Safe to delete.,لا توجد مشاريع تشير إلى هذه الشركة. الحذف آمن.
 No records configured for {0} yet.,لم تُضبط أي سجلات لـ {0} بعد.
 No reports configured for {0} yet.,لم تُضبط أي تقارير لـ {0} بعد.
+No reports on {0} yet.,لا توجد تقارير في {0} بعد.
+No records on {0} yet.,لا توجد سجلات في {0} بعد.
 No roles,لا توجد أدوار
 No shortcuts.,لا توجد اختصارات.
 No stages yet.,لا توجد مراحل بعد.
@@ -2889,11 +2898,22 @@ Roles,الأدوار
 Roles & Permissions,الأدوار والصلاحيات
 Rose,وردي
 Route,المسار
+Link Type,نوع الرابط
+Link type,نوع الرابط
+External URL,عنوان URL خارجي
+URL,عنوان URL
+"An http(s) address, opened in a new tab. Shown to everyone who sees the workspace.",عنوان http(s) يُفتح في علامة تبويب جديدة. يظهر لكل من يرى مساحة العمل.
+"In-app route the shortcut opens (e.g. /projects or /tasks?status=Open). Users see the shortcut when they may open it: read permission on the DocType behind the route, or the report's roles.",المسار داخل التطبيق الذي يفتحه الاختصار (مثل /projects أو /tasks?status=Open). يرى المستخدمون الاختصار إذا كان بإمكانهم فتحه: صلاحية القراءة على DocType خلف المسار، أو أدوار التقرير.
+Page in the app,صفحة في التطبيق
+Opens,يفتح
 "SMTP, notification rules, email templates, recipients.",SMTP، وقواعد الإشعارات، وقوالب البريد الإلكتروني، والمستلمون.
 Save branding,حفظ العلامة التجارية
 Save failed,تعذّر الحفظ
 Save template,حفظ القالب
 Save {0},حفظ {0}
+Unsaved changes,تغييرات غير محفوظة
+Discard changes,تجاهل التغييرات
+Changes saved,تم حفظ التغييرات
 "Search by id, name, description…",البحث بالمعرّف أو الاسم أو الوصف…
 "Search by name, email, persona…",البحث بالاسم أو البريد الإلكتروني أو الملف الوظيفي…
 Search categories…,البحث في الفئات…
@@ -2969,6 +2989,21 @@ Work Package label,تسمية حزمة العمل
 Workflows,مسارات سير العمل
 Workspace,مساحة العمل
 Workspace Setting,إعداد مساحة العمل
+"Shortcuts, reports and records on each workspace page",الاختصارات والتقارير والسجلات في كل صفحة من صفحات مساحة العمل
+Shortcuts,الاختصارات
+The tiles at the top of the page. Each person sees those they may open.,المربعات أعلى الصفحة. يرى كل شخص ما يمكنه فتحه منها.
+"The Reports group: a report, or a page in the app. Each person sees those they may open.",مجموعة التقارير: تقرير، أو صفحة في التطبيق. يرى كل شخص ما يمكنه فتحه منها.
+"The Records group: each opens the list of a DocType, with its own columns and filters.",مجموعة السجلات: كل منها يفتح قائمة DocType بأعمدتها وعوامل التصفية الخاصة بها.
+"{0} shortcuts, {1} reports, {2} records",{0} اختصارات، {1} تقارير، {2} سجلات
+Heading the shortcut is grouped under on the workspace page (e.g. Setup). Blank shows it in the main grid.,العنوان الذي يُجمع تحته الاختصار في صفحة مساحة العمل (مثل الإعداد). إذا كان فارغًا يظهر في الشبكة الرئيسية.
+Main,رئيسي
+Setup,الإعداد
+App,التطبيق
+The app that added this shortcut (buildsuite_workspace_shortcuts hook). Blank: BuildSuite Core or this site. Removed when the app is uninstalled.,التطبيق الذي أضاف هذا الاختصار (خطاف buildsuite_workspace_shortcuts). فارغ: BuildSuite Core أو هذا الموقع. يُحذف عند إلغاء تثبيت التطبيق.
+Is Standard,قياسي
+Seeded by BuildSuite Core.,مُضاف من BuildSuite Core.
+Hidden By App,مخفي بواسطة التطبيق
+"The app that disabled this shortcut once, when it was installed. Enabling it again is kept.",التطبيق الذي عطّل هذا الاختصار مرة واحدة عند تثبيته. تُحفظ إعادة تفعيله.
 Workspace Structure,هيكل مساحة العمل
 Workspace shortcuts saved.,تم حفظ اختصارات مساحة العمل.
 You don't have permission to create machinery.,ليست لديك صلاحية لإنشاء آلية.
@@ -3012,6 +3047,13 @@ Owner view,عرض المالك
 "Portfolio health, top risks, and high-value approvals at a glance.",صحة المحفظة، وأبرز المخاطر، والاعتمادات عالية القيمة في لمحة.
 No Site Execution shortcuts available.,لا تتوفر اختصارات لتنفيذ المواقع.
 Configure shortcuts,ضبط الاختصارات
+Added by the {0} app; removed when the app is uninstalled.,أضافه التطبيق {0}؛ يُحذف عند إلغاء تثبيت التطبيق.
+Shipped with BuildSuite. Turn it off instead of removing it.,مرفق مع BuildSuite. عطّله بدلًا من حذفه.
+Turn it off instead: it comes with BuildSuite or an app.,عطّله بدلًا من ذلك: إنه يأتي مع BuildSuite أو مع تطبيق.
+No shortcuts on {0} yet.,لا توجد اختصارات في {0} بعد.
+Every shortcut needs a label and a route or URL.,يحتاج كل اختصار إلى تسمية ومسار أو عنوان URL.
+A shortcut's URL must start with http:// or https://.,يجب أن يبدأ عنوان URL للاختصار بـ http:// أو https://.
+A shortcut's route must start with /.,يجب أن يبدأ مسار الاختصار بـ /.
 "General ledger, receivables, payables and financial reports",دفتر الأستاذ العام، والذمم المدينة، والذمم الدائنة، والتقارير المالية
 Outstanding receivables,الذمم المدينة المستحقة
 AR aging,أعمار الذمم المدينة
@@ -5284,6 +5326,8 @@ ERPNext navigation shown.,تم إظهار تنقل ERPNext.
 ERPNext navigation hidden.,تم إخفاء تنقل ERPNext.
 Failed to update the setting,تعذّر تحديث الإعداد
 Show ERPNext navigation in sidebar,إظهار تنقل ERPNext في الشريط الجانبي
+For everyone. The ERPNext workspaces still exist when this is off; only their section in the sidebar is hidden.,للجميع. تظل مساحات عمل ERPNext موجودة عند إيقاف هذا الخيار؛ يُخفى قسمها في الشريط الجانبي فقط.
+Sidebar,الشريط الجانبي
 "When on, the ERPNext section appears in the app sidebar for everyone. Off (default) hides it — the ERPNext workspaces still exist, only their nav is hidden.",عند التفعيل، يظهر قسم ERPNext في الشريط الجانبي للتطبيق للجميع. عند الإيقاف (الافتراضي) يُخفى — تبقى مساحات عمل ERPNext موجودة، ويُخفى تنقلها فقط.
 Optional — printed on Purchase Orders when this user is the site contact.,اختياري — يُطبع على أوامر الشراء عندما يكون هذا المستخدم جهة الاتصال في الموقع.
 Failed to load terms,تعذّر تحميل الشروط
@@ -6024,6 +6068,9 @@ Both source and target Work Package are required for a within-project clone.,ح�
 You are not permitted to read estimate templates.,ليس مسموحًا لك قراءة قوالب التقدير.
 Only an administrator can manage settings.,لا يمكن إدارة الإعدادات إلا للمسؤول.
 Unknown workspace: {0},مساحة عمل غير معروفة: {0}
+The URL of shortcut {0} must start with http:// or https://.,يجب أن يبدأ عنوان URL للاختصار {0} بـ http:// أو https://.
+The route of shortcut {0} must be an in-app path starting with /.,يجب أن يكون مسار الاختصار {0} مسارًا داخل التطبيق يبدأ بـ /.
+Shortcuts must be a list.,يجب أن تكون الاختصارات قائمة.
 {0} is not available here.,{0} غير متاح هنا.
 You don't have access to {0}.,ليس لديك صلاحية الوصول إلى {0}.
 You are not permitted to create {0}.,ليس مسموحًا لك إنشاء {0}.
