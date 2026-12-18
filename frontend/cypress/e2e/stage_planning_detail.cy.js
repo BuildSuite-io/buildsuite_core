@@ -110,4 +110,26 @@ describe("Stage Planning detail", () => {
 			cy.get("span").eq(1).should("have.text", "1");
 		});
 	});
+
+	// A planned progress typed inline is saved quietly without a reload; saving the task picker
+	// right after must keep it, not write back the value the page loaded.
+	it("keeps a typed planned progress when the task picker saves", () => {
+		openStage("pm", stageDoc());
+		const saves = [];
+		cy.intercept(
+			{ method: "POST", pathname: "/api/method/frappe.client.set_value" },
+			(req) => {
+				saves.push(typeof req.body === "string" ? JSON.parse(req.body) : req.body);
+				req.reply({ message: stageDoc() });
+			}
+		).as("save");
+		cy.get('input[type="number"]').first().type("{selectall}55");
+		cy.wait("@save");
+		cy.contains("button", "Add/Remove Tasks").click();
+		cy.contains("button", "Save selection").click();
+		cy.wait("@save").then(() => {
+			const rows = saves[saves.length - 1].fieldname.stage_planning_tasks;
+			expect(rows.find((r) => r.task === "TASK-CY-STUB-1").planned_qty).to.eq(55);
+		});
+	});
 });

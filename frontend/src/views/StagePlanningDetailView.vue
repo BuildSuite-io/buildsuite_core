@@ -565,6 +565,16 @@ async function persistChildRows(rows) {
 const pendingQty = ref({});
 let qtyTimer = null;
 
+// The stage's task rows with the planned progress typed inline and not reloaded yet.
+function withPendingQty(rows) {
+	return (rows || []).map((r) => {
+		const q = pendingQty.value[r.id];
+		return q !== undefined ? { ...r, plannedQty: q, qtyUnit: "%" } : r;
+	});
+}
+// The picker rebuilds the task rows from these, so a typed planned progress survives its save.
+const pickerTaskRows = computed(() => withPendingQty(stage.value?.stagePlanningTasks));
+
 async function persistQtyRows(rows) {
 	if (!stage.value) return;
 	const childRows = mapChildRowsToBackend(rows);
@@ -579,6 +589,7 @@ async function persistQtyRows(rows) {
 }
 
 async function onPickerSave(payload) {
+	clearTimeout(qtyTimer); // the picker's rows already carry the typed planned progress
 	try {
 		await persistChildRows(payload?.newChildRows || []);
 		showToast(__("Stage tasks updated"));
@@ -595,11 +606,7 @@ function onPlannedQtyChange(row, value) {
 	// Debounced quiet save — only fires once the user pauses typing.
 	clearTimeout(qtyTimer);
 	qtyTimer = setTimeout(() => {
-		const nextRows = (stage.value?.stagePlanningTasks || []).map((r) => {
-			const q = pendingQty.value[r.id];
-			return q !== undefined ? { ...r, plannedQty: q, qtyUnit: "%" } : r;
-		});
-		persistQtyRows(nextRows);
+		persistQtyRows(withPendingQty(stage.value?.stagePlanningTasks));
 	}, 500);
 }
 
@@ -709,7 +716,7 @@ usePageTitle(() => stage.value?.stageName);
 			:initial-selected-task-ids="
 				(stage.stagePlanningTasks || []).map((r) => r.task).filter(Boolean)
 			"
-			:existing-task-rows="stage.stagePlanningTasks || []"
+			:existing-task-rows="pickerTaskRows"
 			mode="modal"
 			@save="onPickerSave"
 		/>
