@@ -79,12 +79,19 @@ class TestProjectSettingsApi(_PersonaBase):
 		ps.set_project_tab_overrides(project.name, {"boq": False})
 		self.assertEqual(ps.set_project_tab_overrides(project.name, None), {})  # cleared
 
-	def test_any_signed_in_user_reads_a_projects_overrides(self):
-		# documents current behaviour: no permission check (see TODO)
+	def test_a_user_who_reads_the_project_reads_its_overrides(self):
+		project = self._make_project(company=self.company)
+		ps.set_project_tab_overrides(project.name, {"boq": False})
+		frappe.set_user(self._make_user("Director / Owner"))
+		self.assertTrue(frappe.has_permission("Project", "read", doc=project.name))
+		self.assertEqual(ps.get_project_tab_overrides(project.name), {"boq": False})
+
+	def test_a_user_who_cannot_read_the_project_may_not_read_its_overrides(self):
 		project = self._make_project(company=self.company)
 		ps.set_project_tab_overrides(project.name, {"boq": False})
 		frappe.set_user(self._plain_user())
-		self.assertEqual(ps.get_project_tab_overrides(project.name), {"boq": False})
+		with self.assertRaises(frappe.PermissionError):
+			ps.get_project_tab_overrides(project.name)
 
 	def test_a_user_without_project_write_may_not_set_overrides(self):
 		project = self._make_project(company=self.company)
