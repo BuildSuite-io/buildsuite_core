@@ -321,6 +321,32 @@ class TestShortcutSeed(_Base):
 		seed_workspaces()
 		self.assertFalse(_row("stock", "Warehouse"))
 
+	def test_a_site_skipping_releases_still_gets_later_items(self):
+		"""The record patch runs with a later release's lists: only the frozen items of the release that
+		started the record count as given, so the later items arrive and removed ones stay removed."""
+		from buildsuite_core.patches.record_seeded_workspace_items import execute
+
+		role = "BuildSuite HR Manager"
+		self.assertNotIn(role, _ws_roles("stock"))
+		frappe.delete_doc(SHORTCUT, _row("stock", "Warehouse").name, ignore_permissions=True, force=True)
+		doc = frappe.get_doc(WORKSPACE, "stock")
+		doc.roles = [r for r in doc.roles if r.role != "BuildSuite Accountant"]
+		doc.save(ignore_permissions=True)
+		_clear_record("stock")
+
+		tile = {"label": f"Later Tile {self._n}", "icon": "tag", "route": "/stock/later", "sort": 9}
+		visibility = {**_shipped("stock")["visibility"], "hr-manager": "read"}
+		with _release(
+			workspaces=[{**_shipped("stock"), "visibility": visibility}],
+			shortcuts={"stock": [*SHORTCUTS["stock"], tile]},
+		):
+			execute()
+			seed_workspaces()
+		self.assertEqual(_ws_roles("stock").get(role), "read", "a later release's role did not arrive")
+		self.assertEqual(_row("stock", tile["label"]).is_standard, 1, "a later release's tile did not arrive")
+		self.assertFalse(_row("stock", "Warehouse"), "a tile removed before the record came back")
+		self.assertNotIn("BuildSuite Accountant", _ws_roles("stock"), "a removed role came back")
+
 	def test_the_shortcut_patch_adds_missing_tiles_before_the_record(self):
 		"""seed_every_workspace_shortcut runs before anything is recorded: it still creates the tiles a
 		page had in code, but takes the roles as seeded (a role the site removed stays removed)."""

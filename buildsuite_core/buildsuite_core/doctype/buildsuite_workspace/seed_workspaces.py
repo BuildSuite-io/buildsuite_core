@@ -250,26 +250,33 @@ def _join(keys) -> str:
 	return "\n".join(sorted(set(keys) | {WORKSPACE_KEY}))
 
 
-def _role_keys(slug: str) -> set:
-	"""The keys of the standard roles of `slug` that exist on the site."""
-	ws = next((w for w in WORKSPACES if w["slug"] == slug), None)
-	if not ws:
-		return set()
-	return {role_key(PERSONA_ROLE[p]) for p in ws["visibility"] if frappe.db.exists("Role", PERSONA_ROLE[p])}
+def _recorded_before(slug: str, roles_only: bool = False) -> set:
+	"""The keys a workspace from before the record is taken to have been given: the frozen set of
+	that release (seeded_baseline), never the live lists, so a standard item added to WORKSPACES or
+	SHORTCUTS later still arrives. Roles only where they exist on the site: one created later is
+	still added."""
+	from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace.seeded_baseline import (
+		SEEDED_BEFORE_RECORD,
+	)
 
-
-def _standard_keys(slug: str) -> set:
-	"""The keys of every standard item of `slug` today (roles only where they exist on the site)."""
-	return _role_keys(slug) | {shortcut_key(sc["label"]) for sc in SHORTCUTS.get(slug, [])}
+	keys = set()
+	for key in SEEDED_BEFORE_RECORD.get(slug, ()):
+		if key.startswith("role:"):
+			if frappe.db.exists("Role", key[len("role:") :]):
+				keys.add(key)
+		elif not roles_only:
+			keys.add(key)
+	return keys
 
 
 def get_seeded(slug: str) -> set:
 	"""The keys already seeded on a workspace. A workspace from before the record is taken to have
-	been given every standard item it has a key for today, and that is recorded: the seed used to
-	put back whatever was missing, so a standard item missing now is one the site removed."""
+	been given the standard items of the release that started the record (_recorded_before), and
+	that is recorded: the seed used to put back whatever was missing, so one of those items missing
+	now is one the site removed."""
 	seeded = _read_seeded(slug)
 	if seeded is None:
-		seeded = _standard_keys(slug) | {WORKSPACE_KEY}
+		seeded = _recorded_before(slug) | {WORKSPACE_KEY}
 		_set_seeded(slug, seeded)
 	return seeded
 
@@ -482,7 +489,7 @@ def seed_workspace_shortcuts(mark_existing_standard: bool = False):
 			continue
 		if mark_existing_standard:
 			# Nothing recorded yet: the roles are taken as seeded (see get_seeded), the tiles are not.
-			seeded = _read_seeded(workspace) or _role_keys(workspace) | {WORKSPACE_KEY}
+			seeded = _read_seeded(workspace) or _recorded_before(workspace, roles_only=True) | {WORKSPACE_KEY}
 		else:
 			seeded = get_seeded(workspace)
 		added = False
