@@ -41,6 +41,14 @@ async function doLink(a) {
 		]);
 		return;
 	}
+	// No more than the bill still owes: a submitted bill's adjustment is capped to its outstanding
+	// on the server, so a larger amount would be reported as linked when it was not.
+	if (amt > props.remainingOutstanding + 0.01) {
+		adv.value.error = __("Can't exceed the outstanding {0}.", [
+			fmtDoc(props.remainingOutstanding),
+		]);
+		return;
+	}
 	adv.value.saving = a.payment_entry;
 	adv.value.error = "";
 	try {

@@ -114,4 +114,20 @@ describe("Supplier bill detail", () => {
 		cy.contains("h2", "Pay bill").should("be.visible");
 		cy.contains("label", "Date").parent().find("input").should("have.value", "2026-12-19");
 	});
+
+	it("an advance can't be linked past what the bill still owes", () => {
+		cy.loginAs("admin");
+		cy.intercept("**/*supplier_bill.link_advance*", cy.spy().as("link"));
+		visitBill();
+		cy.contains("button", "Link advance →").click();
+		cy.contains("h2", "Link advance payment")
+			.parents(".fixed")
+			.first()
+			.within(() => {
+				cy.get("input[type=number]").clear().type("20000");
+				cy.contains("button", /^\s*Link\s*$/).click();
+				cy.contains("Can't exceed the outstanding").should("be.visible");
+			});
+		cy.get("@link").should("not.have.been.called");
+	});
 });
