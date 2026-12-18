@@ -101,4 +101,26 @@ describe("Project page: Stage Planning tab", () => {
 		cy.contains("No template configured").should("not.exist");
 		cy.contains("a", "Plan first stage").should("be.visible");
 	});
+
+	it("a refused seed shows the server's message, not the exception class", () => {
+		cy.login();
+		cy.intercept("POST", SEED, {
+			statusCode: 417,
+			body: {
+				exception: "frappe.exceptions.ValidationError: No template is configured",
+				exc_type: "ValidationError",
+				_server_messages: JSON.stringify([
+					JSON.stringify({
+						message: "No template is configured for category Commercial.",
+					}),
+				]),
+			},
+		}).as("seed");
+		openStages();
+		cy.contains("button", /Seed from Commercial template/).click();
+		cy.confirmAccept();
+		cy.wait("@seed", { timeout: 30000 });
+		cy.contains("No template is configured for category Commercial.").should("be.visible");
+		cy.contains("frappe.exceptions").should("not.exist");
+	});
 });

@@ -10,6 +10,7 @@ import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
+import { serverErrorMessage } from "@/utils/frappeError";
 import { fmtDate } from "@/utils/format";
 import { __, flowArrow } from "@/utils/translate";
 
@@ -54,7 +55,14 @@ async function seedFromTemplate() {
 			}
 		);
 		const data = await res.json().catch(() => ({}));
-		if (!res.ok) throw new Error(data?.exception || data?.exc_type || `HTTP ${res.status}`);
+		// The server's own message (e.g. no template for the category), not the exception class.
+		if (!res.ok)
+			throw new Error(
+				serverErrorMessage(data?._server_messages) ||
+					data?.exception ||
+					data?.exc_type ||
+					`HTTP ${res.status}`
+			);
 		showToast(__("Seeded {0} stages", [data?.message?.seeded ?? n]));
 		stageListRef.value?.reload();
 	} catch (err) {
