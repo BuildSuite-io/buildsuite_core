@@ -376,9 +376,7 @@ function deviationColor(pct) {
 							<UserAvatar :user-id="project.pm" size="md" />
 							<div class="min-w-0 flex-1">
 								<div class="text-sm font-semibold text-ink-900 truncate">
-									{{
-										pmName || store.teamMember(project.pm)?.name || project.pm
-									}}
+									{{ pmName || project.pm }}
 								</div>
 								<div class="text-[11px] text-ink-500 truncate">
 									{{ project.pm }}

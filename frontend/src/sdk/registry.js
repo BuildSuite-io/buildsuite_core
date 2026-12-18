@@ -4,6 +4,7 @@
 // the SDK object they receive (sdk/index.js), never directly.
 
 import { shallowReactive, markRaw } from "vue";
+import { __ } from "@/utils/translate";
 
 const slots = shallowReactive({}); // slot name -> [{ id, extension, component, when }]
 const workspaceTiles = shallowReactive({}); // workspace slug -> [{ id, extension, ...tile }]
@@ -273,3 +274,115 @@ export function setNavGroupTitle(extension, group, title) {
 }
 
 export const navGroupTitle = (group) => navGroupTitles[group] || null;
+
+// ---- Project page tabs (SDK 1.14) ---------------------------------------------------------------
+// Core's tabs on the Project page, with the order an app's tab is placed against. An app tab with
+// the same order sits after Core's; one with no order goes after every Core tab.
+export const CORE_PROJECT_TAB_ORDER = {
+	overview: 10,
+	subprojects: 20,
+	"work-packages": 30,
+	tasks: 40,
+	"stage-planning": 50,
+	boq: 60,
+	scos: 70,
+	attachments: 80,
+	team: 90,
+};
+const projectTabs = shallowReactive([]); // { id, extension, label, component, order, count, when }
+
+export function addProjectTab(extension, tab) {
+	if (!tab?.id || !tab?.label || !tab?.component) {
+		throw new Error("project.addTab needs { id, label, component }");
+	}
+	for (const key of ["count", "when"]) {
+		if (tab[key] != null && typeof tab[key] !== "function") {
+			throw new Error(`project.addTab: ${key} must be a function`);
+		}
+	}
+	const id = String(tab.id);
+	if (id in CORE_PROJECT_TAB_ORDER) {
+		console.warn(
+			`[buildsuite] "${extension}" cannot add a Project tab "${id}": Core uses that id`
+		);
+		return;
+	}
+	const at = projectTabs.findIndex((t) => t.id === id);
+	if (at >= 0 && projectTabs[at].extension !== extension) {
+		console.warn(
+			`[buildsuite] "${extension}" cannot add a Project tab "${id}": "${projectTabs[at].extension}" already did`
+		);
+		return;
+	}
+	const order = Number(tab.order);
+	const entry = {
+		id,
+		extension,
+		label: String(tab.label),
+		component: markRaw(tab.component),
+		order: tab.order != null && Number.isFinite(order) ? order : Infinity,
+		count: tab.count || null,
+		when: tab.when || null,
+	};
+	// Registering the same id again replaces the tab, so an extension can update it.
+	if (at >= 0) projectTabs.splice(at, 1, entry);
+	else projectTabs.push(entry);
+}
+
+export const projectTabsList = () => projectTabs;
+
+/** The project as an app's tab sees it: a frozen copy of the fields the Project page loaded. */
+export function projectForExtensions(project) {
+	if (!project) return null;
+	return Object.freeze({
+		id: project.id,
+		code: project.code,
+		name: project.name,
+		client: project.client,
+		status: project.status,
+		priority: project.priority,
+		type: project.type,
+		projectType: project.projectType,
+		company: project.company,
+		startDate: project.startDate,
+		endDate: project.endDate,
+		budget: project.budget,
+		progress: project.progress,
+		pm: project.pm,
+		location: project.location,
+		isGroup: project.isGroup,
+		parentId: project.parentId,
+		custom: Object.freeze({ ...(project.extCustom || {}) }),
+	});
+}
+
+function callTabHook(tab, key, ctx) {
+	try {
+		return tab[key](ctx);
+	} catch (error) {
+		console.warn(`[buildsuite] extension "${tab.extension}" Project tab ${key} failed`, error);
+		return key === "when" ? false : null;
+	}
+}
+
+/** Core's (already filtered) tabs with the apps' tabs merged in by order. `ctx` is
+ *  { project, projectId }; an app tab whose when(ctx) is false is left out. App tabs carry
+ *  `extension` and `component`; Core's do not. */
+export function withProjectTabs(coreTabs, ctx) {
+	const rank = (t, i) => ({ t, i, core: !t.extension });
+	const out = coreTabs.map((t, i) =>
+		rank({ ...t, order: CORE_PROJECT_TAB_ORDER[t.id] ?? 0 }, i)
+	);
+	projectTabs.forEach((tab, i) => {
+		if (tab.when && !callTabHook(tab, "when", ctx)) return;
+		const n = tab.count ? callTabHook(tab, "count", ctx) : null;
+		const count = typeof n === "number" && Number.isFinite(n) ? n : null;
+		out.push(rank({ ...tab, label: __(tab.label), count }, coreTabs.length + i));
+	});
+	out.sort((a, b) => {
+		if (a.t.order !== b.t.order) return a.t.order < b.t.order ? -1 : 1;
+		if (a.core !== b.core) return a.core ? -1 : 1;
+		return a.i - b.i;
+	});
+	return out.map((r) => r.t);
+}

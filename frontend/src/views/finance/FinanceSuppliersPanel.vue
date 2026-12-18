@@ -7,7 +7,6 @@
 // Backed by buildsuite_core.api.suppliers.*.
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { listSuppliers, addSupplier, updateSupplier } from "@/data/suppliersApi";
 import { createDataAdapter } from "@/data/adapters";
@@ -22,9 +21,8 @@ import { fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
-const store = useDataStore();
 const { canCreate, canDelete, canRead } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const confirmDialog = useConfirm();
 // Regular suppliers are created AND edited here; create and write role-sets coincide
 // (Procurement / PM / Director / admin tier), so one capability gates both.

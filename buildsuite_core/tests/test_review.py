@@ -267,6 +267,16 @@ class TestMyWork(_PersonaBase):
 			finally:
 				frappe.set_user("Administrator")
 
+	def test_my_work_carries_the_persona_and_its_home_kind(self):
+		# For the extension slots (SDK 1.12): each page says whose home it is.
+		frappe.local.request_cache.clear()
+		user = self._make_user("Project Manager")
+		frappe.set_user(user)
+		self.addCleanup(frappe.set_user, "Administrator")
+		out = my_work.get_my_work("week")
+		self.assertEqual(out["role"], "pm")
+		self.assertEqual(out["home_kind"], "Office")
+
 	def test_an_overdue_task_needs_the_site_engineer_today(self):
 		task, user = self._my_task()
 		task.db_set({"exp_end_date": add_days(nowdate(), -3), "_assign": frappe.as_json([user])})

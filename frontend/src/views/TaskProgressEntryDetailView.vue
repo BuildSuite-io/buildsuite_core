@@ -2,7 +2,6 @@
 import { usePageTitle } from "@/composables/usePageTitle";
 import { ref, computed, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
@@ -31,8 +30,7 @@ const { userName } = useUserNames();
 
 const props = defineProps({ id: String });
 const router = useRouter();
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;
@@ -92,27 +90,7 @@ function loadEntryResource() {
 
 watch(() => props.id, loadEntryResource, { immediate: true });
 
-const entry = computed(() => {
-	const backendEntry = firstResourceRow(entryResource.value);
-	if (backendEntry) return backendEntry;
-	const local = store.taskProgressEntries?.find((e) => e.id === props.id || e.name === props.id);
-	if (!local) return null;
-	return {
-		id: local.id,
-		task: local.taskId || local.task || "",
-		entryDate: local.entryDate || local.entry_date || null,
-		progressPct: Number(local.progressPct ?? local.progress_pct) || 0,
-		narrative: local.narrative || "",
-		skilledLabour: Number(local.skilledLabour ?? local.skilled_labour) || 0,
-		unskilledLabour: Number(local.unskilledLabour ?? local.unskilled_labour) || 0,
-		weather: local.weather || "",
-		blockerFlag: !!(local.blockerFlag ?? local.blocker_flag),
-		blockerNote: local.blockerNote || local.blocker_note || "",
-		enteredBy: local.enteredBy || local.owner || "",
-		owner: local.owner || local.enteredBy || "",
-		createdAt: local.createdAt || null,
-	};
-});
+const entry = computed(() => firstResourceRow(entryResource.value));
 
 // Permission gates (matrix-driven; own-scope resolves against the entry's owner).
 const { canEditRecord, canDeleteRecord } = usePermissions();

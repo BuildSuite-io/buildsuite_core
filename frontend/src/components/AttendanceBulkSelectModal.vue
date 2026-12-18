@@ -4,7 +4,6 @@
 // effect would lie.
 
 import { computed, ref, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { getRoster } from "@/data/fieldAttendanceApi";
 import { useFieldEmployeeOptions } from "@/composables/useFieldEmployeeOptions";
@@ -25,7 +24,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["close", "add", "crew"]);
 
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { workerOptions } = useFieldEmployeeOptions();
 
 const search = ref("");

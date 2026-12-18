@@ -7,7 +7,8 @@
    SQL or get_all. The Procurement Officer, Accountant and Director keep every order; a user who
    also holds a company-wide role is not narrowed.
 2. The Finance Overview's company-wide money (receivables, financial position) is for the Director,
-   the Accountant and the admins only, on the server and in the SPA payload.
+   the Accountant and the admins only, on the server and in the SPA payload. The PM sees the money
+   of their own projects only (2026-12-18), in the two reports and on Home.
 3. The Estimator and the QS see the Sales workspace and its Lost Quotations report."""
 
 import frappe
@@ -228,6 +229,22 @@ class TestFinanceOverview(_Base):
 						with self.assertRaises(frappe.PermissionError):
 							self._as(user, fn, self.company)
 
+	def test_finance_scope_per_persona(self):
+		from buildsuite_core.api.finance_report import finance_scope
+
+		mine = self._make_project(company=self.company).name
+		self._n = frappe.generate_hash(length=6)
+		theirs = self._make_project(company=self.company).name
+		for persona in ("Director / Owner", "Accountant", "BuildSuite Administrator"):
+			with self.subTest(persona=persona):
+				self.assertIsNone(finance_scope(self._user(persona)))
+		for persona in ("Quantity Surveyor", "Estimator", "Procurement Officer", "Store Keeper"):
+			with self.subTest(persona=persona):
+				self.assertEqual(finance_scope(self._user(persona, mine)), [])
+		pm_projects = finance_scope(self._user("Project Manager", mine))
+		self.assertIn(mine, pm_projects)
+		self.assertNotIn(theirs, pm_projects)
+
 	def test_refused_roles_still_read_the_documents_they_need(self):
 		qs = self._user("Quantity Surveyor")
 		self.assertTrue(frappe.has_permission("Sales Invoice", "read", user=qs))
@@ -235,6 +252,133 @@ class TestFinanceOverview(_Base):
 		self.assertTrue(frappe.has_permission("Payment Entry", "read", user=estimator))
 		keeper = self._user("Store Keeper")
 		self.assertTrue(frappe.has_permission("Purchase Invoice", "read", user=keeper))
+
+
+def insert_open_invoice(doctype, company, project, party, outstanding, **extra):
+	"""A submitted invoice row with an outstanding amount, written straight to the table: the
+	figures read only these columns, and a full invoice needs a regional setup (tax, address)
+	that has nothing to do with who sees the totals."""
+	party_field = "customer" if doctype == "Sales Invoice" else "supplier"
+	doc = frappe.get_doc(
+		{
+			"doctype": doctype,
+			"name": f"UAT-FS-{frappe.generate_hash(length=10)}",
+			"company": company,
+			"project": project,
+			party_field: party,
+			f"{party_field}_name": party,
+			"posting_date": nowdate(),
+			"due_date": add_days(nowdate(), -10),
+			"docstatus": 1,
+			"grand_total": outstanding,
+			"outstanding_amount": outstanding,
+			**extra,
+		}
+	)
+	doc.db_insert()
+	return doc.name
+
+
+class TestPmProjectMoney(_Base):
+	"""The PM sees the receivables and payables of their own projects; the company's own money
+	(bank, cash, petty cash, advances) belongs to no project and stays with the Overview's roles."""
+
+	def setUp(self):
+		super().setUp()
+		self.mine = self._make_project(company=self.company).name
+		self._n = frappe.generate_hash(length=6)
+		self.theirs = self._make_project(company=self.company).name
+		customer = self._make_customer().name
+		supplier = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"UAT FS {self._n}",
+				"supplier_group": frappe.db.get_value("Supplier Group", {"is_group": 0}, "name"),
+				"supplier_type": "Company",
+			}
+		).insert(ignore_permissions=True)
+		self.si_mine = insert_open_invoice("Sales Invoice", self.company, self.mine, customer, 100)
+		self.si_theirs = insert_open_invoice("Sales Invoice", self.company, self.theirs, customer, 200)
+		self.si_none = insert_open_invoice("Sales Invoice", self.company, None, customer, 400)
+		self.pi_mine = insert_open_invoice("Purchase Invoice", self.company, self.mine, supplier.name, 30)
+		self.pi_theirs = insert_open_invoice("Purchase Invoice", self.company, self.theirs, supplier.name, 70)
+
+	def test_the_pm_gets_their_projects_receivables_and_payables(self):
+		from buildsuite_core.api import finance_report
+
+		pm = self._user("Project Manager", self.mine)
+		self.assertFalse(finance_report.reads_finance_overview(pm))
+		data = self._as(pm, finance_report.receivables_and_payables, self.company)
+		self.assertEqual(data["scope"], "projects")
+		recv = {r.id for r in data["receivables"]}
+		pay = {r.id for r in data["payables"]}
+		self.assertEqual(recv, {self.si_mine})
+		self.assertEqual(pay, {self.pi_mine})
+
+	def test_the_pm_gets_their_projects_position_without_the_company_money(self):
+		from buildsuite_core.api import finance_report
+
+		pm = self._user("Project Manager", self.mine)
+		fp = self._as(pm, finance_report.financial_position, self.company)
+		self.assertEqual(fp["scope"], "projects")
+		self.assertEqual(fp["have"]["customersOwe"], 100)
+		self.assertEqual(fp["owe"]["suppliers"] + fp["owe"]["subcontractors"], 30)
+		for key in ("bank", "cash", "pettyCashOut", "advancesPaid"):
+			self.assertEqual(fp["have"][key], 0, key)
+		for key in ("advancesReceived", "toReimburse"):
+			self.assertEqual(fp["owe"][key], 0, key)
+
+	def test_a_bill_is_subcontractor_money_by_where_it_came_from_not_the_supplier_group(self):
+		# The same rule as the Receivables and Payables report: a Subcontractor Bill's invoice is
+		# subcontractor money whatever the supplier's group; an ordinary bill from a supplier in a
+		# "Subcontractor" group is supplier money. (The PM's project view isolates these rows.)
+		from buildsuite_core.api import finance_report
+
+		if not frappe.db.exists("Supplier Group", "Subcontractor"):
+			frappe.get_doc(
+				{"doctype": "Supplier Group", "supplier_group_name": "Subcontractor", "is_group": 0}
+			).insert(ignore_permissions=True)
+		grouped = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"UAT FS Grp {self._n}",
+				"supplier_group": "Subcontractor",
+				"supplier_type": "Company",
+			}
+		).insert(ignore_permissions=True)
+		insert_open_invoice("Purchase Invoice", self.company, self.mine, grouped.name, 5)
+		insert_open_invoice(
+			"Purchase Invoice", self.company, self.mine, grouped.name, 7, subcontractor_bill="UAT-SB-X"
+		)
+		pm = self._user("Project Manager", self.mine)
+		fp = self._as(pm, finance_report.financial_position, self.company)
+		# 30 (setUp) + 5 are ordinary bills; 7 came from a Subcontractor Bill.
+		self.assertEqual(fp["owe"]["suppliers"], 35)
+		self.assertEqual(fp["owe"]["subcontractors"], 7)
+
+	def test_the_accountant_and_director_get_the_whole_company(self):
+		from buildsuite_core.api import finance_report
+
+		for persona in ("Accountant", "Director / Owner"):
+			with self.subTest(persona=persona):
+				user = self._user(persona)
+				data = self._as(user, finance_report.receivables_and_payables, self.company)
+				self.assertEqual(data["scope"], "company")
+				recv = {r.id for r in data["receivables"]}
+				self.assertTrue({self.si_mine, self.si_theirs, self.si_none} <= recv)
+				fp = self._as(user, finance_report.financial_position, self.company)
+				self.assertEqual(fp["scope"], "company")
+				self.assertGreaterEqual(fp["have"]["customersOwe"], 700)
+
+	def test_a_pm_on_no_project_of_these_sees_none_of_them(self):
+		from buildsuite_core.api import finance_report
+
+		self._n = frappe.generate_hash(length=6)
+		elsewhere = self._make_project(company=self.company).name
+		pm = self._user("Project Manager", elsewhere)
+		data = self._as(pm, finance_report.receivables_and_payables, self.company)
+		ids = {r.id for r in data["receivables"]} | {r.id for r in data["payables"]}
+		self.assertFalse(ids & {self.si_mine, self.si_theirs, self.si_none, self.pi_mine, self.pi_theirs})
 
 
 class TestSalesWorkspace(_Base):

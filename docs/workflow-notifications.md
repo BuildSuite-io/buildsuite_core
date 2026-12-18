@@ -148,6 +148,8 @@ Two guards work on every workflow, whatever its email switches:
 
 - Team-scoped notifications live in `buildsuite_core/utils/team_workflow_notifications.py` (`notify_on_workflow_change` on `on_change` of the document types in `hooks.WORKFLOW_NOTIFICATION_DOCTYPES`, and `workflow_validate` on Workflow).
 - A workflow on a document type not in that list works as usual, but gets only Frappe's own notifications, not the team-scoped ones or the "nobody can act" alert. Add the type to the list to include it (the Marketplace asks apps not to hook every document with a wildcard).
+- An app adds its own document types in its own `hooks.py`, without changing Core (SDK 1.11):
+  `doc_events = {"Pioneer Budget": {"on_change": "buildsuite_core.sdk.workflow.notify_on_workflow_change"}}`. A type registered twice (also in Core's list) is notified once per state change.
 - The approver read check (`workflow_validate`) and the "nobody can act" alert (`warn_if_nobody_can_act`, run for every workflow from `notify_on_workflow_change`) live in the same module. The seeders set `flags.skip_role_read_check`, since roles get their permissions later in the install.
 - Team-only transitions live in `buildsuite_core/utils/team_workflow_approvals.py`.
 - Frappe never emails a Notification Log of type "Alert" (`notification_skip_email_types` in Frappe's hooks), so BuildSuite sends the email itself with Frappe's own notification email, `send_notification_email`.

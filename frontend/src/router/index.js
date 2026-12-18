@@ -173,7 +173,6 @@ const PAGE_TITLES = {
 	"settings-users": "Users",
 	"settings-user-new": "New User",
 	"settings-doc": "Settings",
-	"settings-data": "Data Tools",
 	"settings-core": "Core Settings",
 	"settings-app-icon-diagnostics": "App Icon Diagnostics",
 	"settings-terms": "Terms & Conditions",
@@ -227,6 +226,8 @@ const PAGE_TITLES = {
 	"subcontractor-work-order-print": "Print Work Order",
 	// Project Finance
 	"finance-section": (to) => FINANCE_SECTION_TITLES[to.params.section] || "Project Finance",
+	// The generic workspace page: the workspace's own label.
+	workspace: (to) => useDataStore().workspaceInfo(to.params.slug)?.name || "Workspace",
 	"finance-report": (to) => FINANCE_REPORT_TITLES[to.params.slug] || "Finance Report",
 	"finance-invoice-new": "New Invoice",
 	"finance-invoice-edit": "Edit Invoice",
@@ -1130,6 +1131,15 @@ const routes = [
 
 			// The Stock workspace (prototype S480/S481): every stock movement by purpose, the Item,
 			// Item Group and Warehouse masters, and the stock reports.
+			// The generic landing page of a workspace with no page of its own (one an installed app
+			// adds): its shortcuts, records, reports and the workspace slots (SDK 1.13).
+			{
+				path: "workspaces/:slug",
+				name: "workspace",
+				meta: { workspaceParam: "slug" },
+				component: () => import("@/views/workspaces/GenericWorkspaceView.vue"),
+				props: true,
+			},
 			{
 				path: "stock",
 				name: "stock",
@@ -1294,11 +1304,6 @@ const routes = [
 				component: () => import("@/views/settings/SettingsDocView.vue"),
 				props: true,
 				meta: { requiresAdmin: true },
-			},
-			{
-				path: "settings/data",
-				name: "settings-data",
-				component: () => import("@/views/settings/DataToolsView.vue"),
 			},
 			{
 				path: "settings/core",
@@ -1621,15 +1626,30 @@ const GATED_REPORT_ROUTES = new Set([
 // DEEP LINK is blocked, not just its sidebar entry. The side panel asks the same question through
 // canOpenRoute (router/access.js), so a menu item shows exactly when its place opens.
 function routeRedirect(to, access, dataStore) {
-	// Workspace deep-link: block a workspace route (meta.workspace = slug) the user can't see.
-	// Fail-open if the visible list hasn't populated yet (mid-boot), so a legitimate user is
-	// never false-denied. A new workspace route just declares its own meta.workspace.
-	if (to.meta?.workspace) {
+	// A workspace whose route has no page in the app (an installed app's record) opens the
+	// generic workspace page.
+	if (to.name === "not-found") {
+		const slug = workspaceWithoutPage(to.path, dataStore);
+		if (slug) return { name: "workspace", params: { slug } };
+	}
+	// Workspace deep-link: block a workspace route (meta.workspace = slug, or the route param
+	// meta.workspaceParam names) the user can't see. Fail-open if the visible list hasn't
+	// populated yet (mid-boot), so a legitimate user is never false-denied. A new workspace route
+	// just declares its own meta.workspace.
+	const workspace =
+		to.meta?.workspace || (to.meta?.workspaceParam && to.params?.[to.meta.workspaceParam]);
+	if (workspace) {
 		const visible = dataStore.visibleWorkspaces;
-		if (visible.length && !visible.includes(to.meta.workspace)) return { path: "/" };
+		if (visible.length && !visible.includes(workspace)) return { path: "/" };
+		// The generic page of a workspace that has a page of its own opens that page.
+		if (to.name === "workspace") {
+			const own = dataStore.workspaceInfo(workspace)?.to;
+			if (own && own !== to.path && router.resolve(own).name !== "not-found")
+				return { path: own };
+		}
 		// An installed app replaced this workspace's landing page (buildsuite_workspace_overrides):
 		// its own landing route opens the app's page instead (its other pages are unaffected).
-		const info = dataStore.workspaceInfo(to.meta.workspace);
+		const info = dataStore.workspaceInfo(workspace);
 		if (info?.routeOverridden && to.path === info.defaultRoute && info.to !== to.path)
 			return { path: info.to };
 	}
@@ -1668,10 +1688,21 @@ function routeRedirect(to, access, dataStore) {
 	return null;
 }
 
-// canOpenRoute(to) for the side panel: an unknown path (only the catch-all matches) does not open.
+// The slug of the visible workspace whose route is `path`, when the app has no page there.
+function workspaceWithoutPage(path, dataStore) {
+	const clean = String(path || "").replace(/\/+$/, "");
+	return (
+		dataStore.workspaces.find((w) => w.to && w.to.replace(/\/+$/, "") === clean)?.slug || null
+	);
+}
+
+// canOpenRoute(to) for the side panel: an unknown path (only the catch-all matches) does not open,
+// unless it is a workspace's route, which opens the generic workspace page.
 setRouteCheck((to) => {
 	const resolved = router.resolve(to);
-	if (!resolved.matched.length || resolved.name === "not-found") return false;
+	if (!resolved.matched.length) return false;
+	if (resolved.name === "not-found")
+		return !!workspaceWithoutPage(resolved.path, useDataStore());
 	return !routeRedirect(resolved, useSessionStore().access, useDataStore());
 });
 

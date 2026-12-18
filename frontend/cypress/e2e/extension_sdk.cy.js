@@ -37,7 +37,7 @@ describe("Extension SDK — buildsuite_demo_extension", () => {
 	});
 
 	it("a Core page can be wrapped: the extension adds to it and the Core view still renders", () => {
-		cy.visitApp("/settings/data");
+		cy.visitApp("/settings/core");
 		cy.get("[data-test=demo-wrapped-notice]").should("be.visible");
 		cy.get("[data-test=page-title]").should("exist");
 	});

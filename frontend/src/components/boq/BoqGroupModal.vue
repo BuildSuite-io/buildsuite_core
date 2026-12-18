@@ -3,7 +3,6 @@
 // group and tells the page, which closes it and reloads the tree.
 import { ref } from "vue";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import { usePermissions } from "@/composables/usePermissions";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
@@ -19,7 +18,7 @@ const props = defineProps({
 });
 // saved(createdName): createdName is the new group's name on add, else null.
 const emit = defineEmits(["close", "saved"]);
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit } = usePermissions();
 
 const form = ref(

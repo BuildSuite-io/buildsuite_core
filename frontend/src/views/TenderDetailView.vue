@@ -7,7 +7,6 @@
 
 import { computed, shallowRef, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
@@ -32,7 +31,7 @@ const props = defineProps({ id: { type: String, required: true } });
 
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 // Re-read when the id changes: "Copy & re-price" opens the copy on this same page.
 const resource = shallowRef(null);
 watch(

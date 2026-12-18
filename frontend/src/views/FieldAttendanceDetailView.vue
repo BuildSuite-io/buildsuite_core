@@ -4,7 +4,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
@@ -40,7 +39,7 @@ import AttendanceBulkSelectModal from "@/components/AttendanceBulkSelectModal.vu
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { projectLabel } = useProjectOptions();
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
 const {

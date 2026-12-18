@@ -68,16 +68,18 @@ def _me(user):
 
 
 def _review():
-	from buildsuite_core.api.review import KINDS, _mine
+	from buildsuite_core.api.review import _mine, kind_spec, review_kinds
 
 	kinds = []
-	for kind in KINDS:
+	for kind in review_kinds():
 		try:
 			n = len(_mine(kind))
 		except frappe.PermissionError:
 			n = 0
 		if n:
-			one, many = REVIEW_KINDS.get(kind, (kind, kind))
+			# An app's kind (SDK 1.15) is named with its own words.
+			spec = kind_spec(kind)
+			one, many = REVIEW_KINDS.get(kind) or (spec["one"], spec["label"])
 			kinds.append({"kind": kind, "count": n, "label": _plural(n, one, many)})
 	return {"count": sum(k["count"] for k in kinds), "kinds": kinds}
 

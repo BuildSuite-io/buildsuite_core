@@ -6,7 +6,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
@@ -44,7 +43,7 @@ const manpowerCount = ref(null);
 // "+ Record measurement" / "+ Bill progress" buttons.
 const canRecordMeasurement = computed(() => canCreate("measurementBook"));
 const canRaiseBill = computed(() => canCreate("subcontractorBill"));
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 
 const wo = ref(null);
 const actions = ref([]);

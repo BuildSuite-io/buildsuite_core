@@ -78,8 +78,8 @@ None left. The four rows below were removed by the project scope registry; kept 
 | api/field_attendance_app.py `get_subcontractor_day` | Subcontractor Work Order + lines | site team | **REMOVED**: `frappe.get_list` (registry-scoped); line `rate` null for the site team, key kept (the Field mobile app) |
 | api/subcontractor_manpower.py:218 `_serialize` | work order + lines | entry readers | |
 | api/insights.py:96-128 `line_dataset` | Expense Entry lines, Purchase Receipt, Stock Entry, Field Attendance | parent-doctype readers | gate checks the doctype only, so if_owner, User Permissions and the purpose gate are skipped: **an expense self-service holder sees all expenses** |
-| api/home.py:48-69, 381-829 `get_home_dashboard` | SI/PI outstanding, PO totals, many counts | every persona, by tile | "elevated count/sum… Keep it that way" (company-wide) |
-| api/home.py:132 `_cash_and_bank` | Account / GL balances | Accountant | |
+| api/home.py `get_home_dashboard` | SI/PI outstanding, PO totals, many counts | every persona, by tile | "elevated count/sum… Keep it that way". The SI/PI money follows `finance_report.finance_scope` (2026-12-18): company-wide for the Director, Accountant and admins, the PM's own projects for a PM, nothing for anyone else |
+| api/home.py `_cash_and_bank` | Account / GL balances | Director, Accountant, admins (`finance_scope` company-wide) | |
 | api/stock_masters.py:49-60 `_items_in_stock` | Bin | stock roles | count only |
 | api/company.py:219 `full_day_hours` | permission-level-protected Company field | Project readers | |
 | api/project_settings.py:45 | tab child rows | readers | low risk |
@@ -156,7 +156,7 @@ utils/project.py; utils/task.py (three). Patches: backfill_stage_aggregates:20, 
 
 1. ~~subcontractor_manpower.form_context: every work order on every project, with rates, to the site team.~~ Removed (registry).
 2. insights.line_dataset: expense lines company-wide to any expense reader.
-3. home.get_home_dashboard: company-wide money totals by tile.
+3. ~~home.get_home_dashboard: company-wide money totals by tile.~~ Now the Finance Overview's roles only; the PM gets their own projects (`finance_report.finance_scope`).
 4. GL Entry, GL and P&L reports for PM and QS. (Address and Contact desk read for the site team: now project-scoped.)
 5. "Until added to a team" visibility; create_customer for anyone with Project create.
 

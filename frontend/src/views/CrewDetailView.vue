@@ -4,7 +4,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { showToast } from "@/utils/appToast";
@@ -25,7 +24,7 @@ import { useFieldEmployeeOptions } from "@/composables/useFieldEmployeeOptions";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit, canDelete } = usePermissions();
 const { workerName } = useFieldEmployeeOptions();
 const { errors, applyServerErrors, setErrors } = useFormErrors({

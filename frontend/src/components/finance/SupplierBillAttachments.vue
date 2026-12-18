@@ -9,7 +9,6 @@ import FrappeUserBadge from "@/components/FrappeUserBadge.vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
@@ -24,7 +23,7 @@ const emit = defineEmits(["reload", "preview"]);
 const confirmDialog = useConfirm();
 const { canEdit } = usePermissions();
 
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const canAttach = computed(() => canEdit("supplierBill"));
 const fileInput = ref(null);
 const uploading = ref(0);

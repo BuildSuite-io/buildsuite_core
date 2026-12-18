@@ -2,7 +2,6 @@
 // New / Edit Item. One modal, two modes — a null `item` means create.
 
 import { computed, ref, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { useConfirm } from "@/composables/useConfirm";
@@ -27,7 +26,7 @@ const props = defineProps({
 // new item into its line; the Items-list caller ignores the arg and just reloads.
 const emit = defineEmits(["close", "saved"]);
 
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
 const { errors, applyServerErrors, setErrors, clearError } = useFormErrors({

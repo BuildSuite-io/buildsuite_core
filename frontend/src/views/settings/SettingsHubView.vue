@@ -180,15 +180,8 @@ const groups = computed(() => [
 		],
 	},
 	{
-		title: __("Data & Diagnostics"),
+		title: __("Diagnostics"),
 		tiles: [
-			{
-				slug: "data",
-				icon: "database",
-				label: __("Data Tools"),
-				desc: __("Export the dataset, reset to defaults, inspect local storage."),
-				to: "/settings/data",
-			},
 			{
 				slug: "app-icon-diagnostics",
 				icon: "activity",

@@ -16,7 +16,8 @@
   "route",
   "description",
   "section_break_roles",
-  "roles"
+  "roles",
+  "seeded_items"
  ],
  "fields": [
   {
@@ -58,7 +59,7 @@
    "label": "Icon"
   },
   {
-   "description": "SPA route the sidebar entry links to (e.g. /site-execution).",
+   "description": "SPA route the sidebar entry links to (e.g. /site-execution). Empty, or a route the app has no page for: the generic workspace page (/workspaces/<slug>).",
    "fieldname": "route",
    "fieldtype": "Data",
    "label": "Route"
@@ -79,11 +80,20 @@
    "fieldtype": "Table",
    "label": "Visible To Roles",
    "options": "BuildSuite Workspace Role"
+  },
+  {
+   "description": "The standard roles and shortcuts the seed has already given this workspace (one key per line). The seed adds only what is not listed here, so anything a site removes stays removed.",
+   "fieldname": "seeded_items",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Seeded Items",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Workspace",

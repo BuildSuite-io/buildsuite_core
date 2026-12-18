@@ -14,6 +14,7 @@ from buildsuite_core.sdk.customisations import get_customisations
 from buildsuite_core.sdk.extensions import SDK_VERSION, get_extension_entries
 from buildsuite_core.sdk.seed import seed_if_missing
 from buildsuite_core.sdk.settings_pages import get_settings_pages
+from buildsuite_core.sdk.workflow import notify_on_workflow_change
 
 __all__ = [
 	"SDK_VERSION",
@@ -24,6 +25,7 @@ __all__ = [
 	"get_customisations",
 	"get_extension_entries",
 	"get_settings_pages",
+	"notify_on_workflow_change",
 	"require_boq_draft",
 	"require_boq_write",
 	"seed_if_missing",

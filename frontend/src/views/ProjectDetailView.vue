@@ -12,6 +12,7 @@ import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied, parseFrappeError } from "@/utils/frappeError";
 import { useRouter, useRoute, RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
+import { useSessionStore } from "@/stores/session";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
@@ -22,7 +23,8 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import { createDataAdapter } from "@/data/adapters";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
-import { docFields } from "@/sdk/registry";
+import { docFields, withProjectTabs, projectForExtensions } from "@/sdk/registry";
+import ExtensionBoundary from "@/components/ExtensionBoundary.vue";
 import { getProjectActualExpense } from "@/data/projectActualApi";
 import { PROJECT_TABS } from "@/data/projectTabs";
 import { getProjectTabOverrides } from "@/data/projectSettingsApi";
@@ -52,9 +54,10 @@ const props = defineProps({ id: String });
 const router = useRouter();
 const route = useRoute();
 const store = useDataStore();
+const session = useSessionStore();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const {
 	errors: editErrors,
@@ -84,8 +87,7 @@ function firstResourceRow(resource) {
 const projectResource = ref(null);
 const accessDenied = computed(() => isPermissionDenied(projectResource.value?.error));
 
-// Route param is a Frappe record name first; seed-data aliases are only a
-// fallback for local prototype sessions that still carry older records.
+// The route param is the Project's record name.
 function loadProjectResource() {
 	if (!props.id) {
 		projectResource.value = null;
@@ -160,18 +162,7 @@ function loadProjectResource() {
 
 watch(() => props.id, loadProjectResource, { immediate: true });
 
-const project = computed(() => {
-	const backendProject = firstResourceRow(projectResource.value);
-	if (backendProject) return backendProject;
-
-	const key = props.id;
-	return (
-		store.projectById(key) ||
-		store.projects.find((p) => p.code === key) ||
-		store.projects.find((p) => p.name === key) ||
-		null
-	);
-});
+const project = computed(() => firstResourceRow(projectResource.value));
 
 // Resolve the Project Manager's full name (project.pm is a User id/email).
 const pmUserResource = ref(null);
@@ -199,11 +190,8 @@ const pmName = computed(() => {
 	return row?.fullName || project.value?.pm || "";
 });
 const resolvedProjectId = computed(() => project.value?.id || props.id);
-const parent = computed(() =>
-	project.value?.parentId ? store.projectById(project.value.parentId) : null
-);
-// Resolve the master (parent) project's display name reliably in remote mode, where the
-// Pinia store may not hold the parent (TASK-116 — surface the master-project link on a subproject).
+// The master (parent) project of a subproject, read from the backend (TASK-116 — surface the
+// master-project link on a subproject).
 const parentResource = ref(null);
 watch(
 	() => project.value?.parentId,
@@ -218,15 +206,11 @@ watch(
 	{ immediate: true }
 );
 const parentName = computed(
-	() =>
-		parentResource.value?.doc?.project_name ||
-		parent.value?.name ||
-		project.value?.parentId ||
-		""
+	() => parentResource.value?.doc?.project_name || project.value?.parentId || ""
 );
 const parentStatus = computed(() => {
 	const d = parentResource.value?.doc;
-	return d?.project_status || d?.status || parent.value?.status || "";
+	return d?.project_status || d?.status || "";
 });
 const subprojectsResource = ref(null);
 const subprojectFilterKey = computed(() => resolvedProjectId.value);
@@ -450,8 +434,6 @@ const tasks = computed(() => {
 	return [];
 });
 
-const scos = computed(() => store.scosByProject(resolvedProjectId.value));
-
 const stageCount = ref(null);
 const stageListRef = ref(null);
 const stageBaseFilters = computed(() => {
@@ -523,9 +505,8 @@ const attachmentCount = computed(() => {
 });
 // BOQ tab — backend-backed (like the standalone BOQ module). Fetch the project's
 // BOQs straight from the server, scoped to the project + its subprojects, so a BOQ
-// created for the project actually shows here. (The old store.boqsByProject read
-// the seed/localStorage store, which is never hydrated from the backend, so real
-// BOQs never appeared.) The transform mirrors BoqView so the row shape is identical.
+// created for the project actually shows here. The transform mirrors BoqView so the row shape
+// is identical.
 const boqsResource = ref(null);
 function loadBoqsResource() {
 	if (!resolvedProjectId.value) {
@@ -660,7 +641,7 @@ function buildProjectEditForm(source) {
 // Project Manager may set it — the server enforces the same rule.
 const companyFullDay = ref(null);
 const canEditFullDay = computed(
-	() => store.isAdmin || (!!project.value?.pm && project.value.pm === store.user?.id)
+	() => store.isAdmin || (!!project.value?.pm && project.value.pm === session.user)
 );
 const fullDayError = computed(() =>
 	parseFullDayHours(editForm.value.fullDayHours) === undefined ? __(FULL_DAY_HOURS_RULE) : ""
@@ -829,8 +810,6 @@ watch(() => project.value?.type, loadTemplateSummary, { immediate: true });
 const {
 	boqSearch,
 	boqsFiltered,
-	scoSearch,
-	scosFiltered,
 	subSearch,
 	subsFiltered,
 	taskProjectFilter,
@@ -852,7 +831,6 @@ const {
 	subs,
 	workPackages,
 	tasks,
-	scos,
 	boqs,
 });
 
@@ -905,12 +883,22 @@ const tabs = computed(() => {
 	];
 	// Overview is always shown (landing + fallback). Subprojects also needs the group flag.
 	// Every other tab follows its resolved (project-over-site) visibility.
-	return all.filter((t) => {
+	const shown = all.filter((t) => {
 		if (t.id === "overview") return true;
 		if (t.id === "subprojects" && !subprojectsEnabled.value) return false;
 		return tabVisible(t.id);
 	});
+	// Installed apps' tabs (sdk.project.addTab), placed by their order.
+	return withProjectTabs(shown, extensionTabContext.value);
 });
+// What an app's tab (and its count / when) is given.
+const extensionTabContext = computed(() => ({
+	project: projectForExtensions(project.value),
+	projectId: resolvedProjectId.value,
+}));
+const activeExtensionTab = computed(() =>
+	tabs.value.find((t) => t.extension && t.id === tab.value)
+);
 
 // The "..." → Page tabs modal: a three-state choice per tab (default / show / hide).
 const tabSettingsOpen = ref(false);
@@ -946,7 +934,8 @@ const breadcrumbs = computed(() => {
 		{ label: __("BuildSuite Core"), to: "/" },
 		{ label: __("Project"), to: "/projects" },
 	];
-	if (parent.value) out.push({ label: parent.value.name, to: `/projects/${parent.value.id}` });
+	const parentId = project.value?.parentId;
+	if (parentId) out.push({ label: parentName.value, to: `/projects/${parentId}` });
 	return out;
 });
 
@@ -1108,6 +1097,15 @@ usePageTitle(() => project.value?.name);
 				@add="openTeamModal"
 				@remove="removeTeamMember"
 			/>
+
+			<!-- An installed app's tab (sdk.project.addTab) -->
+			<ExtensionBoundary
+				v-if="activeExtensionTab"
+				:key="`${activeExtensionTab.id}:${resolvedProjectId}`"
+				:extension="activeExtensionTab.extension"
+			>
+				<component :is="activeExtensionTab.component" v-bind="extensionTabContext" />
+			</ExtensionBoundary>
 
 			<!-- Comments / Attachments / Assignment — stub footer per CLAUDE.md §12.4 Desk convention -->
 			<!-- Hidden for now (Session 44+ request) — restore by un-commenting.

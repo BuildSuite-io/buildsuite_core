@@ -1,11 +1,10 @@
 <script setup>
 // Reusable "+ Add Task" modal. Opens with v-model:open and a pre-filled
-// project (+ optional work package). On save calls store.addTask and emits
+// project (+ optional work package). On save creates the Task and emits
 // `created` with the new record so the parent can react (refresh list,
 // route, etc). Pure presentational — no routing.
 
 import { reactive, ref, computed, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { endBeforeStartError, outOfParentBoundsError } from "@/utils/dateBounds";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -26,9 +25,7 @@ const props = defineProps({
 	workPackageId: { type: String, default: "" },
 });
 const emit = defineEmits(["update:open", "created"]);
-
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const saving = ref(false);
 
 const { taskTypes } = useTaskTypes();

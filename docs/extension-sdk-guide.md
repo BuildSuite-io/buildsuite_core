@@ -37,6 +37,11 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Add, or hide, a shortcut on a BuildSuite workspace (1.9) | hook `buildsuite_workspace_shortcuts`: see "Workspaces: shortcuts and overrides" |
 | Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
 | Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
+| Team-scoped workflow notifications on your own document types (1.11) | `doc_events` → `on_change` → `buildsuite_core.sdk.workflow.notify_on_workflow_change`: see "Workflow notifications on your document types" |
+| Add a workspace without writing its page (1.13) | a BuildSuite Workspace record with no route: see "A workspace without a page of its own" |
+| Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
+| Add a tab to the Project page (1.14) | `sdk.project.addTab({ id, label, component, order?, count?, when? })`: see "Tabs on the Project page" |
+| Add your own approvals to Review and My Work (1.15) | hook `buildsuite_review_kinds` (Python, document types with an active workflow): see "Approval kinds in Review" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -365,6 +370,9 @@ business, Office its projects' plan and paperwork, Site the work assigned to it.
 persona (in a fixture or patch) to give it a home. Blank uses the built-in default
 (`buildsuite_core.utils.persona.DEFAULT_HOME_KIND`), so the built-in personas behave as before.
 
+The Dashboard (`/dashboard`) follows it too: a persona without a dashboard of its own gets the
+Director's (Owner), the Project Manager's (Office) or the Site Engineer's (Site, or no kind).
+
 ## Workspaces: shortcuts and overrides (SDK 1.9)
 
 Every BuildSuite workspace page renders its shortcut tiles from records (**BuildSuite Workspace
@@ -462,3 +470,158 @@ Each component gets these props: `workspace` (the slug), `label` (the workspace'
 The `when` option (as for every slot) receives the same props, so a widget can show on some
 workspaces or to some users only.
 
+## Workflow notifications on your document types (SDK 1.11)
+
+Core's team-scoped workflow notifications (a bell and an email to the people who can act next,
+limited to the project team, and the alert when nobody can act) run on the document types Core
+ships workflows for. Add your own types in your app's `hooks.py`:
+
+    doc_events = {
+        "Pioneer Budget": {
+            "on_change": "buildsuite_core.sdk.workflow.notify_on_workflow_change",
+        },
+    }
+
+A workflow on that type then behaves like Core's: tick **Team-scoped Notifications** on the
+Workflow and **Send Email On State** on the states where someone has to act. Registering a type
+Core already lists is harmless: each state change is notified once. Details:
+`docs/workflow-notifications.md`.
+
+## Slots on My Work, the home page (SDK 1.12)
+
+My Work (`/home`) is every role's home. Add widgets to it with `sdk.slots.add(name, Component)`:
+
+| Slot | Where |
+| --- | --- |
+| `my-work.top` | above the Today / This week / This month tabs |
+| `my-work.headline.after` | under the headline |
+| `my-work.lists.after` | after the lists |
+| `my-work.side` | under the to-dos |
+
+Each component gets the props `{ horizon, persona, homeKind }`: the open tab (`today`, `week`,
+`month`), the user's persona slug and its home kind (`Owner`, `Office`, `Site`, or null; see
+"Persona home kind"). Use `when` to show a widget to some kinds only:
+
+    sdk.slots.add("my-work.side", BudgetAlerts, {
+        when: ({ homeKind }) => homeKind === "Owner" || homeKind === "Office",
+    });
+
+`page.app-home.top` / `.bottom` (every page has them) still work and sit outside My Work's layout.
+
+## A workspace without a page of its own (SDK 1.13)
+
+Your app can add a workspace without writing its landing page. Ship a **BuildSuite Workspace**
+record (a fixture or a patch: slug, label, sort order, the roles that see it) and leave **Route**
+empty. The workspace then opens Core's generic workspace page at `/workspaces/<slug>`, which shows:
+
+- the label and description from the record;
+- its shortcuts (add them with the `buildsuite_workspace_shortcuts` hook, or a site adds them in
+  Workspace Setting), its Records and its Reports groups (Workspace Setting);
+- the workspace slots `workspaces.top`, `workspace.<slug>.top`, `workspace.<slug>.shortcuts.after`
+  and `workspace.<slug>.bottom`, for your own widgets.
+
+A route the app has no page for (for example `/pioneer-budget`, set before your page exists) opens
+the same page, and the side panel lists the workspace instead of hiding it. When you later add a
+page at that route (`sdk.routes.add`), it takes over, and `/workspaces/<slug>` sends people to it.
+As on every workspace, only users whose roles are on the record see it.
+
+## Tabs on the Project page (SDK 1.14)
+
+Add a tab to the Project page (budget, schedule, daily reports, billing, closure, ...) with
+`sdk.project.addTab`:
+
+    sdk.project.addTab({
+        id: "budget",
+        label: "Budget",
+        component: BudgetTab,
+        order: 35,
+        count: ({ projectId }) => budgetLines.value[projectId]?.length ?? null,
+        when: ({ project }) => project.status !== "Cancelled",
+    });
+
+- `id` names the tab and opens it from a link: `/core/projects/<project>#budget`. Core's own ids
+  (`overview`, `subprojects`, `work-packages`, `tasks`, `stage-planning`, `boq`, `scos`,
+  `attachments`, `team`) are refused with a console warning, and so is an id another app took.
+  The same id again from your app replaces the tab.
+- `label` is translated with `__()` when shown.
+- `order` places the tab among Core's: Overview 10, Subprojects 20, Work Packages 30, Tasks 40,
+  Stage Planning 50, BOQ 60, Scope Changes 70, Attachments 80, Team 90. An equal order goes after
+  Core's tab; no order puts the tab after all of them.
+- `count(ctx)` returns the number shown as "(N)" after the label, or null for none. It is read
+  whenever the tab bar is drawn, so keep it cheap (read a value you loaded, don't fetch).
+- `when(ctx)` hides the tab when it returns false. A link to a hidden tab opens Overview.
+
+`ctx`, and the component's props, are `{ project, projectId }`. `projectId` is the Project's
+name. `project` is a frozen copy of what the page loaded:
+
+| Key | Holds |
+| --- | --- |
+| `id`, `code`, `name` | the Project name, its project ID, its title |
+| `client`, `company`, `location` | customer, company, location |
+| `status`, `priority` | the shown status and the priority |
+| `type`, `projectType` | the project category and the ERPNext project type |
+| `startDate`, `endDate` | expected start and end (`YYYY-MM-DD`, or null) |
+| `budget`, `progress` | estimated costing and percent complete |
+| `pm` | the project manager's user id |
+| `isGroup`, `parentId` | whether it can hold subprojects, and its parent project |
+| `custom` | your app's Custom Fields on Project (`sdk.doctype("Project").on({ fields })`) |
+
+The tab renders inside a boundary: if it fails, only the tab's panel goes blank (the error is in
+the console) and the rest of the page works. A failing `count` or `when` is logged and treated as
+no count / hidden.
+
+App tabs are not in **Page tabs** (Project Settings, or the "..." menu on a project): those
+settings cover Core's tabs only. Whether an app tab shows is up to `when` and your app's own
+permissions: check them in `when` (e.g. with `sdk.composables.usePermissions()`), and load the
+tab's data through endpoints that check permission.
+
+## Approval kinds in Review (SDK 1.15)
+
+Review (and My Work's "needs you" rows) lists the decisions waiting on the signed-in person. Add
+your own document types to it in your app's `hooks.py`:
+
+    buildsuite_review_kinds = ["pioneer.review.kinds"]
+
+Each entry names a function that returns a list of kinds (a function, so it can translate its
+labels and read its settings):
+
+    from frappe import _
+
+    def kinds():
+        return [
+            {
+                "key": "indent",
+                "doctype": "Pioneer Indent",
+                "label": _("Indents"),
+                "one": _("Indent"),
+                "fields": ["required_by", "total"],
+                "title_field": "purpose",
+                "by": "requested_by",
+                "route": "/pioneer/indents/{name}",
+                "checks": "pioneer.review.indent_checks",
+            },
+        ]
+
+    def indent_checks(doc):
+        return [{"ok": doc.total < 100000, "text": _("Under the site's spending limit")}]
+
+| Key | Meaning |
+| --- | --- |
+| `key` | unique, without a colon; not one of Core's (`mr`, `stage`, `sco`, `boq`, `mb`, `expense`, `petty`) |
+| `doctype` | the document type; it needs an **active Workflow** |
+| `label`, `one` | the kind chip ("Indents") and one item ("Indent · IND-0001") |
+| `fields` | optional: extra fields to read |
+| `title_field` | optional: the item's title (default: the DocType's title field, else the name) |
+| `by` | optional: the field holding who raised it (default `owner`): "Waiting on others" and send back use it |
+| `route` | optional: the record's page in your app, with `{name}` (default: the generic record view) |
+| `checks` | optional: a function `fn(doc)` returning `[{ "ok": bool, "text": str }]`, shown as "Review checked" |
+
+It works like Core's material requests and stage plans. A record waits while it is in a review
+state of the workflow (a state with an approve and a reject or send-back transition out of it). A
+person sees it when they can read the document type and the workflow lets them take one of those
+transitions (role, condition, self-approval). Approve and Send back run the workflow's
+transitions; Send back also keeps the reason as a comment and gives the requester a to-do.
+
+A kind whose key or document type is already in Review, or whose document type is missing or has
+no active workflow, is left out with a warning in the log; Review keeps working. Each kind adds the
+same queries as Core's workflow kinds, so keep `checks` cheap: it runs for each item on the page.

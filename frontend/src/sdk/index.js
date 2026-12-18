@@ -40,9 +40,10 @@ import {
 	FieldErrors,
 	setViewOverride,
 	setViewWrapper,
+	addProjectTab,
 } from "@/sdk/registry";
 
-export const SDK_VERSION = "1.10"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute; 1.8: BOQ page slots, BOQ backend hooks; 1.9: workspace shortcut + override hooks; 1.10: workspace page slots
+export const SDK_VERSION = "1.15"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute; 1.8: BOQ page slots, BOQ backend hooks; 1.9: workspace shortcut + override hooks; 1.10: workspace page slots; 1.11: workflow notifications on an app's own document types (Python); 1.12: My Work slots with persona and home kind; 1.13: generic workspace page; 1.14: project page tabs; 1.15: Review approval kinds from apps (Python)
 
 /** The parts every extension shares, the same for all of them. Also published as
  *  globalThis.__buildsuite before extensions load, so an extension built with its own bundler
@@ -196,6 +197,19 @@ export function createSdk(extension, router) {
 			/** Rename a side panel group: setGroupTitle("main", "Park"). Core's default is "BuildSuite". */
 			setGroupTitle(group, title) {
 				setNavGroupTitle(extension, group, title);
+			},
+		},
+
+		project: {
+			/** A tab on the Project page (1.14): { id, label, component, order?, count?, when? }.
+			 *  The component gets { project, projectId } (project: a frozen copy of what the page
+			 *  loaded, see docs/extension-sdk-guide.md). `order` places it among Core's tabs
+			 *  (Overview 10, Subprojects 20, ... Team 90; a tie goes after Core's; none: after all
+			 *  of them). count(ctx) returns the "(N)" after the label, or null; when(ctx) hides the
+			 *  tab when false; ctx is { project, projectId }. Opens by hash (#<id>). Core's tab ids
+			 *  are refused. The same id again replaces the tab. */
+			addTab(tab) {
+				addProjectTab(extension, tab);
 			},
 		},
 	};

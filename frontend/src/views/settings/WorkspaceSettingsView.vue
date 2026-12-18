@@ -122,10 +122,10 @@ function move(arr, i, delta) {
 	arr.splice(j, 0, row);
 }
 
-// A row from Core's seed or from another app: kept (turn it off instead), and an app's row is
-// the app's to change.
+// An app's row is the app's to change, and only its uninstall removes it (turn it off instead).
+// A row from Core's seed can be removed: the seed never adds it back.
 const isLocked = (s) => !!s.app;
-const canRemove = (s) => !s.app && !s.is_standard;
+const canRemove = (s) => !s.app;
 
 function addShortcut() {
 	active.value.shortcuts.push({
@@ -405,7 +405,7 @@ onMounted(() => {
 												class="text-[9px] px-1 py-0.5 bg-ink-100 text-ink-600 font-medium uppercase tracking-wider rounded-sm"
 												:title="
 													__(
-														'Shipped with BuildSuite. Turn it off instead of removing it.'
+														'Shipped with BuildSuite. Once removed, it is not added back.'
 													)
 												"
 												>{{ __("Standard") }}</span
@@ -517,7 +517,7 @@ onMounted(() => {
 												canRemove(s)
 													? __('Remove')
 													: __(
-															'Turn it off instead: it comes with BuildSuite or an app.'
+															'Turn it off instead: it comes with an app.'
 													  )
 											"
 											@click="active.shortcuts.splice(i, 1)"

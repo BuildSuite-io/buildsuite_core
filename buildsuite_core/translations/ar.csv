@@ -128,6 +128,76 @@ User,مستخدم
 Here is a snapshot of your work today.,إليك لمحة عن عملك اليوم.
 Live,مباشر
 Today's snapshot,لمحة اليوم
+Attendance this week,الحضور هذا الأسبوع
+Attendance today,حضور اليوم
+BOQ Workbench,منضدة جداول الكميات
+"Bill of quantities register, templates and revision compare.",سجل جداول الكميات والقوالب ومقارنة التنقيحات.
+"Cash position, receivables, payables and the day's queues.",الوضع النقدي ومستحقات القبض والدفع وطوابير اليوم.
+Certify site measurements — certified MBs drive subcontractor bills.,اعتمد قياسات الموقع — دفاتر القياس المعتمدة تُبنى عليها فواتير مقاولي الباطن.
+Confirm deliveries against their purchase orders.,أكّد التوريدات مقابل أوامر الشراء الخاصة بها.
+Deliveries expected,التوريدات المتوقعة
+Deliveries open,التوريدات المفتوحة
+Draft BOQs,جداول كميات مسودة
+Expenses to verify,مصروفات للتحقق
+Log the crew for today — wages and labour cost derive from it.,سجّل حضور الطاقم اليوم — تُحتسب منه الأجور وتكلفة العمالة.
+MBs to certify,دفاتر قياس للاعتماد
+MRs awaiting approval,طلبات مواد بانتظار الموافقة
+MRs to approve,طلبات مواد للموافقة
+"Man-days, labour cost and attendance across projects.",أيام العمل وتكلفة العمالة والحضور عبر المشاريع.
+"Manage workspaces, users, project types, and data.",أدر مساحات العمل والمستخدمين وأنواع المشاريع والبيانات.
+My open tasks,مهامي المفتوحة
+My overdue tasks,مهامي المتأخرة
+No customer invoices past due,لا توجد فواتير عملاء متأخرة
+No draft measurement books,لا توجد دفاتر قياس مسودة
+No drafts in flight,لا توجد مسودات قيد العمل
+No entries filed yet,لم تُسجَّل أي قيود بعد
+No open deliveries,لا توجد توريدات مفتوحة
+No overtime recorded,لم تُسجَّل ساعات إضافية
+No requests waiting,لا توجد طلبات بالانتظار
+No scope changes waiting,لا توجد تغييرات نطاق بالانتظار
+No sheets submitted yet,لم تُقدَّم أي كشوف بعد
+No stages waiting,لا توجد مراحل بالانتظار
+Not marked yet — mark it before noon,لم يُسجَّل بعد — سجّله قبل الظهر
+Nothing on order,لا شيء قيد الطلب
+Nothing overdue,لا شيء متأخر
+Nothing overdue on the way,لا توجد توريدات متأخرة في الطريق
+Nothing received yet,لم يُستلم شيء بعد
+On track — nothing past due,على المسار — لا شيء متأخر
+Open Settings,فتح الإعدادات
+"Open requests, on-order value, receipts and rate variances.",الطلبات المفتوحة وقيمة المطلوب والاستلامات وفروق الأسعار.
+Overdue deliveries,التوريدات المتأخرة
+Overdue tasks,المهام المتأخرة
+Overtime (hrs) this week,الساعات الإضافية (ساعة) هذا الأسبوع
+Overtime this week,الساعات الإضافية هذا الأسبوع
+Pending stage approvals,موافقات المراحل المعلقة
+Petty cash to disburse,عُهد نقدية للصرف
+"Portfolio health, risks, and high-value approvals.",صحة المحفظة والمخاطر والموافقات عالية القيمة.
+Progress today,إنجاز اليوم
+Projects at risk,مشاريع معرضة للخطر
+"Report today's progress, labour and any blockers.",أبلغ عن إنجاز اليوم والعمالة وأي عوائق.
+Stage approvals,موافقات المراحل
+Stage approvals pending,موافقات مراحل معلقة
+Supply is on schedule,التوريد في موعده
+Verification queue is clear,قائمة التحقق فارغة
+{0} PO(s) awaiting delivery,أوامر شراء بانتظار التوريد: {0}
+{0} PO(s) past required-by,أوامر شراء تجاوزت التاريخ المطلوب: {0}
+{0} awaiting approval,بانتظار الموافقة: {0}
+{0} awaiting certification,بانتظار الاعتماد: {0}
+{0} awaiting receipt,بانتظار الاستلام: {0}
+{0} awaiting your approval,بانتظار موافقتك: {0}
+{0} configured,المُعدّة: {0}
+{0} draft expense(s) to submit,مصروفات مسودة للتقديم: {0}
+{0} filed today,المسجّلة اليوم: {0}
+{0} hrs across the crews,{0} ساعة عبر الأطقم
+{0} in the library,في المكتبة: {0}
+{0} invoice(s) past due,فواتير متأخرة: {0}
+{0} on the books,المسجّلون: {0}
+{0} past their end date,تجاوزت تاريخ انتهائها: {0}
+{0} receipt(s) booked,استلامات مسجّلة: {0}
+{0} request(s) to disburse,طلبات للصرف: {0}
+{0} request(s) to review,طلبات للمراجعة: {0}
+{0} sheet(s) marked,كشوف مسجّلة: {0}
+{0} sheet(s) submitted,كشوف مقدّمة: {0}
 Quick actions,إجراءات سريعة
 View,عرض
 Projects,المشاريع
@@ -1209,6 +1279,8 @@ What we have,ما نملكه
 What we owe,ما علينا
 What's it for?,ما الغرض منه؟
 "Whole company, as it stands right now — this one has no period or project filter.",الشركة بأكملها كما هي الآن — لا يوجد في هذا التقرير تصفية حسب الفترة أو المشروع.
+"Your projects only, as they stand right now. Bank, cash and advances are company-wide and not shown.",مشاريعك فقط كما هي الآن. لا تظهر أرصدة البنك والنقد والسلف لأنها على مستوى الشركة بأكملها.
+"Your projects only.",مشاريعك فقط.
 Withdraw,سحب
 Withdraw failed,تعذّر السحب
 Withdraw request?,هل تريد سحب الطلب؟
@@ -2667,7 +2739,7 @@ Current balance,الرصيد الحالي
 Custom Fields,الحقول المخصصة
 Cyan,سماوي
 Danger zone,منطقة الخطر
-Data & Diagnostics,البيانات والتشخيص
+Diagnostics,التشخيص
 Data Tools,أدوات البيانات
 "Date format, currency, time zone, default company, fiscal year.",تنسيق التاريخ، والعملة، والمنطقة الزمنية، والشركة الافتراضية، والسنة المالية.
 Day,اليوم
@@ -2692,7 +2764,6 @@ Deleting a persona is permanent and only allowed when no user is assigned it.,ح
 Disabled users keep their record but cannot log in.,يحتفظ المستخدمون المعطّلون بسجلاتهم لكن لا يمكنهم تسجيل الدخول.
 Disabled — hidden from the new-project dropdown,معطّل — مخفي من القائمة المنسدلة للمشروع الجديد
 DocType,نوع المستند
-Download the full payload as JSON — useful for sharing a snapshot with the dev team or attaching to a bug report. Includes every slice from saveToStorage plus the active role + company.,نزّل الحمولة الكاملة بصيغة JSON — مفيدة لمشاركة لقطة مع فريق التطوير أو إرفاقها بتقرير خطأ. تتضمن كل الأجزاء من saveToStorage إضافة إلى الدور والشركة النشطين.
 Each task is assigned to a Work Package and a Stage. On import it becomes a project task and lands in that stage's plan.,تُسند كل مهمة إلى حزمة عمل ومرحلة. عند الاستيراد تصبح مهمة في المشروع وتُدرج في خطة تلك المرحلة.
 Each task needs a subject and a valid Work Package / Stage.,تحتاج كل مهمة إلى موضوع وحزمة عمل / مرحلة صالحة.
 Edit account,تحرير الحساب
@@ -2712,9 +2783,7 @@ Every report row needs a report or a route.,يحتاج كل صف تقرير إل
 Every report needs a report or a page.,يحتاج كل تقرير إلى تقرير أو صفحة.
 Every record needs a DocType.,يحتاج كل سجل إلى DocType.
 Export,تصدير
-Export as JSON,تصدير بصيغة JSON
 Export permissions,تصدير الصلاحيات
-"Export the dataset, reset to defaults, inspect local storage.",تصدير مجموعة البيانات، وإعادة الضبط إلى الإعدادات الافتراضية، وفحص التخزين المحلي.
 Exporting…,جارٍ التصدير…
 Failed to create category,تعذّر إنشاء الفئة
 Failed to create company,تعذّر إنشاء الشركة
@@ -2837,7 +2906,6 @@ Ownership,الملكية
 Password reset link,رابط إعادة تعيين كلمة المرور
 Password-reset link queued,تمت جدولة إرسال رابط إعادة تعيين كلمة المرور
 People who can log in. Role assignment and enabled status.,الأشخاص الذين يمكنهم تسجيل الدخول. إسناد الأدوار وحالة التفعيل.
-Persistence model,نموذج الحفظ
 Persona,الملف الوظيفي
 Persona created,تم إنشاء الملف الوظيفي
 Persona deleted,تم حذف الملف الوظيفي
@@ -2868,7 +2936,6 @@ Require submission before approval,اشتراط التقديم قبل الاعت
 Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,لا يُعتمد إلا جدول الكميات المقدَّم (افتراضيًا يمكن اعتماد المسودة مباشرة).
 Disable assembly explosion,تعطيل تفكيك البنود المركّبة
 "Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.",يوقف تفكيك البند من بنده المركّب إلى بنود فرعية، للمواقع التي تنشئ البنود الفرعية بطريقة أخرى. عندها تحتفظ عمليات الاستيراد من القوالب بسعر القالب.
-Prototype dataset · export · reset · localStorage inspector,مجموعة بيانات النموذج الأولي · تصدير · إعادة ضبط · فاحص localStorage
 Quantity,الكمية
 Rate (₹),السعر (₹)
 Rate Unit,وحدة السعر
@@ -2884,7 +2951,6 @@ Replace logo,استبدال الشعار
 Report-style shortcut tiles shown in each workspace,مربعات اختصارات بنمط التقارير معروضة في كل مساحة عمل
 Report-style shortcut tiles shown in each workspace — one tab per workspace.,مربعات اختصارات بنمط التقارير معروضة في كل مساحة عمل — علامة تبويب لكل مساحة عمل.
 Reset,إعادة الضبط
-Reset all data,إعادة ضبط جميع البيانات
 "Reset all data to initial seed values?\n\nAny projects, tasks, SCOs, attachments, and stage plannings you created will be lost. Role and active-company preferences are preserved (they live under separate localStorage keys).",إعادة ضبط جميع البيانات إلى القيم الأولية؟\n\nستُفقد أي مشاريع ومهام وأوامر تعاقد من الباطن ومرفقات وتخطيطات مراحل أنشأتها. تُحفظ تفضيلات الدور والشركة النشطة (فهي مخزنة تحت مفاتيح localStorage منفصلة).
 Restore default permissions?,استعادة الصلاحيات الافتراضية؟
 Restore defaults,استعادة الإعدادات الافتراضية
@@ -2960,7 +3026,6 @@ This machinery record will be removed permanently. Its usage logs will remain.,�
 This overwrites ALL BuildSuite role permissions on this site back to the shipped defaults. Any permission changes made in Desk will be lost. This cannot be undone — export the current permissions first if you want to keep them.,يؤدي هذا إلى استبدال جميع صلاحيات أدوار BuildSuite في هذا الموقع بالإعدادات الافتراضية المرفقة. ستُفقد أي تغييرات على الصلاحيات أُجريت في Desk. لا يمكن التراجع عن هذا الإجراء — صدّر الصلاحيات الحالية أولًا إذا أردت الاحتفاظ بها.
 This record type isn't available here.,نوع السجل هذا غير متاح هنا.
 This usage log entry will be removed permanently.,سيُحذف قيد سجل الاستخدام هذا نهائيًا.
-Three independent keys:,ثلاثة مفاتيح مستقلة:
 Tile title,عنوان المربع
 Tile title (defaults to DocType),عنوان المربع (الافتراضي هو نوع المستند)
 Topbar pill text.,نص الشارة في الشريط العلوي.
@@ -2988,6 +3053,7 @@ What this persona is for,الغرض من هذا الملف الوظيفي
 Work Package label,تسمية حزمة العمل
 Workflows,مسارات سير العمل
 Workspace,مساحة العمل
+This workspace is not available.,مساحة العمل هذه غير متاحة.
 Workspace Setting,إعداد مساحة العمل
 "Shortcuts, reports and records on each workspace page",الاختصارات والتقارير والسجلات في كل صفحة من صفحات مساحة العمل
 Shortcuts,الاختصارات
@@ -3031,8 +3097,6 @@ users,المستخدمون
 {0} saved,تم حفظ {0}
 {0} shortcuts,{0} اختصار
 {0} template,قالب {0}
-{0} workspace,{0} مساحة عمل
-{0} workspaces,{0} مساحة عمل
 — No linked asset —,— لا يوجد أصل مرتبط —
 — None —,— لا شيء —
 — not linked —,— غير مرتبط —
@@ -3049,8 +3113,8 @@ Owner view,عرض المالك
 No Site Execution shortcuts available.,لا تتوفر اختصارات لتنفيذ المواقع.
 Configure shortcuts,ضبط الاختصارات
 Added by the {0} app; removed when the app is uninstalled.,أضافه التطبيق {0}؛ يُحذف عند إلغاء تثبيت التطبيق.
-Shipped with BuildSuite. Turn it off instead of removing it.,مرفق مع BuildSuite. عطّله بدلًا من حذفه.
-Turn it off instead: it comes with BuildSuite or an app.,عطّله بدلًا من ذلك: إنه يأتي مع BuildSuite أو مع تطبيق.
+Shipped with BuildSuite. Once removed, it is not added back.,مرفق مع BuildSuite. بعد حذفه لا تتم إعادته.
+Turn it off instead: it comes with an app.,عطّله بدلًا من ذلك: إنه يأتي مع تطبيق.
 No shortcuts on {0} yet.,لا توجد اختصارات في {0} بعد.
 Every shortcut needs a label and a route or URL.,يحتاج كل اختصار إلى تسمية ومسار أو عنوان URL.
 A shortcut's URL must start with http:// or https://.,يجب أن يبدأ عنوان URL للاختصار بـ http:// أو https://.
@@ -3932,7 +3996,6 @@ You may not read material requests.,لا يُسمح لك بقراءة طلبات
 {0} in stock,{0} في المخزون
 {0} of {1} match,{0} من {1} مطابق
 {0} {1} available,{0} {1} متاح
-{0} · raised {1},{0} · قُدّم {1}
 Back to home,العودة إلى الرئيسية
 Current,الحالي
 Due {0},الاستحقاق {0}
@@ -4335,6 +4398,7 @@ Required access,الوصول المطلوب
 System Manager role,دور System Manager
 Your roles,أدوارك
 Go to Home,الانتقال إلى الرئيسية
+Go to My Work,الانتقال إلى أعمالي
 Open Frappe Desk,فتح Frappe Desk
 not found.,غير موجود.
 to make changes,لإجراء التغييرات
@@ -4446,16 +4510,7 @@ Latest:,الأحدث:
 Logo and subtext for,الشعار والنص الفرعي لـ
 ", shown in the",، المعروضان في
 "that fronts every print of this company's documents (Work Order, Purchase Order, Invoice…). No logo? The letter head shows the company's initials.",التي تتصدر كل مطبوعة لمستندات هذه الشركة (أمر العمل، أمر الشراء، الفاتورة…). لا يوجد شعار؟ تعرض الترويسة الأحرف الأولى من اسم الشركة.
-All domain data lives in your browser's,جميع بيانات المجال محفوظة في متصفحك ضمن
-"— no backend, no API. Created projects, tasks, SCOs, BOQs, attachments, and stage plannings persist across reloads in",— بلا خادم ولا واجهة برمجية. المشاريع والمهام وأوامر تغيير النطاق وجداول الكميات والمرفقات وخطط المراحل المُنشأة تبقى بعد إعادة التحميل في
-this browser only,هذا المتصفح فقط
-— full domain payload (rehydrated by store.hydrate()).,— حمولة المجال الكاملة (يُعاد ترطيبها عبر store.hydrate()).
-— active role (separate so resetAll() preserves UI preference).,— الدور النشط (منفصل كي يحافظ resetAll() على تفضيلات الواجهة).
-— active company (same independent-persistence pattern).,— الشركة النشطة (نمط الحفظ المستقل نفسه).
-Attachment file bytes live as,بايتات ملفات المرفقات محفوظة كعناوين
-"URLs in the renderer process — session-only, lost on tab close (per §13.3 items 13 + 26).",في عملية العرض — للجلسة فقط، وتُفقد عند إغلاق علامة التبويب (وفق §13.3 البندين 13 + 26).
 Wipe,مسح
-and re-hydrate from seed. Role / active-company preferences survive (separate keys). Useful when seed data has been updated and you want to pick up the new shape.,وإعادة الترطيب من البيانات الأولية. تبقى تفضيلات الدور / الشركة النشطة (مفاتيح منفصلة). مفيد عند تحديث البيانات الأولية وتريد اعتماد البنية الجديدة.
 You're viewing this form as,أنت تعرض هذا النموذج بصفة
 . Saving requires the System Manager role.,. يتطلب الحفظ دور System Manager.
 India,الهند
@@ -4480,90 +4535,10 @@ brings it into this report.,يُدخله في هذا التقرير.
 Link advance,ربط دفعة مقدّمة
 Unadjusted advances received from,الدفعات المقدّمة غير المسوّاة المستلمة من
 Company currency,عملة الشركة
-{0} · Books & ledgers,{0} · الدفاتر والسجلات
-Financial position,المركز المالي
-{0} vendor payments pending,مدفوعات موردين معلّقة: {0}
-Pending vendor payments,مدفوعات الموردين المعلّقة
-due in {0}d,مستحق خلال {0} يوم
-Your workspaces,مساحات عملك
-{0} · System overview,{0} · نظرة عامة على النظام
-All systems,جميع الأنظمة
-{0} users,المستخدمون: {0}
-{0} projects,المشاريع: {0}
-Recent activity,النشاط الأخير
-Last 5 events from the store,آخر 5 أحداث من المخزن
-System health,سلامة النظام
-{0} · Portfolio overview,{0} · نظرة عامة على المحفظة
-Avg variance,متوسط الانحراف
-"behind plan, schedule basis",متأخر عن الخطة، على أساس الجدول الزمني
-"ahead of plan, schedule basis",متقدم على الخطة، على أساس الجدول الزمني
-Open SCOs · value,أوامر تغيير النطاق المفتوحة · القيمة
-{0} pending decisions,قرارات معلّقة: {0}
-{0}{1}% variance,انحراف {0}{1}%
-No projects yet ·,لا توجد مشاريع بعد ·
 Create one,أنشئ واحدًا
-Top risks,أبرز المخاطر
 Schedule · cost · decisions,الجدول الزمني · التكلفة · القرارات
-No critical risks detected,لم تُرصد مخاطر حرجة
-"Schedule, cost, and decisions all within tolerance.",الجدول الزمني والتكلفة والقرارات كلها ضمن حدود التسامح.
-High-value approvals,الاعتمادات عالية القيمة
-SCO impact > {0}10 L,أثر أمر تغيير النطاق > {0}10 L
-No high-value approvals pending.,لا توجد اعتمادات عالية القيمة معلّقة.
-{0} · Estimating desk,{0} · مكتب التقدير
-BOQs to estimate this week,جداول الكميات المطلوب تقديرها هذا الأسبوع
-{0} draft BOQ,مسودات جداول الكميات: {0}
-{0} draft BOQs,مسودات جداول الكميات: {0}
-Active estimates,التقديرات النشطة
-Draft BOQs awaiting submission,مسودات جداول الكميات بانتظار التسجيل
-Tenders due,المناقصات المستحقة
-Avg win rate,متوسط نسبة الفوز
-Last 12 months,آخر 12 شهرًا
 Approved BOQs,جداول الكميات المعتمدة
-In execution as templates,قيد التنفيذ كقوالب
-Recent estimates,التقديرات الأخيرة
-No draft BOQs ·,لا توجد مسودات جداول كميات ·
-Open Estimation,فتح التقدير
-Combined planned value across shown drafts:,إجمالي القيمة المخططة للمسودات المعروضة:
-Logged in as,مسجّل الدخول باسم
-Detailed landing page coming in Phase 2.x.,صفحة الهبوط التفصيلية قادمة في المرحلة 2.x.
-"This is a stub. The next set of prompts will populate role-specific shortcuts, KPIs, and recent activity tuned to a {0}'s day.",هذه صفحة مؤقتة. ستملأ المجموعة التالية من التوجيهات الاختصارات الخاصة بالدور والمؤشرات الرئيسية والنشاط الأخير بما يناسب يوم {0}.
-{0} · People operations,{0} · عمليات الموظفين
-HR overview today,نظرة عامة على الموارد البشرية اليوم
-5 pending approvals,5 اعتمادات معلّقة
-Labour vs office staff,العمالة مقابل موظفي المكتب
-Two different populations. Office staff are managed in HR; site labour is managed in Workforce.,فئتان مختلفتان. يُدار موظفو المكتب في الموارد البشرية؛ وتُدار عمالة الموقع في القوى العاملة.
-{0} · My projects,{0} · مشاريعي
-{0} active project,المشاريع النشطة: {0}
-{0} active projects,المشاريع النشطة: {0}
-{0} pending approval,الاعتمادات المعلّقة: {0}
-{0} pending approvals,الاعتمادات المعلّقة: {0}
-{0} open task,المهام المفتوحة: {0}
-{0} open tasks,المهام المفتوحة: {0}
-{0} pending SCO,أوامر تغيير النطاق المعلّقة: {0}
-{0} pending SCOs,أوامر تغيير النطاق المعلّقة: {0}
-No projects assigned to you.,لا توجد مشاريع مسندة إليك.
-Pending approvals,الاعتمادات المعلّقة
-{0} · raised {1}d ago,{0} · صدر منذ {1} يوم
-No SCO approvals waiting on you.,لا توجد اعتمادات لأوامر تغيير النطاق بانتظارك.
-0 pending · Procurement (M4) — coming soon,0 معلّق · المشتريات (M4) — قريبًا
 Petty cash requests,طلبات النثرية
-0 pending · Project Finance (M8) — coming soon,0 معلّق · مالية المشاريع (M8) — قريبًا
-Today's critical tasks,المهام الحرجة اليوم
-Due {0} · {1} priority,مستحقة {0} · أولوية {1}
-No critical tasks · you're caught up.,لا توجد مهام حرجة · أنجزت كل شيء.
-"Good morning, {0}",صباح الخير، {0}
-Today's project,مشروع اليوم
-Today's quick actions,الإجراءات السريعة اليوم
-No open tasks assigned to you. Nice.,لا توجد مهام مفتوحة مسندة إليك. أحسنت.
-Alerts,التنبيهات
-All clear ✓,كل شيء على ما يرام ✓
-· No overdue tasks or behind-schedule work packages.,· لا توجد مهام متأخرة أو حزم عمل متأخرة عن الجدول.
-{0} · Site stores,{0} · مخازن الموقع
-Stock status today,حالة المخزون اليوم
-{0} GRN expected today,إيصالات استلام البضائع المتوقعة اليوم: {0}
-{0} GRNs expected today,إيصالات استلام البضائع المتوقعة اليوم: {0}
-Today's GRN list,قائمة إيصالات استلام البضائع اليوم
-{0} · expected {1},{0} · متوقع {1}
 Core edition,الإصدار الأساسي
 Go to,الانتقال إلى
 "Try a project, a person, a supplier, or a document number.",جرّب مشروعًا، أو شخصًا، أو مورّدًا، أو رقم مستند.
@@ -4574,7 +4549,6 @@ Enter to open,Enter للفتح
 Esc to close,Esc للإغلاق
 Open menu,فتح القائمة
 "Search anything — a project, a task, an order number...",ابحث عن أي شيء — مشروع، مهمة، رقم أمر...
-PROTOTYPE,نموذج أولي
 Browse all workspaces,تصفح جميع مساحات العمل
 Sell rate · +{0}% margin,سعر البيع · هامش +{0}%
 {0} — read-only · use,{0} — للقراءة فقط · استخدم
@@ -6358,6 +6332,8 @@ Affects future estimates only — existing BOQs keep their snapshot rates.,يؤ�
 Update rate master,تحديث دليل الأسعار
 Update the Rate Master from the rates on this order,تحديث دليل الأسعار من أسعار هذا الأمر
 "The Finance Overview is for the Director, the Accountant and the admins.","النظرة المالية العامة مخصصة للمدير والمحاسب والمسؤولين."
+Review thresholds,حدود المراجعة
+{0} cannot be negative.,لا يمكن أن تكون قيمة {0} سالبة.
 Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 "In Review, a material request line priced more than this over its Rate Master is flagged.",في المراجعة، يُعلَّم بند طلب المواد إذا زاد سعره على دليل الأسعار الخاص به بأكثر من هذه النسبة.
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)

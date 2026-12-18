@@ -18,8 +18,7 @@ list/form stack.
 | Concern | Mechanism |
 |---|---|
 | Entry / routing | Vue Router base `/core` (see §9). Never hand-write the `/core` prefix. |
-| Data access | `createDataAdapter(store)` → `adapter.list/read/create/update/remove/linkSearch` (§1) |
-| Data mode | `VITE_DATA_MODE` = `remote` (default, real Frappe) or `local` (seed/localStorage) |
+| Data access | `createDataAdapter()` → `adapter.list/read/create/update/remove/linkSearch` (§1) |
 | Lists | `DocTypeListView` (DocType-aware) over `DeskList` (presentational) (§3–§4) |
 | Link fields & filters | `DeskLinkPicker` — server-side search (§2) |
 | Forms / server errors | `useFormErrors` + `parseFrappeError` (§5) |
@@ -29,7 +28,7 @@ list/form stack.
 | Dark mode | `html.dark` class + `style.css` overrides + `dark:` utilities (§10) |
 
 **Golden rules**
-- Reads/writes go through the **adapter**, never direct `store.<slice>` localStorage access in remote mode.
+- Reads/writes go through the **adapter** (or a `data/*Api.js` client); the Pinia store holds UI state, not records.
 - Every adapter call that feeds the view layer uses a `transform()` to map backend
   snake_case → the view's camelCase aliases.
 - `resource.data` is **`null` until loaded** — guard with `toArray()` before `.filter/.map/.length`.
@@ -39,12 +38,12 @@ list/form stack.
 
 ## 1. Data layer — the adapter
 
-`createDataAdapter(store)` returns an object with a uniform contract. The remote
-implementation wraps frappe-ui resources; the local one runs over Pinia seed state.
+`createDataAdapter()` returns an object with a uniform contract, wrapping frappe-ui
+resources.
 
 ```js
 import { createDataAdapter } from '@/data/adapters'
-const adapter = createDataAdapter(store)
+const adapter = createDataAdapter()
 ```
 
 | Method | Backend call | Notes |
@@ -393,7 +392,7 @@ yarn test     # Cypress e2e (real backend); yarn test:open for the GUI runner
   `http://<site>/core` (with `bench start` running).
 - Built assets are **not committed** — `bench build` / `yarn build` produces them.
 - Env: `VITE_FRAPPE_HOST` overrides the dev proxy target (otherwise it's read from the
-  bench's `sites/common_site_config.json`); `VITE_DATA_MODE` = `remote` (default) / `local`.
+  bench's `sites/common_site_config.json`).
 - Vite specifics — the `frappe-ui` excludes, `debug` include, the
   `frappe-ui-file-upload-handler` / `feather-icons` aliases, and the dev-host `define` —
   live in `vite.config.js`.
@@ -418,7 +417,7 @@ switcher only when an installed app declares it (`buildsuite_apps` hook, `builds
 
 | Area | File(s) |
 |---|---|
-| Adapter seam | `src/data/adapters/{index,remoteDataAdapter,localDataAdapter}.js` |
+| Adapter seam | `src/data/adapters/{index,remoteDataAdapter}.js` |
 | List stack | `src/components/doctype/DocTypeListView.vue`, `src/components/desk/DeskList.vue` |
 | Link picker | `src/components/desk/DeskLinkPicker.vue` |
 | Composables | `src/composables/{useDocTypeList,useFormErrors,useConfirm,usePermissions}.js` |

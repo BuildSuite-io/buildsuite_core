@@ -1,13 +1,11 @@
 // Shared directory of real Frappe users → full_name. UserAvatar (and any caller
-// that has only a user id/email) uses this to render a human name, since the
-// prototype `store.team` only knows demo users, not real backend Users.
+// that has only a user id/email) uses this to render a human name.
 //
 // One cached resource is shared across every caller (frappe-ui dedupes by the
 // cache key + the module-level singleton), so mounting many avatars triggers a
 // single User list fetch.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useHiddenUsers } from "@/composables/useHiddenUsers";
 
@@ -22,7 +20,7 @@ function rows(resource) {
 
 export function useUserNames() {
 	if (!_resource) {
-		const adapter = createDataAdapter(useDataStore());
+		const adapter = createDataAdapter();
 		_resource = adapter.list("User", {
 			fields: ["name", "full_name", "user_image"],
 			// Disabled users too: their past entries, comments and approvals must still read

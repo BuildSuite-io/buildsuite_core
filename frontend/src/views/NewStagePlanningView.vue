@@ -8,7 +8,6 @@
 
 import { reactive, ref, computed, watch, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
@@ -31,9 +30,8 @@ import { __ } from "@/utils/translate";
 
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 const { canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	stageName: "",

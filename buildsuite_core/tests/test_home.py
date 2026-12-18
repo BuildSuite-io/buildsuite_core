@@ -3,9 +3,22 @@
 
 """Home dashboard — the KPIs are scoped to the logged-in user's visible projects/tasks."""
 
+from unittest.mock import patch
+
 import frappe
+from frappe.translate import MERGED_TRANSLATION_KEY
 
 from buildsuite_core.api.home import get_home_dashboard
+from buildsuite_core.permissions.roles import (
+	ACCOUNTANT,
+	DIRECTOR,
+	ESTIMATOR,
+	PM,
+	PROCUREMENT_OFFICER,
+	QS,
+	SITE_ENGINEER,
+	STORE_KEEPER,
+)
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
@@ -161,3 +174,121 @@ class TestHomeDashboard(BuildSuiteTestCase):
 		self.assertTrue(matches(f"axb-{self._n}@example.com"))
 		self.assertFalse(matches(f"a_b-{self._n}@example.com"))
 		self.assertFalse(matches(f"xb-{self._n}@example.com"))
+
+	def _custom_persona_user(self, kind, role):
+		frappe.local.request_cache.clear()  # home_kind is cached per request
+		slug = f"bsx-{frappe.generate_hash(length=6)}"
+		persona = frappe.get_doc(
+			{
+				"doctype": "Persona",
+				"persona_name": f"BSX {slug}",
+				"slug": slug,
+				"home_kind": kind,
+				"project_visibility": "Team projects only",
+			}
+		).insert(ignore_permissions=True)
+		user = self._persona_user(persona.name, slug)
+		frappe.get_doc("User", user).add_roles(role)
+		return user, slug
+
+	def _labels(self, user):
+		frappe.set_user(user)
+		try:
+			dash = get_home_dashboard()
+		finally:
+			frappe.set_user("Administrator")
+		return dash, [t["label"] for t in dash["snapshot"]]
+
+	def test_a_custom_persona_gets_its_home_kinds_dashboard(self):
+		# An Office persona of an app's own gets the PM's dashboard, not the Site Engineer's.
+		_, pm_labels = self._labels(self._persona_user("Project Manager", "pm"))
+		user, slug = self._custom_persona_user("Office", PM)
+		dash, labels = self._labels(user)
+		self.assertEqual(labels, pm_labels)
+		self.assertEqual(dash["role"], slug)  # still reported as its own persona
+		self.assertEqual(dash["cta"]["to"], "/project-dashboard")
+
+	def test_a_custom_persona_of_no_kind_keeps_the_site_view(self):
+		_, se_labels = self._labels(self._persona_user("Site Engineer", "se"))
+		user, _ = self._custom_persona_user(None, SITE_ENGINEER)
+		dash, labels = self._labels(user)
+		self.assertEqual(labels, se_labels)
+		self.assertEqual(dash["greeting_sub"], "Here is a snapshot of your work today.")
+
+	def test_a_borrowed_dashboard_hides_money_the_persona_may_not_read(self):
+		# An Owner persona gets the Director's dashboard, but receivables and payables show only
+		# to someone who may read the invoices.
+		user, _ = self._custom_persona_user("Owner", SITE_ENGINEER)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, labels = self._labels(user)
+		self.assertIn("Receivables", labels)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 0)
+		self.assertEqual(values["Payables"], 0)
+
+	def test_the_director_still_sees_the_money(self):
+		director = self._persona_user("Director / Owner", "dir")
+		frappe.get_doc("User", director).add_roles(DIRECTOR)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, _ = self._labels(director)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 1000.0)
+
+	def test_the_tiles_come_in_the_users_language(self):
+		# /dashboard shows the tile text as sent, so the server sends it in the user's language,
+		# while the alert keys, routes and icon slugs stay the same in every language.
+		director = self._persona_user("Director / Owner", "fr")
+		frappe.get_doc("User", director).add_roles(DIRECTOR)
+		_, english = self._labels(director)
+		frappe.cache.hdel(MERGED_TRANSLATION_KEY, "fr")  # pick up the app's current fr.csv
+		lang = frappe.local.lang
+		frappe.local.lang = "fr"
+		try:
+			dash, labels = self._labels(director)
+		finally:
+			frappe.local.lang = lang
+		self.assertIn("Projects at risk", english)
+		self.assertIn("Projets à risque", labels)
+		self.assertNotIn("Projects at risk", labels)
+		self.assertEqual(dash["cta"]["title"], "Tableau de bord projet")
+		self.assertEqual(dash["cta"]["to"], "/project-dashboard")
+		self.assertEqual({a["key"] for a in dash["alerts"]}, {"stages", "sco", "recv"})
+		self.assertTrue(all(a["sub"] for a in dash["alerts"]))
+		stages = next(a for a in dash["alerts"] if a["key"] == "stages")
+		self.assertEqual(stages["title"], "Approbations d\u2019étapes en attente")
+
+	def test_invoice_readers_get_no_company_money_on_a_borrowed_dashboard(self):
+		# The QS, Estimator, Procurement Officer and Store Keeper read invoices, but the company's
+		# totals are the Finance Overview's (finance_report.finance_scope), not doctype read.
+		for role in (QS, ESTIMATOR, PROCUREMENT_OFFICER, STORE_KEEPER):
+			with self.subTest(role=role):
+				user, _ = self._custom_persona_user("Owner", role)
+				with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+					dash, _labels = self._labels(user)
+				values = {t["label"]: t["value"] for t in dash["snapshot"]}
+				self.assertEqual(values["Receivables"], 0)
+				self.assertEqual(values["Payables"], 0)
+
+	def test_the_accountant_sees_the_money_on_a_borrowed_dashboard(self):
+		user, _ = self._custom_persona_user("Owner", ACCOUNTANT)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, _labels = self._labels(user)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 1000.0)
+		self.assertEqual(values["Payables"], 1000.0)
+
+	def test_a_pm_sees_only_their_projects_money(self):
+		from buildsuite_core.tests.test_access_decisions import insert_open_invoice
+
+		user, _ = self._custom_persona_user("Owner", PM)
+		mine = self._home_project(member=user).name
+		theirs = self._home_project().name
+		customer = self._make_customer().name
+		insert_open_invoice("Sales Invoice", self.company, mine, customer, 100)
+		insert_open_invoice("Sales Invoice", self.company, theirs, customer, 200)
+		insert_open_invoice("Sales Invoice", self.company, None, customer, 400)
+		dash, _labels = self._labels(user)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 100)
+		alerts = {a["key"]: a["value"] for a in dash["alerts"]}
+		self.assertEqual(alerts["recv"], 1)

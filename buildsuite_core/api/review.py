@@ -24,13 +24,20 @@ each kind (api.material_request, api.boq, api.subcontract, api.expense_entry; ut
 
 Checks ("Review checked") are the prototype's rules, computed for the items on the page only. The
 nav badge uses get_review_count, a cached count with no checks.
+
+Installed apps add kinds of their own through the `buildsuite_review_kinds` hook (SDK 1.15, see
+buildsuite_core/sdk/review.py): only document types governed by an active workflow, gated and
+decided exactly like mr and stage (the workflow's transitions, the workflow bridge).
 """
 
 import json
+from urllib.parse import quote
 
 import frappe
 from frappe import _
+from frappe.model.workflow import get_workflow_name
 from frappe.utils import add_days, cint, date_diff, flt, fmt_money, formatdate, get_fullname, getdate, nowdate
+from frappe.utils.caching import request_cache
 
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES, PETTY_CASH_DISBURSE_ROLES
 from buildsuite_core.utils.send_back import (
@@ -207,6 +214,131 @@ APPROVE_LABEL = {"sco": "Approve", "boq": "Approve", "mb": "Certify", "expense":
 SEND_BACK_LABEL = {"sco": "Reject"}  # everything else: "Send back"
 
 
+# --------------------------------------------------------------------------------------------- #
+# kinds from installed apps (SDK 1.15)
+# --------------------------------------------------------------------------------------------- #
+
+APP_KINDS_HOOK = "buildsuite_review_kinds"
+
+
+def _skip(source, key, why):
+	"""A kind an app declared that Review cannot use: say why in the log, and leave it out."""
+	frappe.logger("buildsuite_core").warning(
+		f"Review: skipped the approval kind {key!r} from {source}: {why}"
+	)
+
+
+def _app_spec(kind, source, taken_keys, taken_doctypes):
+	"""The SPEC entry for one kind an app declared, or None (logged) when it cannot be used."""
+	key = kind.get("key") if isinstance(kind, dict) else None
+	if not key or not isinstance(key, str) or ":" in key:
+		return _skip(source, key, "a kind needs a key, without a colon")
+	if key in SPEC or key in taken_keys:
+		return _skip(source, key, "the key is already a Review kind")
+	doctype = kind.get("doctype")
+	if not doctype or not isinstance(doctype, str) or not frappe.db.exists("DocType", doctype):
+		return _skip(source, key, f"there is no document type {doctype!r}")
+	if doctype in taken_doctypes:
+		return _skip(source, key, f"{doctype} is already a Review kind")
+	if not get_workflow_name(doctype):
+		return _skip(source, key, f"no active workflow governs {doctype}")
+	meta = frappe.get_meta(doctype)
+	if meta.istable or meta.issingle:
+		return _skip(source, key, f"{doctype} is a child table or a single")
+	field = state_field(doctype)
+
+	by = kind.get("by") or "owner"
+	if by != "owner" and not meta.has_field(by):
+		_skip(source, key, f"{doctype} has no field {by!r}: the requester is the record's owner")
+		by = "owner"
+	title_field = kind.get("title_field") or meta.title_field
+	if title_field and not meta.has_field(title_field):
+		title_field = None
+
+	fields = ["name", "owner", "modified", field, by, title_field]
+	fields += [f for f in ("project", "company") if meta.has_field(f)]
+	fields += [f for f in kind.get("fields") or [] if isinstance(f, str) and meta.has_field(f)]
+
+	route = kind.get("route")
+	try:
+		ok = isinstance(route, str) and route.startswith("/") and route.format(name="x")
+	except (KeyError, IndexError, ValueError):
+		ok = False
+	if not ok:
+		if route:
+			_skip(source, key, f"the route {route!r} is not a path with {{name}}: the generic record view")
+		route = "/records/" + quote(doctype, safe="") + "/{name}"
+
+	checks = kind.get("checks")
+	return {
+		"doctype": doctype,
+		"label": kind.get("label") or doctype,
+		"one": kind.get("one") or doctype,
+		"workflow": True,
+		"waiting": {},
+		"fields": list(dict.fromkeys(f for f in fields if f)),
+		"by": by,
+		"route": route,
+		"title_field": title_field,
+		"state_field": field,
+		"checks": checks if isinstance(checks, str) else None,
+		"app": source,
+	}
+
+
+HOOK_ERROR_LOG_EVERY = 3600  # seconds
+
+
+def _log_hook_error(path, title):
+	"""Log a broken approval-kinds hook at most once an hour per hook: Review reads the hooks on
+	every request, and one Error Log per request would bury the log."""
+	key = f"bs_review_kinds_error:{path}"
+	if frappe.cache.get_value(key):
+		return
+	frappe.cache.set_value(key, 1, expires_in_sec=HOOK_ERROR_LOG_EVERY)
+	frappe.log_error(title)
+
+
+@request_cache
+def _app_specs():
+	"""{key: spec} for the kinds installed apps declare (hook buildsuite_review_kinds), worked out
+	once per request: hooks differ per site. A kind that cannot be used is left out and logged; a
+	hook that fails costs only its own kinds."""
+	specs = {}
+	taken_doctypes = {s["doctype"] for s in SPEC.values()}
+	for path in frappe.get_hooks(APP_KINDS_HOOK) or []:
+		try:
+			declared = frappe.get_attr(path)() or []
+		except Exception:
+			_log_hook_error(path, f"Review: the approval kinds hook {path} failed")
+			continue
+		for kind in declared:
+			try:
+				spec = _app_spec(kind, path, specs, taken_doctypes)
+			except Exception:
+				_log_hook_error(path, f"Review: an approval kind from {path} could not be read")
+				continue
+			if spec:
+				specs[kind["key"]] = spec
+				taken_doctypes.add(spec["doctype"])
+	return specs
+
+
+def review_kinds():
+	"""Every Review kind on this site: Core's, then the installed apps'."""
+	return KINDS + tuple(_app_specs())
+
+
+def kind_spec(kind):
+	"""The SPEC entry of a kind, Core's or an app's (KeyError for an unknown kind)."""
+	return SPEC[kind] if kind in SPEC else _app_specs()[kind]
+
+
+def _require_kind(kind):
+	if kind not in review_kinds():
+		frappe.throw(_("Unknown kind {0}").format(kind))
+
+
 def _no_actions():
 	return {
 		"approve": None,
@@ -245,7 +377,7 @@ def _actions(kind, doc):
 	"""{approve, send_back, finish_in_core} for the user on this record (labels), plus the workflow
 	action names behind them for the workflow kinds."""
 	out = _no_actions()
-	if SPEC[kind].get("workflow"):
+	if kind_spec(kind).get("workflow"):
 		approve, reject = decision_actions(doc)
 		if approve:
 			out["approve"], out["approve_action"] = _(approve), approve
@@ -278,12 +410,16 @@ def _actionable(actions):
 
 def _readable(kind):
 	try:
-		return frappe.has_permission(SPEC[kind]["doctype"], "read")
+		return frappe.has_permission(kind_spec(kind)["doctype"], "read")
 	except Exception:
 		return False
 
 
-def _company_filter(filters):
+def _company_filter(filters, doctype=None):
+	"""The working company's filter, on a document type that has a company (all of Core's kinds do;
+	an app's kind may not)."""
+	if doctype and not frappe.get_meta(doctype).has_field("company"):
+		return filters
 	try:
 		from buildsuite_core.utils.project import company_scope
 
@@ -296,13 +432,13 @@ def _company_filter(filters):
 
 
 def _rows(kind, filters, limit=SCAN_LIMIT):
-	spec = SPEC[kind]
+	spec = kind_spec(kind)
 	if not _readable(kind):
 		return []
 	try:
 		return frappe.get_list(
 			spec["doctype"],
-			filters=_company_filter(filters),
+			filters=_company_filter(filters, spec["doctype"]),
 			fields=spec["fields"],
 			order_by="modified desc",
 			limit=limit,
@@ -317,13 +453,13 @@ def _sent_back_held(kind, rows):
 	until it is edited again."""
 	if kind not in ("mb", "expense"):
 		return set()
-	return held_since_send_back(SPEC[kind]["doctype"], rows)
+	return held_since_send_back(kind_spec(kind)["doctype"], rows)
 
 
 def _waiting(kind, states=None):
 	"""The filters for "waiting for a decision"; None when nothing of this kind can be waiting.
 	Workflow kinds: in one of `states` (default: every review state of the active workflow)."""
-	spec = SPEC[kind]
+	spec = kind_spec(kind)
 	if not spec.get("workflow"):
 		return dict(spec["waiting"])
 	if states is None:
@@ -353,7 +489,7 @@ def _mine(kind):
 	gate = _role_gate(kind)
 	if gate is False:
 		return []
-	spec = SPEC[kind]
+	spec = kind_spec(kind)
 	filters = _waiting(kind, my_review_states(spec["doctype"], _roles()) if spec.get("workflow") else None)
 	if filters is None:
 		return []
@@ -364,9 +500,9 @@ def _mine(kind):
 		if row.name in held:
 			continue
 		doc = None
-		if kind in ("mr", "stage", "mb"):
+		if spec.get("workflow") or kind == "mb":
 			try:
-				doc = frappe.get_doc(SPEC[kind]["doctype"], row.name)
+				doc = frappe.get_doc(kind_spec(kind)["doctype"], row.name)
 			except Exception:
 				continue
 		actions = _actions(kind, doc or row)
@@ -380,7 +516,7 @@ def _others(kind):
 	filters = _waiting(kind)
 	if filters is None:
 		return []
-	filters[SPEC[kind]["by"]] = frappe.session.user
+	filters[kind_spec(kind)["by"]] = frappe.session.user
 	return [(row, None, _no_actions()) for row in _rows(kind, filters)]
 
 
@@ -397,7 +533,7 @@ def _done_today():
 			seen.add((kind, name))
 			done.append((kind, name, what))
 
-	kind_of = {SPEC[k]["doctype"]: k for k in KINDS}
+	kind_of = {kind_spec(k)["doctype"]: k for k in review_kinds()}
 	for c in frappe.get_all(
 		"Comment",
 		filters={
@@ -731,8 +867,22 @@ def _expense_checks(row):
 	return checks
 
 
+def _app_checks(kind, doc):
+	"""An app kind's checks: its own function, fn(doc) -> [{"ok": bool, "text": str}]."""
+	path = kind_spec(kind).get("checks")
+	if not path or doc is None:
+		return []
+	return [
+		_check(c.get("ok"), str(c.get("text") or ""))
+		for c in frappe.get_attr(path)(doc) or []
+		if isinstance(c, dict) and c.get("text")
+	]
+
+
 def _checks(kind, row, doc, lines=None):
 	try:
+		if kind not in SPEC:
+			return _app_checks(kind, doc)
 		if kind == "mr":
 			return _mr_checks(doc, lines if lines is not None else _mr_lines(doc))
 		if kind == "stage":
@@ -763,7 +913,7 @@ def _mr_title(doc):
 
 
 def _item(kind, row, doc, actions, project_names, with_checks=True, sub=None):
-	spec = SPEC[kind]
+	spec = kind_spec(kind)
 	by = row.get(spec["by"]) or row.get("owner")
 	urgent = False
 	title, line = row.name, ""
@@ -794,6 +944,11 @@ def _item(kind, row, doc, actions, project_names, with_checks=True, sub=None):
 	elif kind == "petty":
 		title = row.purpose or row.name
 		line = _money(row.amount, row.company)
+	elif kind not in SPEC:
+		# An app's kind: its title field and the workflow state, like a stage plan.
+		title = (row.get(spec["title_field"]) if spec["title_field"] else None) or row.name
+		state = row.get(spec["state_field"])
+		line = _(state) if state else ""
 	checks = _checks(kind, row, doc, lines if kind == "mr" else None) if with_checks else []
 	to_decide = [c for c in checks if not c["ok"]]
 	item = {
@@ -813,9 +968,9 @@ def _item(kind, row, doc, actions, project_names, with_checks=True, sub=None):
 		"checks": checks,
 		"to_decide": len(to_decide),
 		"clean": with_checks and not to_decide,
-		"state": row.get("workflow_state") or row.get("status"),
+		"state": row.get(spec.get("state_field") or "workflow_state") or row.get("status"),
 		"actions": actions,
-		"route": spec["route"].format(name=row.name),
+		"route": spec["route"].format(name=quote(row.name, safe="") if kind not in SPEC else row.name),
 	}
 	if kind == "mr" and with_checks and lines is not None:
 		item["lines"] = lines
@@ -837,7 +992,7 @@ def get_review_count() -> int:
 	cached = frappe.cache.get_value(_count_key())
 	if cached is not None:
 		return cint(cached)
-	n = sum(len(_mine(kind)) for kind in KINDS)
+	n = sum(len(_mine(kind)) for kind in review_kinds())
 	frappe.cache.set_value(_count_key(), n, expires_in_sec=COUNT_TTL)
 	return n
 
@@ -868,15 +1023,15 @@ def get_review_queue(
 	waited longest, the prototype's order). Either applies to the whole scope before the cut, so
 	appended pages read on from each other."""
 	scope = scope if scope in ("mine", "others", "done") else "mine"
-	if kind and kind not in KINDS:
-		frappe.throw(_("Unknown kind {0}").format(kind))
+	if kind:
+		_require_kind(kind)
 
 	collected = []  # (kind, row, doc, actions, sub)
 	if scope == "mine":
-		for k in KINDS:
+		for k in review_kinds():
 			collected += [(k, r, d, a, None) for r, d, a in _mine(k)]
 	elif scope == "others":
-		for k in KINDS:
+		for k in review_kinds():
 			collected += [(k, r, d, a, _("Waiting on the approver")) for r, d, a in _others(k)]
 	else:
 		by_kind = {}
@@ -941,7 +1096,9 @@ def get_review_queue(
 		"total": len(entries),
 		"has_more": len(entries) > start + len(page),
 		"kinds": [
-			{"kind": k, "label": _(SPEC[k]["label"]), "count": kinds[k]} for k in KINDS if kinds.get(k)
+			{"kind": k, "label": _(kind_spec(k)["label"]), "count": kinds[k]}
+			for k in review_kinds()
+			if kinds.get(k)
 		],
 		"counts": {"mine": get_review_count()},
 	}
@@ -950,9 +1107,8 @@ def get_review_queue(
 @frappe.whitelist()
 def get_review_item(kind: str, name: str) -> dict:
 	"""One item with its checks (and, for a material request, its lines with what is at site)."""
-	if kind not in KINDS:
-		frappe.throw(_("Unknown kind {0}").format(kind))
-	spec = SPEC[kind]
+	_require_kind(kind)
+	spec = kind_spec(kind)
 	doc = frappe.get_doc(spec["doctype"], name)
 	doc.check_permission("read")
 	row = frappe._dict({f: doc.get(f) for f in spec["fields"]})
@@ -969,9 +1125,8 @@ def get_review_item(kind: str, name: str) -> dict:
 def decide(kind: str, name: str, decision: str, reason: str | None = None) -> dict:
 	"""Approve (certify, verify) or send back one item, through the kind's own Core endpoint;
 	those enforce who may, this only refuses early what the item's actions already rule out."""
-	if kind not in KINDS:
-		frappe.throw(_("Unknown kind {0}").format(kind))
-	spec = SPEC[kind]
+	_require_kind(kind)
+	spec = kind_spec(kind)
 	doc = frappe.get_doc(spec["doctype"], name)
 	doc.check_permission("read")
 	actions = _actions(kind, doc)
@@ -980,7 +1135,7 @@ def decide(kind: str, name: str, decision: str, reason: str | None = None) -> di
 	if decision == "approve":
 		if not actions["approve"]:
 			frappe.throw(_("You cannot approve this {0}.").format(what.lower()), frappe.PermissionError)
-		if kind in ("mr", "stage"):
+		if spec.get("workflow"):
 			from buildsuite_core.api.workflow import apply_action
 
 			apply_action(spec["doctype"], name, actions["approve_action"])
@@ -1007,7 +1162,13 @@ def decide(kind: str, name: str, decision: str, reason: str | None = None) -> di
 		if not actions["send_back"]:
 			frappe.throw(_("You cannot send this {0} back.").format(what.lower()), frappe.PermissionError)
 		reason = require_reason(reason)
-		if kind == "mr":
+		if kind not in SPEC:
+			# An app's kind: the workflow's send-back action, the reason as a comment and a to-do.
+			from buildsuite_core.api.workflow import apply_action
+
+			apply_action(spec["doctype"], name, actions["send_back_action"])
+			record_send_back(doc, reason, doc.get(spec["by"]) or doc.owner, what)
+		elif kind == "mr":
 			from buildsuite_core.api.material_request import send_back_material_request
 
 			send_back_material_request(name, reason)
@@ -1056,9 +1217,8 @@ def decide(kind: str, name: str, decision: str, reason: str | None = None) -> di
 @frappe.whitelist(methods=["POST"])
 def ask_requester(kind: str, name: str, note: str | None = None) -> dict:
 	"""Put a question on the requester's to-do list; the item stays in Review."""
-	if kind not in KINDS:
-		frappe.throw(_("Unknown kind {0}").format(kind))
-	spec = SPEC[kind]
+	_require_kind(kind)
+	spec = kind_spec(kind)
 	doc = frappe.get_doc(spec["doctype"], name)
 	doc.check_permission("read")
 	by = doc.get(spec["by"]) or doc.owner

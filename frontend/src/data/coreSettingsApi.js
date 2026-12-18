@@ -22,6 +22,8 @@ export const setMultiCompanyEnabled = (enabled) =>
 	call("set_multi_company_enabled", { enabled: enabled ? 1 : 0 });
 // Petty Cash Account — the configurable Cash/Bank float petty cash and expenses post to/from.
 export const setPettyCashAccount = (account) => call("set_petty_cash_account", { account });
+// Review thresholds (%): { review_rate_tolerance, review_scope_change_share }. Empty or 0 = 5%.
+export const setReviewThresholds = (thresholds) => call("set_review_thresholds", thresholds);
 export const setProjectNaming = (projectNaming) =>
 	call("set_project_naming", { project_naming: projectNaming });
 // Naming mode + series options for the New Project form (available to any user).

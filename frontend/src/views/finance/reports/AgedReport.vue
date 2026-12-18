@@ -17,6 +17,9 @@ const BUCKETS = ["Current", "0-30", "31-60", "61-90", "90+"];
 
 const allRecv = ref([]);
 const allPay = ref([]);
+// The Director, the Accountant and the admins get the whole company; anyone else who may open the
+// report (the PM) gets their own projects' invoices and bills (finance_report.receivables_and_payables).
+const projectsOnly = ref(false);
 const loading = ref(true);
 const error = ref("");
 
@@ -25,6 +28,7 @@ onMounted(async () => {
 		const d = await getReceivablesPayables();
 		allRecv.value = d.receivables || [];
 		allPay.value = d.payables || [];
+		projectsOnly.value = d.scope === "projects";
 	} catch (e) {
 		error.value = e.message || __("Failed to load.");
 	} finally {
@@ -96,6 +100,9 @@ const shownCount = computed(
 		</div>
 		<div v-else-if="error" class="text-sm text-danger-600 py-10 text-center">{{ error }}</div>
 		<div v-else class="space-y-6">
+			<p v-if="projectsOnly" class="text-[11px] text-ink-500 print:hidden">
+				{{ __("Your projects only.") }}
+			</p>
 			<ReportFilters
 				:active="anyFilter"
 				:shown="shownCount"

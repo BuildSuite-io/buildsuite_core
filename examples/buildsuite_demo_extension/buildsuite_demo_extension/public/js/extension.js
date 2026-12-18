@@ -79,9 +79,9 @@ export default function register(sdk) {
 		icon: "🧩",
 	});
 
-	// 4. Wrap a Core page: Data Tools gets a notice above it, the Core view renders unchanged below.
-	const DataToolsFrame = {
-		name: "DemoDataToolsFrame",
+	// 4. Wrap a Core page: Core Settings gets a notice above it, the Core view renders unchanged below.
+	const CoreSettingsFrame = {
+		name: "DemoCoreSettingsFrame",
 		inheritAttrs: false,
 		props: { original: { type: Object, required: true } },
 		setup(props, { attrs }) {
@@ -101,7 +101,7 @@ export default function register(sdk) {
 			];
 		},
 	};
-	sdk.views.wrap("settings-data", DataToolsFrame);
+	sdk.views.wrap("settings-core", CoreSettingsFrame);
 
 	// 5. Replace a Core page: the app-icon diagnostics page becomes a page from this app.
 	sdk.views.override("settings-app-icon-diagnostics", {
