@@ -109,6 +109,23 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("saves a Milestone whose due date is before the old start", () => {
+		seedTask("2027-01-10", "2027-02-10").then(({ task }) => {
+			openTask(task);
+			cy.contains("button", /^\s*Edit\s*$/).click();
+			cy.get('[data-field="task_type"] select').select("Milestone");
+			cy.get('[data-field="end_date"] input').clear().type("2027-01-05");
+			cy.contains("footer button", "Save").click();
+			cy.contains("Task updated").should("be.visible");
+			cy.request(`/api/resource/Task/${task}`)
+				.its("body.data")
+				.should((d) => {
+					expect(d.exp_start_date.slice(0, 10)).to.eq("2027-01-05");
+					expect(d.exp_end_date.slice(0, 10)).to.eq("2027-01-05");
+				});
+		});
+	});
+
 	after(() => {
 		cy.login();
 		withCsrf((token) =>

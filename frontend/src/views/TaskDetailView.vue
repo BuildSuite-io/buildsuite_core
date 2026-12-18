@@ -350,17 +350,13 @@ async function startEdit() {
 	editing.value = true;
 }
 async function saveEdit() {
-	const endErr = endBeforeStartError(form.value.startDate, form.value.endDate);
+	// A Milestone saves on its due date (its start collapses onto it), so check that date, not the
+	// Start the dialog hides for a Milestone.
+	const start = form.value.task_type === "Milestone" ? form.value.endDate : form.value.startDate;
+	const endErr = endBeforeStartError(start, form.value.endDate);
 	const b = await fetchProjectBounds(task.value?.projectId);
 	const boundsErr =
-		endErr ||
-		outOfParentBoundsError(
-			form.value.startDate,
-			form.value.endDate,
-			b.start,
-			b.end,
-			"project"
-		);
+		endErr || outOfParentBoundsError(start, form.value.endDate, b.start, b.end, "project");
 	if (boundsErr) {
 		setEditErrors(
 			boundsErr.startsWith("Start") ? { startDate: boundsErr } : { endDate: boundsErr }
