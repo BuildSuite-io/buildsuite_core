@@ -193,8 +193,9 @@ def disbursement_date_for(date=None, request_date=None):
 
 
 def post_disbursement_journal_entry(doc):
-	"""Build + submit the disbursement JE and return its name."""
-	amount = flt(doc.amount)
+	"""Build + submit the disbursement JE and return its name. Posts the amount actually paid
+	(paid_amount, which equals the requested amount unless the payer changed it)."""
+	amount = flt(doc.get("paid_amount") or doc.amount)
 	if amount <= 0:
 		frappe.throw(_("Disbursement amount must be greater than zero."))
 

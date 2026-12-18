@@ -22,6 +22,7 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
@@ -260,13 +261,25 @@ async function submitDirect() {
 
 // --- disburse modal ---
 // `paidOn`: the day the cash was paid — today unless the accountant says otherwise.
+// `paidAmount` starts at the requested amount and is editable; when it differs, a reason is required.
 const disb = reactive({
 	open: false,
 	row: null,
 	paidFrom: "",
 	paidOn: localToday(),
+	paidAmount: 0,
+	reason: "",
 	accounts: [],
 	saving: false,
+});
+const disbAmountChanged = computed(
+	() => !!disb.row && Number(disb.paidAmount) !== Number(disb.row.amount)
+);
+const disbAmountHint = computed(() => {
+	const requested = fmtINR(disb.row?.amount);
+	return Number(disb.paidAmount) < Number(disb.row?.amount)
+		? __("Less than the {0} requested. The reason is kept on the request.", [requested])
+		: __("More than the {0} requested. The reason is kept on the request.", [requested]);
 });
 async function openDisburse(row) {
 	Object.assign(disb, {
@@ -274,6 +287,8 @@ async function openDisburse(row) {
 		row,
 		paidFrom: "",
 		paidOn: localToday(),
+		paidAmount: row.amount,
+		reason: "",
 		accounts: [],
 		saving: false,
 	});
@@ -287,11 +302,22 @@ async function openDisburse(row) {
 }
 async function confirmDisburse() {
 	if (!disb.paidFrom) return showToast(__("Pick the account to pay from."), "error");
+	if (!(Number(disb.paidAmount) > 0)) return showToast(__("Enter the amount paid."), "error");
+	const reason = disb.reason.trim();
+	if (disbAmountChanged.value && !reason)
+		return showToast(__("Give a reason for changing the amount."), "error");
 	const dateIssue = disbursementDateIssue(disb.paidOn, { requestDate: disb.row?.request_date });
 	if (dateIssue) return showToast(dateIssue, "error");
 	disb.saving = true;
 	try {
-		await disbursePettyCash(disb.row.name, disb.paidFrom, disb.paidOn);
+		await disbursePettyCash(
+			disb.row.name,
+			disb.paidFrom,
+			disb.paidOn,
+			undefined,
+			disbAmountChanged.value ? Number(disb.paidAmount) : undefined,
+			disbAmountChanged.value ? reason : undefined
+		);
 		disb.open = false;
 		refreshList();
 		loadBalances();
@@ -771,7 +797,35 @@ const breadcrumbs = [
 						)
 					}}
 				</p>
-				<DeskField :label="__('Pay from')" required>
+				<DeskField
+					:label="__('Amount paid')"
+					required
+					:hint="__('The amount requested unless you pay a different one.')"
+				>
+					<DeskInput
+						v-model.number="disb.paidAmount"
+						type="number"
+						min="0"
+						data-test="pc-disburse-amount"
+					/>
+				</DeskField>
+				<DeskField
+					v-if="disbAmountChanged"
+					:label="__('Reason for changing the amount')"
+					required
+					class="mt-3"
+					:hint="disbAmountHint"
+				>
+					<DeskTextarea
+						v-model="disb.reason"
+						:rows="2"
+						:placeholder="
+							__('e.g. Only ₹3,000 in the site cash box; balance next week')
+						"
+						data-test="pc-disburse-reason"
+					/>
+				</DeskField>
+				<DeskField :label="__('Pay from')" required class="mt-3">
 					<DeskSelect v-model="disb.paidFrom">
 						<option value="" disabled>{{ __("Bank / Cash account…") }}</option>
 						<option v-for="a in disb.accounts" :key="a.name" :value="a.name">
