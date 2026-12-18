@@ -766,6 +766,17 @@ CUSTOM_FIELD = {
 	],
 	"Supplier": [
 		{
+			# What a regular supplier sells (several trades). Drives the trade filter when picking a
+			# supplier on an RFQ or a Purchase Order.
+			"fieldname": "custom_trades",
+			"fieldtype": "Table MultiSelect",
+			"label": "Trades",
+			"options": "Supplier Trade",
+			"insert_after": "supplier_type",
+			"description": "What this supplier sells. Used to filter suppliers when picking one on an order.",
+			"module": "BuildSuite Core",
+		},
+		{
 			# Subcontractors are Suppliers of type "Subcontractor" (set via property setter).
 			# Their construction trade lives here; shown only for that type.
 			"fieldname": "custom_trade",

@@ -5,7 +5,7 @@
 // email, and the terms. Honors ?mr=<id> to raise it from a submitted Material Request: the
 // project, the required date and every line come across, and each line stays linked to the
 // request line it came from. Saved via save_request_for_quotation.
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { showToast } from "@/utils/appToast";
@@ -27,10 +27,12 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import DeskSelect from "@/components/desk/DeskSelect.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
 import PartyFormModal from "@/views/finance/PartyFormModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useSupplierTrades } from "@/composables/useSupplierTrades";
 import { getDefaultTerms } from "@/data/termsApi";
 import { __ } from "@/utils/translate";
 
@@ -79,11 +81,15 @@ const editorKey = ref(0);
 
 // ---- suppliers: picked from the master; contact + email are copied in and stay editable ----
 const supplierPick = ref("");
-const supplierFilters = computed(() =>
-	form.value.suppliers.length
+// Picking a trade narrows the supplier picker to the suppliers that sell it.
+const supplierTrades = useSupplierTrades();
+onMounted(() => supplierTrades.load().catch(() => {}));
+const supplierFilters = computed(() => [
+	...(form.value.suppliers.length
 		? [["name", "not in", form.value.suppliers.map((s) => s.supplier)]]
-		: []
-);
+		: []),
+	...supplierTrades.supplierFilter.value,
+]);
 async function addSupplierRow(supplier) {
 	supplierPick.value = "";
 	if (!supplier || form.value.suppliers.some((s) => s.supplier === supplier)) return;
@@ -118,6 +124,7 @@ async function onSupplierSave(payload) {
 	try {
 		const res = await addSupplier(payload);
 		supplierModalOpen.value = false;
+		supplierTrades.load().catch(() => {});
 		await addSupplierRow(res.name);
 	} catch (err) {
 		supplierModalError.value = err.message || __("Could not create the supplier.");
@@ -474,21 +481,37 @@ const saveLabel = computed(() =>
 						</tbody>
 					</table>
 				</div>
-				<div class="mt-2 max-w-sm">
-					<DeskLinkPicker
-						:model-value="supplierPick"
-						doctype="Supplier"
-						label-field="supplier_name"
-						value-field="name"
-						:search-fields="['supplier_name', 'name']"
-						:filters="supplierFilters"
-						:placeholder="__('+ Add supplier…')"
-						:allow-create="canCreate('supplier')"
-						:create-label="__('supplier')"
-						data-test="rfq-add-supplier"
-						@update:model-value="addSupplierRow"
-						@create="openSupplierCreate"
-					/>
+				<div class="mt-2 flex flex-wrap items-center gap-2">
+					<DeskSelect
+						v-model="supplierTrades.selectedTrade.value"
+						class="w-56"
+						data-test="rfq-trade-filter"
+					>
+						<option value="">{{ __("All trades") }}</option>
+						<option
+							v-for="o in supplierTrades.tradeOptions.value"
+							:key="o.trade"
+							:value="o.trade"
+						>
+							{{ o.trade }} ({{ o.count }})
+						</option>
+					</DeskSelect>
+					<div class="max-w-sm flex-1 min-w-[14rem]">
+						<DeskLinkPicker
+							:model-value="supplierPick"
+							doctype="Supplier"
+							label-field="supplier_name"
+							value-field="name"
+							:search-fields="['supplier_name', 'name']"
+							:filters="supplierFilters"
+							:placeholder="__('+ Add supplier…')"
+							:allow-create="canCreate('supplier')"
+							:create-label="__('supplier')"
+							data-test="rfq-add-supplier"
+							@update:model-value="addSupplierRow"
+							@create="openSupplierCreate"
+						/>
+					</div>
 				</div>
 				<p v-if="errors.suppliers" class="text-xs text-danger-700 mt-1">
 					{{ errors.suppliers }}
@@ -676,6 +699,8 @@ const saveLabel = computed(() =>
 			:title="__('New Supplier')"
 			:type-label="__('Supplier type')"
 			:type-options="SUPPLIER_TYPES"
+			show-trades
+			:trade-options="supplierTrades.allTrades.value"
 			:initial="supplierModalInitial"
 			:server-error="supplierModalError"
 			@save="onSupplierSave"
