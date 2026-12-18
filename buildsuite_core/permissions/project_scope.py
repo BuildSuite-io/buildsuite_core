@@ -43,6 +43,14 @@ Users who see every project (Administrator, System Manager, a persona set to "Al
 users, whom ERPNext's portal rules already confine to their own party. hooks.py wires every
 registered doctype to scope_query_conditions / scope_has_permission.
 
+Site rules (Project Scope Settings, Desk): an admin scopes any other doctype whose own `project`
+field links to Project. Each enabled rule is one more entry with paths ("owner", "project") and its
+own `unlinked`, read from the cache (SITE_RULES_CACHE_KEY, cleared when the settings are saved). A
+wildcard hook ("*" in hooks.py, site_rule_query_conditions / site_rule_has_permission) applies them,
+returning straight away for any doctype that has no rule. A doctype the code registry routes through
+(a reverse path's source) stays here in code: a rule can be switched off, and the scoping that
+passes through it would then open up.
+
 New dependency access = a registry path here + a row in docs/permission-exceptions.md.
 """
 
@@ -66,6 +74,8 @@ VISIBLE = "visible"
 
 QUERY_HOOK = "buildsuite_core.permissions.project_scope.scope_query_conditions"
 HAS_PERMISSION_HOOK = "buildsuite_core.permissions.project_scope.scope_has_permission"
+SITE_RULE_QUERY_HOOK = "buildsuite_core.permissions.project_scope.site_rule_query_conditions"
+SITE_RULE_HAS_PERMISSION_HOOK = "buildsuite_core.permissions.project_scope.site_rule_has_permission"
 
 # The roles that maintain a party master see all of it, and what hangs off it (its addresses and
 # contacts): they create the supplier a new order goes to, or the customer a new project is for,
@@ -230,6 +240,81 @@ _PATHS = _validate_registry(REGISTRY)
 
 
 # --------------------------------------------------------------------------------------------- #
+# Site rules (Project Scope Settings)
+# --------------------------------------------------------------------------------------------- #
+SETTINGS_DOCTYPE = "Project Scope Settings"
+RULE_DOCTYPE = "Project Scope Rule"
+SITE_RULES_CACHE_KEY = "bs_project_scope_site_rules"
+_SITE_RULE_PATHS = tuple(parse_path(p) for p in ("owner", "project"))
+# The rule's "Records without a project" option, as the registry's `unlinked`.
+UNLINKED_OPTIONS = {"Hidden": HIDDEN, "Visible": VISIBLE}
+
+
+def has_project_link(doctype):
+	"""Whether `doctype`'s own `project` field (standard or custom) is a Link to Project."""
+	df = frappe.get_meta(doctype).get_field("project")
+	return bool(df and df.fieldtype == "Link" and df.options == PROJECT)
+
+
+def site_rules():
+	"""{doctype: HIDDEN | VISIBLE} for every enabled site rule, cached until the settings change."""
+	rules = frappe.cache.get_value(SITE_RULES_CACHE_KEY)
+	if rules is None:
+		rules = _load_site_rules()
+		frappe.cache.set_value(SITE_RULES_CACHE_KEY, rules)
+	return rules
+
+
+def clear_site_rules_cache():
+	frappe.cache.delete_value(SITE_RULES_CACHE_KEY)
+
+
+def _load_site_rules():
+	if not frappe.db.table_exists(RULE_DOCTYPE):  # before the migrate that adds it
+		return {}
+	rule = frappe.qb.DocType(RULE_DOCTYPE)
+	rows = (
+		frappe.qb.from_(rule)
+		.select(rule.document_type, rule.records_without_project)
+		.where(
+			(rule.parent == SETTINGS_DOCTYPE)
+			& (rule.parenttype == SETTINGS_DOCTYPE)
+			& (rule.parentfield == "rules")
+			& (rule.enabled == 1)
+		)
+		.run(as_dict=True)
+	)
+	rules = {}
+	for row in rows:
+		doctype = row.document_type
+		# A rule the code registry took over, or whose doctype or project field has gone (an app
+		# removed), is skipped: one stale row must not break every list on the site.
+		if not doctype or doctype in REGISTRY or not frappe.db.exists("DocType", doctype):
+			continue
+		if not has_project_link(doctype):
+			continue
+		rules[doctype] = UNLINKED_OPTIONS.get(row.records_without_project, HIDDEN)
+	return rules
+
+
+def scoped_doctypes():
+	"""Every doctype the registry narrows: the code entries and the enabled site rules."""
+	return (*REGISTRY, *site_rules())
+
+
+def _is_registered(doctype):
+	return doctype in REGISTRY or doctype in site_rules()
+
+
+def _paths(doctype):
+	return _PATHS[doctype] if doctype in REGISTRY else _SITE_RULE_PATHS
+
+
+def _unlinked(doctype):
+	return REGISTRY[doctype]["unlinked"] if doctype in REGISTRY else site_rules().get(doctype, HIDDEN)
+
+
+# --------------------------------------------------------------------------------------------- #
 # Who is narrowed, and how
 # --------------------------------------------------------------------------------------------- #
 class _Ctx:
@@ -279,6 +364,7 @@ def _context(user):
 	exempt = {doctype for doctype, by in MAINTAINER_ROLES.items() if roles & set(by)}
 	if sees_every_projects_documents(user):
 		exempt.update(COMPANY_WIDE_DOCTYPES)
+		exempt.update(site_rules())
 	listed = {doctype for doctype, by in PICKER_ROLES.items() if roles & set(by)}
 	# (A picker's own list is unscoped; what it reaches still goes through the compiler below.)
 	return _Ctx(exempt, _lead_mode(user), listed)
@@ -287,7 +373,7 @@ def _context(user):
 def is_narrowed(doctype, user=None):
 	"""Whether `user`'s view of `doctype` is narrowed by the registry."""
 	ctx = _context(user or frappe.session.user)
-	return bool(ctx) and doctype in REGISTRY and doctype not in ctx.listed
+	return bool(ctx) and _is_registered(doctype) and doctype not in ctx.listed
 
 
 # --------------------------------------------------------------------------------------------- #
@@ -365,9 +451,9 @@ class _Compiler:
 		if doctype in stack:  # a cycle reaches nothing new
 			return _FALSE
 		stack = (*stack, doctype)
-		paths = _PATHS[doctype]
+		paths = _paths(doctype)
 		reach = _or(*(self.path(doctype, table, p, stack) for p in paths))
-		if top and REGISTRY[doctype]["unlinked"] == VISIBLE:
+		if top and _unlinked(doctype) == VISIBLE:
 			reach = _or(reach, self.unlinked(doctype, table, paths))
 		return reach
 
@@ -520,13 +606,14 @@ def _render(criterion):
 	return "(" + criterion.get_sql(quote_char=quote, with_namespace=True, subquery=True) + ")"
 
 
-# Compiled conditions, per site, doctype and shape (_Ctx.key). The registry is code, so an entry
-# only goes stale when the code changes (a restart).
+# Compiled conditions, per site, doctype, shape (_Ctx.key) and `unlinked`. The registry is code, so
+# an entry only goes stale when the code changes (a restart); a site rule's condition depends only
+# on its own `unlinked`, which is in the key.
 _COMPILED = {}
 
 
 def _compiled(doctype, ctx):
-	key = (frappe.local.site, doctype, ctx.key)
+	key = (frappe.local.site, doctype, ctx.key, _unlinked(doctype))
 	if key not in _COMPILED:
 		reach = _Compiler(ctx, _user_term()()).record(doctype, frappe.qb.DocType(doctype), top=True)
 		_COMPILED[key] = reach if isinstance(reach, str) else _render(reach)
@@ -550,7 +637,7 @@ def compile_all():
 def scope_query_conditions(user=None, doctype=None):
 	"""permission_query_conditions for every registered doctype (Frappe passes doctype=)."""
 	user = user or frappe.session.user
-	if doctype not in REGISTRY:
+	if not _is_registered(doctype):
 		return ""
 	ctx = _context(user)
 	if ctx is None or doctype in ctx.listed:
@@ -568,7 +655,7 @@ def scope_has_permission(doc, ptype=None, user=None):
 	may see. Never grants (Frappe only acts on False)."""
 	user = user or frappe.session.user
 	doctype = doc.get("doctype") if doc else None
-	if doctype not in REGISTRY:
+	if not _is_registered(doctype):
 		return True
 	ctx = _context(user)
 	if ctx is None or doctype in ctx.listed:
@@ -579,6 +666,23 @@ def scope_has_permission(doc, ptype=None, user=None):
 	# A record not saved yet is left to the DocPerms and the doctype's own validation: the registry
 	# narrows what a user sees and changes, not what they may raise.
 	return True
+
+
+def site_rule_query_conditions(user=None, doctype=None):
+	"""The wildcard ("*") permission_query_conditions: a site rule's doctype only. Runs for every
+	doctype on every list, so anything without a rule returns at once; the code registry's doctypes
+	have their own hook."""
+	if not doctype or doctype in REGISTRY or doctype not in site_rules():
+		return ""
+	return scope_query_conditions(user, doctype)
+
+
+def site_rule_has_permission(doc, ptype=None, user=None):
+	"""The wildcard ("*") has_permission: a site rule's doctype only (deny only, never grants)."""
+	doctype = doc.get("doctype") if doc else None
+	if not doctype or doctype in REGISTRY or doctype not in site_rules():
+		return True
+	return scope_has_permission(doc, ptype, user)
 
 
 def record_visible(doctype, name, user=None, ctx=None):

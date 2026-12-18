@@ -52,6 +52,27 @@ Document visibility, `PICKER_ROLES`), as the client decided on 2026-12-16:
   supplier whose address or contact reaches none of the user's projects is refused when ERPNext
   fills that address on the receipt (open item).
 
+### Site rules (Project Scope Settings, 2026-12-18)
+
+An administrator scopes any other doctype whose own `project` field (standard or custom) links to
+Project from the Desk (**Project Scope Settings**), with no code change. A rule adds the paths
+"created by the user" and `project`; "Records without a project" is Hidden (default) or Visible.
+Personas whose Document visibility is "All projects' documents" see every record. Rules only
+narrow: they never grant a read the DocPerms don't give.
+
+- **Subcontractor Bill** ships as a standard rule (install + patch `seed_project_scope_rules`, added
+  only where no row for it exists). A standard rule can be disabled, never removed, so the seed
+  never puts back one a site switched off.
+- A doctype can't be a rule when the code registry holds it (Subcontractor Work Order stays in code:
+  Supplier scoping passes through it) or when any app already narrows it with a permission hook of
+  its own (Task, Stock Entry, ...).
+- Wiring: one wildcard (`"*"`) `permission_query_conditions` and `has_permission` hook
+  (`project_scope.site_rule_query_conditions` / `site_rule_has_permission`), returning at once for a
+  doctype with no rule. Rules are cached (`SITE_RULES_CACHE_KEY`) and the cache is cleared when the
+  settings are saved, so a change applies without a restart.
+- Not filtered (as for the code registry): raw SQL, `frappe.qb` and `frappe.get_all` reads.
+  `supplier_bill.list_payables` and `payables_summary` now read as the user (`frappe.get_list`).
+
 ### Grants narrowed by the registry (patch `grant_scoped_dependency_access`, 2026-12-15)
 
 | Roles | Doctype | Rights | Why |

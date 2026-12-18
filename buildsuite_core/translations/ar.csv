@@ -420,6 +420,32 @@ Project ID,معرّف المشروع
 Project Manager,مدير المشروع
 Project Name,اسم المشروع
 Project Settings,إعدادات المشروع
+Project Scope Settings,إعدادات نطاق المشاريع
+Project Scope Rule,قاعدة نطاق المشاريع
+Scoped document types,أنواع المستندات المقيدة بالمشاريع
+Built in (always scoped),مدمجة (مقيدة دائمًا)
+Records Without a Project,السجلات بدون مشروع
+Document Type,نوع المستند
+Rules,القواعد
+Visible,ظاهر
+Why it is built in,سبب كونه مدمجًا
+These document types are scoped in code and can't be changed here.,أنواع المستندات هذه مقيدة في الشيفرة ولا يمكن تغييرها هنا.
+Row {0}: {1} is already in the list.,الصف {0}: {1} موجود بالفعل في القائمة.
+Row {0}: {1},الصف {0}: {1}
+{0} is a standard rule: disable it instead of removing it.,{0} قاعدة قياسية: عطّلها بدلًا من حذفها.
+A standard rule's document type cannot be changed.,لا يمكن تغيير نوع المستند لقاعدة قياسية.
+{0} is not a document type.,{0} ليس نوع مستند.
+"{0} is a child table, single or virtual document type.",{0} جدول فرعي أو نوع مستند مفرد أو افتراضي.
+{0} is already scoped by BuildSuite (built in).,{0} مقيد بالفعل بواسطة BuildSuite (مدمج).
+{0} already has its own permission rules.,{0} لديه بالفعل قواعد صلاحيات خاصة به.
+{0} has no Project field linking to Project.,{0} لا يحتوي على حقل مشروع مرتبط بالمشروع.
+Only an administrator can change project scope settings.,يمكن للمسؤول فقط تغيير إعدادات نطاق المشاريع.
+its item rows carry a project too,صفوف بنوده تحمل مشروعًا أيضًا
+it is reached through other documents,يُوصل إليه عبر مستندات أخرى
+other scoping passes through it,يمر عبره تقييد آخر
+scoped in code,مقيد في الشيفرة
+{0}: {1} now see only their projects' records.,{0}: أصبح {1} يرون سجلات مشاريعهم فقط.
+Who is narrowed,من تم تقييده
 Project Type,نوع المشروع
 Project budget (₹),ميزانية المشروع (₹)
 Project category,فئة المشروع

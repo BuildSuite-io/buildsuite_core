@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 13:00:00",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rules_section",
+  "rules",
+  "built_in_section",
+  "built_in_html"
+ ],
+ "fields": [
+  {
+   "fieldname": "rules_section",
+   "fieldtype": "Section Break",
+   "label": "Scoped document types",
+   "description": "Users who see only their projects (persona Project Visibility) also see only these document types' records on their projects, plus the records they created. A persona whose Document Visibility is \"All projects' documents\" still sees them all. This narrows what users see; it never grants access."
+  },
+  {
+   "fieldname": "rules",
+   "fieldtype": "Table",
+   "label": "Rules",
+   "options": "Project Scope Rule"
+  },
+  {
+   "fieldname": "built_in_section",
+   "fieldtype": "Section Break",
+   "label": "Built in (always scoped)"
+  },
+  {
+   "fieldname": "built_in_html",
+   "fieldtype": "HTML",
+   "label": "Built In"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-18 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "BuildSuite Core",
+ "name": "Project Scope Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "BuildSuite Administrator",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -209,6 +209,14 @@ for _doctype in _project_scope.SCOPED_DOCTYPES:
 	)
 	has_permission[_doctype] = _with_hook(has_permission.get(_doctype), _project_scope.HAS_PERMISSION_HOOK)
 
+# Site rules (Project Scope Settings, Desk): any other doctype with its own `project` field, scoped
+# by an admin without a code change. One wildcard hook each, returning at once for a doctype with no
+# rule (project_scope.site_rule_query_conditions / site_rule_has_permission).
+permission_query_conditions["*"] = _with_hook(
+	permission_query_conditions.get("*"), _project_scope.SITE_RULE_QUERY_HOOK
+)
+has_permission["*"] = _with_hook(has_permission.get("*"), _project_scope.SITE_RULE_HAS_PERMISSION_HOOK)
+
 # Extend (not replace) three controllers, Frappe v16's extend_doctype_class: the class is mixed in
 # ahead of the doctype's controller, so ERPNext's and other apps' (hrms overrides Project and
 # Employee) still apply and upstream fixes keep reaching them. Project: its record name honours the
