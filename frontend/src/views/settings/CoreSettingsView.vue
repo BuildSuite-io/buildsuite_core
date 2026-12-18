@@ -14,6 +14,7 @@ import {
 	setProjectNaming,
 	setPettyCashAccount,
 	setMultiCompanyEnabled,
+	setReviewThresholds,
 } from "@/data/coreSettingsApi";
 import { setCompanyAwareness } from "@/composables/useActiveCompany";
 import { useConfirm } from "@/composables/useConfirm";
@@ -30,6 +31,7 @@ import DeskActionBar from "@/components/desk/DeskActionBar.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
+import DeskInput from "@/components/desk/DeskInput.vue";
 
 const router = useRouter();
 const store = useDataStore();
@@ -135,6 +137,29 @@ const multiCompanyEnabled = ref(false);
 // default to it; in single-company mode it's the one company the app runs on.
 const defaultCompany = ref("");
 
+// Review thresholds (%) on BuildSuite Core Settings, the same two fields as in Desk. Empty or 0
+// means the 5% default; the server's validate rejects anything else that is wrong.
+const REVIEW_THRESHOLDS = [
+	{
+		key: "review_rate_tolerance",
+		label: __("Review Rate Tolerance (%)"),
+		hint: __(
+			"In Review, a material request line priced more than this over its Rate Master is flagged."
+		),
+	},
+	{
+		key: "review_scope_change_share",
+		label: __("Review Scope Change Share (%)"),
+		hint: __(
+			"In Review, a scope change order adding more than this share to the approved estimate is flagged."
+		),
+	},
+];
+const reviewThresholds = ref({ review_rate_tolerance: 0, review_scope_change_share: 0 });
+// Until the server's values arrive the fields show "—" and aren't editable, so an early Save can't
+// write the placeholder 0s over the real thresholds.
+const thresholdsLoaded = ref(false);
+
 onMounted(async () => {
 	try {
 		const res = await getCoreSettings();
@@ -144,6 +169,10 @@ onMounted(async () => {
 		pettyCashOptions.value = res.petty_cash_options || [];
 		multiCompanyEnabled.value = !!res.multi_company_enabled;
 		defaultCompany.value = res.default_company || "";
+		if (res.review_thresholds) {
+			reviewThresholds.value = { ...reviewThresholds.value, ...res.review_thresholds };
+			thresholdsLoaded.value = true;
+		}
 	} catch {
 		/* leave defaults; non-admins can't read it */
 	}
@@ -163,6 +192,7 @@ function startEdit() {
 		naming_mode: projectNaming.value,
 		petty_cash_account: pettyCashAccount.value,
 		multi_company_enabled: multiCompanyEnabled.value,
+		review_thresholds: { ...reviewThresholds.value },
 	};
 	editing.value = true;
 }
@@ -190,12 +220,32 @@ async function saveEdit() {
 			store.multiCompanyEnabled = multiCompanyEnabled.value;
 			setCompanyAwareness(multiCompanyEnabled.value);
 		}
+		const thresholds = form.value.review_thresholds || {};
+		if (
+			thresholdsLoaded.value &&
+			REVIEW_THRESHOLDS.some(
+				(t) => thresholdValue(thresholds[t.key]) !== reviewThresholds.value[t.key]
+			)
+		) {
+			const payload = {};
+			for (const t of REVIEW_THRESHOLDS) payload[t.key] = thresholdValue(thresholds[t.key]);
+			const res = await setReviewThresholds(payload);
+			reviewThresholds.value = {
+				...reviewThresholds.value,
+				...(res.review_thresholds || {}),
+			};
+		}
 		editing.value = false;
 	} catch (err) {
 		showToast(err.message || __("Failed to save settings"), "error");
 	} finally {
 		saving.value = false;
 	}
+}
+// An emptied number input gives "" — send 0, which the server reads as the 5% default.
+function thresholdValue(v) {
+	const n = Number(v);
+	return v === "" || v == null || Number.isNaN(n) ? 0 : n;
 }
 function onPrimary() {
 	editing.value ? saveEdit() : startEdit();
@@ -311,6 +361,33 @@ const breadcrumbs = [
 								{{ a.name }} ({{ a.account_type }})
 							</option>
 						</DeskSelect>
+					</DeskField>
+				</DeskSection>
+
+				<DeskSection id="review-thresholds" :title="__('Review thresholds')">
+					<DeskField
+						v-for="t in REVIEW_THRESHOLDS"
+						:key="t.key"
+						:label="t.label"
+						:hint="t.hint"
+					>
+						<div
+							v-if="!editing || !thresholdsLoaded"
+							class="text-sm text-ink-900 py-1"
+							:data-test="`threshold-${t.key}`"
+						>
+							{{ reviewThresholds[t.key] ? `${reviewThresholds[t.key]}%` : "—" }}
+						</div>
+						<DeskInput
+							v-else
+							v-model="form.review_thresholds[t.key]"
+							type="number"
+							min="0"
+							step="any"
+							:name="t.key"
+							:data-test="`threshold-input-${t.key}`"
+							class="max-w-[8rem]"
+						/>
 					</DeskField>
 				</DeskSection>
 

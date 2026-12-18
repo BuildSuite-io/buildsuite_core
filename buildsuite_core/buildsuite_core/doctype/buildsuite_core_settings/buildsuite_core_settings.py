@@ -5,6 +5,10 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+# The Review thresholds (api/review.py review_threshold), edited in Desk and in the app's settings
+# screen (api/core_settings.set_review_thresholds); both save through validate below.
+REVIEW_THRESHOLD_FIELDS = ("review_rate_tolerance", "review_scope_change_share")
+
 
 class BuildSuiteCoreSettings(Document):
 	# begin: auto-generated types
@@ -27,6 +31,13 @@ class BuildSuiteCoreSettings(Document):
 
 			validate_petty_cash_account(self.default_petty_cash_account)
 		self.validate_email_account_by_doctype()
+		self.validate_review_thresholds()
+
+	def validate_review_thresholds(self):
+		# A negative tolerance would flag every line; empty or 0 falls back to 5% in review_threshold.
+		for fieldname in REVIEW_THRESHOLD_FIELDS:
+			if (self.get(fieldname) or 0) < 0:
+				frappe.throw(_("{0} cannot be negative.").format(_(self.meta.get_label(fieldname))))
 
 	def validate_email_account_by_doctype(self):
 		# One mapping per document type; two rows for the same type would make the sender ambiguous.
