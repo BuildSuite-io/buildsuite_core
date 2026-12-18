@@ -145,6 +145,7 @@ def get_task_dependencies(task: str):
 	depends_on includes this task), each with subject + dependency_type + lag."""
 	if not task:
 		frappe.throw(_("task is required"))
+	frappe.has_permission("Task", "read", task, throw=True)
 
 	predecessors = frappe.get_all(
 		"Task Depends On",

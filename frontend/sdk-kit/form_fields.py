@@ -3,7 +3,7 @@
     python frontend/sdk-kit/form_fields.py > docs/extension-sdk-form-fields.md
 
 Reads the views that call useExtensionFields("<DocType>"), the components listed in COMPONENTS that draw
-their fields, and any <ExtensionFormScope> block (a form of another DocType shown on a screen). tests/test_field_names.py fails when the committed docs/extension-sdk-form-fields.md is out of
+their fields, the components listed in PARTS (read as part of their view), and any <ExtensionFormScope> block (a form of another DocType shown on a screen). tests/test_field_names.py fails when the committed docs/extension-sdk-form-fields.md is out of
 date, so the reference never drifts from the forms.
 """
 
@@ -19,6 +19,13 @@ COMPONENTS = {
 	"components/CrewFormFields.vue": "Crew",
 	"components/AttendanceFormFields.vue": "Field Attendance",
 	"components/FieldEmployeeFormFields.vue": "Employee",
+}
+# Components that are part of one view's screen (a dialog or card split out of it): their fields are read
+# right after the view's own, as that view's (same DocType, same Screen), so a split leaves the list as it was.
+PARTS = {
+	"components/task/TaskEditModal.vue": "views/TaskDetailView.vue",
+	"components/task/TaskProgressEntryModal.vue": "views/TaskDetailView.vue",
+	"components/task/TaskDependencyModal.vue": "views/TaskDetailView.vue",
 }
 
 FIELD = re.compile(r"<DeskField\b(.*?)>(.*?)</DeskField>", re.S)
@@ -49,24 +56,30 @@ def scan():
 	unnamed: dict[str, int] = {}
 	files = {p.relative_to(SRC).as_posix(): p for p in SRC.rglob("*.vue")}
 
-	def collect(fields_text, doctype, rel):
+	def collect(fields_text, doctype, rel, screen):
 		for attrs, _body in FIELD.findall(fields_text):
 			named = NAMED.search(attrs)
 			if not named:
 				unnamed[rel] = unnamed.get(rel, 0) + 1
 				continue
 			required = bool(re.search(r"(?<![:\w-])required(?![\w-])", attrs))
-			forms.setdefault(doctype, []).append((named.group(1), label_of(attrs), required, Path(rel).stem))
+			forms.setdefault(doctype, []).append((named.group(1), label_of(attrs), required, screen))
+
+	def read(rel, doctype, screen):
+		markup = template_of(files[rel].read_text())
+		for scoped_doctype, inner in SCOPE.findall(markup):
+			collect(inner, scoped_doctype, rel, screen)
+		if doctype:
+			collect(SCOPE.sub("", markup), doctype, rel, screen)
 
 	for rel, path in sorted(files.items()):
+		if rel in PARTS:
+			continue
 		text = path.read_text()
-		markup = template_of(text)
-		for scoped_doctype, inner in SCOPE.findall(markup):
-			collect(inner, scoped_doctype, rel)
-		own = SCOPE.sub("", markup)
 		doctype = COMPONENTS.get(rel) or (ADOPT.search(text).group(1) if ADOPT.search(text) else None)
-		if doctype:
-			collect(own, doctype, rel)
+		read(rel, doctype, Path(rel).stem)
+		for part in (p for p, view in PARTS.items() if view == rel):
+			read(part, doctype, Path(rel).stem)
 	return forms, unnamed
 
 

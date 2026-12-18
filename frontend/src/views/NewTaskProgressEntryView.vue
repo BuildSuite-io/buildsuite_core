@@ -5,6 +5,7 @@ import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { showToast } from "@/utils/appToast";
+import { localToday } from "@/utils/pettyCash";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
@@ -34,7 +35,7 @@ const cameFromTaskId = route.query.taskId || null;
 const form = reactive({
 	projectId: "",
 	taskId: cameFromTaskId || "",
-	entryDate: new Date().toISOString().slice(0, 10),
+	entryDate: localToday(), // the user's today (toISOString is the UTC date)
 	progressPct: 0,
 	narrative: "",
 	skilledLabour: 0,

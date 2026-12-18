@@ -80,7 +80,7 @@ allowed start for a successor from **one** edge; `_compute_earliest_start` takes
 | Function | Kind | Purpose |
 |---|---|---|
 | `get_project_schedule(project)` | @whitelist | The full schedule graph: tasks (+ dates, status, progress, WP, predecessors), work_packages, stages, project bounds |
-| `get_task_dependencies(task)` | @whitelist | This task's predecessors + inferred successors |
+| `get_task_dependencies(task)` | @whitelist | This task's predecessors + inferred successors (needs read on the task) |
 | `add_task_predecessor(task, predecessor, dependency_type, lag_days)` | @whitelist | Add/update an edge (saves the Task → re-flags conflicts) |
 | `remove_task_predecessor(task, predecessor)` | @whitelist | Remove an edge |
 | `incomplete_fs_predecessor(task_name, depends_on_rows=None)` | — | Name of an FS predecessor that isn't `Completed` (drives the FS gate) |
