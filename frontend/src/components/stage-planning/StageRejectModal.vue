@@ -63,7 +63,7 @@ const emit = defineEmits(["close", "submit"]);
 					<p class="text-[11px] text-ink-500 mt-1.5">
 						{{
 							__(
-								"This reason is recorded on the stage. Rejection is final — the stage cannot be revised afterwards."
+								"This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy."
 							)
 						}}
 					</p>

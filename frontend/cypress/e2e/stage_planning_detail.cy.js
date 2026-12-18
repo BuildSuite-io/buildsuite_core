@@ -193,4 +193,15 @@ describe("Stage Planning detail", () => {
 		openStage("pm", stageDoc({ owner: "someone-else@example.com" }));
 		cy.dt("page-actions").should("contain", "Submit for Approval");
 	});
+
+	// The reject modal says what happens next: the stage is final, Revise makes a corrected copy.
+	it("tells the approver that Revise makes a corrected copy after a rejection", () => {
+		openStage("pm", stageDoc({ workflow_state: "Pending Approval" }));
+		cy.dt("page-actions").contains("button", "Reject").click();
+		cy.dt("reject-reason-input")
+			.parents(".shadow-fp-lg")
+			.first()
+			.should("contain", "Use Revise afterwards to make a corrected copy.")
+			.and("not.contain", "cannot be revised");
+	});
 });

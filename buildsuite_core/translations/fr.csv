@@ -6300,3 +6300,4 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
 Only a rejected stage can be revised into a new copy.,Seule une étape rejetée peut être révisée en une nouvelle copie.
+This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,Ce motif est enregistré sur l’étape. Le rejet est définitif pour cette étape. Utilisez ensuite Réviser pour en créer une copie corrigée.

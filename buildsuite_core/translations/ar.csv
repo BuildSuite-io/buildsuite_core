@@ -6296,3 +6296,4 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
 Only a rejected stage can be revised into a new copy.,لا يمكن تنقيح مرحلة إلى نسخة جديدة إلا إذا كانت مرفوضة.
+This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,يُسجَّل هذا السبب على المرحلة. الرفض نهائي لهذه المرحلة. استخدم «تنقيح» بعد ذلك لإنشاء نسخة مصحَّحة.
