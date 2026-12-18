@@ -48,3 +48,28 @@ def check_can_record_advance(party_type: str, party: str) -> None:
 	):
 		frappe.throw(_("You are not permitted to record advances."), frappe.PermissionError)
 	frappe.has_permission(party_type, "read", doc=party, throw=True)
+
+
+def unreconcile_advance(company: str, payment_entry: str, against_doctype: str, against_name: str) -> None:
+	"""Undo one Payment Entry's allocation against a submitted invoice (ERPNext Unreconcile Payment).
+
+	The caller must already have checked write on the invoice. ERPNext inserts the Unreconcile
+	Payment under the user's own permissions, which no BuildSuite role holds, so it is created
+	here with ignore_permissions — a tracked permission exception, scoped to someone who may edit
+	the invoice and read the payment. Only the allocation against this invoice is reversed."""
+	frappe.has_permission("Payment Entry", "read", doc=payment_entry, throw=True)
+	unrecon = frappe.new_doc("Unreconcile Payment")
+	unrecon.company = company
+	unrecon.voucher_type = "Payment Entry"
+	unrecon.voucher_no = payment_entry
+	unrecon.add_references()
+	unrecon.allocations = [
+		row
+		for row in unrecon.allocations
+		if row.reference_doctype == against_doctype and row.reference_name == against_name
+	]
+	if not unrecon.allocations:
+		frappe.throw(_("This payment is not linked to {0}.").format(against_name))
+	unrecon.flags.ignore_permissions = True
+	unrecon.save()
+	unrecon.submit()
