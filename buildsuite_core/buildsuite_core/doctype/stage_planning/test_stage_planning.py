@@ -161,6 +161,21 @@ class TestStagePlanning(BuildSuiteTestCase):
 		self.assertEqual(types.count("approved"), 1)
 		self.assertEqual(types.count("submitted"), 1)
 
+	def test_activity_types_follow_the_start_of_each_entry(self):
+		"""A word inside a reject reason or a clone's note must not decide the icon: "Rejected:
+		not approved yet" is a rejection, "Revised from rejected stage X" a revision."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		apply_workflow(st, "Submit for Approval")
+		reject_stage_planning(st.name, "not approved yet, scope to be revised")
+		clone = revise_stage_planning(st.name)["name"]
+
+		rejected = [a for a in get_stage_activity(st.name) if a["text"].startswith("Rejected")]
+		self.assertTrue(rejected)
+		self.assertEqual({a["type"] for a in rejected}, {"rejected"})
+		note = [a for a in get_stage_activity(clone) if a["text"].startswith("Revised from")]
+		self.assertEqual([a["type"] for a in note], ["revised"])
+
 	def test_new_stage_starts_in_draft(self):
 		# SAW-001 / STG-001
 		p = self._make_project()

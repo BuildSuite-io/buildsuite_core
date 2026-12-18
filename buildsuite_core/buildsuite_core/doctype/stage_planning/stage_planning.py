@@ -151,18 +151,31 @@ def _stage_transition_label(old, new, reason=None):
 	return None
 
 
+def _activity_prefixes():
+	"""(English text, text in the reader's language, type) for what each activity entry starts
+	with: the labels _stage_transition_label writes, the note revise_stage_planning leaves on a
+	clone, and the bare state name Frappe's own apply_workflow adds."""
+	return (
+		("Submitted for approval", _("Submitted for approval"), "submitted"),
+		("Pending Approval", _("Pending Approval"), "submitted"),
+		("Approved", _("Approved"), "approved"),
+		("Rejected", _("Rejected"), "rejected"),
+		("Revised — reopened to Draft", _("Revised — reopened to Draft"), "revised"),
+		("Revised from rejected stage {0}", _("Revised from rejected stage {0}"), "revised"),
+		("Draft", _("Draft"), "revised"),
+		("Cancelled", _("Cancelled"), "cancelled"),
+	)
+
+
 def _activity_type_from_content(content):
-	c = (content or "").lower()
-	if "submitt" in c:
-		return "submitted"
-	if "approv" in c:
-		return "approved"
-	if "reject" in c:
-		return "rejected"
-	if "revis" in c:
-		return "revised"
-	if "cancel" in c:
-		return "cancelled"
+	"""The activity type of a timeline comment, matched on the START of its text, never anywhere
+	in it: a reject reason or a stage name may contain any of these words."""
+	c = (content or "").strip().lower()
+	for english, translated, kind in _activity_prefixes():
+		for text in (english, translated):
+			prefix = text.split("{0}")[0].strip().lower()
+			if prefix and c.startswith(prefix):
+				return kind
 	return "info"
 
 
