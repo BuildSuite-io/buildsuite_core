@@ -143,10 +143,12 @@ def restore_snapshot(name: str, capture_undo: int = 1):
 	return {"restored": name, "changed": len(changed)}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def undo_last(project: str):
 	"""Pop the newest Undo snapshot for the project, restore it, and delete it — so
 	repeated calls walk the stack back. No-op (undone=False) when the stack is empty."""
+	if not frappe.has_permission("Project", "read", project):
+		frappe.throw(_("You are not permitted to undo on this schedule."), frappe.PermissionError)
 	latest = frappe.get_all(
 		SNAPSHOT,
 		filters={"project": project, "kind": "Undo"},
@@ -157,8 +159,6 @@ def undo_last(project: str):
 	if not latest:
 		return {"undone": False, "remaining": 0}
 	snap = frappe.get_doc(SNAPSHOT, latest[0])
-	if not frappe.has_permission("Project", "read", snap.project):
-		frappe.throw(_("You are not permitted to undo on this schedule."), frappe.PermissionError)
 	rows = json.loads(snap.snapshot_data or "[]")
 	changed = _apply_snapshot(rows)
 	frappe.delete_doc(SNAPSHOT, snap.name, force=True, ignore_permissions=True)
