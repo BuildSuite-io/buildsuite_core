@@ -1646,6 +1646,10 @@ Select Crew,اختيار الطاقم
 Select crew…,اختر طاقمًا…
 Select trade,اختر الحرفة
 Site,الموقع
+Home Kind,نوع الصفحة الرئيسية
+Owner,الإدارة
+Office,المكتب
+"What My Work shows this persona: Owner (the whole business), Office (their projects' plan and paperwork) or Site (the work assigned to them). Blank uses the default for the built-in personas.",ما تعرضه «أعمالي» لهذا الدور: الإدارة (العمل كله)، أو المكتب (خطة مشاريعه ومستنداتها)، أو الموقع (العمل المسند إليه). الفارغ يستخدم القيمة الافتراضية للأدوار المدمجة.
 Site Attendance Summary,ملخص حضور الموقع
 Sites,المواقع
 Submit to post the attendance and generate the Labour and Overtime registers.,سجّل لترحيل الحضور وإنشاء سجلي العمالة والعمل الإضافي.

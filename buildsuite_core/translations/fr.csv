@@ -1646,6 +1646,10 @@ Select Crew,Sélectionner une équipe
 Select crew…,Sélectionner une équipe…
 Select trade,Sélectionner un corps de métier
 Site,Chantier
+Home Kind,Type d’accueil
+Owner,Direction
+Office,Bureau
+"What My Work shows this persona: Owner (the whole business), Office (their projects' plan and paperwork) or Site (the work assigned to them). Blank uses the default for the built-in personas.","Ce que « Mon travail » montre à ce persona : Direction (toute l’entreprise), Bureau (le planning et les documents de ses projets) ou Chantier (le travail qui lui est attribué). Vide : la valeur par défaut des personas intégrés."
 Site Attendance Summary,Récapitulatif de présence du chantier
 Sites,Chantiers
 Submit to post the attendance and generate the Labour and Overtime registers.,Soumettez pour enregistrer la présence et générer les registres de main-d’œuvre et d’heures supplémentaires.

@@ -355,3 +355,54 @@ class TestItemRolledUpHook(_BOQBase):
 		it = self._item(b.name, self._group(b.name).name)
 		self._sub_item(b.name, it.name, self._make_rate_master(rate=30).name)
 		self.assertEqual(CALLS, [])
+
+
+class TestPersonaHomeKind(BuildSuiteTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.local.request_cache.clear()  # home_kind is cached per request
+
+	def _persona(self, slug, kind=None):
+		return frappe.get_doc(
+			{
+				"doctype": "Persona",
+				"persona_name": f"BSX {slug}",
+				"slug": slug,
+				"home_kind": kind,
+				"project_visibility": "Team projects only",
+			}
+		).insert(ignore_permissions=True)
+
+	def test_built_in_defaults_hold_with_the_field_blank(self):
+		from buildsuite_core.utils.persona import DEFAULT_HOME_KIND, home_kind
+
+		for slug in DEFAULT_HOME_KIND:
+			frappe.db.set_value("Persona", {"slug": slug}, "home_kind", None)
+		frappe.local.request_cache.clear()
+		for slug, kind in DEFAULT_HOME_KIND.items():
+			with self.subTest(slug=slug):
+				self.assertEqual(home_kind(slug), kind)
+		self.assertIsNone(home_kind("accountant"))  # by name only, as before
+
+	def test_a_custom_persona_takes_its_kind_from_the_record(self):
+		from buildsuite_core.api import my_work
+
+		self._persona("bsx-contracts", "Office")
+		self.assertTrue(my_work._is("bsx-contracts", "Office", "Owner"))
+		self.assertFalse(my_work._is("bsx-contracts", "Owner"))
+
+	def test_a_site_can_change_a_built_in_personas_kind(self):
+		from buildsuite_core.api import my_work
+
+		frappe.db.set_value("Persona", {"slug": "qs"}, "home_kind", "Site")
+		frappe.local.request_cache.clear()
+		self.assertTrue(my_work._is("qs", "Site"))
+
+	def test_the_patch_fills_only_empty_kinds(self):
+		from buildsuite_core.patches import set_persona_home_kind
+
+		frappe.db.set_value("Persona", {"slug": "pm"}, "home_kind", None)
+		frappe.db.set_value("Persona", {"slug": "qs"}, "home_kind", "Site")
+		set_persona_home_kind.execute()
+		self.assertEqual(frappe.db.get_value("Persona", {"slug": "pm"}, "home_kind"), "Office")
+		self.assertEqual(frappe.db.get_value("Persona", {"slug": "qs"}, "home_kind"), "Site")
