@@ -318,8 +318,14 @@ def list_tax_templates(company: str | None = None):
 
 @frappe.whitelist()
 def get_tax_template_rows(template: str):
-	"""Resolve a template's tax rows into the bill's tax-table shape."""
+	"""Resolve a template's tax rows into the bill's tax-table shape, for someone who may pick the
+	template (select, which read implies)."""
 	doc = frappe.get_doc("Purchase Taxes and Charges Template", template)
+	doc.check_permission("select")
+	return _tax_template_rows(doc)
+
+
+def _tax_template_rows(doc):
 	return [
 		{
 			"charge_type": t.charge_type,
@@ -406,7 +412,9 @@ def save_bill(payload: str):
 	# Taxes: explicit rows if given, else expand the chosen template.
 	rows = data.get("taxes")
 	if rows is None and doc.taxes_and_charges:
-		rows = get_tax_template_rows(doc.taxes_and_charges)
+		rows = _tax_template_rows(
+			frappe.get_doc("Purchase Taxes and Charges Template", doc.taxes_and_charges)
+		)
 	doc.set("taxes", [])
 	for t in rows or []:
 		doc.append(
