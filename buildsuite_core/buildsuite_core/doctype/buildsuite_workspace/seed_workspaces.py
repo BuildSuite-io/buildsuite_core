@@ -344,11 +344,11 @@ def seed_workspaces():
 # `section` groups tiles under a heading after the main grid (e.g. Estimation's "Setup").
 SHORTCUTS = {
 	"site-execution": [
-		{"label": "Projects", "icon": "📋", "route": "/projects", "sort": 1},
-		{"label": "Tasks", "icon": "✓", "route": "/tasks", "sort": 3},
-		{"label": "Progress Entries", "icon": "📝", "route": "/progress-entries", "sort": 5},
-		{"label": "Scope Change Orders", "icon": "🔁", "route": "/sco", "sort": 6},
-		{"label": "Schedule", "icon": "📅", "route": "/schedule", "sort": 7},
+		{"label": "Projects", "icon": "clipboard-list", "route": "/projects", "sort": 1},
+		{"label": "Tasks", "icon": "check-circle", "route": "/tasks", "sort": 3},
+		{"label": "Progress Entries", "icon": "file-text", "route": "/progress-entries", "sort": 5},
+		{"label": "Scope Change Orders", "icon": "refresh-ccw", "route": "/sco", "sort": 6},
+		{"label": "Schedule", "icon": "calendar", "route": "/schedule", "sort": 7},
 	],
 	"sales": [
 		{"label": "Leads", "icon": "users", "route": "/leads", "sort": 1},

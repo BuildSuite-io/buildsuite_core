@@ -26,7 +26,7 @@ import {
 	setWorkspaceShortcuts,
 	setErpnextNavEnabled,
 } from "@/data/workspaceSettingApi";
-import { WORKSPACE_ICON_NAMES } from "@/utils/workspaceIcons";
+import { WORKSPACE_ICON_NAMES, iconNameForEditing } from "@/utils/workspaceIcons";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
 import DeskActionBar from "@/components/desk/DeskActionBar.vue";
@@ -79,11 +79,14 @@ function snapshot(slug) {
 	return JSON.stringify(data[slug] || {});
 }
 
+// Rows show Core icon names; a legacy emoji icon is shown (and, once saved, stored) as its name.
+const withIconName = (row) => ({ ...row, icon: iconNameForEditing(row.icon) });
+
 function hydrateOne(slug, res) {
 	data[slug] = {
-		shortcuts: (res?.shortcuts?.[slug] || []).map((s) => ({ ...s })),
-		reports: (res?.reports?.[slug] || []).map(toReportRow),
-		records: (res?.doctypes?.[slug] || []).map((r) => ({ ...r })),
+		shortcuts: (res?.shortcuts?.[slug] || []).map((s) => withIconName(s)),
+		reports: (res?.reports?.[slug] || []).map((r) => withIconName(toReportRow(r))),
+		records: (res?.doctypes?.[slug] || []).map((r) => withIconName(r)),
 	};
 	saved[slug] = snapshot(slug);
 }
@@ -336,6 +339,12 @@ onMounted(() => {
 					<div class="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,1fr)] gap-6">
 						<!-- Wide screens: the workspaces on the start side. -->
 						<nav class="hidden lg:block" :aria-label="__('Workspaces')">
+							<p
+								class="flex justify-end px-2.5 mb-1 text-[10px] text-ink-400"
+								data-test="ws-count-legend"
+							>
+								{{ __("Shortcuts · Reports · Records") }}
+							</p>
 							<ul class="space-y-0.5">
 								<li v-for="w in workspaces" :key="w.slug">
 									<button

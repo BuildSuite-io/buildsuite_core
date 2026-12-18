@@ -2991,6 +2991,7 @@ Workspace,Espace de travail
 Workspace Setting,Paramètres d’espace de travail
 "Shortcuts, reports and records on each workspace page","Raccourcis, rapports et enregistrements de chaque page d’espace de travail"
 Shortcuts,Raccourcis
+"Shortcuts · Reports · Records","Raccourcis · Rapports · Enregistrements"
 The tiles at the top of the page. Each person sees those they may open.,Les tuiles en haut de la page. Chacun voit celles qu’il peut ouvrir.
 "The Reports group: a report, or a page in the app. Each person sees those they may open.","Le groupe Rapports : un rapport, ou une page de l’application. Chacun voit ceux qu’il peut ouvrir."
 "The Records group: each opens the list of a DocType, with its own columns and filters.","Le groupe Enregistrements : chacun ouvre la liste d’un DocType, avec ses propres colonnes et filtres."

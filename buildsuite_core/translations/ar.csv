@@ -2991,6 +2991,7 @@ Workspace,مساحة العمل
 Workspace Setting,إعداد مساحة العمل
 "Shortcuts, reports and records on each workspace page",الاختصارات والتقارير والسجلات في كل صفحة من صفحات مساحة العمل
 Shortcuts,الاختصارات
+"Shortcuts · Reports · Records","الاختصارات · التقارير · السجلات"
 The tiles at the top of the page. Each person sees those they may open.,المربعات أعلى الصفحة. يرى كل شخص ما يمكنه فتحه منها.
 "The Reports group: a report, or a page in the app. Each person sees those they may open.",مجموعة التقارير: تقرير، أو صفحة في التطبيق. يرى كل شخص ما يمكنه فتحه منها.
 "The Records group: each opens the list of a DocType, with its own columns and filters.",مجموعة السجلات: كل منها يفتح قائمة DocType بأعمدتها وعوامل التصفية الخاصة بها.

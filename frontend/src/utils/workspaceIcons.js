@@ -142,6 +142,14 @@ export function resolveWorkspaceIconSlug(input) {
 	return "app";
 }
 
+/**
+ * The icon name to show in an editor: a legacy emoji becomes its Core icon name (so saving stores
+ * the name); anything else is returned as it is.
+ */
+export function iconNameForEditing(input) {
+	return (input && EMOJI_TO_SLUG[input]) || input || "";
+}
+
 // Slugs whose icon goes by another name (these rendered the generic grid before).
 const SLUG_ALIASES = {
 	insights: "chart-bar",
