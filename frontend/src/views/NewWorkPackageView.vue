@@ -6,7 +6,6 @@
 
 import { reactive, ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
@@ -30,9 +29,8 @@ import { currencySymbol } from "@/utils/format";
 
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 const { canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	projectId: route.query.projectId || "",

@@ -8,7 +8,6 @@ import { ref, computed, watch } from "vue";
 import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied } from "@/utils/frappeError";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -32,11 +31,10 @@ import { fmtCompactINR, fmtDate, currencySymbol } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
-const store = useDataStore();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
 const router = useRouter();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;

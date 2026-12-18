@@ -4,7 +4,6 @@
 // into a module-level singleton — that skips the reload and the list goes stale.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 
 function rows(resource) {
@@ -15,7 +14,7 @@ function rows(resource) {
 }
 
 export function useProjectOptions() {
-	const adapter = createDataAdapter(useDataStore());
+	const adapter = createDataAdapter();
 	const _resource = adapter.list("Project", {
 		fields: ["name", "project_name", "custom_project_id"],
 		orderBy: "project_name asc",

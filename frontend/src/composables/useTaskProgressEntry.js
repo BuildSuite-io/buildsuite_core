@@ -4,7 +4,6 @@
 // `props` is the page's (props.id is the task); `task` its loaded task; `taskResource` and
 // `entriesResource` the page's reads; `progressScope` the dialog's ExtensionFormScope.
 import { ref, reactive, computed, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { useSessionStore } from "@/stores/session";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { refusedByExtension } from "@/composables/useTaskDependencies";
@@ -17,7 +16,6 @@ export function useTaskProgressEntry(
 	props,
 	{ task, taskResource, entriesResource, adapter, userName, progressScope }
 ) {
-	const store = useDataStore();
 	const session = useSessionStore();
 	const filingProgress = ref(false);
 	const savingProgress = ref(false);

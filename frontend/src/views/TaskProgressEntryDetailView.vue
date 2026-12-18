@@ -2,7 +2,6 @@
 import { usePageTitle } from "@/composables/usePageTitle";
 import { ref, computed, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
@@ -31,8 +30,7 @@ const { userName } = useUserNames();
 
 const props = defineProps({ id: String });
 const router = useRouter();
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;

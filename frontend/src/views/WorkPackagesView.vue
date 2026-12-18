@@ -4,7 +4,6 @@
 
 import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
@@ -13,13 +12,11 @@ import { fmtCompactINR } from "@/utils/format";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import { __ } from "@/utils/translate";
-
-const store = useDataStore();
 const router = useRouter();
 const { canCreate } = usePermissions();
 const projectFilter = ref("");
 
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const projectsResource = adapter.list("Project", {
 	fields: ["name", "project_name", "custom_project_id"],

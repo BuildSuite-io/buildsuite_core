@@ -14,7 +14,6 @@ import {
 	getMaterialConsumption,
 	submitMaterialConsumption,
 } from "@/data/materialConsumptionApi";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
@@ -30,7 +29,7 @@ import { __ } from "@/utils/translate";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
 // Managing an issue needs the Stock Entry permission and the Material Issue purpose's.
 const { canCreatePurpose } = useStockEntryPurposes();

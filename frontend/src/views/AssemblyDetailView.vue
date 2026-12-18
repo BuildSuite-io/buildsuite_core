@@ -3,7 +3,6 @@
 
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -29,7 +28,7 @@ const { errors, applyServerErrors, setErrors } = useFormErrors({
 	assembly_name: "assemblyName",
 	uom: "uom",
 });
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit, canDelete } = usePermissions();
 
 const resource = adapter.read("Assembly", props.id, { fields: ["*"] });

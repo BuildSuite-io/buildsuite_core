@@ -5,7 +5,6 @@
 
 import { reactive, ref, computed, watch, nextTick } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
@@ -29,10 +28,9 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 const { canCreate } = usePermissions();
 const { taskTypes } = useTaskTypes();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	projectId: route.query.projectId || "",

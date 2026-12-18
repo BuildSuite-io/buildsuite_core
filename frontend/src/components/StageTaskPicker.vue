@@ -16,7 +16,6 @@
 // the exposed getCurrentSelection() method (useful for wizard step capture).
 
 import { ref, computed, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useUserNames } from "@/composables/useUserNames";
 import DeskInput from "@/components/desk/DeskInput.vue";
@@ -38,9 +37,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["update:open", "save", "cancel"]);
-
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function toArray(data) {
 	if (Array.isArray(data)) return data;

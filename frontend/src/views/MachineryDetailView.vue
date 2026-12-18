@@ -3,7 +3,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -25,7 +24,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canCreate, canEdit, canDelete } = usePermissions();
 const { projectName } = useProjectNames();
 const { errors, applyServerErrors, setErrors } = useFormErrors({

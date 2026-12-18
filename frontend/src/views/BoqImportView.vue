@@ -12,7 +12,6 @@
 // them and calls the whitelisted importBoqRows wrapper to persist.
 import { ref, computed, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { usePermissions } from "@/composables/usePermissions";
@@ -41,7 +40,7 @@ const props = defineProps({ id: { type: String, default: "" } });
 const route = useRoute();
 const router = useRouter();
 const boqId = computed(() => props.id || route.params.id);
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit } = usePermissions();
 
 // ---- the BOQ header (title + status gate)

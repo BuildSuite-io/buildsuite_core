@@ -57,7 +57,7 @@ const store = useDataStore();
 const session = useSessionStore();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const {
 	errors: editErrors,

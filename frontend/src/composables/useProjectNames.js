@@ -7,7 +7,6 @@
 // trigger a single Project list fetch.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 
 let _resource = null;
@@ -21,7 +20,7 @@ function rows(resource) {
 
 export function useProjectNames() {
 	if (!_resource) {
-		const adapter = createDataAdapter(useDataStore());
+		const adapter = createDataAdapter();
 		_resource = adapter.list("Project", {
 			fields: ["name", "project_name"],
 			pageLength: 0, // every project — the map must resolve any project link

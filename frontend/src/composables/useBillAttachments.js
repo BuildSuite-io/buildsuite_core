@@ -4,12 +4,11 @@ import { computed, ref } from "vue";
 import FileUploadHandler from "frappe-ui-file-upload-handler";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { __ } from "@/utils/translate";
 
 export function useBillAttachments(id, confirmDialog) {
-	const adapter = createDataAdapter(useDataStore());
+	const adapter = createDataAdapter();
 	const filesRes = useDocTypeList("File", {
 		fields: ["name", "file_name", "file_url", "file_size", "creation", "owner"],
 		filters: [

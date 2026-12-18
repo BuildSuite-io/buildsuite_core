@@ -13,7 +13,6 @@ import { fetchProjectBounds } from "@/utils/projectBounds";
 
 import { ref, computed, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useUserNames } from "@/composables/useUserNames";
 import { showToast } from "@/utils/appToast";
 import { parseFrappeError, isPermissionDenied } from "@/utils/frappeError";
@@ -47,9 +46,8 @@ import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
 const router = useRouter();
-const store = useDataStore();
 const { userName } = useUserNames();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canEditRecord, canDeleteRecord } = usePermissions();
 const { taskTypes } = useTaskTypes();
 

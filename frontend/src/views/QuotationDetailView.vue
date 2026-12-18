@@ -2,7 +2,6 @@
 import { computed, defineAsyncComponent, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePageTitle } from "@/composables/usePageTitle";
@@ -25,7 +24,7 @@ const { userName } = useUserNames();
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
 
 const props = defineProps({ id: String });
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const router = useRouter();
 const confirmDialog = useConfirm();
 

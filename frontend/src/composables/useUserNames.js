@@ -6,7 +6,6 @@
 // single User list fetch.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useHiddenUsers } from "@/composables/useHiddenUsers";
 
@@ -21,7 +20,7 @@ function rows(resource) {
 
 export function useUserNames() {
 	if (!_resource) {
-		const adapter = createDataAdapter(useDataStore());
+		const adapter = createDataAdapter();
 		_resource = adapter.list("User", {
 			fields: ["name", "full_name", "user_image"],
 			// Disabled users too: their past entries, comments and approvals must still read

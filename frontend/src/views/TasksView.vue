@@ -4,7 +4,6 @@
 
 import { ref, computed } from "vue";
 import { useRouter, useRoute, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import StatusBadge from "@/components/StatusBadge.vue";
@@ -17,10 +16,8 @@ import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import { useUserNames } from "@/composables/useUserNames";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
-
-const store = useDataStore();
 const router = useRouter();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 const { userName } = useUserNames();
 

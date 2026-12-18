@@ -1,7 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
@@ -98,7 +97,7 @@ if (!props.id) ext.defaults();
 
 // Read straight off the doctype — no endpoint. Only the line text needs translating: the form
 // calls it `description`, and on a Quotation Item that text lives in `item_name`.
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const resource = props.id ? adapter.read("Quotation", props.id) : null;
 watch(
 	() => resource?.doc,

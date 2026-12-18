@@ -3,7 +3,6 @@
 
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
@@ -24,7 +23,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { currencySymbol } from "@/utils/format";
 
 const router = useRouter();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 
 const form = reactive({

@@ -8,7 +8,6 @@ import { usePageTitle } from "@/composables/usePageTitle";
 
 import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useSessionStore } from "@/stores/session";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
@@ -44,7 +43,7 @@ import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const session = useSessionStore();
 const confirmDialog = useConfirm();
 // Gate BOQ mutations by the persona's capability, not just status. (Submit for approval and

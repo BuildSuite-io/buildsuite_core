@@ -18,7 +18,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 
 const router = useRouter();
 const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	name: "",

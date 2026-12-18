@@ -25,7 +25,6 @@ import {
 	getWarehouseStock,
 	submitStockEntry,
 } from "@/data/stockEntryApi";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { fmtDate } from "@/utils/format";
 import { isPermissionDenied } from "@/utils/frappeError";
@@ -34,7 +33,7 @@ import { __ } from "@/utils/translate";
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
 const { canCreatePurpose } = useStockEntryPurposes();
 const { canOpenReport } = useReportAccess();

@@ -5,7 +5,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { useWorkflow } from "@/composables/useWorkflow";
@@ -32,7 +31,7 @@ const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 const { canEditRecord, canDeleteRecord, canCreate } = usePermissions();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { errors, applyServerErrors, setErrors } = useFormErrors({ title: "title" });
 
 const TYPES = [

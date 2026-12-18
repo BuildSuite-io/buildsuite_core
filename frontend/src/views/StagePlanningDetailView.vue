@@ -10,7 +10,6 @@ import { __ } from "@/utils/translate";
 import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied, serverErrorMessage } from "@/utils/frappeError";
 import { useRouter, useRoute, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useSessionStore } from "@/stores/session";
 import { showToast } from "@/utils/appToast";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -35,11 +34,10 @@ import { toDateInputValue } from "@/utils/dateInput";
 const props = defineProps({ id: String });
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 // Starts the shared Project directory load at page setup (StageDetailsCard reads it).
 useProjectNames();
 const session = useSessionStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;

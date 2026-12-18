@@ -6,7 +6,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -33,7 +32,7 @@ const { canEdit, canDelete, canCreate, canReadLevel } = usePermissions();
 // A work order's Value is permission level 1 (the site team read quantities only): not asked for,
 // and no Value / % Billed columns, for someone without it.
 const canReadRates = computed(() => canReadLevel("subcontractorWorkOrder", 1));
-const adapter = createDataAdapter(useDataStore()); // delete only
+const adapter = createDataAdapter(); // delete only
 const { projectName } = useProjectNames();
 const { errors, applyServerErrors, setErrors } = useFormErrors({
 	subcontractor_name: "subcontractor_name",
