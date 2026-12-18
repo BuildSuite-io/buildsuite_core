@@ -18,6 +18,7 @@
 import { ref, computed, watch } from "vue";
 import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
+import { useUserNames } from "@/composables/useUserNames";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
@@ -92,6 +93,15 @@ watch(
 );
 
 const allProjectTasks = computed(() => toArray(tasksResource.value?.data));
+
+// The assignee filter offers the people the project's tasks are assigned to, by name.
+const { userName } = useUserNames();
+const assigneeOptions = computed(() => {
+	const ids = [...new Set(allProjectTasks.value.map((t) => t.assignee).filter(Boolean))];
+	return ids
+		.map((id) => ({ id, name: userName(id) }))
+		.sort((a, b) => a.name.localeCompare(b.name));
+});
 
 const wpsResource = ref(null);
 watch(
@@ -541,7 +551,7 @@ defineExpose({
 							<div class="w-48">
 								<DeskSelect v-model="filterAssignee">
 									<option value="">{{ __("— Any assignee —") }}</option>
-									<option v-for="m in store.team" :key="m.id" :value="m.id">
+									<option v-for="m in assigneeOptions" :key="m.id" :value="m.id">
 										{{ m.name }}
 									</option>
 								</DeskSelect>
@@ -900,7 +910,7 @@ defineExpose({
 				<div class="w-48">
 					<DeskSelect v-model="filterAssignee">
 						<option value="">{{ __("— Any assignee —") }}</option>
-						<option v-for="m in store.team" :key="m.id" :value="m.id">
+						<option v-for="m in assigneeOptions" :key="m.id" :value="m.id">
 							{{ m.name }}
 						</option>
 					</DeskSelect>
