@@ -6,6 +6,7 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.translate import MERGED_TRANSLATION_KEY
 
 from buildsuite_core.api.home import get_home_dashboard
 from buildsuite_core.permissions.roles import DIRECTOR, PM, SITE_ENGINEER
@@ -223,3 +224,26 @@ class TestHomeDashboard(BuildSuiteTestCase):
 			dash, _ = self._labels(director)
 		values = {t["label"]: t["value"] for t in dash["snapshot"]}
 		self.assertEqual(values["Receivables"], 1000.0)
+
+	def test_the_tiles_come_in_the_users_language(self):
+		# /dashboard shows the tile text as sent, so the server sends it in the user's language,
+		# while the alert keys, routes and icon slugs stay the same in every language.
+		director = self._persona_user("Director / Owner", "fr")
+		frappe.get_doc("User", director).add_roles(DIRECTOR)
+		_, english = self._labels(director)
+		frappe.cache.hdel(MERGED_TRANSLATION_KEY, "fr")  # pick up the app's current fr.csv
+		lang = frappe.local.lang
+		frappe.local.lang = "fr"
+		try:
+			dash, labels = self._labels(director)
+		finally:
+			frappe.local.lang = lang
+		self.assertIn("Projects at risk", english)
+		self.assertIn("Projets à risque", labels)
+		self.assertNotIn("Projects at risk", labels)
+		self.assertEqual(dash["cta"]["title"], "Tableau de bord projet")
+		self.assertEqual(dash["cta"]["to"], "/project-dashboard")
+		self.assertEqual({a["key"] for a in dash["alerts"]}, {"stages", "sco", "recv"})
+		self.assertTrue(all(a["sub"] for a in dash["alerts"]))
+		stages = next(a for a in dash["alerts"] if a["key"] == "stages")
+		self.assertEqual(stages["title"], "Approbations d\u2019étapes en attente")

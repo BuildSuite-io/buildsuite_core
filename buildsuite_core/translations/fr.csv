@@ -128,6 +128,76 @@ User,Utilisateur
 Here is a snapshot of your work today.,Voici un aperçu de votre travail aujourd'hui.
 Live,En direct
 Today's snapshot,Aperçu du jour
+Attendance this week,Présences cette semaine
+Attendance today,Présences du jour
+BOQ Workbench,Atelier des devis quantitatifs
+"Bill of quantities register, templates and revision compare.","Registre des devis quantitatifs, modèles et comparaison des révisions."
+"Cash position, receivables, payables and the day's queues.","Trésorerie, créances, dettes et files du jour."
+Certify site measurements — certified MBs drive subcontractor bills.,Certifiez les métrés de chantier — les carnets certifiés alimentent les factures des sous-traitants.
+Confirm deliveries against their purchase orders.,Confirmez les livraisons au regard de leurs bons de commande.
+Deliveries expected,Livraisons attendues
+Deliveries open,Livraisons en cours
+Draft BOQs,Devis quantitatifs brouillons
+Expenses to verify,Dépenses à vérifier
+Log the crew for today — wages and labour cost derive from it.,Pointez l’équipe du jour — les salaires et le coût de main-d’œuvre en découlent.
+MBs to certify,Carnets de métré à certifier
+MRs awaiting approval,Demandes de matériel en attente d’approbation
+MRs to approve,Demandes de matériel à approuver
+"Man-days, labour cost and attendance across projects.","Jours-homme, coût de main-d’œuvre et présences sur l’ensemble des projets."
+"Manage workspaces, users, project types, and data.","Gérez les espaces de travail, les utilisateurs, les types de projet et les données."
+My open tasks,Mes tâches ouvertes
+My overdue tasks,Mes tâches en retard
+No customer invoices past due,Aucune facture client échue
+No draft measurement books,Aucun carnet de métré brouillon
+No drafts in flight,Aucun brouillon en cours
+No entries filed yet,Aucune saisie enregistrée pour l’instant
+No open deliveries,Aucune livraison en cours
+No overtime recorded,Aucune heure supplémentaire enregistrée
+No requests waiting,Aucune demande en attente
+No scope changes waiting,Aucune modification de périmètre en attente
+No sheets submitted yet,Aucune feuille soumise pour l’instant
+No stages waiting,Aucune étape en attente
+Not marked yet — mark it before noon,Pas encore pointé — pointez avant midi
+Nothing on order,Rien en commande
+Nothing overdue,Rien en retard
+Nothing overdue on the way,Aucune livraison en retard
+Nothing received yet,Rien reçu pour l’instant
+On track — nothing past due,Dans les temps — rien d’échu
+Open Settings,Ouvrir les paramètres
+"Open requests, on-order value, receipts and rate variances.","Demandes ouvertes, valeur en commande, réceptions et écarts de prix."
+Overdue deliveries,Livraisons en retard
+Overdue tasks,Tâches en retard
+Overtime (hrs) this week,Heures supplémentaires (h) cette semaine
+Overtime this week,Heures supplémentaires cette semaine
+Pending stage approvals,Approbations d’étapes en attente
+Petty cash to disburse,Petite caisse à décaisser
+"Portfolio health, risks, and high-value approvals.","Santé du portefeuille, risques et approbations à fort enjeu."
+Progress today,Avancement du jour
+Projects at risk,Projets à risque
+"Report today's progress, labour and any blockers.","Déclarez l’avancement du jour, la main-d’œuvre et les blocages éventuels."
+Stage approvals,Approbations d’étapes
+Stage approvals pending,Approbations d’étapes en attente
+Supply is on schedule,L’approvisionnement est dans les temps
+Verification queue is clear,La file de vérification est vide
+{0} PO(s) awaiting delivery,{0} bon(s) de commande en attente de livraison
+{0} PO(s) past required-by,{0} bon(s) de commande ayant dépassé la date requise
+{0} awaiting approval,{0} en attente d’approbation
+{0} awaiting certification,{0} en attente de certification
+{0} awaiting receipt,{0} en attente de réception
+{0} awaiting your approval,{0} en attente de votre approbation
+{0} configured,{0} configuré(s)
+{0} draft expense(s) to submit,{0} dépense(s) brouillon à soumettre
+{0} filed today,{0} enregistrée(s) aujourd’hui
+{0} hrs across the crews,{0} h sur l’ensemble des équipes
+{0} in the library,{0} dans la bibliothèque
+{0} invoice(s) past due,{0} facture(s) échue(s)
+{0} on the books,{0} inscrit(s)
+{0} past their end date,{0} ayant dépassé leur date de fin
+{0} receipt(s) booked,{0} réception(s) enregistrée(s)
+{0} request(s) to disburse,{0} demande(s) à décaisser
+{0} request(s) to review,{0} demande(s) à examiner
+{0} sheet(s) marked,{0} feuille(s) pointée(s)
+{0} sheet(s) submitted,{0} feuille(s) soumise(s)
 Quick actions,Actions rapides
 View,Voir
 Projects,Projets

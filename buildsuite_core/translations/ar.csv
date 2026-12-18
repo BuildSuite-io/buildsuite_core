@@ -128,6 +128,76 @@ User,مستخدم
 Here is a snapshot of your work today.,إليك لمحة عن عملك اليوم.
 Live,مباشر
 Today's snapshot,لمحة اليوم
+Attendance this week,الحضور هذا الأسبوع
+Attendance today,حضور اليوم
+BOQ Workbench,منضدة جداول الكميات
+"Bill of quantities register, templates and revision compare.",سجل جداول الكميات والقوالب ومقارنة التنقيحات.
+"Cash position, receivables, payables and the day's queues.",الوضع النقدي ومستحقات القبض والدفع وطوابير اليوم.
+Certify site measurements — certified MBs drive subcontractor bills.,اعتمد قياسات الموقع — دفاتر القياس المعتمدة تُبنى عليها فواتير مقاولي الباطن.
+Confirm deliveries against their purchase orders.,أكّد التوريدات مقابل أوامر الشراء الخاصة بها.
+Deliveries expected,التوريدات المتوقعة
+Deliveries open,التوريدات المفتوحة
+Draft BOQs,جداول كميات مسودة
+Expenses to verify,مصروفات للتحقق
+Log the crew for today — wages and labour cost derive from it.,سجّل حضور الطاقم اليوم — تُحتسب منه الأجور وتكلفة العمالة.
+MBs to certify,دفاتر قياس للاعتماد
+MRs awaiting approval,طلبات مواد بانتظار الموافقة
+MRs to approve,طلبات مواد للموافقة
+"Man-days, labour cost and attendance across projects.",أيام العمل وتكلفة العمالة والحضور عبر المشاريع.
+"Manage workspaces, users, project types, and data.",أدر مساحات العمل والمستخدمين وأنواع المشاريع والبيانات.
+My open tasks,مهامي المفتوحة
+My overdue tasks,مهامي المتأخرة
+No customer invoices past due,لا توجد فواتير عملاء متأخرة
+No draft measurement books,لا توجد دفاتر قياس مسودة
+No drafts in flight,لا توجد مسودات قيد العمل
+No entries filed yet,لم تُسجَّل أي قيود بعد
+No open deliveries,لا توجد توريدات مفتوحة
+No overtime recorded,لم تُسجَّل ساعات إضافية
+No requests waiting,لا توجد طلبات بالانتظار
+No scope changes waiting,لا توجد تغييرات نطاق بالانتظار
+No sheets submitted yet,لم تُقدَّم أي كشوف بعد
+No stages waiting,لا توجد مراحل بالانتظار
+Not marked yet — mark it before noon,لم يُسجَّل بعد — سجّله قبل الظهر
+Nothing on order,لا شيء قيد الطلب
+Nothing overdue,لا شيء متأخر
+Nothing overdue on the way,لا توجد توريدات متأخرة في الطريق
+Nothing received yet,لم يُستلم شيء بعد
+On track — nothing past due,على المسار — لا شيء متأخر
+Open Settings,فتح الإعدادات
+"Open requests, on-order value, receipts and rate variances.",الطلبات المفتوحة وقيمة المطلوب والاستلامات وفروق الأسعار.
+Overdue deliveries,التوريدات المتأخرة
+Overdue tasks,المهام المتأخرة
+Overtime (hrs) this week,الساعات الإضافية (ساعة) هذا الأسبوع
+Overtime this week,الساعات الإضافية هذا الأسبوع
+Pending stage approvals,موافقات المراحل المعلقة
+Petty cash to disburse,عُهد نقدية للصرف
+"Portfolio health, risks, and high-value approvals.",صحة المحفظة والمخاطر والموافقات عالية القيمة.
+Progress today,إنجاز اليوم
+Projects at risk,مشاريع معرضة للخطر
+"Report today's progress, labour and any blockers.",أبلغ عن إنجاز اليوم والعمالة وأي عوائق.
+Stage approvals,موافقات المراحل
+Stage approvals pending,موافقات مراحل معلقة
+Supply is on schedule,التوريد في موعده
+Verification queue is clear,قائمة التحقق فارغة
+{0} PO(s) awaiting delivery,أوامر شراء بانتظار التوريد: {0}
+{0} PO(s) past required-by,أوامر شراء تجاوزت التاريخ المطلوب: {0}
+{0} awaiting approval,بانتظار الموافقة: {0}
+{0} awaiting certification,بانتظار الاعتماد: {0}
+{0} awaiting receipt,بانتظار الاستلام: {0}
+{0} awaiting your approval,بانتظار موافقتك: {0}
+{0} configured,المُعدّة: {0}
+{0} draft expense(s) to submit,مصروفات مسودة للتقديم: {0}
+{0} filed today,المسجّلة اليوم: {0}
+{0} hrs across the crews,{0} ساعة عبر الأطقم
+{0} in the library,في المكتبة: {0}
+{0} invoice(s) past due,فواتير متأخرة: {0}
+{0} on the books,المسجّلون: {0}
+{0} past their end date,تجاوزت تاريخ انتهائها: {0}
+{0} receipt(s) booked,استلامات مسجّلة: {0}
+{0} request(s) to disburse,طلبات للصرف: {0}
+{0} request(s) to review,طلبات للمراجعة: {0}
+{0} sheet(s) marked,كشوف مسجّلة: {0}
+{0} sheet(s) submitted,كشوف مقدّمة: {0}
 Quick actions,إجراءات سريعة
 View,عرض
 Projects,المشاريع
