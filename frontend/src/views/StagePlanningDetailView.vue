@@ -41,8 +41,6 @@ useProjectNames();
 const session = useSessionStore();
 const adapter = createDataAdapter(store);
 
-const TODAY_ISO = new Date().toISOString().slice(0, 10);
-
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;
 	const raw = resource?.data;
@@ -84,6 +82,7 @@ function mapStageRow(row) {
 		plannedEnd: row.planned_end || null,
 		plannedTaskCount: Number(row.planned_task_count) || 0,
 		plannedCompletionPct: Number(row.planned_completion_pct) || 0,
+		meanProgress: Number(row.mean_progress) || 0,
 		description: row.description || "",
 		dependencies: (row.dependencies || []).map((d) => d.stage).filter(Boolean),
 		stagePlanningTasks: mapChildRowsFromBackend(row.stage_planning_tasks),
@@ -153,14 +152,15 @@ const stage = computed(() => {
 	return local || null;
 });
 
-// Derived operational status (same rule as the stage list views), shown beside the
-// approval state (workflowState) after the title.
+// Derived operational status, shown beside the approval state (workflowState) after the
+// title. Same rule as the stage list (StagePlanningsView): the server-maintained mean task
+// progress, not the planned dates.
 const stageStatus = computed(() => {
 	const s = stage.value;
 	if (!s) return "";
-	if (!s.plannedStart && !s.plannedEnd) return "Not Started";
-	if (s.plannedStart && TODAY_ISO < s.plannedStart) return "Not Started";
-	if (s.plannedEnd && TODAY_ISO > s.plannedEnd) return "Complete";
+	const p = Number(s.meanProgress) || 0;
+	if (p <= 0) return "Not Started";
+	if (p >= 100) return "Completed";
 	return "In Progress";
 });
 

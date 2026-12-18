@@ -1,0 +1,100 @@
+// The Stage Planning detail page (StagePlanningDetailView) against a stubbed stage: the stage, its
+// project, the project's tasks and the activity feed are served by cy.intercept, so each check
+// needs no data on the site and leaves none behind. Writes are intercepted too.
+//
+// Requires the persona test users:
+//   bench --site <site> execute buildsuite_core.api.cypress_setup.ensure_cypress_users
+
+const STAGE = "STG-CY-STUB-1";
+const PROJECT = "PROJ-CY-STUB";
+
+function stageDoc(over = {}) {
+	return {
+		doctype: "Stage Planning",
+		name: STAGE,
+		stage_name: "Cypress stub stage",
+		project: PROJECT,
+		workflow_state: "Draft",
+		owner: "someone-else@example.com",
+		// A window around today, so a date-derived status would read "In Progress".
+		planned_start: "2020-01-01",
+		planned_end: "2099-12-31",
+		planned_task_count: 2,
+		mean_progress: 0,
+		description: "",
+		dependencies: [],
+		delay_reasons: [],
+		stage_planning_tasks: [
+			{ name: "row1", task: "TASK-CY-STUB-1", planned_qty: 100, qty_unit: "%" },
+			{ name: "row2", task: "TASK-CY-STUB-2", planned_qty: 100, qty_unit: "%" },
+		],
+		...over,
+	};
+}
+
+const TASKS = [
+	{ name: "TASK-CY-STUB-1", subject: "Stub task one", task_status: "Yet To Start", progress: 0 },
+	{ name: "TASK-CY-STUB-2", subject: "Stub task two", task_status: "Yet To Start", progress: 0 },
+];
+
+// Serve the page's reads for the stub stage; everything else goes to the site.
+function stubStage(doc, tasks = TASKS) {
+	cy.intercept(
+		{
+			method: "GET",
+			pathname: "/api/method/frappe.client.get",
+			query: { doctype: "Stage Planning" },
+		},
+		{ body: { message: doc } }
+	).as("stage");
+	cy.intercept(
+		{
+			method: "GET",
+			pathname: "/api/method/frappe.client.get",
+			query: { doctype: "Project" },
+		},
+		{ body: { message: { name: PROJECT, project_name: "Cypress stub project" } } }
+	);
+	cy.intercept({ method: "POST", pathname: "/api/method/frappe.client.get_list" }, (req) => {
+		const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+		const project = JSON.stringify(body?.filters || []).includes(PROJECT);
+		if (body?.doctype === "Task" && project) return req.reply({ message: tasks });
+		if (body?.doctype === "Stage Planning" && project) return req.reply({ message: [] });
+		return req.continue();
+	});
+	cy.intercept(
+		{ method: "GET", pathname: "/api/method/frappe.client.get_value" },
+		{
+			body: {
+				message: { expected_start_date: "2020-01-01", expected_end_date: "2099-12-31" },
+			},
+		}
+	);
+	cy.intercept("GET", "**/stage_planning.get_stage_activity*", { body: { message: [] } });
+}
+
+function openStage(persona, doc, tasks) {
+	cy.loginAs(persona);
+	stubStage(doc, tasks);
+	cy.visitApp(`/stage-plannings/${STAGE}`);
+	cy.dt("page-title").should("contain", doc.stage_name);
+}
+
+const header = () => cy.dt("page-title").parent();
+
+describe("Stage Planning detail", () => {
+	beforeEach(() => cy.viewport(1440, 900));
+
+	// The badge beside the approval state uses the list's rule (the stage's mean task
+	// progress), not the planned dates.
+	it("shows the same status as the stage list", () => {
+		openStage("pm", stageDoc({ mean_progress: 0 }));
+		header().should("contain", "Not Started").and("not.contain", "In Progress");
+
+		openStage("pm", stageDoc({ mean_progress: 40, planned_end: "2020-06-30" }));
+		header().should("contain", "In Progress").and("not.contain", "Complete");
+
+		openStage("pm", stageDoc({ mean_progress: 100 }));
+		header().should("contain", "Completed");
+	});
+});
