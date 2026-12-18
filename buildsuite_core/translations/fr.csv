@@ -632,6 +632,8 @@ Purchase register,Registre des achats
 Raise a Purchase Order from this request,Créer un bon de commande à partir de cette demande
 Save draft,Enregistrer le brouillon
 Rate,Tarif
+Rate Overridden,Tarif modifié manuellement
+Keep this rate instead of the Rate Master's. Refresh rates leaves it as it is.,Conserver ce tarif au lieu de celui du référentiel de prix. « Actualiser les tarifs » le laisse inchangé.
 Receipt,Réception
 Receipt cancelled.,Réception annulée.
 Receipt recorded.,Réception enregistrée.
@@ -1644,6 +1646,10 @@ Select Crew,Sélectionner une équipe
 Select crew…,Sélectionner une équipe…
 Select trade,Sélectionner un corps de métier
 Site,Chantier
+Home Kind,Type d’accueil
+Owner,Direction
+Office,Bureau
+"What My Work shows this persona: Owner (the whole business), Office (their projects' plan and paperwork) or Site (the work assigned to them). Blank uses the default for the built-in personas.","Ce que « Mon travail » montre à ce persona : Direction (toute l’entreprise), Bureau (le planning et les documents de ses projets) ou Chantier (le travail qui lui est attribué). Vide : la valeur par défaut des personas intégrés."
 Site Attendance Summary,Récapitulatif de présence du chantier
 Sites,Chantiers
 Submit to post the attendance and generate the Labour and Overtime registers.,Soumettez pour enregistrer la présence et générer les registres de main-d’œuvre et d’heures supplémentaires.
@@ -2273,6 +2279,11 @@ Every rail resolves through the cost code. Cancelling a source removes its entry
 Expand all,Tout développer
 Explode from assembly into sub-items,Éclater l’assemblage en sous-articles
 Exploded from assembly,Éclaté depuis l’assemblage
+Refresh rates,Actualiser les tarifs
+Refresh rates from Rate Master…,Actualiser les tarifs depuis le référentiel de prix…
+Take the current Rate Master rate for every linked sub-item of this BOQ? Item rates and totals are recalculated.,Reprendre le tarif actuel du référentiel de prix pour chaque sous-poste lié de ce devis quantitatif ? Les tarifs des postes et les totaux sont recalculés.
+{0} sub-item rate(s) updated.,{0} tarif(s) de sous-poste mis à jour.
+All rates already match the Rate Master.,Tous les tarifs correspondent déjà au référentiel de prix.
 Failed to approve,Échec de l’approbation
 Failed to clone,Échec du clonage
 Failed to create BOQ,Échec de la création du devis
@@ -2287,6 +2298,7 @@ Failed to delete sub-item,Échec de la suppression du sous-article
 Failed to delete template,Échec de la suppression du modèle
 Failed to delete tender,Échec de la suppression de la soumission
 Failed to explode,Échec de l’éclatement
+Failed to refresh rates,Échec de l’actualisation des tarifs
 Failed to load actuals,Échec du chargement des réels
 Failed to recalculate,Échec du recalcul
 Failed to save group,Échec de l’enregistrement du groupe
@@ -2375,7 +2387,7 @@ Nothing ahead of the item table.,Rien avant le tableau des articles.
 Open subcontractor work orders mapped to cost code {0},Ordres de travaux de sous-traitant ouverts rattachés au code de coût {0}
 Optional reference to a Scope Change Order this revision addresses.,Référence facultative à un ordre de modification que cette révision traite.
 Optional · drives live actuals from task progress,Facultatif · alimente les réels en direct depuis l’avancement des tâches
-Optional · pick to auto-fill description + rate. Updates to the rate master auto-flow to BOQs that use it.,Facultatif · choisissez pour pré-remplir la description + le tarif. Les mises à jour du référentiel se propagent aux devis qui l’utilisent.
+Optional · pick to auto-fill description + rate. The rate is copied once; use Refresh rates to take later Rate Master changes.,Facultatif · choisissez pour pré-remplir la description + le tarif. Le tarif est copié une seule fois ; utilisez « Actualiser les tarifs » pour reprendre les changements ultérieurs du référentiel de prix.
 Optional — a quotation usually goes out before there is a project.,Facultatif — un devis part généralement avant qu’un projet n’existe.
 Optional — a tender is bid long before there is a project.,Facultatif — une soumission est déposée bien avant qu’un projet n’existe.
 "Optional — scope of work, preamble or method of measurement, printed above the priced schedule.","Facultatif — périmètre des travaux, préambule ou méthode de métré, imprimé au-dessus du bordereau chiffré."
@@ -2842,6 +2854,11 @@ Project defaults,Valeurs par défaut du projet
 Project is required.,Le projet est obligatoire.
 Project naming,Nommage des projets
 Project page tabs,Onglets de la page projet
+BOQ workflow,Flux du devis quantitatif
+Require submission before approval,Exiger la soumission avant l’approbation
+Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,"Seul un devis quantitatif soumis peut être approuvé (par défaut, un brouillon peut être approuvé directement)."
+Disable assembly explosion,Désactiver la décomposition des assemblages
+"Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.","Désactive la décomposition d’un élément en sous-éléments depuis son assemblage, pour les sites qui créent les sous-éléments autrement. Les imports de modèle gardent alors le tarif du modèle."
 Prototype dataset · export · reset · localStorage inspector,Jeu de données prototype · export · réinitialisation · inspecteur localStorage
 Quantity,Quantité
 Rate (₹),Tarif (₹)
@@ -5983,6 +6000,8 @@ Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,Codes de 
 These cost codes carry actuals in the current Approved revision but are absent ,Ces codes de coût portent des réalisés dans la révision approuvée actuelle mais sont absents 
 You are not permitted to approve a BOQ.,Vous n’êtes pas autorisé à approuver un devis quantitatif.
 Only a Draft or Submitted BOQ can be approved.,Seul un devis quantitatif en brouillon ou soumis peut être approuvé.
+Submit this BOQ for approval before approving it.,Soumettez ce devis quantitatif pour approbation avant de l’approuver.
+You are not permitted to read BOQs.,Vous n’êtes pas autorisé à consulter les devis quantitatifs.
 This estimate is already attached to a project.,Cette estimation est déjà rattachée à un projet.
 Pick a project to attach this estimate to.,Choisissez un projet auquel rattacher cette estimation.
 {0} already has an approved BOQ ({1}) — a project carries one baseline.,{0} a déjà un devis quantitatif approuvé ({1}) — un projet porte une seule référence.
@@ -6002,6 +6021,7 @@ Created from estimate {0}.,Créé à partir de l’estimation {0}.
 Only an Approved BOQ can set up work.,Seul un devis quantitatif approuvé peut mettre en place les travaux.
 You are not permitted to read this BOQ.,Vous n’êtes pas autorisé à lire ce devis quantitatif.
 Link an Assembly to this item before exploding it.,Liez un assemblage à cet élément avant de le décomposer.
+Assembly explosion is turned off in Project Settings.,La décomposition des assemblages est désactivée dans les paramètres de projet.
 You are not permitted to create a BOQ.,Vous n’êtes pas autorisé à créer un devis quantitatif.
 No BOQ found on the source project.,Aucun devis quantitatif trouvé sur le projet source.
 Both source and target Work Package are required for a within-project clone.,Les lots de travaux source et cible sont tous deux requis pour un clonage au sein du projet.

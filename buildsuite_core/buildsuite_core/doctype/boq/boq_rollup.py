@@ -11,6 +11,8 @@ buckets in proportion to each WP's planned share.
 import frappe
 from frappe.utils import flt
 
+from buildsuite_core.sdk.hooks import chain_hooks
+
 
 def compute_boq_totals(doc):
 	"""Recompute totals + wp_summaries IN PLACE on a BOQ doc (called from BOQ.validate)."""
@@ -26,6 +28,11 @@ def compute_boq_totals(doc):
 	planned = sum(flt(i.planned_amount) for i in items)
 	margin = planned * flt(doc.margin_rate) / 100.0
 	tax = (planned + margin) * flt(doc.tax_rate) / 100.0
+	# Extension point: an app replaces the margin / tax maths. Each function gets (margin, tax), the
+	# BOQ doc and the planned cost, and returns the new (margin, tax); the per-Work-Package split
+	# below then allocates whatever it returns.
+	margin, tax = chain_hooks("buildsuite_boq_margin_tax", (margin, tax), doc, planned)
+	margin, tax = flt(margin), flt(tax)
 	doc.planned_amount = planned
 	doc.actual_amount = sum(flt(i.actual_amount) for i in items)
 	doc.margin_amount = margin

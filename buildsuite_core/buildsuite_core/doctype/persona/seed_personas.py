@@ -26,6 +26,7 @@ from buildsuite_core.permissions.roles import (
 	STORE_KEEPER,
 	SYSTEM_MANAGER,
 )
+from buildsuite_core.utils.persona import DEFAULT_HOME_KIND
 
 # (persona_name, slug, sort_order, (roles…), backend_only)
 # persona_name doubles as the record name (autoname field:persona_name), so existing
@@ -91,6 +92,7 @@ def seed_personas():
 				"enabled": 1,
 				"is_default": 1,
 				"backend_only": backend_only,
+				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)
@@ -166,6 +168,7 @@ def repair_default_personas():
 				"enabled": 1,
 				"is_default": 1,
 				"backend_only": backend_only,
+				"home_kind": DEFAULT_HOME_KIND.get(slug),
 				"project_visibility": DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY),
 				"team_scoped_notifications": default_team_scoped_notifications(
 					DEFAULT_PROJECT_VISIBILITY.get(persona_name, TEAM_ONLY)

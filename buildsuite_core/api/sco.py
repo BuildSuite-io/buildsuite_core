@@ -59,7 +59,7 @@ def reject_sco(name: str, reason: str | None = None):
 	return frappe.db.get_value(SCO, name, "status")
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def revise_sco(name: str):
 	"""Approved / Rejected -> Pending Approval (via workflow), so it can be edited and re-submitted."""
 	doc = frappe.get_doc(SCO, name)

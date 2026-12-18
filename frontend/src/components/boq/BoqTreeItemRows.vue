@@ -17,6 +17,8 @@ const props = defineProps({
 	baseAmount: { type: Function, required: true },
 	wpMap: { type: Object, default: () => ({}) },
 	isEditable: { type: Boolean, default: false },
+	// Off when the site turned assembly explosion off (Project Settings).
+	canExplode: { type: Boolean, default: true },
 });
 const emit = defineEmits([
 	"explode",
@@ -57,7 +59,7 @@ function wpName(id) {
 			style="border-radius: 2px"
 		>
 			<button
-				v-if="item.assemblyId"
+				v-if="item.assemblyId && canExplode"
 				type="button"
 				@click.stop="emit('explode', item)"
 				class="px-1.5 py-0.5 text-xs text-brand-700 hover:bg-brand-50"

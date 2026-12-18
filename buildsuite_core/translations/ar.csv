@@ -632,6 +632,8 @@ Purchase register,سجل المشتريات
 Raise a Purchase Order from this request,إصدار أمر شراء من هذا الطلب
 Save draft,حفظ المسودة
 Rate,السعر
+Rate Overridden,سعر مُعدَّل يدويًا
+Keep this rate instead of the Rate Master's. Refresh rates leaves it as it is.,الاحتفاظ بهذا السعر بدلًا من سعر دليل الأسعار. لا يغيّره «تحديث الأسعار».
 Receipt,الاستلام
 Receipt cancelled.,تم إلغاء الاستلام.
 Receipt recorded.,تم تسجيل الاستلام.
@@ -1644,6 +1646,10 @@ Select Crew,اختيار الطاقم
 Select crew…,اختر طاقمًا…
 Select trade,اختر الحرفة
 Site,الموقع
+Home Kind,نوع الصفحة الرئيسية
+Owner,الإدارة
+Office,المكتب
+"What My Work shows this persona: Owner (the whole business), Office (their projects' plan and paperwork) or Site (the work assigned to them). Blank uses the default for the built-in personas.",ما تعرضه «أعمالي» لهذا الدور: الإدارة (العمل كله)، أو المكتب (خطة مشاريعه ومستنداتها)، أو الموقع (العمل المسند إليه). الفارغ يستخدم القيمة الافتراضية للأدوار المدمجة.
 Site Attendance Summary,ملخص حضور الموقع
 Sites,المواقع
 Submit to post the attendance and generate the Labour and Overtime registers.,سجّل لترحيل الحضور وإنشاء سجلي العمالة والعمل الإضافي.
@@ -2273,6 +2279,11 @@ Every rail resolves through the cost code. Cancelling a source removes its entry
 Expand all,توسيع الكل
 Explode from assembly into sub-items,تفريع البند المركّب إلى بنود فرعية
 Exploded from assembly,مُفرَّع من بند مركّب
+Refresh rates,تحديث الأسعار
+Refresh rates from Rate Master…,تحديث الأسعار من دليل الأسعار…
+Take the current Rate Master rate for every linked sub-item of this BOQ? Item rates and totals are recalculated.,أخذ السعر الحالي من دليل الأسعار لكل بند فرعي مرتبط في جدول الكميات هذا؟ تُعاد حساب أسعار البنود والإجماليات.
+{0} sub-item rate(s) updated.,تم تحديث {0} من أسعار البنود الفرعية.
+All rates already match the Rate Master.,جميع الأسعار مطابقة لدليل الأسعار بالفعل.
 Failed to approve,تعذّر الاعتماد
 Failed to clone,تعذّر الاستنساخ
 Failed to create BOQ,تعذّر إنشاء جدول الكميات
@@ -2287,6 +2298,7 @@ Failed to delete sub-item,تعذّر حذف البند الفرعي
 Failed to delete template,تعذّر حذف القالب
 Failed to delete tender,تعذّر حذف المناقصة
 Failed to explode,تعذّر التفريع
+Failed to refresh rates,تعذّر تحديث الأسعار
 Failed to load actuals,تعذّر تحميل القيم الفعلية
 Failed to recalculate,تعذّرت إعادة الاحتساب
 Failed to save group,تعذّر حفظ المجموعة
@@ -2375,7 +2387,7 @@ Nothing ahead of the item table.,لا يوجد شيء قبل جدول البنو
 Open subcontractor work orders mapped to cost code {0},أوامر عمل مقاولي الباطن المفتوحة المرتبطة برمز التكلفة {0}
 Optional reference to a Scope Change Order this revision addresses.,إشارة اختيارية إلى أمر تغيير النطاق الذي يعالجه هذا التنقيح.
 Optional · drives live actuals from task progress,اختياري · يحدّد القيم الفعلية مباشرةً من إنجاز المهمة
-Optional · pick to auto-fill description + rate. Updates to the rate master auto-flow to BOQs that use it.,اختياري · اختر لتعبئة الوصف والسعر تلقائيًا. تنتقل تحديثات دليل الأسعار تلقائيًا إلى جداول الكميات التي تستخدمه.
+Optional · pick to auto-fill description + rate. The rate is copied once; use Refresh rates to take later Rate Master changes.,اختياري · اختر لتعبئة الوصف والسعر تلقائيًا. يُنسخ السعر مرة واحدة؛ استخدم «تحديث الأسعار» لأخذ تغييرات دليل الأسعار اللاحقة.
 Optional — a quotation usually goes out before there is a project.,اختياري — يُرسَل عرض السعر عادةً قبل وجود مشروع.
 Optional — a tender is bid long before there is a project.,اختياري — يُقدَّم العطاء في المناقصة قبل وجود مشروع بوقت طويل.
 "Optional — scope of work, preamble or method of measurement, printed above the priced schedule.",اختياري — نطاق العمل، أو المقدمة، أو طريقة القياس، ويُطبع فوق الجدول المسعَّر.
@@ -2842,6 +2854,11 @@ Project defaults,الإعدادات الافتراضية للمشروع
 Project is required.,المشروع مطلوب.
 Project naming,تسمية المشاريع
 Project page tabs,علامات تبويب صفحة المشروع
+BOQ workflow,سير عمل جدول الكميات
+Require submission before approval,اشتراط التقديم قبل الاعتماد
+Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,لا يُعتمد إلا جدول الكميات المقدَّم (افتراضيًا يمكن اعتماد المسودة مباشرة).
+Disable assembly explosion,تعطيل تفكيك البنود المركّبة
+"Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.",يوقف تفكيك البند من بنده المركّب إلى بنود فرعية، للمواقع التي تنشئ البنود الفرعية بطريقة أخرى. عندها تحتفظ عمليات الاستيراد من القوالب بسعر القالب.
 Prototype dataset · export · reset · localStorage inspector,مجموعة بيانات النموذج الأولي · تصدير · إعادة ضبط · فاحص localStorage
 Quantity,الكمية
 Rate (₹),السعر (₹)
@@ -5979,6 +5996,8 @@ Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز 
 These cost codes carry actuals in the current Approved revision but are absent ,تحمل رموز التكلفة هذه قيمًا فعلية في التنقيح المعتمد الحالي لكنها غير موجودة 
 You are not permitted to approve a BOQ.,ليس مسموحًا لك اعتماد جدول كميات.
 Only a Draft or Submitted BOQ can be approved.,لا يمكن اعتماد إلا جدول الكميات المسودة أو المسجّل.
+Submit this BOQ for approval before approving it.,قدّم جدول الكميات هذا للاعتماد قبل اعتماده.
+You are not permitted to read BOQs.,غير مسموح لك بقراءة جداول الكميات.
 This estimate is already attached to a project.,هذا التقدير مرتبط بمشروع بالفعل.
 Pick a project to attach this estimate to.,اختر مشروعًا لربط هذا التقدير به.
 {0} already has an approved BOQ ({1}) — a project carries one baseline.,لدى {0} جدول كميات معتمد بالفعل ({1}) — للمشروع خط أساس واحد.
@@ -5998,6 +6017,7 @@ Created from estimate {0}.,أُنشئ من التقدير {0}.
 Only an Approved BOQ can set up work.,لا يمكن إعداد الأعمال إلا من جدول كميات معتمد.
 You are not permitted to read this BOQ.,ليس مسموحًا لك قراءة جدول الكميات هذا.
 Link an Assembly to this item before exploding it.,اربط بندًا مركّبًا بهذا البند قبل تفكيكه.
+Assembly explosion is turned off in Project Settings.,تفكيك البنود المركّبة معطّل في إعدادات المشاريع.
 You are not permitted to create a BOQ.,ليس مسموحًا لك إنشاء جدول كميات.
 No BOQ found on the source project.,لم يُعثر على جدول كميات في المشروع المصدر.
 Both source and target Work Package are required for a within-project clone.,حزمتا العمل المصدر والهدف مطلوبتان للنسخ داخل المشروع.

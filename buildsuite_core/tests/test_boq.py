@@ -534,6 +534,21 @@ class TestBOQ(BuildSuiteTestCase):
 		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name, "work_package": wp_a.name}), 1)
 		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name, "work_package": wp_b.name}), 1)
 
+	def test_clone_wp_to_wp_requires_a_draft_boq(self):
+		# A within-project clone adds lines to the source BOQ itself, so it must be editable.
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		g = self._group(b.name)
+		wp_a = self._work_package(p.name, name="WPA")
+		wp_b = self._work_package(p.name, name="WPB")
+		self._item(b.name, g.name, 2, 50, work_package=wp_a.name)
+		api.submit_boq(b.name)
+		with self.assertRaises(frappe.ValidationError):
+			api.clone_boq(
+				from_project=p.name, to_project=p.name, from_work_package=wp_a.name, to_work_package=wp_b.name
+			)
+		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name}), 1)
+
 	# --- snapshot vs. re-explode, multi-UOM, manual lines -----------------
 	def test_boq_snapshot_immune_to_later_rate_change(self):
 		# EST-011 — a BOQ Sub Item's rate is fixed at the moment it's saved from
@@ -561,6 +576,92 @@ class TestBOQ(BuildSuiteTestCase):
 		si.reload()
 		self.assertEqual(si.rate, 500)  # unchanged — no automatic re-snapshot
 		self.assertEqual(si.amount, 1000)
+
+	def _linked_sub_item(self, boq, item, rate_master, qty_per_unit=2):
+		return frappe.get_doc(
+			{
+				"doctype": "BOQ Sub Item",
+				"boq": boq,
+				"boq_item": item,
+				"rate_master": rate_master,
+				"description": "s",
+				"qty_per_unit": qty_per_unit,
+			}
+		).insert(ignore_permissions=True)
+
+	def test_editing_a_sub_item_keeps_its_snapshot_rate(self):
+		# Saving a sub-item again (a new quantity) must not pull the Rate Master's newer rate.
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 1, 1)
+		rm = self._rate_master(rate=500)
+		si = self._linked_sub_item(b.name, it.name, rm.name)
+		frappe.db.set_value("Construction Rate Master", rm.name, "current_rate", 900)
+
+		si.reload()
+		si.qty_per_unit = 3
+		si.save(ignore_permissions=True)
+		self.assertEqual(si.rate, 500)
+		self.assertEqual(si.amount, 1500)
+
+	def test_a_new_sub_item_rolls_its_item_up_once(self):
+		from unittest.mock import patch
+
+		from buildsuite_core.buildsuite_core.doctype.boq_sub_item import boq_sub_item
+
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 1, 1)
+		with patch.object(boq_sub_item, "roll_up_item_rate", wraps=boq_sub_item.roll_up_item_rate) as roll_up:
+			self._linked_sub_item(b.name, it.name, self._rate_master(rate=500).name)
+		self.assertEqual(roll_up.call_count, 1)
+		self.assertEqual(frappe.db.get_value("BOQ Item", it.name, "rate"), 1000)
+
+	def test_relinking_a_sub_item_takes_the_new_masters_rate(self):
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 1, 1)
+		si = self._linked_sub_item(b.name, it.name, self._rate_master(rate=500).name)
+		si.rate_master = self._rate_master(rate=40).name
+		si.save(ignore_permissions=True)
+		self.assertEqual(si.rate, 40)
+
+	def test_revision_keeps_its_sources_snapshot_rates(self):
+		# A revision copies the source's priced lines as they are; today's Rate Master rates are
+		# taken only through "Refresh rates".
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 1, 1)
+		rm = self._rate_master(rate=500)
+		self._linked_sub_item(b.name, it.name, rm.name)
+		frappe.db.set_value("Construction Rate Master", rm.name, "current_rate", 900)
+
+		new = api.create_revision(b.name)
+		subs = frappe.get_all("BOQ Sub Item", filters={"boq": new}, fields=["rate", "uom"])
+		self.assertEqual([(s.rate, s.uom) for s in subs], [(500, "Nos")])
+		self.assertEqual(frappe.db.get_value("BOQ", new, "planned_amount"), 1000)
+
+	def test_refresh_rates_takes_the_current_master_rates(self):
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		it = self._item(b.name, self._group(b.name).name, 2, 0)
+		rm = self._rate_master(rate=500)
+		self._linked_sub_item(b.name, it.name, rm.name)  # item rate = 2 * 500
+		self.assertEqual(frappe.db.get_value("BOQ Item", it.name, "rate"), 1000)
+		frappe.db.set_value("Construction Rate Master", rm.name, "current_rate", 900)
+
+		self.assertEqual(api.refresh_rates(b.name), {"updated": 1})
+		self.assertEqual(frappe.db.get_value("BOQ Sub Item", {"boq_item": it.name}, "rate"), 900)
+		self.assertEqual(frappe.db.get_value("BOQ Item", it.name, "rate"), 1800)
+		self.assertEqual(frappe.db.get_value("BOQ", b.name, "planned_amount"), 3600)
+		self.assertEqual(api.refresh_rates(b.name), {"updated": 0})  # nothing left to change
+
+	def test_refresh_rates_requires_a_draft_boq(self):
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		api.submit_boq(b.name)
+		with self.assertRaises(frappe.ValidationError):
+			api.refresh_rates(b.name)
 
 	def test_reexplode_refreshes_subitems_to_current_rates(self):
 		# EST-012 — re-exploding a line after its Assembly definition changed
