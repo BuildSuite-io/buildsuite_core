@@ -43,6 +43,7 @@ import BillLinkAdvanceModal from "@/components/subcontract/BillLinkAdvanceModal.
 import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtINR } from "@/utils/format";
+import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
@@ -302,7 +303,7 @@ async function onMakePayment() {
 			payAccounts.value.find((a) => a.account_type === "Bank")?.name ||
 			payAccounts.value[0]?.name ||
 			"",
-		date: new Date().toISOString().slice(0, 10),
+		date: localToday(),
 		mode_of_payment: payModes.value[0] || "",
 		reference_no: "",
 		saving: false,

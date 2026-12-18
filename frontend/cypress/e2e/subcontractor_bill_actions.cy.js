@@ -2,7 +2,10 @@
 // - typing in the billing panel does not re-run the pickers' option queries;
 // - attachments upload as private files (a subcontractor's invoice is a financial document);
 // - upload / delete of attachments and Link / Unlink of advances are offered only to someone who
-//   may do them (the server refuses everyone else).
+//   may do them (the server refuses everyone else);
+// - Make payment's date defaults to the local date, not the UTC one.
+
+const BILLS = "/api/method/buildsuite_core.api.subcontractor_bill";
 
 describe("Subcontractor Bill detail — editors and actions", () => {
 	let draft;
@@ -71,6 +74,31 @@ describe("Subcontractor Bill detail — editors and actions", () => {
 			cy.get('button[title^="Delete "]').should("not.exist");
 			cy.contains("button", "Link advance").should("not.exist");
 			cy.get('button[title^="Unlink "]').should("not.exist");
+		});
+	});
+
+	it("Make payment's date is today's local date", function () {
+		cy.loginAs("admin");
+		cy.request(`${BILLS}.list_bills`).then((res) => {
+			const bill = (res.body.message || []).find(
+				(b) => b.status === "Submitted" && b.payment_status !== "Paid"
+			);
+			if (!bill) this.skip();
+			// Half an hour after local midnight: east of UTC the UTC date is still yesterday.
+			const now = new Date();
+			const local = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 30);
+			const today = [
+				local.getFullYear(),
+				String(local.getMonth() + 1).padStart(2, "0"),
+				String(local.getDate()).padStart(2, "0"),
+			].join("-");
+			cy.clock(local.getTime(), ["Date"]);
+			cy.visitApp(`/subcontractor-bills/${bill.name}`);
+			cy.contains("button", "Make Payment").click();
+			cy.contains("h2", "Make payment")
+				.parents(".rounded-xl")
+				.find('input[type="date"]')
+				.should("have.value", today);
 		});
 	});
 });
