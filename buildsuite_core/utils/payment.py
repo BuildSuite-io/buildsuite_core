@@ -31,6 +31,14 @@ def default_bank_reference(doc, method=None):
 		doc.reference_date = doc.posting_date or nowdate()
 
 
+def check_can_adjust_advance() -> None:
+	"""Refuse linking or unlinking an advance unless the user may create a Payment Entry — the
+	same rule the bill and invoice pages use to show Link / Unlink (canCreate('advance')). The
+	caller also checks write on the bill or invoice."""
+	if not frappe.has_permission("Payment Entry", "create"):
+		frappe.throw(_("You are not permitted to link or unlink advances."), frappe.PermissionError)
+
+
 def check_can_record_advance(party_type: str, party: str) -> None:
 	"""Refuse an on-account advance unless the user may create AND submit a Payment Entry and
 	may read the party. Same rule the SPA uses to show "Record advance" (Payment Entry create),

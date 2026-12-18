@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
-from buildsuite_core.utils.payment import check_can_record_advance
+from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
 from buildsuite_core.utils.project import default_company
 
 PI = "Purchase Invoice"
@@ -1103,6 +1103,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a supplier advance against this bill, reducing its outstanding."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an allocation greater than zero."))
@@ -1165,6 +1166,7 @@ def unlink_advance(name: str, payment_entry: str):
 	Payment Entry from a submitted bill (native Unreconcile Payment)."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	if pi.docstatus == 0:
 		pi.set(
 			"advances",

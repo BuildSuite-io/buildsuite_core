@@ -6263,6 +6263,7 @@ Task Progress Entries,Saisies d'avancement des tâches
 Tax & Compliance (India),Fiscalité et conformité (Inde)
 Work packages,Lots de travaux
 You are not permitted to record advances.,Vous n'êtes pas autorisé à enregistrer des avances.
+You are not permitted to link or unlink advances.,Vous n’êtes pas autorisé à lier ou délier des avances.
 Purchase Order {0} does not exist.,Le bon de commande {0} n'existe pas.
 Rate Masters can only be updated from a submitted Purchase Order; {0} is not submitted.,Le référentiel de prix ne peut être mis à jour qu'à partir d'un bon de commande validé ; {0} n'est pas validé.
 Rate updates must be a list.,Les mises à jour de tarifs doivent être une liste.
