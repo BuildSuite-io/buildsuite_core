@@ -202,8 +202,10 @@ const payModes = ref([]);
 async function openPay() {
 	if (!payAccounts.value.length) {
 		try {
+			// The bill's own company's accounts: it follows the bill's project, not the
+			// user's default, and the payment must come from an account of that company.
 			[payAccounts.value, payModes.value] = await Promise.all([
-				listBillPayAccounts(),
+				listBillPayAccounts(bill.value.company),
 				listSupplierBillPaymentModes(),
 			]);
 		} catch {

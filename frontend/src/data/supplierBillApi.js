@@ -32,7 +32,9 @@ export const recordSupplierAdvance = (args) => call("record_advance", args);
 export const availableSupplierBillAdvances = (name) => call("available_advances", { name });
 export const linkSupplierBillAdvance = (args) => call("link_advance", args);
 export const unlinkSupplierBillAdvance = (args) => call("unlink_advance", args);
-export const listBillPayAccounts = () => call("list_pay_accounts", {});
+// Bank/Cash accounts to pay from: the given company's (a bill's own), else the default company's.
+export const listBillPayAccounts = (company) =>
+	call("list_pay_accounts", company ? { company } : {});
 export const getSupplierBillTaxRows = (template) => call("get_tax_template_rows", { template });
 export const getSupplierBillTerms = (name) => call("get_terms", { name });
 export const listSupplierBillPaymentModes = () => call("list_payment_modes", {});
