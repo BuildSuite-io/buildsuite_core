@@ -228,7 +228,8 @@ extend_doctype_class = {
 # types only, not as a wildcard on every document on the bench (Marketplace guidance): the types
 # BuildSuite ships approval workflows for (data/workflows.json, default_workflows.py) and the Field
 # app's record types, where a site is likely to add one. A workflow an admin adds on another type
-# works as usual but gets Frappe's own notifications only, until its type is added here.
+# works as usual but gets Frappe's own notifications only, until its type is added here. An app
+# adds its own types in its own doc_events (buildsuite_core.sdk.workflow, SDK 1.11).
 # For a workflow ticked "Team-scoped notifications", the next step's users are notified, following
 # their persona's project-team setting; on any workflow, when nobody can take the next step, the
 # mover and the System Managers are told.

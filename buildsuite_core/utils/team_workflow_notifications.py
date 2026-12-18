@@ -199,8 +199,9 @@ def recipients(doc, roles, team_only_roles=()):
 
 
 def notify_on_workflow_change(doc, method=None):
-	"""on_change of the types in hooks.WORKFLOW_NOTIFICATION_DOCTYPES: for a team-scoped workflow, notify the next step's users when the
-	document reaches a state marked "Send Email"."""
+	"""on_change of the types in hooks.WORKFLOW_NOTIFICATION_DOCTYPES, and of an app's own types
+	through buildsuite_core.sdk.workflow: for a team-scoped workflow, notify the next step's users
+	when the document reaches a state marked "Send Email"."""
 	from frappe.model.workflow import get_workflow_name
 
 	workflow = get_workflow_name(doc.doctype)  # cached by Frappe; None for most document types
@@ -218,6 +219,11 @@ def notify_on_workflow_change(doc, method=None):
 	# "Send Email On State" marks the states where someone has to act next.
 	if not any(s.state == state and s.send_email for s in wf.states):
 		return
+	# Once per state change, even when a type is registered twice (Core's list and an app's own
+	# doc_events through buildsuite_core.sdk.workflow).
+	if doc.flags.get("bs_workflow_notified") == state:
+		return
+	doc.flags.bs_workflow_notified = state
 
 	roles, team_only_roles = _next_roles(doc, workflow, state)
 	if not roles:

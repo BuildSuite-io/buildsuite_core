@@ -159,6 +159,27 @@ class TestTeamScopedWorkflowNotifications(BuildSuiteTestCase):
 		field = frappe.get_meta("Workflow").get_field("send_email_alert")
 		self.assertEqual(field.read_only_depends_on, "eval:doc.custom_team_scoped_notifications")
 
+	def test_an_apps_handler_notifies_through_the_sdk(self):
+		# The dotted path an app puts in its own doc_events (SDK 1.11) runs the same notifications.
+		handler = frappe.get_attr("buildsuite_core.sdk.workflow.notify_on_workflow_change")
+		with patch("buildsuite_core.utils.team_workflow_notifications._enqueue_delivery") as deliver:
+			sco = self._raise_sco()
+			sco.flags.bs_workflow_notified = None  # as if only the app's handler had run
+			handler(sco)
+		self.assertEqual(deliver.call_count, 2)
+		self.assertIn(self.on_team, deliver.call_args.args[0])
+		self.assertNotIn(self.elsewhere, deliver.call_args.args[0])
+
+	def test_a_type_registered_twice_is_notified_once(self):
+		# An app may also list a type Core already hooks: the second handler in the same save
+		# sends nothing more.
+		from buildsuite_core.sdk import notify_on_workflow_change
+
+		with patch("buildsuite_core.utils.team_workflow_notifications._enqueue_delivery") as deliver:
+			sco = self._raise_sco()
+			notify_on_workflow_change(sco)
+		self.assertEqual(deliver.call_count, 1)
+
 	def _emailed(self, user, sco):
 		"""An email queued to the user about this document (Frappe's notification email)."""
 		return bool(

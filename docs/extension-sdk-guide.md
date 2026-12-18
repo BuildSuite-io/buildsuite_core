@@ -37,6 +37,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Add, or hide, a shortcut on a BuildSuite workspace (1.9) | hook `buildsuite_workspace_shortcuts`: see "Workspaces: shortcuts and overrides" |
 | Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
 | Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
+| Team-scoped workflow notifications on your own document types (1.11) | `doc_events` → `on_change` → `buildsuite_core.sdk.workflow.notify_on_workflow_change`: see "Workflow notifications on your document types" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -462,3 +463,19 @@ Each component gets these props: `workspace` (the slug), `label` (the workspace'
 The `when` option (as for every slot) receives the same props, so a widget can show on some
 workspaces or to some users only.
 
+## Workflow notifications on your document types (SDK 1.11)
+
+Core's team-scoped workflow notifications (a bell and an email to the people who can act next,
+limited to the project team, and the alert when nobody can act) run on the document types Core
+ships workflows for. Add your own types in your app's `hooks.py`:
+
+    doc_events = {
+        "Pioneer Budget": {
+            "on_change": "buildsuite_core.sdk.workflow.notify_on_workflow_change",
+        },
+    }
+
+A workflow on that type then behaves like Core's: tick **Team-scoped Notifications** on the
+Workflow and **Send Email On State** on the states where someone has to act. Registering a type
+Core already lists is harmless: each state change is notified once. Details:
+`docs/workflow-notifications.md`.
