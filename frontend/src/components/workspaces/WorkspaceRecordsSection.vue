@@ -29,7 +29,9 @@ onMounted(async () => {
 </script>
 
 <template>
-	<div v-if="tiles.length || records.length" class="mb-8">
+	<!-- mt-8 spaces it from the shortcut grid above (which has no bottom margin), like the
+	     Reports group's mt-8; mb-8 keeps the gap for a Reports group passed spacing="mb-4". -->
+	<div v-if="tiles.length || records.length" class="mt-8 mb-8">
 		<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2">
 			{{ __("Records") }}
 		</h2>
