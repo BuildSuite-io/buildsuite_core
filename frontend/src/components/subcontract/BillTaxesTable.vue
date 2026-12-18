@@ -32,6 +32,11 @@ function removeTaxRow(i) {
 	props.bill.taxes.splice(i, 1);
 }
 
+// Computed, not inline: the pickers re-run their option query whenever their filters change, and an
+// inline array is a new one on every render.
+const templateFilters = computed(() =>
+	props.bill.company ? [["company", "=", props.bill.company]] : []
+);
 const accountFilters = computed(() =>
 	props.bill?.company
 		? [
@@ -61,7 +66,7 @@ const accountFilters = computed(() =>
 						doctype="Purchase Taxes and Charges Template"
 						label-field="name"
 						value-field="name"
-						:filters="bill.company ? [['company', '=', bill.company]] : []"
+						:filters="templateFilters"
 						:placeholder="__('— No tax —')"
 						@update:model-value="onPickTemplate"
 					/>

@@ -1,11 +1,12 @@
 <script setup>
 // "Retention, TDS & discount": retention, the draft-only advance recovery and bill type, TDS, the
 // additional discount (percentage or amount), the expense account and Save billing.
+import { computed } from "vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { currencySymbol } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
-defineProps({
+const props = defineProps({
 	bill: { type: Object, required: true },
 	editable: { type: Boolean, required: true },
 	savingBilling: { type: Boolean, required: true },
@@ -15,6 +16,18 @@ const discType = defineModel("discType", { type: String, required: true });
 const discValue = defineModel("discValue", { type: Number, required: true });
 const emit = defineEmits(["save"]);
 const saveBilling = () => emit("save");
+
+// One array per company, not a new one per render: the picker re-runs its option query whenever its
+// filters change, so an inline array re-queried it on every keystroke in this panel.
+const expenseAccountFilters = computed(() =>
+	props.bill.company
+		? [
+				["root_type", "=", "Expense"],
+				["is_group", "=", 0],
+				["company", "=", props.bill.company],
+		  ]
+		: []
+);
 </script>
 
 <template>
@@ -174,15 +187,7 @@ const saveBilling = () => emit("save");
 					doctype="Account"
 					label-field="name"
 					value-field="name"
-					:filters="
-						bill.company
-							? [
-									['root_type', '=', 'Expense'],
-									['is_group', '=', 0],
-									['company', '=', bill.company],
-							  ]
-							: []
-					"
+					:filters="expenseAccountFilters"
 					:placeholder="__('Default (Subcontractor Charges)')"
 				/>
 				<div v-else class="text-ink-900 py-1">
