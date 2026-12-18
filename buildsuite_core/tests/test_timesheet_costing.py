@@ -51,6 +51,54 @@ class TestTimesheetCosting(BuildSuiteTestCase):
 			.name
 		)
 
+	def _salary_assignment(self, employee):
+		# A Salaried worker must have a salary assignment on the date, or costing refuses the save.
+		from buildsuite_hr.labour_costing import rates
+
+		tag = frappe.generate_hash(length=6)
+		# The HR Policy decides which earnings make up the salary the costing reads. Use one of those
+		# (the site picks Basic), so the structure's pay is what the costing finds.
+		picked = [r.salary_component for r in rates.policy().get("applicable_overtime_component") or []]
+		if picked:
+			component = picked[0]
+		else:
+			component = (
+				frappe.get_doc(
+					{
+						"doctype": "Salary Component",
+						"salary_component": f"TC Basic {tag}",
+						"salary_component_abbr": f"T{tag[:4]}".upper(),
+						"type": "Earning",
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
+		structure = frappe.get_doc(
+			{
+				"doctype": "Salary Structure",
+				"name": f"TC Structure {tag}",
+				"company": self.company,
+				"currency": frappe.db.get_value("Company", self.company, "default_currency"),
+				"payroll_frequency": "Monthly",
+				"is_active": "Yes",
+				"earnings": [{"salary_component": component, "amount": 1500}],
+			}
+		).insert(ignore_permissions=True)
+		structure.submit()
+		assignment = frappe.get_doc(
+			{
+				"doctype": "Salary Structure Assignment",
+				"employee": employee,
+				"salary_structure": structure.name,
+				"company": self.company,
+				"currency": structure.currency,
+				"from_date": "2026-01-01",
+				"base": 1500,
+			}
+		).insert(ignore_permissions=True)
+		assignment.submit()
+
 	def _save(self, rows, **kw):
 		return api.save_timesheet(
 			employee=kw.pop("employee", self.worker),
@@ -102,6 +150,7 @@ class TestTimesheetCosting(BuildSuiteTestCase):
 		"""buildsuite_hr marks some workers "Salaried" and prices their attendance from a salary
 		structure. A timesheet is costed from the Field Employee's Wage and Wage For Overtime only."""
 		frappe.db.set_value("Employee", self.worker, "custom_labour_wage_type", "Salaried")
+		self._salary_assignment(self.worker)
 		with patch(
 			"buildsuite_core.buildsuite_core.doctype.field_attendance.field_attendance.get_employee_rates",
 			side_effect=AssertionError("a timesheet must not read a salary structure"),
