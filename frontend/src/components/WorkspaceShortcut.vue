@@ -33,6 +33,8 @@ const props = defineProps({
 	// Set true when the click should NOT navigate (stub tiles, e.g.
 	// AccountingWorkspace's illustrative shortcuts).
 	prevent: { type: Boolean, default: false },
+	// An external address (`href`): opens in a new tab, without access to this window.
+	external: { type: Boolean, default: false },
 	// Persona-caps entity this tile opens (e.g. "materialRequest"). When set, the tile is only
 	// rendered for personas that can READ it — so a workspace never shows a shortcut to something
 	// the persona has no access to. Omitted (reports, dashboards) → always shown.
@@ -51,6 +53,7 @@ const tag = computed(() => {
 const bindings = computed(() => {
 	if (props.prevent) return { href: props.href || "#" };
 	if (props.to) return { to: props.to };
+	if (props.external) return { href: props.href, target: "_blank", rel: "noopener noreferrer" };
 	return { href: props.href || "#" };
 });
 const iconSlug = computed(() => resolveWorkspaceIconSlug(props.icon));

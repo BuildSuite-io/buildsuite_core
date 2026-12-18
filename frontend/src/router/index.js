@@ -1670,6 +1670,11 @@ function routeRedirect(to, access, dataStore) {
 	if (to.meta?.workspace) {
 		const visible = dataStore.visibleWorkspaces;
 		if (visible.length && !visible.includes(to.meta.workspace)) return { path: "/" };
+		// An installed app replaced this workspace's landing page (buildsuite_workspace_overrides):
+		// its own landing route opens the app's page instead (its other pages are unaffected).
+		const info = dataStore.workspaceInfo(to.meta.workspace);
+		if (info?.routeOverridden && to.path === info.defaultRoute && info.to !== to.path)
+			return { path: info.to };
 	}
 
 	// Admin-only routes (declared via meta). Mirrors the redirect the settings views already do.

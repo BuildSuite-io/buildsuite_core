@@ -6,7 +6,7 @@
 //   4. admin-added records, then the report tiles (Workspace Setting)
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { useReportAccess } from "@/composables/useReportAccess";
@@ -24,18 +24,6 @@ const today = computed(() =>
 		day: "numeric",
 	})
 );
-
-const shortcuts = [
-	{ label: "Stock Entry", icon: "stock", to: "/stock/stock-entries", cap: "stockEntry" },
-	{ label: "Item", icon: "tag", to: "/stock/items", cap: "item" },
-	{ label: "Warehouse", icon: "building-2", to: "/stock/warehouses", cap: "warehouse" },
-	{
-		label: "Purchase Receipt",
-		icon: "check-circle",
-		to: "/procurement/receipts",
-		cap: "purchaseReceipt",
-	},
-];
 </script>
 
 <template>
@@ -97,16 +85,7 @@ const shortcuts = [
 				</div>
 			</RouterLink>
 
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="stock" />
 
 			<WorkspaceRecordsSection workspace="stock" />
 

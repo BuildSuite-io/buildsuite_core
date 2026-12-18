@@ -8,7 +8,7 @@
 
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
@@ -24,34 +24,6 @@ const today = computed(() => {
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{ label: "Subcontractors", icon: "users-2", to: "/subcontractors", cap: "subcontractor" },
-	{
-		label: "Work Orders",
-		icon: "clipboard-list",
-		to: "/subcontractor-work-orders",
-		cap: "subcontractorWorkOrder",
-	},
-	{
-		label: "Subcontractor Manpower",
-		icon: "hard-hat",
-		to: "/subcontractor-manpower",
-		cap: "subcontractorManpower",
-	},
-	{
-		label: "Measurement Books",
-		icon: "chart-bar",
-		to: "/measurement-books",
-		cap: "measurementBook",
-	},
-	{
-		label: "Subcontractor Bills",
-		icon: "file-text",
-		to: "/subcontractor-bills",
-		cap: "subcontractorBill",
-	},
-];
 </script>
 
 <template>
@@ -112,16 +84,7 @@ const shortcuts = [
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="subcontract" />
 
 			<WorkspaceRecordsSection workspace="subcontract" />
 

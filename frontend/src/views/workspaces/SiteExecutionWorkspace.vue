@@ -23,25 +23,18 @@
 // is deliberate and clearly marked: these are visual mockups for stakeholder
 // review of dashboard + report layout, not production architecture.
 
-import { computed, ref, onMounted } from "vue";
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { __, currentLang } from "@/utils/translate";
 import { useDataStore } from "@/stores";
 import UserAvatar from "@/components/UserAvatar.vue";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
-import TileGridSkeleton from "@/components/workspaces/TileGridSkeleton.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
-import { getWorkspaceShortcuts } from "@/data/workspaceSettingApi";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { LATN_DATE } from "@/utils/format";
 
 const store = useDataStore();
-
-// Shortcuts come from the backend registry (BuildSuite Workspace Shortcut), filtered
-// server-side by Frappe permissions on what each one opens.
-const shortcuts = ref([]);
-const shortcutsLoaded = ref(false);
 
 const today = computed(() => {
 	const d = new Date();
@@ -61,18 +54,6 @@ const today = computed(() => {
 const showProjectDashboard = computed(
 	() => store.isLeadership || store.hasRole("BuildSuite Accountant")
 );
-
-// Reports now render through the shared <WorkspaceReportsSection>, which owns its own
-// fetch + skeleton. This view only loads the shortcuts grid.
-onMounted(async () => {
-	try {
-		shortcuts.value = await getWorkspaceShortcuts("site-execution");
-	} catch {
-		shortcuts.value = [];
-	} finally {
-		shortcutsLoaded.value = true;
-	}
-});
 </script>
 
 <template>
@@ -163,44 +144,13 @@ onMounted(async () => {
 				</div>
 			</RouterLink>
 
-			<!-- Shortcuts grid — filtered by Frappe permissions on the backend. Tiles use the
-           shared <WorkspaceShortcut> component so every workspace landing renders
-           the same tile shape. -->
-			<!-- Loading — placeholders match the tile shape so shortcuts swap in without shift. -->
-			<TileGridSkeleton v-if="!shortcutsLoaded" :count="5" />
-
-			<div
-				v-else-if="shortcuts.length"
-				class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"
-			>
-				<!-- Per the prototype (S50), DocType shortcut tiles render WITHOUT a
-				     description — only the Reports group below carries subtext. -->
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.route"
-					:to="sc.route"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-				/>
-			</div>
-
-			<!-- No shortcuts (none configured, or none visible to this user) -->
-			<div
-				v-else
-				class="bg-white border border-ink-200 px-4 py-6 text-center"
-				style="border-radius: 8px"
-			>
-				<div class="text-sm text-ink-500 mb-1">
-					{{ __("No Site Execution shortcuts available.") }}
-				</div>
-				<RouterLink
-					v-if="store.isAdmin"
-					to="/settings/workspaces"
-					class="text-xs text-brand-700 hover:underline"
-				>
-					{{ __("Configure shortcuts") }} <span class="bidi-arrow">→</span>
-				</RouterLink>
-			</div>
+			<!-- Shortcuts — the workspace's shortcut records, filtered by Frappe permissions on the
+			     backend (shared with every workspace landing). -->
+			<WorkspaceShortcutsSection
+				workspace="site-execution"
+				:skeleton-count="5"
+				:empty-text="__('No Site Execution shortcuts available.')"
+			/>
 
 			<WorkspaceRecordsSection workspace="site-execution" />
 

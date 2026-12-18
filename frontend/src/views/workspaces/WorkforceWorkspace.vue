@@ -5,7 +5,7 @@ import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { usePermissions } from "@/composables/usePermissions";
 import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
 import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
 import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { __, currentLang } from "@/utils/translate";
@@ -22,18 +22,6 @@ const today = computed(() => {
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{ label: "Field Employees", icon: "hard-hat", to: "/field-employees", cap: "fieldEmployee" },
-	{ label: "Crews", icon: "users-2", to: "/crews", cap: "crew" },
-	{
-		label: "Field Attendance",
-		icon: "clipboard-list",
-		to: "/field-attendance",
-		cap: "fieldAttendance",
-	},
-	{ label: "Timesheets", icon: "calendar", to: "/timesheets", cap: "fieldAttendance" },
-];
 </script>
 
 <template>
@@ -82,16 +70,7 @@ const shortcuts = [
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="workforce" />
 
 			<WorkspaceRecordsSection workspace="workforce" class="mt-8" />
 

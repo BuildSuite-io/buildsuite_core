@@ -1,10 +1,12 @@
 <script setup>
-// Equipment (plant & machinery) workspace landing — mirrors the demo. The Machinery /
-// Machinery Usage shortcuts and the Equipment Dashboard tile navigate; the two report tiles
-// open the Machinery Utilisation (usage log) and Equipment Register (machinery) reports.
+// Equipment (plant & machinery) workspace landing — mirrors the demo: the Equipment Dashboard
+// tile, the shortcuts (Machinery Register, Machinery Usage) and the Reports group (Machinery
+// utilisation, Equipment register), the last two from their records like every workspace.
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
-import WorkspaceShortcut from "@/components/WorkspaceShortcut.vue";
+import WorkspaceShortcutsSection from "@/components/workspaces/WorkspaceShortcutsSection.vue";
+import WorkspaceRecordsSection from "@/components/workspaces/WorkspaceRecordsSection.vue";
+import WorkspaceReportsSection from "@/components/workspaces/WorkspaceReportsSection.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __, currentLang } from "@/utils/translate";
 import { LATN_DATE } from "@/utils/format";
@@ -18,33 +20,6 @@ const today = computed(() => {
 		day: "numeric",
 	});
 });
-
-const shortcuts = [
-	{ label: "Machinery Register", icon: "wrench", to: "/machinery", cap: "machinery" },
-	{
-		label: "Machinery Usage",
-		icon: "clipboard-list",
-		to: "/machinery-usage",
-		cap: "machineryUsage",
-	},
-];
-
-// Fuel & running cost was dropped (prototype S314): fuel is captured per usage entry and
-// already carried in the utilisation total, so a separate report would only re-slice one column.
-const reports = [
-	{
-		label: "Machinery utilisation",
-		icon: "chart-bar",
-		description: "Plant usage + cost by project / task.",
-		to: "/machinery-usage",
-	},
-	{
-		label: "Equipment register",
-		icon: "wrench",
-		description: "Owned + hired plant with rates.",
-		to: "/machinery",
-	},
-];
 </script>
 
 <template>
@@ -102,43 +77,14 @@ const reports = [
 			</RouterLink>
 
 			<!-- Shortcuts grid -->
-			<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-				<WorkspaceShortcut
-					v-for="sc in shortcuts"
-					:key="sc.label"
-					:icon="sc.icon"
-					:label="__(sc.label)"
-					:to="sc.to"
-					:cap="sc.cap"
-				/>
-			</div>
+			<WorkspaceShortcutsSection workspace="equipment" />
 
-			<!-- Reports group -->
-			<div class="mt-8">
-				<h2 class="text-[11px] font-semibold uppercase tracking-wider text-ink-700 mb-2">
-					{{ __("Reports") }}
-				</h2>
-				<div class="border-t border-ink-200 mb-3"></div>
-				<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-					<WorkspaceShortcut
-						v-for="(r, i) in reports"
-						:key="i"
-						:icon="r.icon"
-						:label="__(r.label)"
-						:description="__(r.description)"
-						:to="r.prevent ? null : r.to"
-						:prevent="r.prevent"
-					>
-						<template #badge>
-							<span
-								class="text-[9px] px-1 py-0.5 bg-ink-100 text-ink-600 font-medium uppercase tracking-wider"
-								style="border-radius: 2px"
-								>{{ __("Report") }}</span
-							>
-						</template>
-					</WorkspaceShortcut>
-				</div>
-			</div>
+			<WorkspaceRecordsSection workspace="equipment" />
+
+			<!-- Reports group — Machinery utilisation and Equipment register, configured in
+			     Workspace Setting like every other workspace's. (Fuel & running cost was dropped,
+			     prototype S314: fuel is captured per usage entry and already in the utilisation.) -->
+			<WorkspaceReportsSection workspace="equipment" />
 		</div>
 	</div>
 </template>
