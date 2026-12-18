@@ -87,7 +87,10 @@ const isCancelled = computed(() => wo.value?.status === "Cancelled");
 const mbs = computed(() => measurements.value.books || []);
 
 // Bills raised against this WO (state derives from docstatus).
+// Read only by someone who reads bills: the Estimator reads work orders but no bills, and the
+// refused list read surfaced as an unhandled error on the page.
 const billsRes = useDocTypeList("Subcontractor Bill", {
+	auto: canRead("subcontractorBill"),
 	fields: [
 		"name",
 		"ra_no",
