@@ -10,7 +10,7 @@ import frappe
 from frappe import _
 from frappe.model import no_value_fields, table_fields
 from frappe.model.document import Document
-from frappe.utils import flt, today
+from frappe.utils import cint, flt, today
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
 from buildsuite_core.buildsuite_core.doctype.boq_item.boq_item import roll_up_item_rate
@@ -38,6 +38,26 @@ def require_boq_draft(doc):
 # The names these had before they were public; kept for existing callers.
 _require_write = require_boq_write
 _require_draft = require_boq_draft
+
+
+def _boq_setting(fieldname: str) -> bool:
+	"""A BOQ workflow switch from Project Settings (both default off = Core's behaviour)."""
+	return bool(cint(frappe.db.get_single_value("Project Settings", fieldname)))
+
+
+def explosion_enabled() -> bool:
+	return not _boq_setting("boq_disable_explode")
+
+
+@frappe.whitelist()
+def get_boq_rules() -> dict:
+	"""The site's BOQ workflow settings, for the BOQ page to show only what the server allows."""
+	if not frappe.has_permission("BOQ", "read"):
+		frappe.throw(_("You are not permitted to read BOQs."), frappe.PermissionError)
+	return {
+		"explode": explosion_enabled(),
+		"approve_needs_submit": _boq_setting("boq_require_submit_before_approve"),
+	}
 
 
 # --- workflow -------------------------------------------------------------
@@ -116,6 +136,8 @@ def approve_boq(boq: str):
 	doc = frappe.get_doc("BOQ", boq)
 	if doc.status not in ("Submitted", "Draft"):
 		frappe.throw(_("Only a Draft or Submitted BOQ can be approved."))
+	if doc.status == "Draft" and _boq_setting("boq_require_submit_before_approve"):
+		frappe.throw(_("Submit this BOQ for approval before approving it."))
 	_validate_codes_for_approval(doc)
 	# Supersede the other Approved revision of the SAME project. A project-less estimate has no
 	# such sibling (a blank project would match every other estimate), so it supersedes nothing.
@@ -727,6 +749,8 @@ def explode_item(boq_item: str):
 	item = frappe.get_doc("BOQ Item", boq_item)
 	require_boq_write(item.boq)
 	require_boq_draft(frappe.get_doc("BOQ", item.boq))
+	if not explosion_enabled():
+		frappe.throw(_("Assembly explosion is turned off in Project Settings."))
 	if not item.assembly:
 		frappe.throw(_("Link an Assembly to this item before exploding it."))
 	assembly = frappe.get_doc("Assembly", item.assembly)
@@ -1077,7 +1101,7 @@ def import_template(boq: str, estimate_template: str):
 				}
 			).insert(ignore_permissions=True)
 			seeded += 1
-			if row.line_type == "Assembly" and row.assembly:
+			if row.line_type == "Assembly" and row.assembly and explosion_enabled():
 				explode_item(item.name)
 			elif row.line_type == "Resource" and row.resource:
 				frappe.get_doc(

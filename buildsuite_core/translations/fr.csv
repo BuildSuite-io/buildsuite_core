@@ -2850,6 +2850,11 @@ Project defaults,Valeurs par défaut du projet
 Project is required.,Le projet est obligatoire.
 Project naming,Nommage des projets
 Project page tabs,Onglets de la page projet
+BOQ workflow,Flux du devis quantitatif
+Require submission before approval,Exiger la soumission avant l’approbation
+Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,"Seul un devis quantitatif soumis peut être approuvé (par défaut, un brouillon peut être approuvé directement)."
+Disable assembly explosion,Désactiver la décomposition des assemblages
+"Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.","Désactive la décomposition d’un élément en sous-éléments depuis son assemblage, pour les sites qui créent les sous-éléments autrement. Les imports de modèle gardent alors le tarif du modèle."
 Prototype dataset · export · reset · localStorage inspector,Jeu de données prototype · export · réinitialisation · inspecteur localStorage
 Quantity,Quantité
 Rate (₹),Tarif (₹)
@@ -5991,6 +5996,8 @@ Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,Codes de 
 These cost codes carry actuals in the current Approved revision but are absent ,Ces codes de coût portent des réalisés dans la révision approuvée actuelle mais sont absents 
 You are not permitted to approve a BOQ.,Vous n’êtes pas autorisé à approuver un devis quantitatif.
 Only a Draft or Submitted BOQ can be approved.,Seul un devis quantitatif en brouillon ou soumis peut être approuvé.
+Submit this BOQ for approval before approving it.,Soumettez ce devis quantitatif pour approbation avant de l’approuver.
+You are not permitted to read BOQs.,Vous n’êtes pas autorisé à consulter les devis quantitatifs.
 This estimate is already attached to a project.,Cette estimation est déjà rattachée à un projet.
 Pick a project to attach this estimate to.,Choisissez un projet auquel rattacher cette estimation.
 {0} already has an approved BOQ ({1}) — a project carries one baseline.,{0} a déjà un devis quantitatif approuvé ({1}) — un projet porte une seule référence.
@@ -6010,6 +6017,7 @@ Created from estimate {0}.,Créé à partir de l’estimation {0}.
 Only an Approved BOQ can set up work.,Seul un devis quantitatif approuvé peut mettre en place les travaux.
 You are not permitted to read this BOQ.,Vous n’êtes pas autorisé à lire ce devis quantitatif.
 Link an Assembly to this item before exploding it.,Liez un assemblage à cet élément avant de le décomposer.
+Assembly explosion is turned off in Project Settings.,La décomposition des assemblages est désactivée dans les paramètres de projet.
 You are not permitted to create a BOQ.,Vous n’êtes pas autorisé à créer un devis quantitatif.
 No BOQ found on the source project.,Aucun devis quantitatif trouvé sur le projet source.
 Both source and target Work Package are required for a within-project clone.,Les lots de travaux source et cible sont tous deux requis pour un clonage au sein du projet.

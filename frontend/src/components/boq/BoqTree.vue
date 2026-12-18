@@ -20,6 +20,7 @@ const props = defineProps({
 	compareMode: { type: Boolean, default: false },
 	baseAmount: { type: Function, required: true },
 	wpMap: { type: Object, default: () => ({}) },
+	canExplode: { type: Boolean, default: true },
 });
 const emit = defineEmits([
 	"add-group",
@@ -258,6 +259,7 @@ const {
 					:base-amount="baseAmount"
 					:wp-map="wpMap"
 					:is-editable="isEditable"
+					:can-explode="canExplode"
 					@explode="emit('explode', $event)"
 					@edit-item="emit('edit-item', $event)"
 					@delete-item="emit('delete-item', $event)"

@@ -5,7 +5,10 @@
  "engine": "InnoDB",
  "field_order": [
   "tabs_section",
-  "tab_defaults"
+  "tab_defaults",
+  "boq_section",
+  "boq_require_submit_before_approve",
+  "boq_disable_explode"
  ],
  "fields": [
   {
@@ -19,12 +22,31 @@
    "fieldtype": "Table",
    "label": "Tab Defaults",
    "options": "Project Tab Visibility"
+  },
+  {
+   "fieldname": "boq_section",
+   "fieldtype": "Section Break",
+   "label": "BOQ workflow"
+  },
+  {
+   "default": "0",
+   "description": "Only a Submitted BOQ can be approved (by default a Draft can be approved directly).",
+   "fieldname": "boq_require_submit_before_approve",
+   "fieldtype": "Check",
+   "label": "Require submission before approval"
+  },
+  {
+   "default": "0",
+   "description": "Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.",
+   "fieldname": "boq_disable_explode",
+   "fieldtype": "Check",
+   "label": "Disable assembly explosion"
   }
  ],
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-09-24 00:00:00",
+ "modified": "2026-12-18 07:18:56.720666",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Project Settings",

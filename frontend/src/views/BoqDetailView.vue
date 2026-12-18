@@ -64,6 +64,13 @@ function childList(doctype, orderBy) {
 const groupsRes = childList("BOQ Group", "idx_order asc");
 const itemsRes = childList("BOQ Item", "code asc");
 const subsRes = childList("BOQ Sub Item", "creation asc");
+// The site's BOQ workflow settings (Project Settings); explosion is on unless the site turned it off.
+const boqRules = ref({ explode: true });
+boqApi
+	.getBoqRules()
+	.then((rules) => (boqRules.value = rules || boqRules.value))
+	.catch(() => {});
+const canExplode = computed(() => boqRules.value.explode !== false);
 function reloadTree() {
 	boqResource?.reload?.();
 	groupsRes?.reload?.();
@@ -553,7 +560,7 @@ async function onItemCreated(name, hasAssembly) {
 	itemModal.value = null;
 	// An Assembly-sourced line auto-explodes so its snapshot sub-items
 	// appear in the tree immediately (mirrors the prototype's save flow).
-	if (hasAssembly && name) {
+	if (hasAssembly && name && canExplode.value) {
 		try {
 			await boqApi.explodeItem(name);
 		} catch (e) {
@@ -857,6 +864,7 @@ const breadcrumbs = computed(() => {
 				:has-groups="groups.length > 0"
 				:has-project="hasProject"
 				:is-editable="isEditable"
+				:can-explode="canExplode"
 				:compare-mode="compareMode"
 				:base-amount="baseAmount"
 				:wp-map="wpMap"

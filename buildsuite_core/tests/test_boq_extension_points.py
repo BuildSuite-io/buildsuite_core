@@ -297,3 +297,42 @@ class TestContractValue(_BOQBase):
 		with hooked(buildsuite_boq_contract_value=[f"{__name__}.contract_twenty_percent"]):
 			project = api.create_project_from_boq(b.name, name=f"Ext {frappe.generate_hash(length=6)}")
 		self.assertEqual(frappe.db.get_value("Project", project["project"], "contract_value"), 5000)
+
+
+class TestWorkflowSettings(_BOQBase):
+	def _set(self, fieldname, value):
+		frappe.db.set_single_value("Project Settings", fieldname, value)
+
+	def test_defaults_keep_todays_rules(self):
+		self._set("boq_require_submit_before_approve", 0)
+		self._set("boq_disable_explode", 0)
+		self.assertEqual(api.get_boq_rules(), {"explode": True, "approve_needs_submit": False})
+		b = self._boq()
+		self.assertEqual(api.approve_boq(b.name), "Approved")  # a Draft approves directly
+
+	def test_approval_can_require_submission(self):
+		self._set("boq_require_submit_before_approve", 1)
+		b = self._boq()
+		with self.assertRaises(frappe.ValidationError):
+			api.approve_boq(b.name)
+		api.submit_boq(b.name)
+		self.assertEqual(api.approve_boq(b.name), "Approved")
+
+	def test_explosion_can_be_turned_off(self):
+		self._set("boq_disable_explode", 1)
+		self.assertFalse(api.get_boq_rules()["explode"])
+		rm = self._make_rate_master(rate=10)
+		asm = frappe.get_doc(
+			{
+				"doctype": "Assembly",
+				"assembly_code": f"BSX-{frappe.generate_hash(length=4)}",
+				"assembly_name": "A",
+				"uom": "Nos",
+				"components": [{"resource": rm.name, "coefficient": 2}],
+			}
+		).insert(ignore_permissions=True)
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name, 1, 0, assembly=asm.name)
+		with self.assertRaises(frappe.ValidationError):
+			api.explode_item(it.name)
+		self.assertEqual(frappe.db.count("BOQ Sub Item", {"boq_item": it.name}), 0)

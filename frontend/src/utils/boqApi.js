@@ -66,6 +66,8 @@ export const getActualsTotals = (projects) =>
 	requestActuals("get_actuals_totals", { projects: JSON.stringify(projects || []) });
 
 export const submitBoq = (boq) => request("submit_boq", { boq });
+// The site's BOQ workflow settings: { explode, approve_needs_submit }.
+export const getBoqRules = () => request("get_boq_rules");
 export const approveBoq = (boq) => request("approve_boq", { boq });
 export const explodeItem = (boqItem) => request("explode_item", { boq_item: boqItem });
 // Re-copy every Rate-Master-linked sub-item's rate from the master's current rate (Draft only).

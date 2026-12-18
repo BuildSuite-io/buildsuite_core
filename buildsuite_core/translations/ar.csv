@@ -2850,6 +2850,11 @@ Project defaults,الإعدادات الافتراضية للمشروع
 Project is required.,المشروع مطلوب.
 Project naming,تسمية المشاريع
 Project page tabs,علامات تبويب صفحة المشروع
+BOQ workflow,سير عمل جدول الكميات
+Require submission before approval,اشتراط التقديم قبل الاعتماد
+Only a Submitted BOQ can be approved (by default a Draft can be approved directly).,لا يُعتمد إلا جدول الكميات المقدَّم (افتراضيًا يمكن اعتماد المسودة مباشرة).
+Disable assembly explosion,تعطيل تفكيك البنود المركّبة
+"Turn off exploding an item from its Assembly into sub-items, for sites that build sub-items another way. Template imports then keep the template's rate.",يوقف تفكيك البند من بنده المركّب إلى بنود فرعية، للمواقع التي تنشئ البنود الفرعية بطريقة أخرى. عندها تحتفظ عمليات الاستيراد من القوالب بسعر القالب.
 Prototype dataset · export · reset · localStorage inspector,مجموعة بيانات النموذج الأولي · تصدير · إعادة ضبط · فاحص localStorage
 Quantity,الكمية
 Rate (₹),السعر (₹)
@@ -5987,6 +5992,8 @@ Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز 
 These cost codes carry actuals in the current Approved revision but are absent ,تحمل رموز التكلفة هذه قيمًا فعلية في التنقيح المعتمد الحالي لكنها غير موجودة 
 You are not permitted to approve a BOQ.,ليس مسموحًا لك اعتماد جدول كميات.
 Only a Draft or Submitted BOQ can be approved.,لا يمكن اعتماد إلا جدول الكميات المسودة أو المسجّل.
+Submit this BOQ for approval before approving it.,قدّم جدول الكميات هذا للاعتماد قبل اعتماده.
+You are not permitted to read BOQs.,غير مسموح لك بقراءة جداول الكميات.
 This estimate is already attached to a project.,هذا التقدير مرتبط بمشروع بالفعل.
 Pick a project to attach this estimate to.,اختر مشروعًا لربط هذا التقدير به.
 {0} already has an approved BOQ ({1}) — a project carries one baseline.,لدى {0} جدول كميات معتمد بالفعل ({1}) — للمشروع خط أساس واحد.
@@ -6006,6 +6013,7 @@ Created from estimate {0}.,أُنشئ من التقدير {0}.
 Only an Approved BOQ can set up work.,لا يمكن إعداد الأعمال إلا من جدول كميات معتمد.
 You are not permitted to read this BOQ.,ليس مسموحًا لك قراءة جدول الكميات هذا.
 Link an Assembly to this item before exploding it.,اربط بندًا مركّبًا بهذا البند قبل تفكيكه.
+Assembly explosion is turned off in Project Settings.,تفكيك البنود المركّبة معطّل في إعدادات المشاريع.
 You are not permitted to create a BOQ.,ليس مسموحًا لك إنشاء جدول كميات.
 No BOQ found on the source project.,لم يُعثر على جدول كميات في المشروع المصدر.
 Both source and target Work Package are required for a within-project clone.,حزمتا العمل المصدر والهدف مطلوبتان للنسخ داخل المشروع.
