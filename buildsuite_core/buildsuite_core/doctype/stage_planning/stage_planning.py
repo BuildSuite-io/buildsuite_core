@@ -167,6 +167,22 @@ def _activity_prefixes():
 	)
 
 
+def _bare_state_names():
+	"""The Stage Planning Approval states, as Frappe's apply_workflow writes them on the timeline."""
+	return {
+		"Draft",
+		_("Draft"),
+		"Pending Approval",
+		_("Pending Approval"),
+		"Approved",
+		_("Approved"),
+		"Rejected",
+		_("Rejected"),
+		"Cancelled",
+		_("Cancelled"),
+	}
+
+
 def _activity_type_from_content(content):
 	"""The activity type of a timeline comment, matched on the START of its text, never anywhere
 	in it: a reject reason or a stage name may contain any of these words."""
@@ -303,14 +319,27 @@ def get_stage_activity(name: str):
 			"reference_name": name,
 			"comment_type": ["in", ["Workflow", "Info"]],
 		},
-		fields=["owner", "creation", "content"],
+		fields=["owner", "creation", "content", "comment_type"],
 		order_by="creation asc",
 	)
+	states = _bare_state_names()
+	last_workflow = None
 	for c in comments:
 		text = frappe.utils.strip_html(c.content or "").strip()
+		kind = _activity_type_from_content(text)
+		# Frappe's own apply_workflow adds the bare state name ("Approved", "Pending Approval")
+		# right after the label on_update logged for the same transition: show it once.
+		if (
+			c.comment_type == "Workflow"
+			and text in states
+			and last_workflow
+			and last_workflow == (c.owner, kind)
+		):
+			continue
+		last_workflow = (c.owner, kind) if c.comment_type == "Workflow" else None
 		entries.append(
 			{
-				"type": _activity_type_from_content(text),
+				"type": kind,
 				"by": c.owner,
 				"by_name": user_name(c.owner),
 				"at": str(c.creation),

@@ -176,6 +176,17 @@ class TestStagePlanning(BuildSuiteTestCase):
 		note = [a for a in get_stage_activity(clone) if a["text"].startswith("Revised from")]
 		self.assertEqual([a["type"] for a in note], ["revised"])
 
+	def test_activity_shows_each_transition_once(self):
+		"""Frappe's apply_workflow (what the page calls) adds the bare state name after the label
+		the stage logs for the same transition; the Activity panel shows that transition once."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		for action in ("Submit for Approval", "Approve", "Revise", "Submit for Approval"):
+			apply_workflow(frappe.get_doc("Stage Planning", st.name), action)
+		reject_stage_planning(st.name, "Out of scope")
+		types = [a["type"] for a in get_stage_activity(st.name)]
+		self.assertEqual(types, ["created", "submitted", "approved", "revised", "submitted", "rejected"])
+
 	def test_new_stage_starts_in_draft(self):
 		# SAW-001 / STG-001
 		p = self._make_project()
