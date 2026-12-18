@@ -5781,7 +5781,7 @@ Disbursement reversed,Décaissement annulé
 Milestones must add up to 100%. They add up to {0}%.,Les jalons doivent totaliser 100 %. Ils totalisent {0} %.
 Salary Structure Assignment not found for {0} as on {1}.,Affectation de structure salariale introuvable pour {0} au {1}.
 Salary Structure {0} evaluates to a net of zero. ,La structure salariale {0} donne un net de zéro. 
-An approved stage is locked. Revise it back to Draft to ,Une étape approuvée est verrouillée. Révisez-la pour la remettre en brouillon afin de 
+An approved stage is locked. Revise it back to Draft to change tasks or planned quantities.,Une étape approuvée est verrouillée. Révisez-la pour la remettre en brouillon afin de modifier les tâches ou les quantités prévues.
 A rejected or cancelled stage is locked. Its tasks and planned quantities can't change.,Une étape rejetée ou annulée est verrouillée. Ses tâches et quantités prévues ne peuvent pas être modifiées.
 A rejection reason is required to reject this stage.,Un motif de rejet est requis pour rejeter cette étape.
 Submitted for approval,Soumis pour approbation

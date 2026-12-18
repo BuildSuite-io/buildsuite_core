@@ -61,8 +61,7 @@ class StagePlanning(Document):
 				if before.workflow_state == "Approved":
 					frappe.throw(
 						_(
-							"An approved stage is locked. Revise it back to Draft to "
-							"change tasks or planned quantities."
+							"An approved stage is locked. Revise it back to Draft to change tasks or planned quantities."
 						)
 					)
 				frappe.throw(

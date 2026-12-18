@@ -5777,7 +5777,7 @@ Disbursement reversed,تم عكس الصرف
 Milestones must add up to 100%. They add up to {0}%.,يجب أن يكون مجموع المعالم الرئيسية 100%. مجموعها الحالي {0}%.
 Salary Structure Assignment not found for {0} as on {1}.,لم يُعثر على تعيين هيكل الرواتب لـ {0} بتاريخ {1}.
 Salary Structure {0} evaluates to a net of zero. ,هيكل الرواتب {0} ينتج صافيًا يساوي صفرًا. 
-An approved stage is locked. Revise it back to Draft to ,المرحلة المعتمدة مقفلة. أعد تنقيحها إلى مسودة من أجل 
+An approved stage is locked. Revise it back to Draft to change tasks or planned quantities.,المرحلة المعتمدة مقفلة. أعد تنقيحها إلى مسودة من أجل تغيير المهام أو الكميات المخططة.
 A rejected or cancelled stage is locked. Its tasks and planned quantities can't change.,المرحلة المرفوضة أو الملغاة مقفلة. لا يمكن تغيير مهامها أو كمياتها المخططة.
 A rejection reason is required to reject this stage.,سبب الرفض مطلوب لرفض هذه المرحلة.
 Submitted for approval,أُرسل للاعتماد
