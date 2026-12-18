@@ -2273,6 +2273,11 @@ Every rail resolves through the cost code. Cancelling a source removes its entry
 Expand all,Tout développer
 Explode from assembly into sub-items,Éclater l’assemblage en sous-articles
 Exploded from assembly,Éclaté depuis l’assemblage
+Refresh rates,Actualiser les tarifs
+Refresh rates from Rate Master…,Actualiser les tarifs depuis le référentiel de prix…
+Take the current Rate Master rate for every linked sub-item of this BOQ? Item rates and totals are recalculated.,Reprendre le tarif actuel du référentiel de prix pour chaque sous-poste lié de ce devis quantitatif ? Les tarifs des postes et les totaux sont recalculés.
+{0} sub-item rate(s) updated.,{0} tarif(s) de sous-poste mis à jour.
+All rates already match the Rate Master.,Tous les tarifs correspondent déjà au référentiel de prix.
 Failed to approve,Échec de l’approbation
 Failed to clone,Échec du clonage
 Failed to create BOQ,Échec de la création du devis
@@ -2287,6 +2292,7 @@ Failed to delete sub-item,Échec de la suppression du sous-article
 Failed to delete template,Échec de la suppression du modèle
 Failed to delete tender,Échec de la suppression de la soumission
 Failed to explode,Échec de l’éclatement
+Failed to refresh rates,Échec de l’actualisation des tarifs
 Failed to load actuals,Échec du chargement des réels
 Failed to recalculate,Échec du recalcul
 Failed to save group,Échec de l’enregistrement du groupe
@@ -2375,7 +2381,7 @@ Nothing ahead of the item table.,Rien avant le tableau des articles.
 Open subcontractor work orders mapped to cost code {0},Ordres de travaux de sous-traitant ouverts rattachés au code de coût {0}
 Optional reference to a Scope Change Order this revision addresses.,Référence facultative à un ordre de modification que cette révision traite.
 Optional · drives live actuals from task progress,Facultatif · alimente les réels en direct depuis l’avancement des tâches
-Optional · pick to auto-fill description + rate. Updates to the rate master auto-flow to BOQs that use it.,Facultatif · choisissez pour pré-remplir la description + le tarif. Les mises à jour du référentiel se propagent aux devis qui l’utilisent.
+Optional · pick to auto-fill description + rate. The rate is copied once; use Refresh rates to take later Rate Master changes.,Facultatif · choisissez pour pré-remplir la description + le tarif. Le tarif est copié une seule fois ; utilisez « Actualiser les tarifs » pour reprendre les changements ultérieurs du référentiel de prix.
 Optional — a quotation usually goes out before there is a project.,Facultatif — un devis part généralement avant qu’un projet n’existe.
 Optional — a tender is bid long before there is a project.,Facultatif — une soumission est déposée bien avant qu’un projet n’existe.
 "Optional — scope of work, preamble or method of measurement, printed above the priced schedule.","Facultatif — périmètre des travaux, préambule ou méthode de métré, imprimé au-dessus du bordereau chiffré."

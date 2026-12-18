@@ -23,6 +23,7 @@ const emit = defineEmits([
 	"export-csv",
 	"revision",
 	"import-template",
+	"refresh-rates",
 	"clone",
 	"attach",
 	"project",
@@ -108,6 +109,15 @@ const { canEdit, canDelete, canCreate } = usePermissions();
 				@click="router.push(`/boq/${boq.id}/import`)"
 			>
 				{{ __("Import from Excel…") }}
+			</button>
+			<button
+				v-if="isEditable && canEdit('boq')"
+				type="button"
+				class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
+				data-test="boq-refresh-rates"
+				@click="emit('refresh-rates')"
+			>
+				{{ __("Refresh rates from Rate Master…") }}
 			</button>
 			<button
 				v-if="canCreate('boq')"

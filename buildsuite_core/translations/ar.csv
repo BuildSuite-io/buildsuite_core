@@ -2273,6 +2273,11 @@ Every rail resolves through the cost code. Cancelling a source removes its entry
 Expand all,توسيع الكل
 Explode from assembly into sub-items,تفريع البند المركّب إلى بنود فرعية
 Exploded from assembly,مُفرَّع من بند مركّب
+Refresh rates,تحديث الأسعار
+Refresh rates from Rate Master…,تحديث الأسعار من دليل الأسعار…
+Take the current Rate Master rate for every linked sub-item of this BOQ? Item rates and totals are recalculated.,أخذ السعر الحالي من دليل الأسعار لكل بند فرعي مرتبط في جدول الكميات هذا؟ تُعاد حساب أسعار البنود والإجماليات.
+{0} sub-item rate(s) updated.,تم تحديث {0} من أسعار البنود الفرعية.
+All rates already match the Rate Master.,جميع الأسعار مطابقة لدليل الأسعار بالفعل.
 Failed to approve,تعذّر الاعتماد
 Failed to clone,تعذّر الاستنساخ
 Failed to create BOQ,تعذّر إنشاء جدول الكميات
@@ -2287,6 +2292,7 @@ Failed to delete sub-item,تعذّر حذف البند الفرعي
 Failed to delete template,تعذّر حذف القالب
 Failed to delete tender,تعذّر حذف المناقصة
 Failed to explode,تعذّر التفريع
+Failed to refresh rates,تعذّر تحديث الأسعار
 Failed to load actuals,تعذّر تحميل القيم الفعلية
 Failed to recalculate,تعذّرت إعادة الاحتساب
 Failed to save group,تعذّر حفظ المجموعة
@@ -2375,7 +2381,7 @@ Nothing ahead of the item table.,لا يوجد شيء قبل جدول البنو
 Open subcontractor work orders mapped to cost code {0},أوامر عمل مقاولي الباطن المفتوحة المرتبطة برمز التكلفة {0}
 Optional reference to a Scope Change Order this revision addresses.,إشارة اختيارية إلى أمر تغيير النطاق الذي يعالجه هذا التنقيح.
 Optional · drives live actuals from task progress,اختياري · يحدّد القيم الفعلية مباشرةً من إنجاز المهمة
-Optional · pick to auto-fill description + rate. Updates to the rate master auto-flow to BOQs that use it.,اختياري · اختر لتعبئة الوصف والسعر تلقائيًا. تنتقل تحديثات دليل الأسعار تلقائيًا إلى جداول الكميات التي تستخدمه.
+Optional · pick to auto-fill description + rate. The rate is copied once; use Refresh rates to take later Rate Master changes.,اختياري · اختر لتعبئة الوصف والسعر تلقائيًا. يُنسخ السعر مرة واحدة؛ استخدم «تحديث الأسعار» لأخذ تغييرات دليل الأسعار اللاحقة.
 Optional — a quotation usually goes out before there is a project.,اختياري — يُرسَل عرض السعر عادةً قبل وجود مشروع.
 Optional — a tender is bid long before there is a project.,اختياري — يُقدَّم العطاء في المناقصة قبل وجود مشروع بوقت طويل.
 "Optional — scope of work, preamble or method of measurement, printed above the priced schedule.",اختياري — نطاق العمل، أو المقدمة، أو طريقة القياس، ويُطبع فوق الجدول المسعَّر.

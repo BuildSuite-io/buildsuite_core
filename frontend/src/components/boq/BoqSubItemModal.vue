@@ -120,7 +120,7 @@ async function saveSubItem() {
 					:label="__('From Rate Master')"
 					:hint="
 						__(
-							'Optional · pick to auto-fill description + rate. Updates to the rate master auto-flow to BOQs that use it.'
+							'Optional · pick to auto-fill description + rate. The rate is copied once; use Refresh rates to take later Rate Master changes.'
 						)
 					"
 				>

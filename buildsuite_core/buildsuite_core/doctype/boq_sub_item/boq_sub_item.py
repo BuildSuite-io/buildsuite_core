@@ -10,16 +10,18 @@ from buildsuite_core.buildsuite_core.doctype.boq_item.boq_item import roll_up_it
 
 class BOQSubItem(Document):
 	def validate(self):
-		# Snapshot the rate + native unit from the Rate Master when linked (not a live
-		# link). Each component keeps its OWN unit (bag / litre / day…), distinct from
-		# the parent BOQ item's UOM that its coefficient converts to.
-		if self.rate_master:
-			rm = frappe.db.get_value(
-				"Construction Rate Master", self.rate_master, ["current_rate", "uom"], as_dict=True
-			)
-			if rm:
-				self.rate = rm.current_rate or 0
-				self.uom = rm.uom
+		# The rate + native unit are a SNAPSHOT of the Rate Master, not a live link: copied when the
+		# link is first made or changed, never on later saves, so editing a quantity can't silently
+		# reprice the line. A revision / clone copies its source rows' snapshot (flags.keep_snapshot_rate),
+		# and "Refresh rates" (api.boq.refresh_rates) is the explicit way to take the current rates.
+		# Each component keeps its OWN unit (bag / litre / day…), distinct from the parent BOQ item's
+		# UOM that its coefficient converts to.
+		if (
+			self.rate_master
+			and not self.flags.keep_snapshot_rate
+			and (self.is_new() or self.has_value_changed("rate_master"))
+		):
+			self._snapshot_rate_master()
 		self.coefficient = flt(self.qty_per_unit)
 		self.amount = flt(self.qty_per_unit) * flt(self.rate)
 
@@ -31,6 +33,16 @@ class BOQSubItem(Document):
 			if parent:
 				self.work_package = self.work_package or parent.work_package
 				self.cost_head = self.cost_head or parent.cost_head
+
+	def _snapshot_rate_master(self):
+		"""Copy the linked Rate Master's current rate and unit."""
+		rm = frappe.db.get_value(
+			"Construction Rate Master", self.rate_master, ["current_rate", "uom"], as_dict=True
+		)
+		if not rm:
+			return
+		self.uom = rm.uom
+		self.rate = rm.current_rate or 0
 
 	def _roll_up_parent(self):
 		"""Refresh the parent item's rate from its current sub-items — unless the

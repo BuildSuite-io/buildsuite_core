@@ -11,6 +11,7 @@ from frappe import _
 from frappe.utils import flt, today
 
 from buildsuite_core.buildsuite_core.doctype.boq.boq_rollup import recompute_boq
+from buildsuite_core.buildsuite_core.doctype.boq_item.boq_item import roll_up_item_rate
 from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_issuing_body import (
 	ensure_issuing_body,
 )
@@ -729,6 +730,35 @@ def explode_item(boq_item: str):
 	return {"item": item.name, "sub_items": len(assembly.components)}
 
 
+@frappe.whitelist(methods=["POST"])
+def refresh_rates(boq: str) -> dict:
+	"""Re-copy each Rate-Master-linked sub-item's rate and unit from its Rate Master's CURRENT rate,
+	then roll the items and the BOQ up again. Sub-item rates are a snapshot taken when the link is
+	made (a revision keeps its source's rates), so this is the explicit way to reprice. Draft only."""
+	_require_write(boq)
+	_require_draft(frappe.get_doc("BOQ", boq))
+	updated, items = 0, set()
+	frappe.flags.boq_skip_rollup = True
+	try:
+		for name in frappe.get_all(
+			"BOQ Sub Item", filters={"boq": boq, "rate_master": ("is", "set")}, pluck="name"
+		):
+			si = frappe.get_doc("BOQ Sub Item", name)
+			before = (flt(si.rate), si.uom)
+			si._snapshot_rate_master()
+			if (flt(si.rate), si.uom) == before:
+				continue
+			si.save(ignore_permissions=True)
+			updated += 1
+			items.add(si.boq_item)
+	finally:
+		frappe.flags.boq_skip_rollup = False
+	for item in items:
+		roll_up_item_rate(item, recompute=False)
+	recompute_boq(boq)
+	return {"updated": updated}
+
+
 # --- actuals --------------------------------------------------------------
 
 
@@ -807,7 +837,7 @@ def _clone_tree(src_boq, dst_boq, reset_actuals=True, src_wp=None, wp_override=N
 		item_map[it.name] = ni.name
 		count += 1
 		for si in frappe.get_all("BOQ Sub Item", filters={"boq_item": it.name}, fields=["*"]):
-			frappe.get_doc(
+			nsi = frappe.get_doc(
 				{
 					"doctype": "BOQ Sub Item",
 					"boq": dst_boq,
@@ -816,12 +846,16 @@ def _clone_tree(src_boq, dst_boq, reset_actuals=True, src_wp=None, wp_override=N
 					"description": si.description,
 					"qty_per_unit": si.qty_per_unit,
 					"rate": si.rate,
+					"uom": si.uom,
 					"qty": si.qty,
 					"work_package": wp_override or (None if drop_wp else si.work_package),
 					"cost_head": si.cost_head,
 					"source_assembly": si.source_assembly,
 				}
-			).insert(ignore_permissions=True)
+			)
+			# A copy keeps the source's snapshot rate; "Refresh rates" takes today's rates.
+			nsi.flags.keep_snapshot_rate = True
+			nsi.insert(ignore_permissions=True)
 	# Drop groups that ended up empty (when filtering by a source WP).
 	if src_wp:
 		for gname in group_map.values():

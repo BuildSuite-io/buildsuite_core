@@ -345,6 +345,30 @@ async function explode(item) {
 	}
 }
 
+// Sub-item rates are a snapshot of the Rate Master (a revision keeps its source's rates), so taking
+// today's rates is an explicit action.
+async function refreshRates() {
+	const ok = await confirmDialog({
+		title: __("Refresh rates"),
+		message: __(
+			"Take the current Rate Master rate for every linked sub-item of this BOQ? Item rates and totals are recalculated."
+		),
+		confirmLabel: __("Refresh rates"),
+	});
+	if (!ok) return;
+	try {
+		const res = await boqApi.refreshRates(boq.value.id);
+		reloadTree();
+		showToast(
+			res?.updated
+				? __("{0} sub-item rate(s) updated.", [res.updated])
+				: __("All rates already match the Rate Master.")
+		);
+	} catch (err) {
+		showToast(parseFrappeError(err).summary ?? __("Failed to refresh rates"), "error");
+	}
+}
+
 // === CSV export (client-side, flat tree dump) ===
 function csvCell(v) {
 	const s = String(v ?? "");
@@ -796,6 +820,7 @@ const breadcrumbs = computed(() => {
 							@export-csv="exportCsv"
 							@revision="openRevisionModal"
 							@import-template="openImport"
+							@refresh-rates="refreshRates"
 							@clone="openClone"
 							@attach="openAttachModal"
 							@project="openProjectModal"

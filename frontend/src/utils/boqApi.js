@@ -68,6 +68,9 @@ export const getActualsTotals = (projects) =>
 export const submitBoq = (boq) => request("submit_boq", { boq });
 export const approveBoq = (boq) => request("approve_boq", { boq });
 export const explodeItem = (boqItem) => request("explode_item", { boq_item: boqItem });
+// Re-copy every Rate-Master-linked sub-item's rate from the master's current rate (Draft only).
+// Returns { updated }.
+export const refreshRates = (boq) => request("refresh_rates", { boq });
 export const createRevision = (boq, sourceSco = null, title = null) =>
 	request("create_revision", { boq, source_sco: sourceSco, title });
 export const cloneBoq = (payload) => request("clone_boq", payload);
