@@ -38,6 +38,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
 | Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
 | Team-scoped workflow notifications on your own document types (1.11) | `doc_events` → `on_change` → `buildsuite_core.sdk.workflow.notify_on_workflow_change`: see "Workflow notifications on your document types" |
+| Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -482,3 +483,25 @@ A workflow on that type then behaves like Core's: tick **Team-scoped Notificatio
 Workflow and **Send Email On State** on the states where someone has to act. Registering a type
 Core already lists is harmless: each state change is notified once. Details:
 `docs/workflow-notifications.md`.
+
+## Slots on My Work, the home page (SDK 1.12)
+
+My Work (`/home`) is every role's home. Add widgets to it with `sdk.slots.add(name, Component)`:
+
+| Slot | Where |
+| --- | --- |
+| `my-work.top` | above the Today / This week / This month tabs |
+| `my-work.headline.after` | under the headline |
+| `my-work.lists.after` | after the lists |
+| `my-work.side` | under the to-dos |
+
+Each component gets the props `{ horizon, persona, homeKind }`: the open tab (`today`, `week`,
+`month`), the user's persona slug and its home kind (`Owner`, `Office`, `Site`, or null; see
+"Persona home kind"). Use `when` to show a widget to some kinds only:
+
+    sdk.slots.add("my-work.side", BudgetAlerts, {
+        when: ({ homeKind }) => homeKind === "Owner" || homeKind === "Office",
+    });
+
+`page.app-home.top` / `.bottom` (every page has them) still work and sit outside My Work's layout.
+

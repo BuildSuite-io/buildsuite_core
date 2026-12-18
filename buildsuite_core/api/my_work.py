@@ -686,6 +686,7 @@ def get_my_work(horizon: str = "today") -> dict:
 	out = {
 		"horizon": horizon,
 		"role": role,
+		"home_kind": home_kind(role),  # for extension slots (SDK 1.12)
 		"counts": {"today": len(needs), "week": len(ahead_week), "month": len(ahead_month) + len(close)},
 		"windows": {"week": list(week), "month": list(month)},
 	}
