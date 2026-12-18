@@ -89,6 +89,16 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("shows the newest entry of a day as the latest", () => {
+		seedTask("2026-11-01", "2027-01-31", [
+			[10, "2026-12-01"],
+			[20, "2026-12-01"],
+		]).then(({ task }) => {
+			openTask(task);
+			cy.contains("Latest:").parent().should("contain", "20% on");
+		});
+	});
+
 	after(() => {
 		cy.login();
 		withCsrf((token) =>

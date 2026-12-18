@@ -237,7 +237,8 @@ const entriesResource = adapter.list("Task Progress Entry", {
 		"owner",
 	],
 	filters: [["task", "=", props.id]],
-	orderBy: "entry_date desc",
+	// Newest first; two entries of one day in the order filed, so the latest is the last filed.
+	orderBy: "entry_date desc, creation desc",
 	// Every entry, not a list's default 20: the entry count, "View all" and the progress photos
 	// (TaskAttachments) all read this list.
 	pageLength: 0,
