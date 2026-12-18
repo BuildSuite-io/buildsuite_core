@@ -103,7 +103,9 @@ def seed_project_settings():
 # --------------------------------------------------------------------------- #
 @frappe.whitelist()
 def get_project_tab_overrides(project: str):
-	"""A project's sparse overrides: {tabId: shown} for tabs it explicitly Shows/Hides."""
+	"""A project's sparse overrides: {tabId: shown} for tabs it explicitly Shows/Hides. Needs read
+	access to the project (the page that asks for them reads the project too)."""
+	frappe.has_permission("Project", "read", doc=project, throw=True)
 	return _rows("Project", "custom_tab_overrides", project)
 
 
@@ -123,4 +125,4 @@ def set_project_tab_overrides(project: str, overrides: str | dict | None = None)
 			)
 	doc.flags.ignore_permissions = True  # write already checked above
 	doc.save()
-	return get_project_tab_overrides(project)
+	return _rows("Project", "custom_tab_overrides", project)
