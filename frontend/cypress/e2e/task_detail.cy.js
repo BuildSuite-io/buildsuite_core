@@ -99,6 +99,16 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("dates a new progress entry today in the user's timezone", () => {
+		seedTask("2026-11-01", "2027-01-31").then(({ task }) => {
+			// half an hour after local midnight: the UTC date is still yesterday east of Greenwich
+			cy.clock(new Date(2026, 11, 18, 0, 30).getTime(), ["Date"]);
+			openTask(task);
+			cy.dt("file-progress-entry").click();
+			cy.get('[data-field="entry_date"] input').should("have.value", "2026-12-18");
+		});
+	});
+
 	after(() => {
 		cy.login();
 		withCsrf((token) =>

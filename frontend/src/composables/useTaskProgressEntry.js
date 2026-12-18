@@ -10,6 +10,7 @@ import { useFormErrors } from "@/composables/useFormErrors";
 import { refusedByExtension } from "@/composables/useTaskDependencies";
 import FileUploadHandler from "frappe-ui-file-upload-handler";
 import { showToast } from "@/utils/appToast";
+import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
 
 export function useTaskProgressEntry(
@@ -106,7 +107,7 @@ export function useTaskProgressEntry(
 	}
 
 	function resetProgressForm() {
-		progressForm.entryDate = new Date().toISOString().slice(0, 10);
+		progressForm.entryDate = localToday(); // the user's today (toISOString is the UTC date)
 		progressForm.enteredBy = session.user && session.user !== "Guest" ? session.user : "";
 		progressForm.progressPct = task.value?.progress ?? 0;
 		progressForm.narrative = "";
