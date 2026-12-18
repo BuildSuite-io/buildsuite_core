@@ -48,6 +48,30 @@ class TestScheduleSnapshot(BuildSuiteTestCase):
 		self.assertEqual(self._dates(b.name), before_b)
 		self.assertEqual(len(ss.list_snapshots(p.name, kind="Undo")), 0)  # popped
 
+	def test_undo_is_refused_before_the_stack_is_read(self):
+		# Someone who can't read the project is refused, and the Undo snapshot is left in place.
+		import frappe
+
+		p, a, _b = self._chain()
+		reschedule_downstream(a.name, new_start="2026-01-06", new_end="2026-01-15", dry_run=0)
+		moved = self._dates(a.name)
+		user = f"ss-undo-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc(
+			{"doctype": "User", "email": user, "first_name": "Plain", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(user)
+		with self.assertRaises(frappe.PermissionError):
+			ss.undo_last(p.name)
+		frappe.set_user("Administrator")
+		self.assertEqual(len(ss.list_snapshots(p.name, kind="Undo")), 1)
+		self.assertEqual(self._dates(a.name), moved)
+
+	def test_undo_accepts_post_only(self):
+		import frappe
+
+		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[ss.undo_last], ["POST"])
+
 	def test_single_task_move_captures_no_undo(self):
 		# A move with nothing downstream is not a group action → no undo snapshot.
 		p = self._make_project(company=self.company)
