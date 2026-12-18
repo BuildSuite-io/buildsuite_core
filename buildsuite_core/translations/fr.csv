@@ -1687,6 +1687,7 @@ workers,ouvriers
 +{0}d LATE,+{0} j DE RETARD
 A BOQ revision can be raised once this change order is approved.,Une révision du devis peut être créée une fois cet ordre de modification approuvé.
 A new draft copy will be created from this rejected stage so you can edit and resubmit it. The rejected stage is kept as a record.,Une nouvelle copie brouillon sera créée à partir de cette étape rejetée pour que vous puissiez la modifier et la resoumettre. L’étape rejetée est conservée comme trace.
+Only a rejected stage can be revised into a new copy.,Seule une étape rejetée peut être révisée en une nouvelle copie.
 A progress entry can't be 0% — record the progress actually made.,Une saisie d’avancement ne peut pas être à 0 % — enregistrez l’avancement réellement réalisé.
 Active projects,Projets actifs
 Activity = standard work with progress entries; Milestone = checkpoint with no qty progress; Inspection = pass/fail gate.,Activité = travail standard avec saisies d’avancement ; Jalon = point de contrôle sans avancement de quantité ; Inspection = point de passage conforme/non conforme.
@@ -1799,6 +1800,7 @@ Estimated hours,Heures estimées
 Expand,Développer
 Expand all groups,Développer tous les groupes
 Explain why this stage is being rejected…,Expliquez pourquoi cette étape est rejetée…
+This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,Ce motif est enregistré sur l’étape. Le rejet est définitif pour cette étape. Utilisez ensuite Réviser pour en créer une copie corrigée.
 FF — Finish to Finish,FF — Fin à fin
 FS — Finish to Start,FS — Fin à début
 Failed to apply {0},Échec de l’application de {0}
@@ -6299,5 +6301,3 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 "In Review, a material request line priced more than this over its Rate Master is flagged.","Dans la revue, une ligne de demande de matériel dont le prix dépasse son référentiel de prix de plus de ce pourcentage est signalée."
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
-Only a rejected stage can be revised into a new copy.,Seule une étape rejetée peut être révisée en une nouvelle copie.
-This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,Ce motif est enregistré sur l’étape. Le rejet est définitif pour cette étape. Utilisez ensuite Réviser pour en créer une copie corrigée.

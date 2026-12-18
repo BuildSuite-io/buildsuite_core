@@ -1687,6 +1687,7 @@ workers,عمال
 +{0}d LATE,+{0} يوم تأخير
 A BOQ revision can be raised once this change order is approved.,يمكن إصدار تنقيح لجدول الكميات بعد اعتماد أمر التغيير هذا.
 A new draft copy will be created from this rejected stage so you can edit and resubmit it. The rejected stage is kept as a record.,ستُنشأ نسخة مسودة جديدة من هذه المرحلة المرفوضة لتتمكن من تحريرها وإعادة تقديمها. تُحفظ المرحلة المرفوضة كسجل.
+Only a rejected stage can be revised into a new copy.,لا يمكن تنقيح مرحلة إلى نسخة جديدة إلا إذا كانت مرفوضة.
 A progress entry can't be 0% — record the progress actually made.,لا يمكن أن يكون قيد الإنجاز 0% — سجّل الإنجاز الفعلي المحقق.
 Active projects,المشاريع النشطة
 Activity = standard work with progress entries; Milestone = checkpoint with no qty progress; Inspection = pass/fail gate.,نشاط = عمل قياسي بقيود إنجاز؛ معلم رئيسي = نقطة تحقق بدون إنجاز كمي؛ فحص = بوابة نجاح/رسوب.
@@ -1799,6 +1800,7 @@ Estimated hours,الساعات المقدّرة
 Expand,توسيع
 Expand all groups,توسيع جميع المجموعات
 Explain why this stage is being rejected…,وضّح سبب رفض هذه المرحلة…
+This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,يُسجَّل هذا السبب على المرحلة. الرفض نهائي لهذه المرحلة. استخدم «تنقيح» بعد ذلك لإنشاء نسخة مصحَّحة.
 FF — Finish to Finish,FF — نهاية إلى نهاية
 FS — Finish to Start,FS — نهاية إلى بداية
 Failed to apply {0},تعذّر تطبيق {0}
@@ -6295,5 +6297,3 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 "In Review, a material request line priced more than this over its Rate Master is flagged.",في المراجعة، يُعلَّم بند طلب المواد إذا زاد سعره على دليل الأسعار الخاص به بأكثر من هذه النسبة.
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
-Only a rejected stage can be revised into a new copy.,لا يمكن تنقيح مرحلة إلى نسخة جديدة إلا إذا كانت مرفوضة.
-This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,يُسجَّل هذا السبب على المرحلة. الرفض نهائي لهذه المرحلة. استخدم «تنقيح» بعد ذلك لإنشاء نسخة مصحَّحة.
