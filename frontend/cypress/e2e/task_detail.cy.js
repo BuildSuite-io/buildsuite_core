@@ -126,6 +126,27 @@ describe("Task detail page", () => {
 		});
 	});
 
+	it("shows a start-date error under Start in any language", () => {
+		seedTask("2027-01-10", "2027-02-10").then(({ task }) => {
+			openTask(task);
+			cy.window().then((win) => {
+				win.translated_messages = {
+					...(win.translated_messages || {}),
+					"Start date ({0}) can't be before the {1} start date ({2}).":
+						"La date de début ({0}) ne peut pas être antérieure à la date de début du {1} ({2}).",
+				};
+			});
+			cy.contains("button", /^\s*Edit\s*$/).click();
+			cy.get('[data-field="start_date"] input').clear().type("2025-12-01");
+			cy.contains("footer button", "Save").click();
+			cy.get('[data-field="start_date"] [data-field-error]').should(
+				"contain",
+				"La date de début"
+			);
+			cy.get('[data-field="end_date"] [data-field-error]').should("not.exist");
+		});
+	});
+
 	after(() => {
 		cy.login();
 		withCsrf((token) =>

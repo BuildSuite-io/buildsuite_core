@@ -355,12 +355,16 @@ async function saveEdit() {
 	const start = form.value.task_type === "Milestone" ? form.value.endDate : form.value.startDate;
 	const endErr = endBeforeStartError(start, form.value.endDate);
 	const b = await fetchProjectBounds(task.value?.projectId);
+	// Which check failed, not the (translated) message, says which field the error goes under.
+	const startErr = endErr ? "" : outOfParentBoundsError(start, null, b.start, null, "project");
 	const boundsErr =
-		endErr || outOfParentBoundsError(start, form.value.endDate, b.start, b.end, "project");
+		endErr ||
+		startErr ||
+		outOfParentBoundsError(start, form.value.endDate, b.start, b.end, "project");
 	if (boundsErr) {
-		setEditErrors(
-			boundsErr.startsWith("Start") ? { startDate: boundsErr } : { endDate: boundsErr }
-		);
+		// a Milestone has no Start on screen: its error goes under Due
+		const onStart = startErr && form.value.task_type !== "Milestone";
+		setEditErrors(onStart ? { startDate: boundsErr } : { endDate: boundsErr });
 		showToast(boundsErr, "error");
 		return;
 	}
