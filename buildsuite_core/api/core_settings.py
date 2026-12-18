@@ -6,7 +6,11 @@ Vue Settings screen can persist org-wide settings server-side."""
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 
+from buildsuite_core.buildsuite_core.doctype.buildsuite_core_settings.buildsuite_core_settings import (
+	REVIEW_THRESHOLD_FIELDS,
+)
 from buildsuite_core.overrides.project import (
 	NAME_SERIES_MODE,
 	PROJECT_ID_MODE,
@@ -62,7 +66,23 @@ def get_core_settings():
 		"petty_cash_account": settings.default_petty_cash_account,
 		"petty_cash_options": _petty_cash_options(company),
 		"multi_company_enabled": bool(settings.multi_company_enabled),
+		"review_thresholds": {f: flt(settings.get(f)) for f in REVIEW_THRESHOLD_FIELDS},
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_review_thresholds(
+	review_rate_tolerance: float | None = None, review_scope_change_share: float | None = None
+):
+	"""Set the Review thresholds (%), administrator only. The doctype's validate checks them,
+	as it does when they are edited in Desk; empty or 0 means the 5% default."""
+	_require_admin()
+	doc = frappe.get_single(SETTINGS)
+	doc.review_rate_tolerance = flt(review_rate_tolerance)
+	doc.review_scope_change_share = flt(review_scope_change_share)
+	doc.flags.ignore_permissions = True
+	doc.save()
+	return {"review_thresholds": {f: flt(doc.get(f)) for f in REVIEW_THRESHOLD_FIELDS}}
 
 
 @frappe.whitelist(methods=["POST"])

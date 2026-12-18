@@ -12,7 +12,7 @@ import os
 import frappe
 from frappe.utils import fmt_money
 
-from buildsuite_core.api import review
+from buildsuite_core.api import core_settings, review
 from buildsuite_core.patches import set_default_review_thresholds
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
@@ -96,6 +96,47 @@ class TestReviewThresholds(BuildSuiteTestCase):
 			self.assertEqual(fields[fieldname]["fieldtype"], "Percent")
 			self.assertEqual(fields[fieldname]["default"], "5.0")
 		self.assertTrue(os.path.exists(path))
+
+	# --- the in-app settings screen (api/core_settings) ---------------------------------------------
+	def test_settings_screen_reads_and_saves_both_thresholds(self):
+		core_settings.set_review_thresholds(review_rate_tolerance=7.5, review_scope_change_share=12)
+		self.assertEqual(
+			core_settings.get_core_settings()["review_thresholds"],
+			{"review_rate_tolerance": 7.5, "review_scope_change_share": 12.0},
+		)
+		self.assertEqual(review.review_threshold("review_rate_tolerance"), 0.075)
+		self.assertEqual(review.review_threshold("review_scope_change_share"), 0.12)
+
+	def test_settings_screen_empty_value_means_the_default(self):
+		core_settings.set_review_thresholds(review_rate_tolerance=None, review_scope_change_share=0)
+		self.assertEqual(review.review_threshold("review_rate_tolerance"), 0.05)
+		self.assertEqual(review.review_threshold("review_scope_change_share"), 0.05)
+
+	def test_negative_threshold_is_refused_in_the_doctype(self):
+		# The doctype's validate refuses it, so Desk and the settings screen share the rule.
+		frappe.db.set_single_value(SETTINGS, "review_rate_tolerance", 6)
+		with self.assertRaises(frappe.ValidationError):
+			core_settings.set_review_thresholds(review_rate_tolerance=-1, review_scope_change_share=5)
+		doc = frappe.get_single(SETTINGS)
+		doc.review_scope_change_share = -2
+		with self.assertRaises(frappe.ValidationError):
+			doc.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_single_value(SETTINGS, "review_rate_tolerance"), 6)
+
+	def test_settings_screen_save_is_admin_only(self):
+		user = f"uat-rt-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc(
+			{"doctype": "User", "email": user, "first_name": "RT", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		frappe.set_user(user)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				core_settings.set_review_thresholds(review_rate_tolerance=9, review_scope_change_share=9)
+			with self.assertRaises(frappe.PermissionError):
+				core_settings.get_core_settings()
+		finally:
+			frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.get_single_value(SETTINGS, "review_rate_tolerance"))
 
 	# --- material request: line rate vs Rate Master ----------------------------------------------
 	def _mr_flags(self, line_rate, ref_rate=100):

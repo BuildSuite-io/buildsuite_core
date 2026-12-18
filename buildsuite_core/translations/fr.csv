@@ -6364,6 +6364,8 @@ Affects future estimates only — existing BOQs keep their snapshot rates.,N'aff
 Update rate master,Mettre à jour le référentiel de prix
 Update the Rate Master from the rates on this order,Mettre à jour le référentiel de prix avec les tarifs de cette commande
 "The Finance Overview is for the Director, the Accountant and the admins.","La vue d'ensemble financière est réservée au directeur, au comptable et aux administrateurs."
+Review thresholds,Seuils de revue
+{0} cannot be negative.,{0} ne peut pas être négatif.
 Review Rate Tolerance (%),Tolérance de prix en revue (%)
 "In Review, a material request line priced more than this over its Rate Master is flagged.","Dans la revue, une ligne de demande de matériel dont le prix dépasse son référentiel de prix de plus de ce pourcentage est signalée."
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
