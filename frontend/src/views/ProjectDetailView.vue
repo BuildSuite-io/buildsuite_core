@@ -202,11 +202,8 @@ const pmName = computed(() => {
 	return row?.fullName || project.value?.pm || "";
 });
 const resolvedProjectId = computed(() => project.value?.id || props.id);
-const parent = computed(() =>
-	project.value?.parentId ? store.projectById(project.value.parentId) : null
-);
-// Resolve the master (parent) project's display name reliably in remote mode, where the
-// Pinia store may not hold the parent (TASK-116 — surface the master-project link on a subproject).
+// The master (parent) project of a subproject, read from the backend (TASK-116 — surface the
+// master-project link on a subproject).
 const parentResource = ref(null);
 watch(
 	() => project.value?.parentId,
@@ -221,15 +218,11 @@ watch(
 	{ immediate: true }
 );
 const parentName = computed(
-	() =>
-		parentResource.value?.doc?.project_name ||
-		parent.value?.name ||
-		project.value?.parentId ||
-		""
+	() => parentResource.value?.doc?.project_name || project.value?.parentId || ""
 );
 const parentStatus = computed(() => {
 	const d = parentResource.value?.doc;
-	return d?.project_status || d?.status || parent.value?.status || "";
+	return d?.project_status || d?.status || "";
 });
 const subprojectsResource = ref(null);
 const subprojectFilterKey = computed(() => resolvedProjectId.value);
@@ -959,7 +952,8 @@ const breadcrumbs = computed(() => {
 		{ label: __("BuildSuite Core"), to: "/" },
 		{ label: __("Project"), to: "/projects" },
 	];
-	if (parent.value) out.push({ label: parent.value.name, to: `/projects/${parent.value.id}` });
+	const parentId = project.value?.parentId;
+	if (parentId) out.push({ label: parentName.value, to: `/projects/${parentId}` });
 	return out;
 });
 
