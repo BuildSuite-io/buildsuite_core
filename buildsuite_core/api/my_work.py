@@ -267,16 +267,16 @@ def _needs(role, user, today):
 
 	# Every decision waiting on the person (Review), without its checks.
 	try:
-		from buildsuite_core.api.review import KINDS, SPEC, _item, _mine
+		from buildsuite_core.api.review import _item, _mine, kind_spec, review_kinds
 		from buildsuite_core.api.review import _project_names as _review_projects
 
-		mine = [(k, r, d, a) for k in KINDS for r, d, a in _mine(k)]
+		mine = [(k, r, d, a) for k in review_kinds() for r, d, a in _mine(k)]
 		pn = _review_projects([r for _k, r, _d, _a in mine])
 		for k, r, d, a in mine:
 			it = _item(k, r, d, a, pn, with_checks=False)
 			who = _("from {0}").format(it["from_name"]) if it["from_name"] else ""
 			parts = [_("Urgent")] if it["urgent"] else []
-			parts += [_(SPEC[k]["one"]), who, it["project_name"] or ""]
+			parts += [_(kind_spec(k)["one"]), who, it["project_name"] or ""]
 			rows.append(
 				_row(
 					f"review:{it['key']}",
