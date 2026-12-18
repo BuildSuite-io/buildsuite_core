@@ -13,7 +13,6 @@ import { fetchProjectBounds } from "@/utils/projectBounds";
 
 import { ref, computed, watch, nextTick } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useUserNames } from "@/composables/useUserNames";
 import { showToast } from "@/utils/appToast";
 import { parseFrappeError, isPermissionDenied } from "@/utils/frappeError";
@@ -47,9 +46,8 @@ import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
 const router = useRouter();
-const store = useDataStore();
 const { userName } = useUserNames();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canEditRecord, canDeleteRecord } = usePermissions();
 const { taskTypes } = useTaskTypes();
 
@@ -130,11 +128,7 @@ function loadTaskResource() {
 
 watch(() => props.id, loadTaskResource, { immediate: true });
 
-const task = computed(() => {
-	const backendTask = firstResourceRow(taskResource.value);
-	if (backendTask) return backendTask;
-	return store.taskById(props.id) || null;
-});
+const task = computed(() => firstResourceRow(taskResource.value));
 
 // ===== Dependencies — Connections-style cards (prototype S135); see useTaskDependencies. =====
 // The extension scopes of the two sub-forms on this page (see ExtensionFormScope): they carry the field

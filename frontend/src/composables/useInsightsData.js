@@ -10,7 +10,6 @@
 import { computed, ref } from "vue";
 
 import { frappeRequest } from "frappe-ui-frappe-request";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import { useUserNames } from "@/composables/useUserNames";
@@ -19,8 +18,7 @@ const toArr = (res) =>
 	Array.isArray(res.data) ? res.data : Array.isArray(res.data?.value) ? res.data.value : [];
 
 export function useInsightsData() {
-	const store = useDataStore();
-	const adapter = createDataAdapter(store);
+	const adapter = createDataAdapter();
 	const { canRead, canReadLevel } = usePermissions();
 	const { userName } = useUserNames(); // people by name, never by their email id
 

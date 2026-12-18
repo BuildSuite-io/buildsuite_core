@@ -6,7 +6,6 @@
 
 import { reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
@@ -29,7 +28,7 @@ import { __ } from "@/utils/translate";
 
 const route = useRoute();
 const router = useRouter();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 // Scope the Project picker to the active company; re-queries when the switcher changes.
 const companyFilter = activeCompanyFilter();

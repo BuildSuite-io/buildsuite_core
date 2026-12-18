@@ -4,9 +4,8 @@
 // tab). When no projectId is supplied, the first project is selected as a
 // default.
 
-import { reactive, ref, computed } from "vue";
+import { reactive, ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
@@ -30,9 +29,8 @@ import { currencySymbol } from "@/utils/format";
 
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 const { canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	projectId: route.query.projectId || "",
@@ -55,7 +53,21 @@ const { errors, applyServerErrors, setErrors, clearError } = useFormErrors({
 const saving = ref(false);
 
 const lockedProject = computed(() => !!route.query.projectId);
-const parentProject = computed(() => store.projectById(form.projectId) || null);
+// The chosen project, read from the backend for the breadcrumb and subtitle.
+const projectResource = ref(null);
+watch(
+	() => form.projectId,
+	(id) => {
+		projectResource.value = id
+			? adapter.read("Project", id, {
+					transform: (rows) =>
+						rows.map((r) => ({ id: r?.name, name: r?.project_name || r?.name || "" })),
+			  })
+			: null;
+	},
+	{ immediate: true }
+);
+const parentProject = computed(() => projectResource.value?.doc || null);
 
 function validate() {
 	const e = {};

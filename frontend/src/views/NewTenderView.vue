@@ -3,7 +3,6 @@
 
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { showToast } from "@/utils/appToast";
@@ -32,7 +31,7 @@ import { __ } from "@/utils/translate";
 const props = defineProps({ id: { type: String, default: "" } });
 
 const router = useRouter();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { projectOptions } = useProjectOptions();
 const editing = computed(() => !!props.id);
 

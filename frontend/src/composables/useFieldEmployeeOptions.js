@@ -2,7 +2,6 @@
 // options. Hint is "HR-EMP-00006 · Mason" to separate same-named workers.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 
 function rows(resource) {
@@ -13,7 +12,7 @@ function rows(resource) {
 }
 
 export function useFieldEmployeeOptions() {
-	const adapter = createDataAdapter(useDataStore());
+	const adapter = createDataAdapter();
 	const _resource = adapter.list("Employee", {
 		fields: ["name", "employee_name", "custom_trade", "custom_wage"],
 		filters: [["is_labour", "=", 1]],

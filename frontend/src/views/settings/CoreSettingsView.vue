@@ -1,12 +1,9 @@
 <script setup>
 // BuildSuite Core Settings — Single DocType. Org-wide BuildSuite-product
-// toggles. Session 34, M1 scope. Admin or BSA gated.
-//
-// Production shape: Frappe Single DocType (one record per site). Prototype
-// represents it as store.coreSettings (flat object). Edits flow through
-// store.updateCoreSettings(patch).
+// toggles. Session 34, M1 scope. Admin or BSA gated. Read and saved through
+// data/coreSettingsApi.
 
-import { ref, watch, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { useRouter, RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
 import {
@@ -178,17 +175,8 @@ onMounted(async () => {
 	}
 });
 
-watch(
-	() => store.coreSettings,
-	(s) => {
-		if (s) form.value = JSON.parse(JSON.stringify(s));
-	},
-	{ immediate: true, deep: true }
-);
-
 function startEdit() {
 	form.value = {
-		...JSON.parse(JSON.stringify(store.coreSettings)),
 		naming_mode: projectNaming.value,
 		petty_cash_account: pettyCashAccount.value,
 		multi_company_enabled: multiCompanyEnabled.value,
@@ -197,14 +185,13 @@ function startEdit() {
 	editing.value = true;
 }
 function cancelEdit() {
-	form.value = JSON.parse(JSON.stringify(store.coreSettings));
+	form.value = {};
 	editing.value = false;
 }
 async function saveEdit() {
 	if (!store.isAdmin) return;
 	saving.value = true;
 	try {
-		store.updateCoreSettings({ ...form.value });
 		if (form.value.naming_mode && form.value.naming_mode !== projectNaming.value) {
 			await setProjectNaming(form.value.naming_mode);
 			projectNaming.value = form.value.naming_mode;

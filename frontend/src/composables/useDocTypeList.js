@@ -1,14 +1,10 @@
 import { createListResource } from "frappe-ui-list-resource";
-import { useDataStore } from "@/stores";
-import { createLocalDataAdapter } from "@/data/adapters/localDataAdapter";
 
 /**
  * Generic composable for a read-only Frappe DocType list.
  *
- * In 'remote' mode (default), it wraps createListResource so that standard
- * Frappe permissions, user-permissions, and server-side filters are enforced.
- * In 'local' mode (VITE_DATA_MODE=local), it uses the LocalDataAdapter which
- * mocks list reads against the Pinia store's seed data.
+ * It wraps createListResource so that standard Frappe permissions,
+ * user-permissions, and server-side filters are enforced.
  *
  * @param {string} doctype      Frappe DocType name, e.g. 'Project'
  * @param {object} [options]
@@ -25,14 +21,6 @@ import { createLocalDataAdapter } from "@/data/adapters/localDataAdapter";
  * @returns {import('frappe-ui').ListResource} Reactive resource
  */
 export function useDocTypeList(doctype, options = {}) {
-	const mode = import.meta.env.VITE_DATA_MODE || "remote";
-
-	if (mode === "local") {
-		const store = useDataStore();
-		const adapter = createLocalDataAdapter(store);
-		return adapter.list(doctype, options);
-	}
-
 	// frappe-ui's listResource does `pageLength || 20`, so a caller's `pageLength: 0`
 	// (the Frappe convention for "no limit / all rows") is silently capped at 20.
 	// Translate 0 → a high cap so "0 = all" works as intended across every list that
@@ -43,7 +31,7 @@ export function useDocTypeList(doctype, options = {}) {
 		fields: options.fields ?? ["name"],
 		orderBy: options.orderBy,
 		start: options.start ?? 0,
-		pageLength: options.pageLength === 0 ? ALL_ROWS : (options.pageLength ?? 20),
+		pageLength: options.pageLength === 0 ? ALL_ROWS : options.pageLength ?? 20,
 		auto: options.auto !== false,
 	};
 

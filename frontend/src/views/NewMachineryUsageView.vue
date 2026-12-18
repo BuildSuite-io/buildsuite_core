@@ -3,7 +3,6 @@
 
 import { reactive, ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 // Custom Fields, controls and save hooks an installed app adds to this form (sdk/useExtensionFields).
 import ExtensionSlot from "@/components/ExtensionSlot.vue";
@@ -28,7 +27,7 @@ import { costCodeToFields } from "@/utils/costCode";
 
 const router = useRouter();
 const route = useRoute();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 
 // Active only. Own cache key — the detail view's picker still lists every machine.

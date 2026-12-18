@@ -11,7 +11,6 @@
 
 import { ref, computed, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import StatusBadge from "@/components/StatusBadge.vue";
 import FrappeUserBadge from "@/components/FrappeUserBadge.vue";
@@ -22,8 +21,7 @@ import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
 const router = useRouter();
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const TODAY = new Date().toISOString().slice(0, 10);
 

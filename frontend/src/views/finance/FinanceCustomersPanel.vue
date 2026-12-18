@@ -3,7 +3,6 @@
 // Tax ID). Rows open an edit modal — customers are created AND edited from here,
 // backed by the real Customer master (buildsuite_core.api.customers.*).
 import { ref, computed, onMounted } from "vue";
-import { useDataStore } from "@/stores";
 import { showToast } from "@/utils/appToast";
 import { listCustomers, addCustomer, updateCustomer } from "@/data/customersApi";
 import { createDataAdapter } from "@/data/adapters";
@@ -16,10 +15,8 @@ import PartyFormModal from "./PartyFormModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
-
-const store = useDataStore();
 const { canCreate, canDelete, canRead } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const confirmDialog = useConfirm();
 // Customers are created AND edited from this panel; the create and write role-sets
 // coincide (Director / PM / Accountant / admin tier), so one capability gates both.

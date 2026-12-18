@@ -1,13 +1,12 @@
 <script setup>
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { useUserNames } from "@/composables/useUserNames";
 import { getFrappeHost } from "@/utils/session";
 
 const props = defineProps({
 	userId: String,
 	// Optional explicit display name. When omitted, the name is resolved from the
-	// prototype team store, then the real-user directory, then falls back to the id.
+	// user directory, then falls back to the id.
 	name: { type: String, default: "" },
 	// Optional explicit image URL; otherwise resolved from the user directory.
 	image: { type: String, default: "" },
@@ -15,7 +14,6 @@ const props = defineProps({
 	showName: { type: Boolean, default: false },
 });
 
-const store = useDataStore();
 const { userName, userImage } = useUserNames();
 
 // Saved profile image (User.user_image). Frappe stores a site-relative path
@@ -26,15 +24,9 @@ const imageUrl = computed(() => {
 	return raw.startsWith("/") ? `${getFrappeHost()}${raw}` : raw;
 });
 
-// Prototype team member (demo users) — keeps their hand-picked initials/color.
-const member = computed(() => store.teamMember(props.userId));
-
-const displayName = computed(
-	() => props.name || member.value?.name || (props.userId ? userName(props.userId) : "")
-);
+const displayName = computed(() => props.name || (props.userId ? userName(props.userId) : ""));
 
 const initials = computed(() => {
-	if (member.value?.initials) return member.value.initials;
 	const n = displayName.value;
 	if (n && n !== props.userId) {
 		const parts = n.trim().split(/\s+/).filter(Boolean);
@@ -44,7 +36,7 @@ const initials = computed(() => {
 	return props.userId ? props.userId[0].toUpperCase() : "?";
 });
 
-// Deterministic color for real users (prototype members keep their own color).
+// Deterministic colour per user.
 const PALETTE = [
 	"bg-blue-600",
 	"bg-violet-600",
@@ -60,11 +52,9 @@ function hashColor(s) {
 	for (const ch of s || "?") h = (h * 31 + ch.charCodeAt(0)) >>> 0;
 	return PALETTE[h % PALETTE.length];
 }
-const colorClass = computed(
-	() => member.value?.color || hashColor(props.userId || displayName.value)
-);
+const colorClass = computed(() => hashColor(props.userId || displayName.value));
 
-const hasUser = computed(() => !!(props.userId || props.name || member.value));
+const hasUser = computed(() => !!(props.userId || props.name));
 
 const sizeClass = computed(
 	() =>

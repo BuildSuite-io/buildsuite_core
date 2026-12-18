@@ -4,7 +4,6 @@
 // rows join by the group's name, so a rename/delete rewrites both tables in one save.
 import { computed, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -31,7 +30,7 @@ const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 const { errors, applyServerErrors, setErrors } = useFormErrors({ template_name: "templateName" });
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit, canDelete } = usePermissions();
 
 const groupKeyOf = (row) => (row?.group_name || "").trim().toLowerCase();

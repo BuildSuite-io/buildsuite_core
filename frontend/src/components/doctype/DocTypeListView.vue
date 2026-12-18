@@ -68,12 +68,6 @@ const sortField = ref("");
 const sortDirection = ref("desc");
 
 async function loadMeta() {
-	const mode = import.meta.env.VITE_DATA_MODE || "remote";
-	if (mode === "local") {
-		meta.value = { fields: [] }; // empty meta for local mode
-		return;
-	}
-
 	metaLoading.value = true;
 	metaError.value = null;
 	try {
@@ -592,10 +586,6 @@ async function fetchCurrentPage(resetPage = false) {
 // the estimate (totalCount stays null) if the count call fails.
 async function fetchCount() {
 	if (!props.paginated) return;
-	if ((import.meta.env.VITE_DATA_MODE || "remote") === "local") {
-		totalCount.value = resource.data?.length ?? 0;
-		return;
-	}
 	try {
 		const body = new URLSearchParams();
 		body.set("doctype", props.doctype);

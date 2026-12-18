@@ -3,7 +3,6 @@
 
 import { ref, computed } from "vue";
 import { useRouter, useRoute, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
@@ -15,11 +14,9 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
-
-const store = useDataStore();
 const router = useRouter();
 const route = useRoute();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canCreate, canRead } = usePermissions();
 
 const projectFilter = ref("");

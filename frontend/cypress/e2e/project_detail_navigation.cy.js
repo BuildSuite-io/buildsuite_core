@@ -119,4 +119,14 @@ describe("Project page: reached from another page", () => {
 		cy.contains("button", "Open parent", { timeout: 30000 }).click();
 		showsTheParentInFull();
 	});
+
+	it("a subproject's breadcrumb names its parent and links to it", () => {
+		cy.login();
+		cy.visitApp(`/projects/${encodeURIComponent(sub)}`);
+		cy.get("nav a", { timeout: 30000 })
+			.filter(`[href$="/projects/${parent}"]`)
+			.should("contain", parentName)
+			.click();
+		showsTheParentInFull();
+	});
 });

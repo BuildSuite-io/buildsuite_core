@@ -19,7 +19,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 const props = defineProps({ id: { type: String, required: true } });
 const router = useRouter();
 const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const form = reactive({
 	workPackageLabel: "",

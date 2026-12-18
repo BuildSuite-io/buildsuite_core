@@ -10,7 +10,6 @@ import { __ } from "@/utils/translate";
 import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied, serverErrorMessage } from "@/utils/frappeError";
 import { useRouter, useRoute, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useSessionStore } from "@/stores/session";
 import { showToast } from "@/utils/appToast";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -35,11 +34,10 @@ import { toDateInputValue } from "@/utils/dateInput";
 const props = defineProps({ id: String });
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 // Starts the shared Project directory load at page setup (StageDetailsCard reads it).
 useProjectNames();
 const session = useSessionStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;
@@ -146,12 +144,7 @@ function loadStageResource() {
 
 watch(() => props.id, loadStageResource, { immediate: true });
 
-const stage = computed(() => {
-	const backend = firstResourceRow(stageResource.value);
-	if (backend) return backend;
-	const local = store.stagePlanningById(props.id);
-	return local || null;
-});
+const stage = computed(() => firstResourceRow(stageResource.value));
 
 // Derived operational status, shown beside the approval state (workflowState) after the
 // title. Same rule as the stage list (StagePlanningsView): the server-maintained mean task
@@ -186,11 +179,7 @@ function loadProjectResource(projectId) {
 
 watch(() => stage.value?.project, loadProjectResource, { immediate: true });
 
-const project = computed(() => {
-	const backend = firstResourceRow(projectResource.value);
-	if (backend) return backend;
-	return stage.value ? store.projectById(stage.value.project) : null;
-});
+const project = computed(() => firstResourceRow(projectResource.value));
 
 const projectStagesResource = ref(null);
 
@@ -267,9 +256,6 @@ const tasksById = computed(() => {
 	const map = {};
 	for (const t of resourceRows(tasksResource.value)) {
 		map[t.id] = t;
-	}
-	for (const t of stage.value?.project ? store.tasksByProject(stage.value.project) : []) {
-		if (!map[t.id]) map[t.id] = t;
 	}
 	return map;
 });

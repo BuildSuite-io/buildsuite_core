@@ -6,7 +6,6 @@
 import { computed, ref, watch } from "vue";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { getActualsTotals } from "@/utils/boqApi";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
@@ -28,7 +27,7 @@ import { fmtCompactINR, fmtINR, currencySymbol } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 // Scope the Project pickers to the active company; re-queries when the switcher changes.
 const companyFilter = activeCompanyFilter();

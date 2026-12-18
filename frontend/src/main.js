@@ -62,8 +62,7 @@ async function mountApp() {
 
 	// Load the REAL Company DocType before mount so the switcher / pickers have the
 	// company list + resolved active company on first paint. Guarded — a failure
-	// (e.g. backend unreachable) must not block mount; the store falls back to the
-	// seed companies in hydrate().
+	// (e.g. backend unreachable) must not block mount; the list is then empty.
 	const dataStore = useDataStore(pinia);
 	try {
 		await dataStore.loadCompanies();

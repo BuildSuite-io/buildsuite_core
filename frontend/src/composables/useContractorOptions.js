@@ -2,7 +2,6 @@
 // rest of the app applies to Supplier links.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 
 function rows(resource) {
@@ -13,7 +12,7 @@ function rows(resource) {
 }
 
 export function useContractorOptions() {
-	const adapter = createDataAdapter(useDataStore());
+	const adapter = createDataAdapter();
 	const _resource = adapter.list("Supplier", {
 		fields: ["name", "supplier_name", "custom_trade"],
 		filters: [

@@ -1,7 +1,6 @@
 <script setup>
 import { reactive, ref, computed, watch } from "vue";
 import { useRouter, useRoute } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { showToast } from "@/utils/appToast";
@@ -26,9 +25,8 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 
 const router = useRouter();
 const route = useRoute();
-const store = useDataStore();
 const { canCreate } = usePermissions();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const cameFromTaskId = route.query.taskId || null;
 

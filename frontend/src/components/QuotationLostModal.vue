@@ -3,7 +3,6 @@
 // of explanation) is needed; reasons and competitors are ERPNext masters, added in place the way a
 // Link field's "Create new" would.
 import { computed, ref, watch } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
@@ -17,7 +16,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["close", "confirm"]);
 
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const rowsOf = (r) => {
 	const raw = r?.data;
 	return Array.isArray(raw) ? raw : Array.isArray(raw?.value) ? raw.value : [];

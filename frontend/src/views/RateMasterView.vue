@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref, watch, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { listRateMasters } from "@/data/rateMasterApi";
 import { useDoctypeMeta } from "@/composables/useDoctypeMeta";
@@ -24,8 +23,7 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 
 const props = defineProps({ id: { type: String, default: "" } });
 const router = useRouter();
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const confirmDialog = useConfirm();
 const { canCreate, canEdit, canDelete } = usePermissions();
 const { selectOptions } = useDoctypeMeta("Construction Rate Master");

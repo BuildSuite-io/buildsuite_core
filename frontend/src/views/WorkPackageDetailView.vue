@@ -8,7 +8,6 @@ import { ref, computed, watch } from "vue";
 import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied } from "@/utils/frappeError";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -32,11 +31,10 @@ import { fmtCompactINR, fmtDate, currencySymbol } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({ id: String });
-const store = useDataStore();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
 const router = useRouter();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 function firstResourceRow(resource) {
 	if (resource?.doc) return resource.doc;
@@ -77,12 +75,8 @@ function loadWorkPackageResource() {
 
 watch(() => props.id, loadWorkPackageResource, { immediate: true });
 
-const wp = computed(() => {
-	const backend = firstResourceRow(workPackageResource.value);
-	return backend || store.workPackageById(props.id);
-});
-// Load the parent project from the backend so its name shows in the breadcrumb
-// (the local store isn't populated in backend mode). Falls back to the store.
+const wp = computed(() => firstResourceRow(workPackageResource.value));
+// Load the parent project from the backend so its name shows in the breadcrumb.
 const projectResource = ref(null);
 function loadProjectResource(projectId) {
 	if (!projectId) {
@@ -102,11 +96,7 @@ function loadProjectResource(projectId) {
 }
 watch(() => wp.value?.projectId, loadProjectResource, { immediate: true });
 
-const project = computed(() => {
-	const backend = firstResourceRow(projectResource.value);
-	if (backend) return backend;
-	return wp.value ? store.projectById(wp.value.projectId) : null;
-});
+const project = computed(() => firstResourceRow(projectResource.value));
 
 // ERPNext stores assignments as a JSON list on the `_assign` field; the first entry
 // is the primary assignee (empty when unassigned) — not the document owner/creator.
@@ -168,7 +158,7 @@ const tasks = computed(() => {
 	const raw = tasksResource.value?.data;
 	if (Array.isArray(raw)) return raw;
 	if (Array.isArray(raw?.value)) return raw.value;
-	return store.tasksByWorkPackage(props.id);
+	return [];
 });
 
 // Edit-mode state. `form` is a working copy that gets reset on cancel so the

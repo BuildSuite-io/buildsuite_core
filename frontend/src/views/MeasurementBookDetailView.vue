@@ -5,7 +5,6 @@
 
 import { computed, ref, watch } from "vue";
 import { useRouter, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import { createDataAdapter } from "@/data/adapters";
@@ -25,7 +24,7 @@ import { __ } from "@/utils/translate";
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 // The Site Engineer only raises MBs (create + read); edit/certify/delete are QS/PM actions.
 // canEdit/canDelete resolve the persona's measurementBook caps (see roles.js).
 const { canEdit, canDelete, canCreate } = usePermissions();

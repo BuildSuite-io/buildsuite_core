@@ -3,7 +3,6 @@
 // { mode: "add", itemId, parentUnit } or { mode: "edit", id, parentUnit, subItem }.
 import { computed, ref } from "vue";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import { usePermissions } from "@/composables/usePermissions";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
@@ -21,7 +20,7 @@ const props = defineProps({
 	rateMasterOptions: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["close", "saved"]);
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit } = usePermissions();
 
 const si = props.modal.subItem;

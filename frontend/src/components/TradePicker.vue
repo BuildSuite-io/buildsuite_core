@@ -3,7 +3,6 @@
 // trade on the spot (saved permanently) and selects it, so a subcontractor's trade can be added
 // without leaving the form. Construction Trade is autonamed field:trade_name.
 import { ref } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { showToast } from "@/utils/appToast";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
@@ -14,7 +13,7 @@ defineProps({
 	error: { type: String, default: "" },
 });
 const emit = defineEmits(["update:modelValue"]);
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 
 const open = ref(false);
 const name = ref("");

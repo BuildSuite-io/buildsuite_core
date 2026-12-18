@@ -1,6 +1,5 @@
 <script setup>
 import { ref } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { showToast } from "@/utils/appToast";
 import FileUploadHandler from "frappe-ui-file-upload-handler";
@@ -18,9 +17,7 @@ const props = defineProps({
 // Uploading / deleting project attachments is a project-edit affordance.
 const { canEdit } = usePermissions();
 const emit = defineEmits(["count-change"]);
-
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 
 const listRef = ref(null);
 const uploadingCount = ref(0);
@@ -163,7 +160,9 @@ function formatFileSize(bytes) {
 			:page-length="200"
 			initial-order-by="creation desc"
 			:search-placeholder="__('Search files…')"
-			:empty-message="__('No attachments yet. Upload drawings, contracts, or site documents.')"
+			:empty-message="
+				__('No attachments yet. Upload drawings, contracts, or site documents.')
+			"
 			@row-click="openFile"
 			@count-change="emit('count-change', $event)"
 		>
@@ -230,7 +229,7 @@ function formatFileSize(bytes) {
 			:title="__('Delete attachment')"
 			:message="
 				pendingDelete
-					? __(&quot;Delete '{0}'? This cannot be undone.&quot;, [pendingDelete.fileName])
+					? __('Delete \'{0}\'? This cannot be undone.', [pendingDelete.fileName])
 					: ''
 			"
 			:confirm-label="__('Delete')"

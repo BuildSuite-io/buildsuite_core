@@ -179,8 +179,8 @@
        404040 = ink-300 / stronger border
        737373 = muted text */
   html.dark .bg-white  { background-color: #242424; }
-  /* Tailwind opacity-modifier variants on bg-white (e.g. bg-white/90 on the
-     LandingShell sticky header) — Tailwind emits a class like .bg-white\/90,
+  /* Tailwind opacity-modifier variants on bg-white (e.g. bg-white/90 on a
+     sticky header) — Tailwind emits a class like .bg-white\/90,
      not .bg-white, so the rule above doesn't catch them. */
   html.dark .bg-white\/90 { background-color: rgba(36, 36, 36, 0.9); }
   html.dark .bg-white\/80 { background-color: rgba(36, 36, 36, 0.8); }

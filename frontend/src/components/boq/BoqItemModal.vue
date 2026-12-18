@@ -4,7 +4,6 @@
 // prototype's save flow does); on edit it raises `saved`.
 import { computed, ref } from "vue";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import { usePermissions } from "@/composables/usePermissions";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
@@ -30,7 +29,7 @@ const props = defineProps({
 });
 // created(name, hasAssembly) on add; saved() on edit.
 const emit = defineEmits(["close", "created", "saved"]);
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const { canEdit } = usePermissions();
 
 function blankItemForm() {

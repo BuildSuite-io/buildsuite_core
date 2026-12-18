@@ -24,11 +24,6 @@ export function useDoctypeMeta(doctype) {
 	const error = ref(null);
 
 	async function load() {
-		const mode = import.meta.env.VITE_DATA_MODE || "remote";
-		if (mode === "local") {
-			meta.value = { fields: [] }; // no backend in local mode
-			return;
-		}
 		if (_cache.has(doctype)) {
 			meta.value = _cache.get(doctype);
 			return;

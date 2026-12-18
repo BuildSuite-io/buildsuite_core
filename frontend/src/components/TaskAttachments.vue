@@ -9,7 +9,6 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
 import { showToast } from "@/utils/appToast";
 import { createDataAdapter } from "@/data/adapters";
-import { useDataStore } from "@/stores";
 import FileUploadHandler from "frappe-ui-file-upload-handler";
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
@@ -26,7 +25,7 @@ const props = defineProps({
 	canManage: { type: Boolean, default: false },
 });
 
-const adapter = createDataAdapter(useDataStore());
+const adapter = createDataAdapter();
 const confirmDialog = useConfirm();
 
 // ---- file-type helpers ----

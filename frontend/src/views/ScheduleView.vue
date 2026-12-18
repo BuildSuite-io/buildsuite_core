@@ -9,7 +9,6 @@ import ScheduleTimeline from "@/components/schedule/ScheduleTimeline.vue";
 import ScheduleDependencyPopover from "@/components/schedule/ScheduleDependencyPopover.vue";
 import ScheduleCascadeModal from "@/components/schedule/ScheduleCascadeModal.vue";
 import ScheduleLegend from "@/components/schedule/ScheduleLegend.vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import { usePermissions } from "@/composables/usePermissions";
 import {
@@ -33,9 +32,7 @@ import {
 import { useScheduleSnapshots } from "@/composables/useScheduleSnapshots";
 import { useConfirm } from "@/composables/useConfirm";
 import { __ } from "@/utils/translate";
-
-const store = useDataStore();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canCreate, canEditRecord } = usePermissions();
 const route = useRoute();
 const router = useRouter();

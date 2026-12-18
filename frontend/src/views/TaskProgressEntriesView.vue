@@ -1,7 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
 import { useRouter, useRoute, RouterLink } from "vue-router";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -17,11 +16,9 @@ import { __ } from "@/utils/translate";
 
 // Users show by full name, never by their email id.
 const { userName } = useUserNames();
-
-const store = useDataStore();
 const router = useRouter();
 const route = useRoute();
-const adapter = createDataAdapter(store);
+const adapter = createDataAdapter();
 const { canCreate, canRead } = usePermissions();
 
 const taskFilter = ref(route.query.task || "");

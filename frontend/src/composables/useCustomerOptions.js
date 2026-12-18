@@ -1,7 +1,6 @@
 // Customers as DeskSearchableSelect options, with the customer type as the sub-line.
 
 import { computed } from "vue";
-import { useDataStore } from "@/stores";
 import { createDataAdapter } from "@/data/adapters";
 
 function rows(resource) {
@@ -12,7 +11,7 @@ function rows(resource) {
 }
 
 export function useCustomerOptions() {
-	const adapter = createDataAdapter(useDataStore());
+	const adapter = createDataAdapter();
 	const _resource = adapter.list("Customer", {
 		fields: ["name", "customer_name", "customer_type"],
 		filters: [["disabled", "=", 0]],
