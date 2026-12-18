@@ -3,6 +3,7 @@
 // the action awaiting confirmation. The calls themselves stay on the page.
 import { ref, computed } from "vue";
 import { __ } from "@/utils/translate";
+import { getSessionUser } from "@/utils/session";
 
 // Mirrors the backend Stage Planning Approval workflow (permissions/setup.py
 // _STAGE_TRANSITIONS) — real BuildSuite roles, checked against session.access.roles.
@@ -15,7 +16,16 @@ const STAGE_FULL_ROLES = [
 const STAGE_FIELD_ROLES = [...STAGE_FULL_ROLES, "BuildSuite Site Engineer", "BuildSuite Foreman"];
 
 const WORKFLOW_ACTIONS = {
-	Draft: [{ action: "Submit for Approval", roles: STAGE_FIELD_ROLES, variant: "primary" }],
+	// The site team's Submit transition carries the condition doc.owner == session user
+	// (setup.py _STAGE_TRANSITIONS, own_only): they submit only the stages they created.
+	Draft: [
+		{
+			action: "Submit for Approval",
+			roles: STAGE_FIELD_ROLES,
+			variant: "primary",
+			ownOnly: true,
+		},
+	],
 	"Pending Approval": [
 		{ action: "Approve", roles: STAGE_FULL_ROLES, variant: "success" },
 		{ action: "Reject", roles: STAGE_FULL_ROLES, variant: "danger" },
@@ -57,8 +67,11 @@ const STATE_DELETE_ROLES = {
 export function useStageWorkflow(stage, userRoles) {
 	const availableActions = computed(() => {
 		const state = stage.value?.workflowState || "Draft";
-		return (WORKFLOW_ACTIONS[state] || []).filter((a) =>
-			a.roles.some((r) => userRoles.value.includes(r))
+		const leads = STAGE_FULL_ROLES.some((r) => userRoles.value.includes(r));
+		const owns = !!stage.value?.owner && stage.value.owner === getSessionUser();
+		return (WORKFLOW_ACTIONS[state] || []).filter(
+			(a) =>
+				a.roles.some((r) => userRoles.value.includes(r)) && (!a.ownOnly || leads || owns)
 		);
 	});
 

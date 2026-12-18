@@ -178,4 +178,19 @@ describe("Stage Planning detail", () => {
 			"Not a valid Workflow Action"
 		);
 	});
+
+	// The site team submits only the stages they created (the workflow's own-only condition):
+	// on another user's draft the Submit button would only fail.
+	it("offers the site team Submit for Approval on their own drafts only", () => {
+		openStage("site-engineer", stageDoc({ owner: "someone-else@example.com" }));
+		cy.dt("page-actions").should("contain", "Stage Review");
+		cy.dt("page-actions").should("not.contain", "Submit for Approval");
+
+		openStage("site-engineer", stageDoc({ owner: "cypress-site-engineer@buildsuite.test" }));
+		cy.dt("page-actions").should("contain", "Submit for Approval");
+
+		// Leadership submits any draft.
+		openStage("pm", stageDoc({ owner: "someone-else@example.com" }));
+		cy.dt("page-actions").should("contain", "Submit for Approval");
+	});
 });

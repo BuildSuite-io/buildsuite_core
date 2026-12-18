@@ -75,6 +75,7 @@ function mapStageRow(row) {
 		id: row.name || "",
 		stageName: row.stage_name || "",
 		project: row.project || "",
+		owner: row.owner || "",
 		workflowState: row.workflow_state || "Draft",
 		rejectReason: row.reject_reason || "",
 		delayReasonsCount: (row.delay_reasons || []).length,
