@@ -76,7 +76,7 @@ const today = computed(() => {
 			<!-- Shortcuts grid -->
 			<WorkspaceShortcutsSection workspace="workforce" />
 
-			<WorkspaceRecordsSection workspace="workforce" class="mt-8" />
+			<WorkspaceRecordsSection workspace="workforce" />
 
 			<WorkspaceReportsSection workspace="workforce" />
 
