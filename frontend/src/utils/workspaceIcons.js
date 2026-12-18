@@ -126,6 +126,9 @@ const PATHS = {
 	app: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
 };
 
+// Every icon name the shared set draws, for icon pickers (Workspace Setting).
+export const WORKSPACE_ICON_NAMES = Object.keys(PATHS).sort();
+
 /**
  * Normalize a workspace icon reference to a slug.
  * Accepts legacy emoji and direct slugs.
