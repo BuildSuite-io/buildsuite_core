@@ -346,7 +346,9 @@ const advanceAdjusted = computed(() => Number(bill.value?.advance_adjusted) || 0
 const unlinkedTotal = computed(() =>
 	availableAdvances.value.reduce((a, x) => a + Number(x.unallocated || 0), 0)
 );
-const canLinkAdv = computed(() => isSubmitted.value);
+// Linking / unlinking posts against the bill's Purchase Invoice: offered, like Make Payment, to
+// whoever may record advances (the Supplier Bill page gates it the same way).
+const canLinkAdv = computed(() => isSubmitted.value && canCreate("advance"));
 const advAlloc = reactive({});
 const adv = ref({ open: false, msg: "", error: "", saving: "" });
 async function loadAdvances() {
@@ -638,12 +640,14 @@ const breadcrumbs = computed(() => [
 			:available-advances="availableAdvances"
 			:advance-adjusted="advanceAdjusted"
 			:unlinked-total="unlinkedTotal"
+			:can-link-adv="canLinkAdv"
 			@link-advance="openLinkAdvance"
 			@unlink="unlinkAdvance"
 		/>
 
 		<BillAttachments
 			:attachments="attachments"
+			:can-attach="canEdit('subcontractorBill')"
 			:uploading="uploading"
 			@files-picked="onFilesPicked"
 			@delete-file="onDeleteFile"

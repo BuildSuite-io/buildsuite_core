@@ -1,15 +1,19 @@
 // The Subcontractor Bill detail's editors and actions:
 // - typing in the billing panel does not re-run the pickers' option queries;
-// - attachments upload as private files (a subcontractor's invoice is a financial document).
+// - attachments upload as private files (a subcontractor's invoice is a financial document);
+// - upload / delete of attachments and Link / Unlink of advances are offered only to someone who
+//   may do them (the server refuses everyone else).
 
 describe("Subcontractor Bill detail — editors and actions", () => {
 	let draft;
+	let submitted;
 
 	before(() => {
 		cy.loginAs("admin");
 		cy.request("/api/method/buildsuite_core.api.cypress_setup.ensure_cypress_bills").then(
 			(res) => {
 				draft = res.body.message.draft;
+				submitted = res.body.message.submitted;
 			}
 		);
 	});
@@ -53,6 +57,20 @@ describe("Subcontractor Bill detail — editors and actions", () => {
 					? request.body
 					: new TextDecoder().decode(request.body);
 			expect(body).to.match(/name="is_private"\r\n\r\n1/);
+		});
+	});
+
+	it("a read-only persona is not offered attachment or advance actions", function () {
+		if (!draft || !submitted) this.skip();
+		cy.loginAs("director");
+		[draft, submitted].forEach((bill) => {
+			cy.visitApp(`/subcontractor-bills/${bill}`);
+			cy.dt("page-title").should("be.visible");
+			cy.contains("h3", "Attachments").should("be.visible");
+			cy.contains("button", "+ Upload").should("not.exist");
+			cy.get('button[title^="Delete "]').should("not.exist");
+			cy.contains("button", "Link advance").should("not.exist");
+			cy.get('button[title^="Unlink "]').should("not.exist");
 		});
 	});
 });

@@ -9,6 +9,8 @@ import { __ } from "@/utils/translate";
 defineProps({
 	attachments: { type: Array, required: true },
 	uploading: { type: Number, required: true },
+	// Upload and delete need write on the bill (as on the Supplier Bill page); reading is for all.
+	canAttach: { type: Boolean, required: true },
 });
 const emit = defineEmits(["files-picked", "delete-file"]);
 const onFilesPicked = (e) => emit("files-picked", e);
@@ -50,6 +52,7 @@ function formatFileSize(bytes) {
 				>
 			</h3>
 			<button
+				v-if="canAttach"
 				type="button"
 				class="desk-save-btn !text-xs"
 				:disabled="uploading > 0"
@@ -103,6 +106,7 @@ function formatFileSize(bytes) {
 						</td>
 						<td class="px-1 py-2 text-center">
 							<button
+								v-if="canAttach"
 								type="button"
 								class="text-xs px-1.5 py-0.5 border border-ink-200 bg-white hover:bg-danger-50 text-danger-700"
 								style="border-radius: 4px"

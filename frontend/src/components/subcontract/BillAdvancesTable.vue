@@ -11,6 +11,7 @@ defineProps({
 	availableAdvances: { type: Array, required: true },
 	advanceAdjusted: { type: Number, required: true },
 	unlinkedTotal: { type: Number, required: true },
+	canLinkAdv: { type: Boolean, required: true },
 });
 const emit = defineEmits(["link-advance", "unlink"]);
 const openLinkAdvance = () => emit("link-advance");
@@ -37,7 +38,7 @@ function advAccountName(account) {
 				{{ __("Advance Payments") }}
 			</h3>
 			<button
-				v-if="availableAdvances.length"
+				v-if="canLinkAdv && availableAdvances.length"
 				type="button"
 				class="text-xs text-brand-700 hover:underline"
 				@click="openLinkAdvance"
@@ -75,6 +76,7 @@ function advAccountName(account) {
 					</td>
 					<td class="px-2 py-2 text-center">
 						<button
+							v-if="canLinkAdv"
 							type="button"
 							class="text-ink-400 hover:text-danger-600"
 							:title="__('Unlink {0}', [row.payment_entry])"
