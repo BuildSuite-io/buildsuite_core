@@ -426,4 +426,4 @@ switcher only when an installed app declares it (`buildsuite_apps` hook, `builds
 | Confirm host | `src/components/ConfirmDialog.vue` (mounted in `App.vue`) |
 | Permissions | **[`PERMISSIONS.md`](./PERMISSIONS.md)** · `src/composables/usePermissions.js` · `buildsuite_core/permissions/resource_map.py` |
 | Session/auth | `src/utils/session.js`, `src/stores/session.js` |
-| Reference screens | `ProjectsView` (generic list), `StagePlanningDetailView` (workflow), `StageReviewView` (Vue dashboard), `settings/UsersView` + `NewUserView` (user mgmt) |
+| Reference screens | `ProjectsView` (generic list), `StagePlanningDetailView` (workflow; its sections in `src/components/stage-planning/`, the role gates in `useStageWorkflow`), `StageReviewView` (Vue dashboard), `settings/UsersView` + `NewUserView` (user mgmt) |

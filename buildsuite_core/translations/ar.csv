@@ -1687,6 +1687,7 @@ workers,عمال
 +{0}d LATE,+{0} يوم تأخير
 A BOQ revision can be raised once this change order is approved.,يمكن إصدار تنقيح لجدول الكميات بعد اعتماد أمر التغيير هذا.
 A new draft copy will be created from this rejected stage so you can edit and resubmit it. The rejected stage is kept as a record.,ستُنشأ نسخة مسودة جديدة من هذه المرحلة المرفوضة لتتمكن من تحريرها وإعادة تقديمها. تُحفظ المرحلة المرفوضة كسجل.
+Only a rejected stage can be revised into a new copy.,لا يمكن تنقيح مرحلة إلى نسخة جديدة إلا إذا كانت مرفوضة.
 A progress entry can't be 0% — record the progress actually made.,لا يمكن أن يكون قيد الإنجاز 0% — سجّل الإنجاز الفعلي المحقق.
 Active projects,المشاريع النشطة
 Activity = standard work with progress entries; Milestone = checkpoint with no qty progress; Inspection = pass/fail gate.,نشاط = عمل قياسي بقيود إنجاز؛ معلم رئيسي = نقطة تحقق بدون إنجاز كمي؛ فحص = بوابة نجاح/رسوب.
@@ -1799,6 +1800,7 @@ Estimated hours,الساعات المقدّرة
 Expand,توسيع
 Expand all groups,توسيع جميع المجموعات
 Explain why this stage is being rejected…,وضّح سبب رفض هذه المرحلة…
+This reason is recorded on the stage. Rejection is final for this stage. Use Revise afterwards to make a corrected copy.,يُسجَّل هذا السبب على المرحلة. الرفض نهائي لهذه المرحلة. استخدم «تنقيح» بعد ذلك لإنشاء نسخة مصحَّحة.
 FF — Finish to Finish,FF — نهاية إلى نهاية
 FS — Finish to Start,FS — نهاية إلى بداية
 Failed to apply {0},تعذّر تطبيق {0}
@@ -1861,6 +1863,8 @@ Loading scope change order…,جارٍ تحميل أمر تغيير النطاق
 Locked after create — move tasks instead of reparenting a stage.,مقفل بعد الإنشاء — انقل المهام بدلًا من تغيير المشروع الأصل للمرحلة.
 Locked after create — moving a work package across projects isn't supported.,مقفل بعد الإنشاء — لا يمكن نقل حزمة عمل بين المشاريع.
 Locked — stage is approved,مقفل — المرحلة معتمدة
+Locked — stage is rejected,مقفل — المرحلة مرفوضة
+Locked — stage is cancelled,مقفل — المرحلة ملغاة
 Logged,مسجّل
 Mark complete,تعيين كمكتمل
 Material planned-vs-actual cost (from this stage's BOQ lines) will appear here once Estimation / BOQ is available.,ستظهر هنا تكلفة المواد المخططة مقابل الفعلية (من بنود جدول الكميات لهذه المرحلة) بمجرد توفر التقدير / جدول الكميات.
@@ -5773,7 +5777,8 @@ Disbursement reversed,تم عكس الصرف
 Milestones must add up to 100%. They add up to {0}%.,يجب أن يكون مجموع المعالم الرئيسية 100%. مجموعها الحالي {0}%.
 Salary Structure Assignment not found for {0} as on {1}.,لم يُعثر على تعيين هيكل الرواتب لـ {0} بتاريخ {1}.
 Salary Structure {0} evaluates to a net of zero. ,هيكل الرواتب {0} ينتج صافيًا يساوي صفرًا. 
-An approved stage is locked. Revise it back to Draft to ,المرحلة المعتمدة مقفلة. أعد تنقيحها إلى مسودة من أجل 
+An approved stage is locked. Revise it back to Draft to change tasks or planned quantities.,المرحلة المعتمدة مقفلة. أعد تنقيحها إلى مسودة من أجل تغيير المهام أو الكميات المخططة.
+A rejected or cancelled stage is locked. Its tasks and planned quantities can't change.,المرحلة المرفوضة أو الملغاة مقفلة. لا يمكن تغيير مهامها أو كمياتها المخططة.
 A rejection reason is required to reject this stage.,سبب الرفض مطلوب لرفض هذه المرحلة.
 Submitted for approval,أُرسل للاعتماد
 Revised — reopened to Draft,تم التنقيح — أعيد فتحه كمسودة
