@@ -686,7 +686,7 @@ def boq_won_offer(boq: str):
 # --- assembly explosion ---------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def explode_item(boq_item: str):
 	"""Replace a BOQ Item's sub-items with snapshot rows from its Assembly's
 	components (qty = coefficient x driving_qty). Idempotent. Draft only."""
@@ -762,7 +762,7 @@ def refresh_rates(boq: str) -> dict:
 # --- actuals --------------------------------------------------------------
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def recalculate_actuals(boq: str):
 	"""For items linked to a Task, set actual_qty = planned_qty x task.progress%."""
 	_require_write(boq)
@@ -919,7 +919,7 @@ def create_revision(boq: str, source_sco: str | None = None, title: str | None =
 	return new.name
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def clone_boq(
 	from_project: str,
 	to_project: str,
@@ -941,6 +941,10 @@ def clone_boq(
 	if from_project == to_project:
 		if not (from_work_package and to_work_package):
 			frappe.throw(_("Both source and target Work Package are required for a within-project clone."))
+		# The copies land in the source BOQ itself, so this is an edit of it: same rules as any
+		# other edit (write permission, Draft only).
+		_require_write(src)
+		_require_draft(frappe.get_doc("BOQ", src))
 		frappe.flags.boq_skip_rollup = True
 		try:
 			count = _clone_tree(

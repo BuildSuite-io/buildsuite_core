@@ -21,7 +21,7 @@ WRITE_NAME = re.compile(
 	r"^(save|submit|cancel|amend|delete|remove|set|create|update|confirm|capture|approve|reject|"
 	r"send|mark|disburse|add|record|apply|revert|close|reopen|restore|import|upload|rename|assign|"
 	r"seed|sync|generate|make|convert|accept|decide|post|reset|toggle|move|duplicate|copy|link|"
-	r"unlink|enable|disable|archive|clear)"
+	r"unlink|enable|disable|archive|clear|explode|recalculate|recompute|clone|refresh|revise)"
 )
 # Named like a write, but only reads.
 READS = {"disbursement_prefill"}

@@ -534,6 +534,21 @@ class TestBOQ(BuildSuiteTestCase):
 		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name, "work_package": wp_a.name}), 1)
 		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name, "work_package": wp_b.name}), 1)
 
+	def test_clone_wp_to_wp_requires_a_draft_boq(self):
+		# A within-project clone adds lines to the source BOQ itself, so it must be editable.
+		p = self._make_project(company=self.company)
+		b = self._boq(p.name)
+		g = self._group(b.name)
+		wp_a = self._work_package(p.name, name="WPA")
+		wp_b = self._work_package(p.name, name="WPB")
+		self._item(b.name, g.name, 2, 50, work_package=wp_a.name)
+		api.submit_boq(b.name)
+		with self.assertRaises(frappe.ValidationError):
+			api.clone_boq(
+				from_project=p.name, to_project=p.name, from_work_package=wp_a.name, to_work_package=wp_b.name
+			)
+		self.assertEqual(frappe.db.count("BOQ Item", {"boq": b.name}), 1)
+
 	# --- snapshot vs. re-explode, multi-UOM, manual lines -----------------
 	def test_boq_snapshot_immune_to_later_rate_change(self):
 		# EST-011 — a BOQ Sub Item's rate is fixed at the moment it's saved from
