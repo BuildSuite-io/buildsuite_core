@@ -33,6 +33,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Add an item to the side panel (1.7) | `sdk.nav.add({ key, label, icon?, to, order?, group?, badge?, when? })` |
 | Rename a side panel group (1.7) | `sdk.nav.setGroupTitle("main", "Park")` |
 | Add an app-wide component (floating button, side panel) (1.7) | `sdk.slots.add("shell.overlay", Component)` |
+| Extend the BOQ from Python (1.8) | hooks `buildsuite_boq_*` and `buildsuite_core.sdk` BOQ helpers: see "Backend hooks: the BOQ" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -264,3 +265,61 @@ the Desk controls, `usePermissions`/`useDoctypeMeta`/…, `__`, `showToast`, `fm
 import fails the build, so an extension cannot depend on Core internals. See ep_custom's `frontend/` for
 a complete example (`vite.config.mjs`, `src/style.css` with `@tailwind utilities;`). Declare the built
 file in hooks.py with `buildsuite_frontend_extensions` (`"min_sdk": "1.5"`).
+
+## Backend hooks: the BOQ (SDK 1.8)
+
+An app extends the BOQ from Python by listing functions under these names in its own `hooks.py`.
+Every installed app's functions run, in install order. With nothing listed, Core behaves exactly as
+before. The helpers are imported from `buildsuite_core.sdk`, not from Core's modules.
+
+| Hook | Called with | Returns | When |
+| --- | --- | --- | --- |
+| `buildsuite_boq_revision_created` | `(src_boq, new_boq)` (names) | nothing | after a revision is created and its tree copied and totalled |
+| `buildsuite_boq_margin_tax` | `((margin, tax), boq_doc, planned)` | `(margin, tax)` | on every BOQ save, in place of the margin % / tax % maths; the per-Work-Package split then allocates what you return |
+| `buildsuite_boq_contract_value` | `(value, boq_doc)` | `value` (changed) | whenever bids or projects read the BOQ's value (below) |
+| `buildsuite_boq_item_rolled_up` | `(item_name)` | nothing | after a BOQ Item's rate and amounts are rolled up from its sub-items (written straight to the database, so no `doc_events` fire), before the BOQ totals are recomputed |
+
+Functions that return a value are chained: each gets the previous one's result. Returning `None`
+leaves the value unchanged.
+
+    # acme/hooks.py
+    buildsuite_boq_revision_created = ["acme.boq.copy_site_notes"]
+    buildsuite_boq_contract_value = ["acme.boq.contract_value"]
+
+    # acme/boq.py
+    def contract_value(value, boq):
+        value.margin_percent = boq.custom_negotiated_margin or value.margin_percent
+        value.contract_value = value.planned_amount * (1 + value.margin_percent / 100)
+        return value
+
+**Helpers** (`from buildsuite_core.sdk import ...`):
+
+- `require_boq_write(boq)`: raises `frappe.PermissionError` unless the user may write the BOQ (a name
+  or doc). The same check Core's BOQ endpoints use.
+- `require_boq_draft(doc)`: raises unless the BOQ is a Draft, the only status whose lines may change.
+- `get_boq_contract_value(boq)`: `{planned_amount, margin_percent, margin_amount, tax_percent,
+  tax_amount, contract_value}` after your `buildsuite_boq_contract_value` hooks. A Tender or
+  Quotation raised from the BOQ applies `margin_percent` / `tax_percent` to its lines; a project
+  created from the BOQ without an offer takes `contract_value` (with an offer, the offer's value).
+
+**Copying custom fields.** A revision or clone copies every field of the BOQ, its groups, items and
+sub-items, custom fields and an item's child tables included. Mark a custom field **No Copy** to keep
+it out of copies. Status, lineage, people, dates and totals always start afresh.
+
+**Sub-item rates.** A sub-item linked to a Rate Master copies the master's rate and unit when the
+link is made or changed. Later saves, revisions and clones keep that snapshot. Taking today's rates is
+the explicit **Refresh rates from Rate Master** action (`api.boq.refresh_rates`). Tick
+`rate_overridden` to keep a sub-item's own rate (Refresh rates leaves it alone), or override
+`BOQSubItem._snapshot_rate_master()` with `extend_doctype_class` to take the rate from elsewhere.
+
+**Workflow settings** (Project Settings, "BOQ workflow"; both off by default):
+*Require submission before approval* makes `approve_boq` refuse a Draft. *Disable assembly
+explosion* makes `explode_item` refuse, keeps a template import's rate instead of exploding, and
+hides the explode action on the BOQ page.
+
+## Persona home kind (SDK 1.8)
+
+`Persona.home_kind` (Owner / Office / Site) decides what My Work shows a persona: Owner the whole
+business, Office its projects' plan and paperwork, Site the work assigned to it. Set it on a custom
+persona (in a fixture or patch) to give it a home. Blank uses the built-in default
+(`buildsuite_core.utils.persona.DEFAULT_HOME_KIND`), so the built-in personas behave as before.

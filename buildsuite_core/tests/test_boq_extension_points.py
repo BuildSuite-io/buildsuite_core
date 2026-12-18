@@ -117,7 +117,6 @@ class TestRevisionCopiesCustomFields(_BOQBase):
 	def setUpClass(cls):
 		super().setUpClass()
 		create_custom_fields(CUSTOM)
-		frappe.db.commit()  # the schema change commits anyway; make the fixture explicit
 
 	@classmethod
 	def tearDownClass(cls):
@@ -125,7 +124,7 @@ class TestRevisionCopiesCustomFields(_BOQBase):
 			for f in fields:
 				frappe.delete_doc("Custom Field", f"{dt}-{f['fieldname']}", force=True)
 			frappe.clear_cache(doctype=dt)
-		frappe.db.commit()  # the fixtures' schema change must not leak into other tests
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the fixtures' schema change must not leak into other tests
 		super().tearDownClass()
 
 	def _tree(self):
