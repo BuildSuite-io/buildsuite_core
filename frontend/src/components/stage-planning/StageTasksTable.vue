@@ -16,6 +16,9 @@ const props = defineProps({
 	// SAW-011 — an Approved, Rejected or Cancelled stage's task list and planned
 	// quantities are read-only.
 	tasksLocked: { type: Boolean, default: false },
+	// The server lets this user change the stage (get_stage_access): the site team may
+	// change only their own stages.
+	canChangeTasks: { type: Boolean, default: false },
 	saving: { type: Boolean, default: false },
 	// { row id: qty } typed but not yet reloaded (the page saves them debounced).
 	pendingQty: { type: Object, default: () => ({}) },
@@ -59,7 +62,7 @@ function taskStatus(id) {
 					lockedLabel
 				}}</span>
 				<button
-					v-else-if="canEditPerm('stagePlanning')"
+					v-else-if="canChangeTasks && canEditPerm('stagePlanning')"
 					type="button"
 					class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
 					style="border-radius: 6px"
@@ -116,7 +119,9 @@ function taskStatus(id) {
 								max="100"
 								step="1"
 								class="!text-xs !text-end !py-1"
-								:disabled="tasksLocked || !canEditPerm('stagePlanning')"
+								:disabled="
+									tasksLocked || !canChangeTasks || !canEditPerm('stagePlanning')
+								"
 								@update:model-value="emit('qty-change', row, $event)"
 							/>
 							<span class="text-[11px] text-ink-500">%</span>

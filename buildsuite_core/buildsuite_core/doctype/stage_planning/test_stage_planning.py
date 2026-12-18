@@ -6,6 +6,7 @@ from frappe.model.workflow import apply_workflow
 from frappe.tests import IntegrationTestCase
 
 from buildsuite_core.buildsuite_core.doctype.stage_planning.stage_planning import (
+	get_stage_access,
 	get_stage_activity,
 	reject_stage_planning,
 	revise_stage_planning,
@@ -155,6 +156,52 @@ class TestStagePlanning(BuildSuiteTestCase):
 		copy = frappe.get_doc("Stage Planning", revise_stage_planning(rejected.name)["name"])
 		copy.stage_planning_tasks[0].planned_qty = 50
 		copy.save(ignore_permissions=True)  # must not raise
+
+	def test_stage_access_follows_own_scope_for_the_site_team(self):
+		"""The page's Edit / Delete / task controls follow get_stage_access: a Site Engineer
+		with team-only visibility may change their own draft but not a teammate's."""
+		from buildsuite_core.permissions.project import _is_scoped
+
+		se = f"se-access-{self._n}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": se,
+				"first_name": "SE",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": "Site Engineer",
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+		p = frappe.get_doc(
+			{
+				"doctype": "Project",
+				"project_name": f"ACC {self._n}",
+				"custom_project_id": f"ACC-{self._n}",
+				"project_status": "Ongoing",
+				"company": self.company,
+				"custom_team_members": [{"user": se}],
+			}
+		).insert(ignore_permissions=True)
+		theirs = self._make_stage(p.name)  # created by Administrator
+
+		frappe.set_user(se)
+		try:
+			self.assertTrue(_is_scoped(se))
+			own = frappe.get_doc(
+				{
+					"doctype": "Stage Planning",
+					"stage_name": f"ACC {self._n}",
+					"project": p.name,
+					"workflow_state": "Draft",
+				}
+			).insert()
+			self.assertEqual(get_stage_access(theirs.name), {"can_write": False, "can_delete": False})
+			self.assertEqual(get_stage_access(own.name), {"can_write": True, "can_delete": True})
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(get_stage_access(theirs.name), {"can_write": True, "can_delete": True})
 
 	def test_approved_to_draft_allows_task_change(self):
 		"""SAW-011 — Revise (Approved -> Draft) reopens editing."""

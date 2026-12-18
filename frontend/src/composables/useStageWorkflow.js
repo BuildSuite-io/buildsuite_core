@@ -63,8 +63,11 @@ const STATE_DELETE_ROLES = {
 };
 
 // stage: a ref / computed of the mapped stage ({ workflowState, ... }); userRoles: a ref /
-// computed of the session's roles.
-export function useStageWorkflow(stage, userRoles) {
+// computed of the session's roles; access: a ref of the server's per-stage flags
+// ({ canWrite, canDelete } from get_stage_access, null until loaded). The role gates can't
+// tell whose stage it is (the site team may change only their own), so Edit, Delete and
+// the task-list controls also need the server's yes.
+export function useStageWorkflow(stage, userRoles, access) {
 	const availableActions = computed(() => {
 		const state = stage.value?.workflowState || "Draft";
 		const leads = STAGE_FULL_ROLES.some((r) => userRoles.value.includes(r));
@@ -78,14 +81,17 @@ export function useStageWorkflow(stage, userRoles) {
 	const canEdit = computed(() => {
 		const state = stage.value?.workflowState || "Draft";
 		const editRoles = STATE_EDIT_ROLES[state] || [];
-		return editRoles.some((r) => userRoles.value.includes(r));
+		return !!access.value?.canWrite && editRoles.some((r) => userRoles.value.includes(r));
 	});
 
 	const canDelete = computed(() => {
 		const state = stage.value?.workflowState || "Draft";
 		const delRoles = STATE_DELETE_ROLES[state] || [];
-		return delRoles.some((r) => userRoles.value.includes(r));
+		return !!access.value?.canDelete && delRoles.some((r) => userRoles.value.includes(r));
 	});
+
+	// Add/Remove Tasks and the planned progress inputs save to this stage.
+	const canChangeTasks = computed(() => !!access.value?.canWrite);
 
 	// SAW-011 — once Approved, the task list + planned quantities are locked for
 	// everyone (the Add/Remove control and the inline qty inputs go read-only).
@@ -145,5 +151,13 @@ export function useStageWorkflow(stage, userRoles) {
 		return ACTION_CONFIRM[wf.action] || {};
 	});
 
-	return { availableActions, canEdit, canDelete, tasksLocked, pendingAction, confirmContent };
+	return {
+		availableActions,
+		canEdit,
+		canDelete,
+		canChangeTasks,
+		tasksLocked,
+		pendingAction,
+		confirmContent,
+	};
 }

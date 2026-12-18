@@ -306,6 +306,19 @@ def revise_stage_planning(name: str):
 	return {"name": clone.name}
 
 
+@frappe.whitelist(methods=["GET"])
+def get_stage_access(name: str):
+	"""What the session user may do to this stage, as the server decides it (DocPerm plus the
+	own-scope and team rules in permissions/stage_planning.py). The page gates Edit, Delete and
+	the task-list controls on these flags, since its role-based gates can't tell whose stage it is."""
+	frappe.has_permission("Stage Planning", "read", name, throw=True)
+	doc = frappe.get_doc("Stage Planning", name)
+	return {
+		"can_write": bool(frappe.has_permission("Stage Planning", "write", doc=doc)),
+		"can_delete": bool(frappe.has_permission("Stage Planning", "delete", doc=doc)),
+	}
+
+
 @frappe.whitelist()
 def get_stage_activity(name: str):
 	"""SAW-013 — normalized activity feed: creation + workflow timeline comments,

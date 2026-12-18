@@ -290,8 +290,17 @@ function onStageReview() {
 }
 
 const userRoles = computed(() => session.access?.roles || []);
-const { availableActions, canEdit, canDelete, tasksLocked, pendingAction, confirmContent } =
-	useStageWorkflow(stage, userRoles);
+// What the server lets this user do to the stage (get_stage_access); null until it loads.
+const stageAccess = ref(null);
+const {
+	availableActions,
+	canEdit,
+	canDelete,
+	canChangeTasks,
+	tasksLocked,
+	pendingAction,
+	confirmContent,
+} = useStageWorkflow(stage, userRoles, stageAccess);
 
 // Route a workflow button to the right handler: Reject opens the reason modal;
 // every other action (Submit / Approve / Revise / Cancel) confirms first.
@@ -409,6 +418,36 @@ async function fetchActivity() {
 	}
 }
 
+// The server's per-stage flags: whether this user may change / delete this stage. Loaded
+// with the stage and again when its state changes (the site team's rights end at submit).
+async function fetchAccess() {
+	const name = stage.value?.id;
+	if (!name) {
+		stageAccess.value = null;
+		return;
+	}
+	try {
+		const res = await fetch(
+			"/api/method/buildsuite_core.buildsuite_core.doctype.stage_planning.stage_planning.get_stage_access?" +
+				new URLSearchParams({ name }),
+			{
+				credentials: "include",
+				headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },
+			}
+		);
+		const data = await res.json().catch(() => ({}));
+		if (stage.value?.id !== name) return;
+		stageAccess.value = {
+			canWrite: !!data?.message?.can_write,
+			canDelete: !!data?.message?.can_delete,
+		};
+	} catch {
+		stageAccess.value = { canWrite: false, canDelete: false };
+	}
+}
+
+watch(() => [stage.value?.id, stage.value?.workflowState], fetchAccess, { immediate: true });
+
 function openRejectModal() {
 	rejectReason.value = "";
 	rejectError.value = "";
@@ -487,6 +526,10 @@ watch(
 	},
 	{ immediate: true }
 );
+// Edit is offered once the server's access flags arrive, which can be after the stage.
+watch(canEdit, (ok) => {
+	if (ok && route.query.edit && !editing.value) startEdit();
+});
 
 function startEdit() {
 	if (!canEdit.value) return;
@@ -700,6 +743,7 @@ usePageTitle(() => stage.value?.stageName);
 			:stage="stage"
 			:tasks-by-id="tasksById"
 			:tasks-locked="tasksLocked"
+			:can-change-tasks="canChangeTasks"
 			:saving="saving"
 			:pending-qty="pendingQty"
 			@open-picker="openPicker"

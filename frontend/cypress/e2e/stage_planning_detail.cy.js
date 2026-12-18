@@ -37,8 +37,11 @@ const TASKS = [
 	{ name: "TASK-CY-STUB-2", subject: "Stub task two", task_status: "Yet To Start", progress: 0 },
 ];
 
-// Serve the page's reads for the stub stage; everything else goes to the site.
-function stubStage(doc, tasks = TASKS) {
+const FULL_ACCESS = { can_write: true, can_delete: true };
+
+// Serve the page's reads for the stub stage; everything else goes to the site. access is
+// what get_stage_access answers for the stage.
+function stubStage(doc, tasks = TASKS, access = FULL_ACCESS) {
 	cy.intercept(
 		{
 			method: "GET",
@@ -70,12 +73,27 @@ function stubStage(doc, tasks = TASKS) {
 			},
 		}
 	);
-	cy.intercept("GET", "**/stage_planning.get_stage_activity*", { body: { message: [] } });
+	cy.intercept(
+		{
+			method: "GET",
+			pathname:
+				"/api/method/buildsuite_core.buildsuite_core.doctype.stage_planning.stage_planning.get_stage_activity",
+		},
+		{ body: { message: [] } }
+	);
+	cy.intercept(
+		{
+			method: "GET",
+			pathname:
+				"/api/method/buildsuite_core.buildsuite_core.doctype.stage_planning.stage_planning.get_stage_access",
+		},
+		{ body: { message: access } }
+	);
 }
 
-function openStage(persona, doc, tasks) {
+function openStage(persona, doc, tasks, access) {
 	cy.loginAs(persona);
-	stubStage(doc, tasks);
+	stubStage(doc, tasks, access);
 	cy.visitApp(`/stage-plannings/${STAGE}`);
 	cy.dt("page-title").should("contain", doc.stage_name);
 }
@@ -217,5 +235,26 @@ describe("Stage Planning detail", () => {
 			cy.contains("button", "Add/Remove Tasks").should("not.exist");
 			cy.get('input[type="number"]').should("have.length", 2).and("be.disabled");
 		});
+	});
+
+	// The site team may change only their own stages. The server says so per stage
+	// (get_stage_access); on a teammate's draft Edit, Delete and the task controls are hidden.
+	it("hides Edit, Delete and the task controls when the server refuses changes", () => {
+		// A name of its own, so the title check waits for this stage and not a cached one.
+		const other = stageDoc({
+			stage_name: "Teammate draft",
+			owner: "someone-else@example.com",
+		});
+		openStage("site-engineer", other, TASKS, { can_write: false, can_delete: false });
+		cy.dt("page-actions").should("contain", "Stage Review");
+		cy.dt("page-actions").should("not.contain", "Edit").and("not.contain", "Delete");
+		cy.contains("button", "Add/Remove Tasks").should("not.exist");
+		cy.get('input[type="number"]').should("have.length", 2).and("be.disabled");
+
+		const own = stageDoc({ owner: "cypress-site-engineer@buildsuite.test" });
+		openStage("site-engineer", own, TASKS, { can_write: true, can_delete: true });
+		cy.dt("page-actions").should("contain", "Edit").and("contain", "Delete");
+		cy.contains("button", "Add/Remove Tasks").should("be.visible");
+		cy.get('input[type="number"]').first().should("not.be.disabled");
 	});
 });
