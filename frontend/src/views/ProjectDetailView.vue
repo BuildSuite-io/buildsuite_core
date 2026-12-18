@@ -22,7 +22,8 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import { createDataAdapter } from "@/data/adapters";
 import { useExtensionFields } from "@/sdk/useExtensionFields";
-import { docFields } from "@/sdk/registry";
+import { docFields, withProjectTabs, projectForExtensions } from "@/sdk/registry";
+import ExtensionBoundary from "@/components/ExtensionBoundary.vue";
 import { getProjectActualExpense } from "@/data/projectActualApi";
 import { PROJECT_TABS } from "@/data/projectTabs";
 import { getProjectTabOverrides } from "@/data/projectSettingsApi";
@@ -905,12 +906,22 @@ const tabs = computed(() => {
 	];
 	// Overview is always shown (landing + fallback). Subprojects also needs the group flag.
 	// Every other tab follows its resolved (project-over-site) visibility.
-	return all.filter((t) => {
+	const shown = all.filter((t) => {
 		if (t.id === "overview") return true;
 		if (t.id === "subprojects" && !subprojectsEnabled.value) return false;
 		return tabVisible(t.id);
 	});
+	// Installed apps' tabs (sdk.project.addTab), placed by their order.
+	return withProjectTabs(shown, extensionTabContext.value);
 });
+// What an app's tab (and its count / when) is given.
+const extensionTabContext = computed(() => ({
+	project: projectForExtensions(project.value),
+	projectId: resolvedProjectId.value,
+}));
+const activeExtensionTab = computed(() =>
+	tabs.value.find((t) => t.extension && t.id === tab.value)
+);
 
 // The "..." → Page tabs modal: a three-state choice per tab (default / show / hide).
 const tabSettingsOpen = ref(false);
@@ -1108,6 +1119,15 @@ usePageTitle(() => project.value?.name);
 				@add="openTeamModal"
 				@remove="removeTeamMember"
 			/>
+
+			<!-- An installed app's tab (sdk.project.addTab) -->
+			<ExtensionBoundary
+				v-if="activeExtensionTab"
+				:key="`${activeExtensionTab.id}:${resolvedProjectId}`"
+				:extension="activeExtensionTab.extension"
+			>
+				<component :is="activeExtensionTab.component" v-bind="extensionTabContext" />
+			</ExtensionBoundary>
 
 			<!-- Comments / Attachments / Assignment — stub footer per CLAUDE.md §12.4 Desk convention -->
 			<!-- Hidden for now (Session 44+ request) — restore by un-commenting.
