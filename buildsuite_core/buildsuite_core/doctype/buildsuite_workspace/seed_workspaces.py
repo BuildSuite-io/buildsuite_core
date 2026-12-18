@@ -8,7 +8,8 @@ This replaces the hand-maintained WORKSPACE_VISIBILITY / WORKSPACE_ORDER / WORKS
 matrices in frontend/src/data/roles.js + data/workspaces.js. `visible_to` below is
 transcribed from that WORKSPACE_VISIBILITY sheet (the personas with a non-null access
 level); each persona maps to its managed role via PERSONA_ROLE. Create-only and idempotent:
-safe to run from install, the setup action and patches, never overwriting a site's edits.
+safe to run from install, the setup action and patches, never overwriting a site's edits and
+never putting back a standard role or shortcut a site removed (see get_seeded).
 """
 
 import frappe
@@ -212,17 +213,84 @@ WORKSPACES = [
 ]
 
 
+WORKSPACE = "BuildSuite Workspace"
+SHORTCUT = "BuildSuite Workspace Shortcut"
+
 # The fields a seed fills on an existing workspace only while the site has left them empty.
 _FILL_IF_EMPTY = ("label", "icon", "route", "description")
 
+# What the seed has given a workspace is recorded on it (`seeded_items`, one key per line): each
+# standard Visible-To role and each standard shortcut, plus WORKSPACE_KEY once the seed knows the
+# workspace. The seed adds only an item that has no key yet, then records it. So an item a site
+# removes is never put back, and an item a later release adds to WORKSPACES or SHORTCUTS still
+# reaches existing workspaces the next time the seed runs (install, the setup action, a patch).
+WORKSPACE_KEY = "workspace"
+
+
+def role_key(role: str) -> str:
+	return f"role:{role}"
+
+
+def shortcut_key(label: str) -> str:
+	"""A standard shortcut's key is its label in SHORTCUTS: renaming one there makes it a new item."""
+	return f"shortcut:{label}"
+
+
+def _read_seeded(slug: str) -> set | None:
+	"""The keys recorded on a workspace, or None when none are (a workspace from before the record)."""
+	value = frappe.db.get_value(WORKSPACE, slug, "seeded_items")
+	return {k.strip() for k in value.splitlines() if k.strip()} if value else None
+
+
+def _set_seeded(slug: str, keys: set) -> None:
+	frappe.db.set_value(WORKSPACE, slug, "seeded_items", _join(keys), update_modified=False)
+
+
+def _join(keys) -> str:
+	return "\n".join(sorted(set(keys) | {WORKSPACE_KEY}))
+
+
+def _role_keys(slug: str) -> set:
+	"""The keys of the standard roles of `slug` that exist on the site."""
+	ws = next((w for w in WORKSPACES if w["slug"] == slug), None)
+	if not ws:
+		return set()
+	return {role_key(PERSONA_ROLE[p]) for p in ws["visibility"] if frappe.db.exists("Role", PERSONA_ROLE[p])}
+
+
+def _standard_keys(slug: str) -> set:
+	"""The keys of every standard item of `slug` today (roles only where they exist on the site)."""
+	return _role_keys(slug) | {shortcut_key(sc["label"]) for sc in SHORTCUTS.get(slug, [])}
+
+
+def get_seeded(slug: str) -> set:
+	"""The keys already seeded on a workspace. A workspace from before the record is taken to have
+	been given every standard item it has a key for today, and that is recorded: the seed used to
+	put back whatever was missing, so a standard item missing now is one the site removed."""
+	seeded = _read_seeded(slug)
+	if seeded is None:
+		seeded = _standard_keys(slug) | {WORKSPACE_KEY}
+		_set_seeded(slug, seeded)
+	return seeded
+
+
+def record_seeded_items():
+	"""Record the seeded items of every workspace that has no record yet (see get_seeded)."""
+	if not frappe.db.exists("DocType", WORKSPACE):
+		return
+	for slug in frappe.get_all(WORKSPACE, pluck="name"):
+		get_seeded(slug)
+
 
 def seed_workspaces():
-	"""Create the BuildSuite Workspace records that are missing (create-only, idempotent). On a
-	workspace that exists, only empty fields and missing Visible-To roles are filled: a site's own
-	label, icon, route, order, description and access levels are never overwritten, and no role is
-	removed. Roles that don't exist on the site yet are skipped, so it's safe to run before the
-	permission seed completes."""
-	if not frappe.db.exists("DocType", "BuildSuite Workspace"):
+	"""Create the BuildSuite Workspace records that are missing, with their standard Visible-To
+	roles, then the standard shortcuts (seed_workspace_shortcuts). On a workspace that exists, only
+	empty fields are filled and only standard roles never seeded on it before are added (a role a
+	later release adds): a role the site took off is not put back, and a site's own label, icon,
+	route, order, description, roles and access levels are never changed. Nothing is removed. Roles
+	that don't exist on the site yet are skipped and not recorded, so they are added once they exist
+	and it's safe to run before the permission seed completes."""
+	if not frappe.db.exists("DocType", WORKSPACE):
 		return  # schema not migrated yet
 
 	for order, ws in enumerate(WORKSPACES):
@@ -237,16 +305,18 @@ def seed_workspaces():
 			"route": ws.get("route", f"/{ws['slug']}"),
 			"description": ws.get("description", ""),
 		}
-		if not frappe.db.exists("BuildSuite Workspace", ws["slug"]):
-			doc = frappe.new_doc("BuildSuite Workspace")
+		if not frappe.db.exists(WORKSPACE, ws["slug"]):
+			doc = frappe.new_doc(WORKSPACE)
 			doc.update(values)
 			doc.slug = ws["slug"]
 			doc.sort_order = order
 			doc.set("roles", roles)
+			doc.seeded_items = _join(role_key(r["role"]) for r in roles)
 			doc.insert(ignore_permissions=True)
 			continue
 
-		doc = frappe.get_doc("BuildSuite Workspace", ws["slug"])
+		seeded = get_seeded(ws["slug"])
+		doc = frappe.get_doc(WORKSPACE, ws["slug"])
 		changed = False
 		for field in _FILL_IF_EMPTY:
 			if not doc.get(field) and values[field]:
@@ -254,10 +324,15 @@ def seed_workspaces():
 				changed = True
 		have = {r.role for r in doc.roles}
 		for row in roles:
+			key = role_key(row["role"])
+			if key in seeded:
+				continue
 			if row["role"] not in have:
 				doc.append("roles", row)
-				changed = True
+			seeded.add(key)
+			changed = True
 		if changed:
+			doc.seeded_items = _join(seeded)
 			doc.save(ignore_permissions=True)
 
 	seed_workspace_shortcuts()
@@ -390,30 +465,44 @@ SHORTCUTS = {
 
 
 def seed_workspace_shortcuts(mark_existing_standard: bool = False):
-	"""Create the seeded shortcut tiles that are missing (create-only: a workspace's tile is there
-	when a row has its label or its route) and mark them standard. A shortcut that already exists is never changed, so a site's edits
-	(label, icon, route, order, enabled) stay. `mark_existing_standard` (the one-off patch only)
-	flags rows that already match a seed entry as standard, which changes nothing they show."""
-	if not frappe.db.exists("DocType", "BuildSuite Workspace Shortcut"):
+	"""Create the standard shortcut tiles never seeded on their workspace before (see get_seeded),
+	mark them standard and record them. A tile a site removed is not put back, and a shortcut that
+	exists is never changed, so a site's edits (label, icon, route, order, enabled) stay. A new tile
+	whose label or route a workspace already has is only recorded: that row counts as it.
+
+	`mark_existing_standard` is for the one-off patch that turned the tiles the pages had in code
+	into records (seed_every_workspace_shortcut), which runs before anything is recorded: a workspace
+	with no record gets every missing tile, and rows that already match a tile are marked standard,
+	which changes nothing they show."""
+	if not frappe.db.exists("DocType", SHORTCUT):
 		return
 
 	for workspace, shortcuts in SHORTCUTS.items():
-		if not frappe.db.exists("BuildSuite Workspace", workspace):
+		if not frappe.db.exists(WORKSPACE, workspace):
 			continue
+		if mark_existing_standard:
+			# Nothing recorded yet: the roles are taken as seeded (see get_seeded), the tiles are not.
+			seeded = _read_seeded(workspace) or _role_keys(workspace) | {WORKSPACE_KEY}
+		else:
+			seeded = get_seeded(workspace)
+		added = False
 		for sc in shortcuts:
-			# A site may rename a shipped tile or point it elsewhere: either still counts as it.
-			name = frappe.db.get_value(
-				"BuildSuite Workspace Shortcut", {"workspace": workspace, "label": sc["label"]}
-			) or frappe.db.get_value(
-				"BuildSuite Workspace Shortcut", {"workspace": workspace, "route": sc["route"]}
-			)
-			if name:
-				if mark_existing_standard:
-					frappe.db.set_value(
-						"BuildSuite Workspace Shortcut", name, "is_standard", 1, update_modified=False
-					)
+			key = shortcut_key(sc["label"])
+			if key in seeded and not mark_existing_standard:
 				continue
-			doc = frappe.new_doc("BuildSuite Workspace Shortcut")
+			# A site may rename a shipped tile or point it elsewhere: either still counts as it.
+			name = frappe.db.get_value(SHORTCUT, {"workspace": workspace, "label": sc["label"]}) or (
+				frappe.db.get_value(SHORTCUT, {"workspace": workspace, "route": sc["route"]})
+			)
+			if name and mark_existing_standard:
+				frappe.db.set_value(SHORTCUT, name, "is_standard", 1, update_modified=False)
+			if key in seeded:
+				continue  # recorded, and removed by the site if there is no row: not put back
+			seeded.add(key)
+			added = True
+			if name:
+				continue
+			doc = frappe.new_doc(SHORTCUT)
 			doc.update(
 				{
 					"workspace": workspace,
@@ -429,3 +518,5 @@ def seed_workspace_shortcuts(mark_existing_standard: bool = False):
 				}
 			)
 			doc.insert(ignore_permissions=True)
+		if added:
+			_set_seeded(workspace, seeded)

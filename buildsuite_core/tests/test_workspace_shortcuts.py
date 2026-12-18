@@ -11,8 +11,11 @@ from unittest.mock import patch
 import frappe
 
 from buildsuite_core.api import workspace_setting as ws_api
+from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace import seed_workspaces as seed_module
 from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace.seed_workspaces import (
 	SHORTCUTS,
+	WORKSPACES,
+	get_seeded,
 	seed_workspace_shortcuts,
 	seed_workspaces,
 )
@@ -22,6 +25,7 @@ from buildsuite_core.sdk import workspaces as ws_hooks
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 
 SHORTCUT = "BuildSuite Workspace Shortcut"
+WORKSPACE = "BuildSuite Workspace"
 APP = "acme_ws_test"
 
 # Every tile the workspace pages hard-coded before they read the records, with the `cap` (resource
@@ -131,6 +135,30 @@ def _row(workspace, label):
 	)
 
 
+def _shipped(slug):
+	return next(w for w in WORKSPACES if w["slug"] == slug)
+
+
+def _ws_roles(slug):
+	return {r.role: r.access for r in frappe.get_doc(WORKSPACE, slug).roles}
+
+
+def _clear_record(slug):
+	"""Make `slug` look like a workspace seeded before the record existed."""
+	frappe.db.set_value(WORKSPACE, slug, "seeded_items", None, update_modified=False)
+
+
+@contextmanager
+def _release(workspaces=None, shortcuts=None):
+	"""Seed as a later release would: these workspaces (replacing a shipped one with the same slug)
+	and these tiles per workspace (replacing that workspace's list)."""
+	ws_list = list(WORKSPACES)
+	for ws in workspaces or []:
+		ws_list = [w for w in ws_list if w["slug"] != ws["slug"]] + [ws]
+	with patch.object(seed_module, "WORKSPACES", ws_list), patch.dict(SHORTCUTS, shortcuts or {}):
+		yield
+
+
 class _Base(_PersonaBase):
 	@classmethod
 	def setUpClass(cls):
@@ -179,13 +207,12 @@ class TestShortcutSeed(_Base):
 			frappe.db.get_value(SHORTCUT, bills.name, "route"), "/procurement/purchase-orders?status=Draft"
 		)
 
-	def test_a_deleted_tile_is_recreated_standard(self):
+	def test_a_removed_standard_tile_is_not_put_back(self):
 		row = _row("stock", "Warehouse")
 		frappe.delete_doc(SHORTCUT, row.name, ignore_permissions=True, force=True)
 		seed_workspace_shortcuts()
-		again = _row("stock", "Warehouse")
-		self.assertTrue(again)
-		self.assertEqual(again.is_standard, 1)
+		seed_workspaces()
+		self.assertFalse(_row("stock", "Warehouse"), "a tile the site removed came back")
 
 	def test_the_patch_marks_existing_shipped_rows_standard(self):
 		from buildsuite_core.patches.seed_every_workspace_shortcut import execute
@@ -209,7 +236,6 @@ class TestShortcutSeed(_Base):
 		for r in doc.roles:
 			if r.role == "BuildSuite Store Keeper":
 				r.access = "read"
-		# A seeded role the site took out comes back (only missing rows are filled).
 		doc.roles = [r for r in doc.roles if r.role != "BuildSuite Accountant"]
 		doc.save(ignore_permissions=True)
 
@@ -220,7 +246,95 @@ class TestShortcutSeed(_Base):
 		roles = {r.role: r.access for r in after.roles}
 		self.assertEqual(roles.get(extra.name), "read", "a site's own role was removed")
 		self.assertEqual(roles.get("BuildSuite Store Keeper"), "read", "an access level was overwritten")
-		self.assertIn("BuildSuite Accountant", roles)
+		self.assertNotIn("BuildSuite Accountant", roles, "a standard role the site removed came back")
+
+	def test_a_new_workspace_gets_its_standard_roles_and_tiles(self):
+		slug = f"ws-seed-{self._n}"
+		ws = {"slug": slug, "label": "Seed Test", "visibility": {"director": "full", "qs": "read"}}
+		tiles = [{"label": "Seed BOQ", "icon": "tag", "route": "/boq", "sort": 1}]
+		with _release(workspaces=[ws], shortcuts={slug: tiles}):
+			seed_workspaces()
+		doc = frappe.get_doc(WORKSPACE, slug)
+		self.assertEqual(
+			{r.role: r.access for r in doc.roles}, {"BuildSuite Director": "full", "BuildSuite QS": "read"}
+		)
+		tile = _row(slug, "Seed BOQ")
+		self.assertEqual((tile.route, tile.is_standard), ("/boq", 1))
+		self.assertTrue(
+			{"role:BuildSuite Director", "role:BuildSuite QS", "shortcut:Seed BOQ"} <= get_seeded(slug)
+		)
+
+	def test_a_later_releases_new_tile_and_role_arrive_once(self):
+		role = "BuildSuite HR Manager"
+		self.assertNotIn(role, _ws_roles("stock"))
+		visibility = {**_shipped("stock")["visibility"], "hr-manager": "read"}
+		tile = {"label": f"New Tile {self._n}", "icon": "tag", "route": "/stock/new", "sort": 9}
+		release = _release(
+			workspaces=[{**_shipped("stock"), "visibility": visibility}],
+			shortcuts={"stock": [*SHORTCUTS["stock"], tile]},
+		)
+		with release:
+			seed_workspaces()
+			self.assertEqual(_ws_roles("stock").get(role), "read", "the new standard role did not arrive")
+			added = _row("stock", tile["label"])
+			self.assertEqual((added.route, added.is_standard), ("/stock/new", 1))
+
+			# The site removes both: the seed does not put them back.
+			frappe.delete_doc(SHORTCUT, added.name, ignore_permissions=True, force=True)
+			doc = frappe.get_doc(WORKSPACE, "stock")
+			doc.roles = [r for r in doc.roles if r.role != role]
+			doc.save(ignore_permissions=True)
+			seed_workspaces()
+			self.assertNotIn(role, _ws_roles("stock"))
+			self.assertFalse(_row("stock", tile["label"]))
+
+	def test_a_new_tile_a_workspace_already_has_is_only_recorded(self):
+		# A later release ships a tile opening a route the workspace already has a row for.
+		tile = {"label": f"Stock Entries {self._n}", "icon": "x", "route": "/stock/stock-entries", "sort": 9}
+		before = frappe.db.count(SHORTCUT, {"workspace": "stock"})
+		with _release(shortcuts={"stock": [*SHORTCUTS["stock"], tile]}):
+			seed_workspace_shortcuts()
+		self.assertEqual(frappe.db.count(SHORTCUT, {"workspace": "stock"}), before)
+		self.assertIn(f"shortcut:{tile['label']}", get_seeded("stock"))
+
+	def test_a_workspace_from_before_the_record_gets_nothing_put_back(self):
+		frappe.delete_doc(SHORTCUT, _row("stock", "Warehouse").name, ignore_permissions=True, force=True)
+		doc = frappe.get_doc(WORKSPACE, "stock")
+		doc.roles = [r for r in doc.roles if r.role != "BuildSuite Accountant"]
+		doc.save(ignore_permissions=True)
+		_clear_record("stock")
+
+		seed_workspaces()
+		self.assertFalse(_row("stock", "Warehouse"))
+		self.assertNotIn("BuildSuite Accountant", _ws_roles("stock"))
+		self.assertTrue({"shortcut:Warehouse", "role:BuildSuite Accountant"} <= get_seeded("stock"))
+
+	def test_the_record_patch_records_and_adds_nothing(self):
+		from buildsuite_core.patches.record_seeded_workspace_items import execute
+
+		frappe.delete_doc(SHORTCUT, _row("stock", "Warehouse").name, ignore_permissions=True, force=True)
+		_clear_record("stock")
+		before = frappe.db.count(SHORTCUT)
+		execute()
+		self.assertEqual(frappe.db.count(SHORTCUT), before)
+		self.assertIn("shortcut:Warehouse", get_seeded("stock"))
+		seed_workspaces()
+		self.assertFalse(_row("stock", "Warehouse"))
+
+	def test_the_shortcut_patch_adds_missing_tiles_before_the_record(self):
+		"""seed_every_workspace_shortcut runs before anything is recorded: it still creates the tiles a
+		page had in code, but takes the roles as seeded (a role the site removed stays removed)."""
+		from buildsuite_core.patches.seed_every_workspace_shortcut import execute
+
+		frappe.delete_doc(SHORTCUT, _row("stock", "Warehouse").name, ignore_permissions=True, force=True)
+		doc = frappe.get_doc(WORKSPACE, "stock")
+		doc.roles = [r for r in doc.roles if r.role != "BuildSuite Accountant"]
+		doc.save(ignore_permissions=True)
+		_clear_record("stock")
+		execute()
+		self.assertEqual(_row("stock", "Warehouse").is_standard, 1)
+		seed_workspaces()
+		self.assertNotIn("BuildSuite Accountant", _ws_roles("stock"))
 
 
 class TestShortcutPermissions(_Base):
