@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, nowdate
 
-from buildsuite_core.utils.payment import check_can_record_advance
+from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
 from buildsuite_core.utils.project import default_company
 
 PI = "Purchase Invoice"
@@ -785,7 +785,7 @@ def save_bill(payload: str):
 	pi.taxes_and_charges = data.get("taxes_and_charges") or None
 	rows = data.get("taxes")
 	if rows is None and pi.taxes_and_charges:
-		rows = get_tax_template_rows(pi.taxes_and_charges)
+		rows = _template_rows(pi.taxes_and_charges)
 	for t in rows or []:
 		if not t.get("account_head"):
 			continue
@@ -923,6 +923,7 @@ def list_payments(name: str):
 	"""Cash payments allocated to this bill — plain Payment Entries only. Adjusted supplier
 	advances are excluded here; they show under the bill's Advance Payments instead."""
 	doc = frappe.get_doc(PI, name)
+	doc.check_permission("read")
 	advance_pes = {a["payment_entry"] for a in _linked_advances(doc)}
 	refs = frappe.get_all(
 		"Payment Entry Reference",
@@ -1102,6 +1103,7 @@ def link_advance(name: str, payment_entry: str, amount: str | float):
 	"""Adjust `amount` of a supplier advance against this bill, reducing its outstanding."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	amount = flt(amount)
 	if amount <= 0:
 		frappe.throw(_("Enter an allocation greater than zero."))
@@ -1164,6 +1166,7 @@ def unlink_advance(name: str, payment_entry: str):
 	Payment Entry from a submitted bill (native Unreconcile Payment)."""
 	pi = frappe.get_doc(PI, name)
 	pi.check_permission("write")
+	check_can_adjust_advance()
 	if pi.docstatus == 0:
 		pi.set(
 			"advances",
@@ -1221,7 +1224,18 @@ def list_tax_templates(company: str | None = None):
 
 @frappe.whitelist()
 def get_tax_template_rows(template: str):
+	"""A template's tax rows, for someone who may pick the template (select, which read implies)."""
 	doc = frappe.get_doc("Purchase Taxes and Charges Template", template)
+	doc.check_permission("select")
+	return _tax_template_rows(doc)
+
+
+def _template_rows(template):
+	"""save_bill's expansion of the bill's own template: no picker check, as before."""
+	return _tax_template_rows(frappe.get_doc("Purchase Taxes and Charges Template", template))
+
+
+def _tax_template_rows(doc):
 	return [
 		{
 			"charge_type": t.charge_type,

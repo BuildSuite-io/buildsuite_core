@@ -17,6 +17,7 @@ class TestRecordAdvancePermission(BuildSuiteTestCase):
 	_deposit_account = test_invoice.TestInvoice._deposit_account
 	_supplier = test_supplier_bill.TestSupplierBill._supplier
 	_cash = test_supplier_bill.TestSupplierBill._cash
+	_draft_bill = test_supplier_bill.TestSupplierBill._draft_bill
 
 	def setUp(self):
 		super().setUp()
@@ -79,3 +80,33 @@ class TestRecordAdvancePermission(BuildSuiteTestCase):
 		frappe.set_user("Administrator")
 		self.assertEqual(frappe.db.get_value("Payment Entry", received["payment_entry"], "docstatus"), 1)
 		self.assertEqual(frappe.db.get_value("Payment Entry", paid["payment_entry"], "docstatus"), 1)
+
+	def test_linking_an_advance_needs_payment_entry_create(self):
+		"""Link / Unlink advance follow the pages' rule (Payment Entry create), not only write on
+		the bill: a Project Manager who can edit the bill but not create payments is refused."""
+		from buildsuite_core.api.supplier_bill import get_bill, link_advance, record_advance, unlink_advance
+
+		supp, cash = self._supplier(), self._cash()
+		pe = record_advance(supp, amount=30000, date="2026-07-20", pay_from=cash, mode_of_payment="Cash")[
+			"payment_entry"
+		]
+		self.project = self._make_project(company=self.company).name
+		name = self._draft_bill(supp, rate=50000)
+
+		frappe.set_user(self._persona_user("Project Manager", "pm"))
+		with self.assertRaisesRegex(frappe.PermissionError, "link or unlink advances"):
+			link_advance(name, pe, 10000)
+		frappe.set_user("Administrator")
+		self.assertEqual(get_bill(name)["advances"], [])
+
+		link_advance(name, pe, 10000)
+		frappe.set_user(self._persona_user("Project Manager", "pm"))
+		with self.assertRaisesRegex(frappe.PermissionError, "link or unlink advances"):
+			unlink_advance(name, pe)
+		frappe.set_user("Administrator")
+		self.assertEqual(len(get_bill(name)["advances"]), 1)
+
+		frappe.set_user(self._persona_user("Accountant", "acc"))
+		unlink_advance(name, pe)
+		frappe.set_user("Administrator")
+		self.assertEqual(get_bill(name)["advances"], [])

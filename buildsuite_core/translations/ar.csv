@@ -6259,6 +6259,7 @@ Task Progress Entries,قيود إنجاز المهام
 Tax & Compliance (India),الضرائب والامتثال (الهند)
 Work packages,حزم العمل
 You are not permitted to record advances.,ليس مسموحًا لك تسجيل الدفعات المقدمة.
+You are not permitted to link or unlink advances.,غير مسموح لك بربط الدفعات المقدمة أو فك ربطها.
 Purchase Order {0} does not exist.,أمر الشراء {0} غير موجود.
 Rate Masters can only be updated from a submitted Purchase Order; {0} is not submitted.,لا يمكن تحديث دليل الأسعار إلا من أمر شراء مسجّل؛ {0} غير مسجّل.
 Rate updates must be a list.,يجب أن تكون تحديثات الأسعار قائمة.
