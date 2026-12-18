@@ -222,13 +222,12 @@ If a position you need is not addressable, use the page's `top` / `bottom` slot,
 
 ## The side panel and app-wide components (SDK 1.7)
 
-The side panel has three groups:
+The side panel has two groups:
 
 | Group | Holds | Behaviour |
 | --- | --- | --- |
 | `main` (title "BuildSuite") | My Work (order 10, Core's Home with the open to-do count), Insights (order 40, leadership), then your items by `order` | always open |
 | `workspaces` | Core's workspaces in their registry order, then your items | collapsible, closed by default, remembered per person; opens on its own while the current page is inside it |
-| ERPNext | the inherited ERPNext workspaces, when the site turns them on | collapsible, closed by default |
 
 Add an item with `sdk.nav.add`:
 

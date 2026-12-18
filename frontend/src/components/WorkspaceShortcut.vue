@@ -1,8 +1,7 @@
 <script setup>
 // Shared workspace shortcut tile. Session 40 — extracted from
 // SiteExecutionWorkspace.vue so every workspace landing (Site Execution,
-// the 11 PlaceholderView-backed workspaces, AccountingWorkspace, and the
-// Reports group) renders the same tile shape:
+// the PlaceholderView-backed workspaces and the Reports group) renders the same tile shape:
 //
 //   [icon]  Label                              →
 //           one-line description in ink-500
@@ -14,9 +13,8 @@
 //   - right arrow in ink-300, hovers to brand-500
 //   - description is optional; tiles without it stay vertically clean
 //
-// External / non-router targets pass `href` instead of `to`. `prevent` is
-// used by the AccountingWorkspace stubs whose shortcut targets aren't wired
-// in the prototype.
+// External / non-router targets pass `href` instead of `to`. `prevent` makes
+// a tile that does not navigate (a stub whose target isn't wired yet).
 
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
@@ -30,8 +28,7 @@ const props = defineProps({
 	icon: { type: String, default: "📌" },
 	label: { type: String, required: true },
 	description: { type: String, default: "" },
-	// Set true when the click should NOT navigate (stub tiles, e.g.
-	// AccountingWorkspace's illustrative shortcuts).
+	// Set true when the click should NOT navigate (stub tiles).
 	prevent: { type: Boolean, default: false },
 	// An external address (`href`): opens in a new tab, without access to this window.
 	external: { type: Boolean, default: false },

@@ -209,78 +209,6 @@ WORKSPACES = [
 			"bsa": "full",
 		},
 	},
-	# --- Inherited ERPNext workspaces (link out to the Frappe desk) ---
-	{
-		"slug": "accounting",
-		"label": "Accounting",
-		"icon": "📊",
-		"route": "/accounting",
-		"group": "erpnext",
-		"description": "Inherited from ERPNext.",
-		"visibility": {
-			"director": "full",
-			"pm": "read",
-			"accountant": "full",
-			"admin": "full",
-			"bsa": "full",
-		},
-	},
-	{
-		"slug": "buying",
-		"label": "Buying",
-		"icon": "📥",
-		"route": "/buying",
-		"group": "erpnext",
-		"description": "Inherited from ERPNext.",
-		"visibility": {
-			"director": "full",
-			"pm": "read",
-			"procurement": "full",
-			"store-keeper": "read",
-			"accountant": "read",
-			"admin": "full",
-			"bsa": "full",
-		},
-	},
-	{
-		"slug": "assets",
-		"label": "Assets",
-		"icon": "🏭",
-		"route": "/assets",
-		"group": "erpnext",
-		"description": "Inherited from ERPNext — extended for Plant & Machinery.",
-		"visibility": {
-			"director": "full",
-			"pm": "read",
-			"site-engineer": "read",
-			"foreman": "read",
-			"accountant": "full",
-			"admin": "full",
-			"bsa": "full",
-		},
-	},
-	{
-		"slug": "hr",
-		"label": "HR",
-		"icon": "👤",
-		"route": "/hr",
-		"group": "erpnext",
-		"description": "Inherited from Frappe HR — office staff only.",
-		"visibility": {
-			"director": "full",
-			"pm": "read",
-			"estimator": "self-service",
-			"qs": "self-service",
-			"site-engineer": "self-service",
-			"foreman": "self-service",
-			"procurement": "self-service",
-			"store-keeper": "self-service",
-			"accountant": "full",
-			"hr-manager": "full",
-			"admin": "full",
-			"bsa": "full",
-		},
-	},
 ]
 
 
@@ -313,7 +241,6 @@ def seed_workspaces():
 			doc = frappe.new_doc("BuildSuite Workspace")
 			doc.update(values)
 			doc.slug = ws["slug"]
-			doc.workspace_group = ws.get("group", "buildsuite")
 			doc.sort_order = order
 			doc.set("roles", roles)
 			doc.insert(ignore_permissions=True)

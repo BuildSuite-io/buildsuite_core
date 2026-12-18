@@ -20,16 +20,9 @@ const todayLabel = today.toLocaleDateString(dateLocale(), {
 	year: "numeric",
 });
 
-// Workspace launcher — Admin sees all 12. Group by BuildSuite vs ERPNext per §12.2.
-const buildsuiteTiles = computed(() =>
-	store.workspaces
-		.filter((ws) => ws.group === "buildsuite")
-		.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
-);
-const erpnextTiles = computed(() =>
-	store.workspaces
-		.filter((ws) => ws.group === "erpnext")
-		.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
+// Workspace launcher: every workspace the registry returns, in its order.
+const workspaceTiles = computed(() =>
+	store.workspaces.map((ws) => ({ ...ws, metric: workspaceMetric(ws.slug, store) }))
 );
 
 // Recent activity feed — composed from any store entity that carries a meaningful
@@ -125,22 +118,24 @@ const systemHealth = [
 					__("{0} projects", [store.projects.length])
 				}}</span>
 				·
-				<span class="text-ink-700 font-medium">{{ __("12 workspaces installed") }}</span>
+				<span class="text-ink-700 font-medium">{{
+					__("{0} workspaces", [workspaceTiles.length])
+				}}</span>
 			</p>
 
 			<!-- Workspace launcher -->
 			<section class="mt-10">
 				<div class="flex items-baseline justify-between mb-3">
-					<h2 class="text-sm font-semibold text-ink-900">BuildSuite Core</h2>
+					<h2 class="text-sm font-semibold text-ink-900">{{ __("Workspaces") }}</h2>
 					<span class="text-[11px] text-ink-500">{{
-						buildsuiteTiles.length === 1
-							? __("{0} workspace", [buildsuiteTiles.length])
-							: __("{0} workspaces", [buildsuiteTiles.length])
+						workspaceTiles.length === 1
+							? __("{0} workspace", [workspaceTiles.length])
+							: __("{0} workspaces", [workspaceTiles.length])
 					}}</span>
 				</div>
 				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
 					<RouterLink
-						v-for="t in buildsuiteTiles"
+						v-for="t in workspaceTiles"
 						:key="t.slug"
 						:to="t.to"
 						class="block bg-white border border-ink-200 rounded-xl p-4 hover:border-brand-400 hover:shadow-fp-md transition-all"
@@ -159,47 +154,6 @@ const systemHealth = [
 								<div
 									v-if="t.metric"
 									class="text-[11px] text-brand-700 font-medium mt-2"
-								>
-									{{ t.metric }}
-								</div>
-							</div>
-						</div>
-					</RouterLink>
-				</div>
-			</section>
-
-			<section class="mt-8">
-				<div class="flex items-baseline justify-between mb-3">
-					<div>
-						<h2 class="text-sm font-semibold text-ink-500">ERPNext</h2>
-					</div>
-					<span class="text-[11px] text-ink-500">{{
-						erpnextTiles.length === 1
-							? __("{0} workspace", [erpnextTiles.length])
-							: __("{0} workspaces", [erpnextTiles.length])
-					}}</span>
-				</div>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-					<RouterLink
-						v-for="t in erpnextTiles"
-						:key="t.slug"
-						:to="t.to"
-						class="block bg-white border border-ink-200 rounded-xl p-4 hover:border-ink-300 transition-all"
-					>
-						<div class="flex items-start gap-3">
-							<div
-								class="w-10 h-10 rounded-lg bg-ink-50 flex items-center justify-center text-xl flex-shrink-0 opacity-80"
-							>
-								{{ t.icon }}
-							</div>
-							<div class="flex-1 min-w-0">
-								<div class="text-sm font-semibold text-ink-700">{{ t.name }}</div>
-								<div class="text-[11px] text-ink-500 mt-0.5 leading-snug">
-									{{ t.desc }}
-								</div>
-								<div
-									v-if="t.metric"
-									class="text-[11px] text-ink-500 font-medium mt-2"
 								>
 									{{ t.metric }}
 								</div>

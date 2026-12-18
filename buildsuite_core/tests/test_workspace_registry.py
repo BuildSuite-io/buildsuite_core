@@ -82,12 +82,10 @@ class TestWorkspaceRegistry(_PersonaBase):
 		# Straight from the WORKSPACE_VISIBILITY sheet — hard "must not see" cases.
 		cases = {
 			# The Estimator sees Sales since the client decision of 2026-12-16.
-			"Estimator": {"exclude": {"procurement", "workforce", "equipment", "accounting"}},
+			"Estimator": {"exclude": {"procurement", "workforce", "equipment"}},
 			"Procurement Officer": {"exclude": {"estimation"}},
-			"HR Manager": {"exclude": {"estimation", "subcontract", "equipment", "accounting"}},
-			"Foreman / Supervisor": {
-				"exclude": {"estimation", "subcontract", "accounting", "buying", "stock"}
-			},
+			"HR Manager": {"exclude": {"estimation", "subcontract", "equipment"}},
+			"Foreman / Supervisor": {"exclude": {"estimation", "subcontract", "stock"}},
 		}
 		for persona, spec in cases.items():
 			email = self._make_user(persona)

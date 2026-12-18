@@ -54,9 +54,10 @@ def _make_stock_a_buildsuite_workspace():
 	if not frappe.db.exists(WORKSPACE, "stock"):
 		return
 	ws = frappe.get_doc(WORKSPACE, "stock")
-	if ws.workspace_group == "buildsuite":
+	# Read as a stored value: the Group field is retired, so on a migrated site it is a leftover
+	# column (and absent on a new one).
+	if ws.get("workspace_group") == "buildsuite":
 		return
-	ws.workspace_group = "buildsuite"
 	ws.route = "/stock"
 	ws.description = "Stock entries, items, stock balance and ledger."
 	if frappe.db.exists(WORKSPACE, "procurement"):

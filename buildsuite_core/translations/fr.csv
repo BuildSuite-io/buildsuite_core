@@ -4494,7 +4494,6 @@ Your workspaces,Vos espaces de travail
 All systems,Tous les systèmes
 {0} users,{0} utilisateurs
 {0} projects,{0} projets
-12 workspaces installed,12 espaces de travail installés
 Recent activity,Activité récente
 Last 5 events from the store,5 derniers événements du store
 System health,Santé du système
@@ -5330,10 +5329,7 @@ Copy everything below and paste it back.,Copiez tout ce qui suit et collez-le da
 ERPNext navigation shown.,Navigation ERPNext affichée.
 ERPNext navigation hidden.,Navigation ERPNext masquée.
 Failed to update the setting,Échec de la mise à jour du paramètre
-Show ERPNext navigation in sidebar,Afficher la navigation ERPNext dans la barre latérale
-For everyone. The ERPNext workspaces still exist when this is off; only their section in the sidebar is hidden.,Pour tout le monde. Les espaces de travail ERPNext existent toujours quand ceci est désactivé ; seule leur section dans la barre latérale est masquée.
 Sidebar,Barre latérale
-"When on, the ERPNext section appears in the app sidebar for everyone. Off (default) hides it — the ERPNext workspaces still exist, only their nav is hidden.","Activé, la section ERPNext apparaît dans la barre latérale pour tous. Désactivé (par défaut), elle est masquée — les espaces de travail ERPNext existent toujours, seule leur navigation est masquée."
 Optional — printed on Purchase Orders when this user is the site contact.,Facultatif — imprimé sur les bons de commande lorsque cet utilisateur est le contact chantier.
 Failed to load terms,Échec du chargement des conditions
 Give the clause a name — it's what the picker shows.,Donnez un nom à la clause — c’est ce qu’affiche le sélecteur.
@@ -6260,9 +6256,6 @@ BuildSuite Administrator,Administrateur BuildSuite
 "Crews, overtime, wages to contractor.","Équipes, heures supplémentaires, salaires versés à l'entrepreneur."
 "Customers, quotations, tenders, and payment terms.","Clients, devis, appels d'offres et conditions de paiement."
 "Hours, man-days and labour cost by project, cost code or worker.","Heures, jours-homme et coût de la main-d'œuvre par projet, code de coût ou ouvrier."
-Inherited from ERPNext — extended for Plant & Machinery.,Hérité d'ERPNext — étendu aux engins et machines.
-Inherited from ERPNext.,Hérité d'ERPNext.
-Inherited from Frappe HR — office staff only.,Hérité de Frappe HR — personnel de bureau uniquement.
 "Man-days on site by subcontractor, what they are worth, and what is billed, paid and still due.","Jours-homme sur chantier par sous-traitant, leur valeur, et ce qui est facturé, payé et encore dû."
 "Material requests, supplier follow-up, GRN.","Demandes de matériel, suivi fournisseurs, réceptions."
 "Petty cash, cost summary, project P&L.","Petite caisse, synthèse des coûts, résultat du projet."

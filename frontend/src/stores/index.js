@@ -6,7 +6,7 @@ import { defineStore } from "pinia";
 import { useSessionStore } from "@/stores/session";
 import { seedData } from "@/data/seed";
 import { ROLES } from "@/data/roles";
-import { getVisibleWorkspaces, getErpnextNavEnabled } from "@/data/workspaceSettingApi";
+import { getVisibleWorkspaces } from "@/data/workspaceSettingApi";
 import { myUnreadTodoCount, myOpenTodoCount } from "@/data/todoApi";
 import { getReviewCount } from "@/data/reviewApi";
 import { myUnseenNotificationCount } from "@/data/notificationApi";
@@ -224,11 +224,8 @@ export const useDataStore = defineStore("data", {
 		// a UI preference.
 		theme: DEFAULT_THEME,
 		// Sidebar workspaces the logged-in user may see — loaded from the backend registry
-		// on boot (loadWorkspaces). Each: {slug, label, icon, route, group, order, access}.
+		// on boot (loadWorkspaces). Each: {slug, label, icon, route, order, access}.
 		workspaces: [],
-		// Site-wide toggle (Workspace Setting): show the ERPNext nav section in the sidebar.
-		// Default off — loaded on boot by loadWorkspaces. The DeskShell sidebar reads it.
-		showErpnextNav: false,
 		// Companies master list. Project-scoped slices derive `company` from their
 		// parent project; this slice is the source of truth for what companies exist.
 		companies: [],
@@ -764,7 +761,7 @@ export const useDataStore = defineStore("data", {
 		async loadWorkspaces() {
 			try {
 				// Normalise the backend rows to the metadata shape the sidebar/landings consume
-				// ({name, icon, to, group, desc}) — this is the single source, replacing the
+				// ({name, icon, to, desc}) — this is the single source, replacing the
 				// former client WORKSPACE_META copies.
 				this.workspaces = ((await getVisibleWorkspaces()) || []).map((w) => ({
 					slug: w.slug,
@@ -774,7 +771,6 @@ export const useDataStore = defineStore("data", {
 					// An installed app moved this workspace's landing page (buildsuite_workspace_overrides).
 					routeOverridden: !!w.route_overridden,
 					defaultRoute: w.default_route || w.route,
-					group: w.group,
 					order: w.order,
 					access: w.access,
 					desc: w.description || "",
@@ -782,13 +778,6 @@ export const useDataStore = defineStore("data", {
 			} catch (e) {
 				this.workspaces = [];
 				console.warn("Failed to load workspaces:", e);
-			}
-			// Site-wide ERPNext-nav toggle (default off). Separate call so a failure here never
-			// empties the sidebar; the ERPNext section simply stays hidden.
-			try {
-				this.showErpnextNav = !!(await getErpnextNavEnabled());
-			} catch {
-				this.showErpnextNav = false;
 			}
 		},
 

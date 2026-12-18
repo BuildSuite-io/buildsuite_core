@@ -40,13 +40,6 @@ export function workspaceMetric(slug, store) {
 		case "workforce":
 		case "project-finance":
 			return null;
-		// ERPNext workspaces — placeholder data only.
-		case "accounting":
-		case "buying":
-		case "stock":
-		case "assets":
-		case "hr":
-			return null;
 		default:
 			return null;
 	}

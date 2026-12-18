@@ -183,23 +183,8 @@ const profileRole = computed(() => {
 	return "";
 });
 
-// ERPNext-inherited workspaces link OUT to the real Frappe desk (full-page nav), not to
-// SPA routes — the SPA doesn't reimplement Accounting/Buying/Stock/Assets/HR, so their nav
-// rows open the actual ERPNext workspaces. Routes match the standard ERPNext workspace slugs.
-const ERPNEXT_DESK_ROUTES = {
-	accounting: "accounting",
-	buying: "buying",
-	stock: "stock",
-	assets: "assets",
-	hr: "hr",
-};
-function deskWorkspaceUrl(slug) {
-	return `${getDeskUrl()}/${ERPNEXT_DESK_ROUTES[slug] || slug}`;
-}
-
 // Group collapse. "Workspaces" is closed by default and remembered per person (prototype S479:
-// a new person sees the short leading group, not every module). ERPNext is closed by default and
-// per session: a construction user drops into it occasionally. Either opens on its own while the
+// a new person sees the short leading group, not every module). It opens on its own while the
 // current page is inside it, so a closed group never hides where you are.
 const WORKSPACES_OPEN_KEY = "bs-nav-workspaces-open";
 function readFlag(key) {
@@ -217,7 +202,7 @@ watch(workspacesOpen, (v) => {
 		// private mode / storage blocked: the choice lasts for this page only
 	}
 });
-const collapsedGroups = ref({ erpnext: true });
+const collapsedGroups = ref({});
 function toggleGroup(key) {
 	if (key === "workspaces") {
 		workspacesOpen.value = !workspacesOpen.value;
@@ -290,7 +275,6 @@ const navGroups = computed(() =>
 	buildNavGroups({
 		workspaces: store.workspaces,
 		isLeadership: store.isLeadership,
-		showErpnextNav: store.showErpnextNav,
 		openTodoCount: store.openTodoCount,
 		reviewCount: store.reviewCount,
 		extensionItems: navItemsList()
@@ -301,7 +285,6 @@ const navGroups = computed(() =>
 					typeof item.badge === "number" ? item.badge : badgeValues.value[item.id] || 0,
 			})),
 		mainTitle: navGroupTitle("main"),
-		deskWorkspaceUrl,
 	})
 );
 
@@ -548,8 +531,8 @@ const navGroups = computed(() =>
 							<polyline points="6 9 12 15 18 9" />
 						</svg>
 					</component>
-					<!-- BuildSuite items are SPA routes (RouterLink); ERPNext items link out to the
-					     real Frappe desk (<a href> → full-page nav). Collapsed groups render no items. -->
+					<!-- Items are SPA routes (RouterLink); an item marked external is a real link
+					     (<a href> → full-page nav). Collapsed groups render no items. -->
 					<component
 						:is="item.external ? 'a' : 'RouterLink'"
 						v-for="item in renderItems(group)"
