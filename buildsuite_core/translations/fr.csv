@@ -2988,6 +2988,7 @@ What this persona is for,À quoi sert ce persona
 Work Package label,Libellé du lot de travaux
 Workflows,Flux de travail
 Workspace,Espace de travail
+This workspace is not available.,Cet espace de travail n’est pas disponible.
 Workspace Setting,Paramètres d’espace de travail
 "Shortcuts, reports and records on each workspace page","Raccourcis, rapports et enregistrements de chaque page d’espace de travail"
 Shortcuts,Raccourcis
@@ -4339,6 +4340,7 @@ Required access,Accès requis
 System Manager role,Rôle System Manager
 Your roles,Vos rôles
 Go to Home,Aller à l’accueil
+Go to My Work,Aller à Mon travail
 Open Frappe Desk,Ouvrir Frappe Desk
 not found.,introuvable.
 to make changes,pour apporter des modifications

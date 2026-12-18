@@ -58,7 +58,7 @@
    "label": "Icon"
   },
   {
-   "description": "SPA route the sidebar entry links to (e.g. /site-execution).",
+   "description": "SPA route the sidebar entry links to (e.g. /site-execution). Empty, or a route the app has no page for: the generic workspace page (/workspaces/<slug>).",
    "fieldname": "route",
    "fieldtype": "Data",
    "label": "Route"
@@ -83,7 +83,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-18 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Workspace",
