@@ -189,7 +189,9 @@ def list_bills(project: str | None = None):
 		filters["company"] = scope
 	if project:
 		filters["project"] = project
-	bills = frappe.get_all(
+	# Read as the user (frappe.get_list): a role with no bill read is refused, and the project scope
+	# keeps the rest to the bills they may open.
+	bills = frappe.get_list(
 		BILL,
 		filters=filters,
 		fields=[

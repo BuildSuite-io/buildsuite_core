@@ -364,7 +364,11 @@ def subcontract_actual_by_cost_code(project: str):
 	to (never replaces) the task-progress actuals. Only submitted (docstatus 1) bills count."""
 	if not project:
 		return {}
-	bills = frappe.get_all(
+	# As committed_by_cost_code: the project's reader; and only the bills they may read.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	if not frappe.has_permission("Subcontractor Bill", "read"):
+		return {}
+	bills = frappe.get_list(
 		"Subcontractor Bill",
 		filters={"project": project, "docstatus": 1},
 		pluck="name",
