@@ -366,6 +366,9 @@ business, Office its projects' plan and paperwork, Site the work assigned to it.
 persona (in a fixture or patch) to give it a home. Blank uses the built-in default
 (`buildsuite_core.utils.persona.DEFAULT_HOME_KIND`), so the built-in personas behave as before.
 
+The Dashboard (`/dashboard`) follows it too: a persona without a dashboard of its own gets the
+Director's (Owner), the Project Manager's (Office) or the Site Engineer's (Site, or no kind).
+
 ## Workspaces: shortcuts and overrides (SDK 1.9)
 
 Every BuildSuite workspace page renders its shortcut tiles from records (**BuildSuite Workspace

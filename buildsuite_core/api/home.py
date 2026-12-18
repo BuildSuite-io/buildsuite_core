@@ -21,6 +21,7 @@ import frappe
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from buildsuite_core.permissions.roles import SYSTEM_MANAGER
+from buildsuite_core.utils.persona import home_kind
 from buildsuite_core.utils.project import default_company
 from buildsuite_core.utils.task import assigned_to_filter
 
@@ -213,6 +214,18 @@ _GREETINGS = {
 	"hr-manager": "Here is the workforce position today.",
 }
 
+# A persona with no dashboard of its own (a custom one) gets the one of its home kind
+# (Persona.home_kind); with no kind set it keeps the Site view, as before.
+_KIND_VIEW = {"Owner": "director", "Office": "pm", "Site": "site-engineer"}
+
+
+def _dashboard_view(role):
+	"""Which persona's dashboard to show for the persona slug ``role``."""
+	if role in _GREETINGS:
+		return role
+	return _KIND_VIEW.get(home_kind(role), "site-engineer")
+
+
 # CTA per role — (title, sub, cta-label, route, icon slug).
 _CTAS = {
 	"admin": (
@@ -307,6 +320,7 @@ def get_home_dashboard():
 	user = frappe.session.user
 	company = default_company()
 	role = _resolve_role(user)
+	view = _dashboard_view(role)
 	today = getdate(nowdate())
 	week_ago = str(add_days(today, -7))
 
@@ -427,48 +441,47 @@ def get_home_dashboard():
 	def boqs():
 		return _count("BOQ", {**proj_in, "status": "Draft"}), _count("BOQ", {**proj_in, "status": "Approved"})
 
+	# The money figures are read elevated (_sum / _count), so each shows only to a user who may read
+	# its document type; anyone else sees 0. A persona that gets another one's dashboard through its
+	# home kind never sees figures its own permissions would hide.
 	def finance():
-		recv = _sum("Sales Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
-		pay = _sum("Purchase Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
-		overdue_recv = _count(
-			"Sales Invoice",
-			{
-				"company": company,
-				"docstatus": 1,
-				"outstanding_amount": [">", 0],
-				"due_date": ["<", str(today)],
-			},
-		)
+		recv = pay = overdue_recv = 0
+		if frappe.has_permission("Sales Invoice", "read"):
+			recv = _sum("Sales Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
+			overdue_recv = _count(
+				"Sales Invoice",
+				{
+					"company": company,
+					"docstatus": 1,
+					"outstanding_amount": [">", 0],
+					"due_date": ["<", str(today)],
+				},
+			)
+		if frappe.has_permission("Purchase Invoice", "read"):
+			pay = _sum("Purchase Invoice", {"company": company, "docstatus": 1}, "outstanding_amount")
 		return recv, pay, overdue_recv
 
 	def procurement():
-		on_order = _sum(
-			"Purchase Order",
-			{
+		on_order = on_order_ct = overdue_del = mrs_pending = received_week = 0
+		if frappe.has_permission("Purchase Order", "read"):
+			open_po = {
 				**proj_in,
 				"docstatus": 1,
 				"status": ["not in", ["Closed", "Cancelled"]],
 				"per_received": ["<", 100],
-			},
-			"grand_total",
-		)
-		on_order_ct = _count(
-			"Purchase Order",
-			{
-				**proj_in,
-				"docstatus": 1,
-				"status": ["not in", ["Closed", "Cancelled"]],
-				"per_received": ["<", 100],
-			},
-		)
-		overdue_del = _count(
-			"Purchase Order",
-			{**proj_in, "docstatus": 1, "per_received": ["<", 100], "schedule_date": ["<", str(today)]},
-		)
-		mrs_pending = _count("Material Request", {**proj_in, "docstatus": 0})
-		received_week = _count(
-			"Purchase Receipt", {**proj_in, "docstatus": 1, "posting_date": [">=", week_ago]}
-		)
+			}
+			on_order = _sum("Purchase Order", open_po, "grand_total")
+			on_order_ct = _count("Purchase Order", open_po)
+			overdue_del = _count(
+				"Purchase Order",
+				{**proj_in, "docstatus": 1, "per_received": ["<", 100], "schedule_date": ["<", str(today)]},
+			)
+		if frappe.has_permission("Material Request", "read"):
+			mrs_pending = _count("Material Request", {**proj_in, "docstatus": 0})
+		if frappe.has_permission("Purchase Receipt", "read"):
+			received_week = _count(
+				"Purchase Receipt", {**proj_in, "docstatus": 1, "posting_date": [">=", week_ago]}
+			)
 		return on_order, on_order_ct, overdue_del, mrs_pending, received_week
 
 	# --- role → snapshot + alerts ---
@@ -491,7 +504,7 @@ def get_home_dashboard():
 		pending_scos_ct > 0,
 	)
 
-	if role in _ADMIN_ROLES:
+	if view in _ADMIN_ROLES:
 		snapshot = [
 			_tile("Active projects", active_ct, "clipboard-list", to="/projects?status=active"),
 			_tile("Open tasks", open_tasks, "check-circle", "info", to=_open_tasks_link()),
@@ -518,7 +531,7 @@ def get_home_dashboard():
 				"danger",
 			),
 		]
-	elif role == "director":
+	elif view == "director":
 		recv, pay, overdue_recv = finance()
 		snapshot = [
 			_tile("Active projects", active_ct, "clipboard-list"),
@@ -540,7 +553,7 @@ def get_home_dashboard():
 				"danger",
 			),
 		]
-	elif role == "pm":
+	elif view == "pm":
 		on_order, on_order_ct, overdue_del, mrs_pending, _rw = procurement()
 		snapshot = [
 			_tile("Active projects", active_ct, "clipboard-list", to="/projects?status=active"),
@@ -584,7 +597,7 @@ def get_home_dashboard():
 				"danger",
 			),
 		]
-	elif role == "accountant":
+	elif view == "accountant":
 		recv, pay, overdue_recv = finance()
 		cash = _cash_and_bank(company)
 		to_verify = _count("Expense Entry", {"company": company, "docstatus": 0})
@@ -626,7 +639,7 @@ def get_home_dashboard():
 				"danger",
 			),
 		]
-	elif role == "estimator":
+	elif view == "estimator":
 		draft_boqs, approved_boqs = boqs()
 		templates = _count("Estimate Template", {})
 		assemblies = _count("Assembly", {})
@@ -668,7 +681,7 @@ def get_home_dashboard():
 				"info",
 			),
 		]
-	elif role == "qs":
+	elif view == "qs":
 		draft_boqs, approved_boqs = boqs()
 		mbs = _count("Measurement Book", {"company": company, "status": "Draft"})
 		snapshot = [
@@ -700,7 +713,7 @@ def get_home_dashboard():
 			),
 			sco_alert,
 		]
-	elif role == "procurement":
+	elif view == "procurement":
 		on_order, on_order_ct, overdue_del, mrs_pending, received_week = procurement()
 		snapshot = [
 			_tile("MRs to approve", mrs_pending, "clipboard-list", "warning" if mrs_pending else "muted"),
@@ -739,7 +752,7 @@ def get_home_dashboard():
 				"info",
 			),
 		]
-	elif role == "store-keeper":
+	elif view == "store-keeper":
 		on_order, on_order_ct, overdue_del, _mp, received_week = procurement()
 		snapshot = [
 			_tile("Deliveries open", on_order_ct, "procurement"),
@@ -778,7 +791,7 @@ def get_home_dashboard():
 				"success",
 			),
 		]
-	elif role == "foreman":
+	elif view == "foreman":
 		att_today = _count(
 			"Field Attendance", {"company": company, "date": str(today), "docstatus": ["<", 2]}
 		)
@@ -825,7 +838,7 @@ def get_home_dashboard():
 				"success",
 			),
 		]
-	elif role == "hr-manager":
+	elif view == "hr-manager":
 		att_week = _count("Field Attendance", {"company": company, "docstatus": 1, "date": [">=", week_ago]})
 		ot_hours = _sum("Overtime Attendance Register", {"company": company}, "overtime_hours")
 		workers = _count("Employee", {"status": "Active"})
@@ -866,7 +879,7 @@ def get_home_dashboard():
 				"info",
 			),
 		]
-	else:  # site-engineer + any unmapped role
+	else:  # site-engineer, and a persona of the Site kind or of no kind
 		snapshot = [
 			_tile("My open tasks", my_open, "check-circle"),
 			_tile("Due this week", my_due_week, "calendar", "info"),
@@ -911,12 +924,13 @@ def get_home_dashboard():
 			),
 		]
 
-	title, sub, cta_label, to, cta_slug = _CTAS.get(role, _CTAS["site-engineer"])
+	title, sub, cta_label, to, cta_slug = _CTAS[view]
 	cta = {"title": title, "sub": sub, "cta": cta_label, "to": to, "slug": cta_slug}
 
 	return {
 		"role": role,
-		"greeting_sub": _GREETINGS.get(role, "Here is a snapshot of your work today."),
+		"greeting_sub": _GREETINGS.get(role)
+		or (_GREETINGS[view] if home_kind(role) else "Here is a snapshot of your work today."),
 		"snapshot": snapshot,
 		"cta": cta,
 		"alerts": alerts,
