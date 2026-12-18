@@ -17,6 +17,7 @@
   "uom",
   "coefficient",
   "rate",
+  "rate_overridden",
   "amount",
   "qty",
   "section_break_stamp",
@@ -92,6 +93,14 @@
    "label": "Rate"
   },
   {
+   "default": "0",
+   "depends_on": "rate_master",
+   "description": "Keep this rate instead of the Rate Master's. Refresh rates leaves it as it is.",
+   "fieldname": "rate_overridden",
+   "fieldtype": "Check",
+   "label": "Rate Overridden"
+  },
+  {
    "fieldname": "amount",
    "fieldtype": "Currency",
    "in_list_view": 1,
@@ -132,7 +141,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-26 00:00:00.000000",
+ "modified": "2026-12-18 07:15:35.995985",
  "modified_by": "Administrator",
  "module": "Buildsuite Core",
  "name": "BOQ Sub Item",

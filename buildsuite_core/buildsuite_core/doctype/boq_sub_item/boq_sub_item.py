@@ -3,7 +3,7 @@
 
 import frappe
 from frappe.model.document import Document
-from frappe.utils import flt
+from frappe.utils import cint, flt
 
 from buildsuite_core.buildsuite_core.doctype.boq_item.boq_item import roll_up_item_rate
 
@@ -19,7 +19,11 @@ class BOQSubItem(Document):
 		if (
 			self.rate_master
 			and not self.flags.keep_snapshot_rate
-			and (self.is_new() or self.has_value_changed("rate_master"))
+			and (
+				self.is_new()
+				or self.has_value_changed("rate_master")
+				or self.has_value_changed("rate_overridden")
+			)
 		):
 			self._snapshot_rate_master()
 		self.coefficient = flt(self.qty_per_unit)
@@ -35,14 +39,17 @@ class BOQSubItem(Document):
 				self.cost_head = self.cost_head or parent.cost_head
 
 	def _snapshot_rate_master(self):
-		"""Copy the linked Rate Master's current rate and unit."""
+		"""Copy the linked Rate Master's unit, and its current rate unless the rate is overridden
+		(``rate_overridden``). An app may override this method (extend_doctype_class) to take the
+		rate from somewhere else; Core calls it when the link is made or changed and on Refresh rates."""
 		rm = frappe.db.get_value(
 			"Construction Rate Master", self.rate_master, ["current_rate", "uom"], as_dict=True
 		)
 		if not rm:
 			return
 		self.uom = rm.uom
-		self.rate = rm.current_rate or 0
+		if not cint(self.rate_overridden):
+			self.rate = rm.current_rate or 0
 
 	def _roll_up_parent(self):
 		"""Refresh the parent item's rate from its current sub-items — unless the

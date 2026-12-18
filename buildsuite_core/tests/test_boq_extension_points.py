@@ -197,3 +197,41 @@ class TestPublicPermissionHelpers(_BOQBase):
 				api.require_boq_write(b.name)
 		finally:
 			frappe.set_user("Administrator")
+
+
+class TestRateOverride(_BOQBase):
+	def test_default_takes_the_rate_master_rate(self):
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		si = self._sub_item(b.name, it.name, self._make_rate_master(rate=80).name, rate=999)
+		self.assertEqual(si.rate, 80)
+
+	def test_an_overridden_rate_is_kept_and_survives_refresh(self):
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		rm = self._make_rate_master(rate=80)
+		si = self._sub_item(b.name, it.name, rm.name, rate=95, rate_overridden=1)
+		self.assertEqual((si.rate, si.uom), (95, "Nos"))
+		frappe.db.set_value("Construction Rate Master", rm.name, "current_rate", 120)
+		api.refresh_rates(b.name)
+		self.assertEqual(frappe.db.get_value("BOQ Sub Item", si.name, "rate"), 95)
+
+	def test_clearing_the_override_takes_the_master_rate_again(self):
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		si = self._sub_item(b.name, it.name, self._make_rate_master(rate=80).name, rate=95, rate_overridden=1)
+		si.rate_overridden = 0
+		si.save(ignore_permissions=True)
+		self.assertEqual(si.rate, 80)
+
+	def test_snapshot_method_is_the_override_point(self):
+		from buildsuite_core.buildsuite_core.doctype.boq_sub_item.boq_sub_item import BOQSubItem
+
+		def from_elsewhere(doc):
+			doc.rate = 7
+
+		b = self._boq()
+		it = self._item(b.name, self._group(b.name).name)
+		with patch.object(BOQSubItem, "_snapshot_rate_master", from_elsewhere):
+			si = self._sub_item(b.name, it.name, self._make_rate_master(rate=80).name)
+		self.assertEqual(si.rate, 7)

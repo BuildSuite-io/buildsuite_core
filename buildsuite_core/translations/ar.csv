@@ -632,6 +632,8 @@ Purchase register,سجل المشتريات
 Raise a Purchase Order from this request,إصدار أمر شراء من هذا الطلب
 Save draft,حفظ المسودة
 Rate,السعر
+Rate Overridden,سعر مُعدَّل يدويًا
+Keep this rate instead of the Rate Master's. Refresh rates leaves it as it is.,الاحتفاظ بهذا السعر بدلًا من سعر دليل الأسعار. لا يغيّره «تحديث الأسعار».
 Receipt,الاستلام
 Receipt cancelled.,تم إلغاء الاستلام.
 Receipt recorded.,تم تسجيل الاستلام.

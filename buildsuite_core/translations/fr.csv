@@ -632,6 +632,8 @@ Purchase register,Registre des achats
 Raise a Purchase Order from this request,Créer un bon de commande à partir de cette demande
 Save draft,Enregistrer le brouillon
 Rate,Tarif
+Rate Overridden,Tarif modifié manuellement
+Keep this rate instead of the Rate Master's. Refresh rates leaves it as it is.,Conserver ce tarif au lieu de celui du référentiel de prix. « Actualiser les tarifs » le laisse inchangé.
 Receipt,Réception
 Receipt cancelled.,Réception annulée.
 Receipt recorded.,Réception enregistrée.

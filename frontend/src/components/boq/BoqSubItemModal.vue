@@ -54,12 +54,17 @@ async function saveSubItem() {
 		showToast(__("Description and a non-zero quantity per unit are required."), "error");
 		return;
 	}
+	// A rate typed over the Rate Master's is kept as an override: the server otherwise takes the
+	// master's rate when the link is made, and Refresh rates leaves an overridden rate alone.
+	const rm = f.rateMasterId && props.rateMasterOptions.find((r) => r.id === f.rateMasterId);
 	const payload = {
 		rate_master: f.rateMasterId || null,
 		description: f.description.trim(),
 		qty_per_unit: Number(f.qtyPerUnit) || 0,
 		rate: Number(f.rate) || 0,
 	};
+	if (!f.rateMasterId) payload.rate_overridden = 0;
+	else if (rm) payload.rate_overridden = Number(f.rate) !== Number(rm.currentRate) ? 1 : 0;
 	try {
 		if (props.modal.mode === "add") {
 			await adapter.create("BOQ Sub Item", {
