@@ -235,3 +235,65 @@ class TestRateOverride(_BOQBase):
 		with patch.object(BOQSubItem, "_snapshot_rate_master", from_elsewhere):
 			si = self._sub_item(b.name, it.name, self._make_rate_master(rate=80).name)
 		self.assertEqual(si.rate, 7)
+
+
+def margin_tax_flat(value, doc, planned):
+	return (500, 0)
+
+
+def contract_twenty_percent(value, doc):
+	value.margin_percent = 20
+	value.contract_value = 5000
+	return value
+
+
+class TestContractValue(_BOQBase):
+	def _priced(self, **kw):
+		b = self._boq(**kw)
+		g = self._group(b.name)
+		self._item(b.name, g.name, 10, 100)
+		self._item(b.name, g.name, 5, 200)
+		b.reload()
+		return b
+
+	def test_default_matches_the_boq_figures(self):
+		from buildsuite_core.sdk import get_boq_contract_value
+
+		value = get_boq_contract_value(self._priced().name)
+		self.assertEqual(value.planned_amount, 2000)
+		self.assertEqual((value.margin_percent, value.tax_percent), (10, 18))
+		self.assertEqual(value.contract_value, 2200)  # planned + margin, before tax
+
+	def test_margin_tax_hook_replaces_the_maths_and_keeps_the_wp_split(self):
+		with hooked(buildsuite_boq_margin_tax=[f"{__name__}.margin_tax_flat"]):
+			b = self._priced()
+			b.save(ignore_permissions=True)
+		self.assertEqual((b.margin_amount, b.tax_amount, b.total), (500, 0, 2500))
+		self.assertAlmostEqual(sum(r.margin_amount for r in b.wp_summaries), 500)
+
+	def _approved_estimate(self):
+		b = frappe.get_doc({"doctype": "BOQ", "title": "Estimate", "margin_rate": 12, "tax_rate": 18}).insert(
+			ignore_permissions=True
+		)
+		g = self._group(b.name)
+		self._item(b.name, g.name, 10, 100)
+		self._item(b.name, g.name, 5, 200)
+		api.submit_boq(b.name)
+		api.approve_boq(b.name)
+		return b
+
+	def test_contract_hook_reaches_bids(self):
+		from frappe.utils import add_days, today
+
+		b = self._approved_estimate()
+		with hooked(buildsuite_boq_contract_value=[f"{__name__}.contract_twenty_percent"]):
+			bid = api.create_bid_from_boq(b.name, "Tender", "item", submission_deadline=add_days(today(), 30))
+		# 2000 cost at the hook's 20% margin, not the BOQ's 12%.
+		self.assertEqual(frappe.db.get_value("BuildSuite Tenders", bid["name"], "bid_before_tax"), 2400)
+
+	def test_contract_hook_reaches_a_project_raised_without_an_offer(self):
+		# (With a won or pending offer, the offer's value is the contract value, as before.)
+		b = self._approved_estimate()
+		with hooked(buildsuite_boq_contract_value=[f"{__name__}.contract_twenty_percent"]):
+			project = api.create_project_from_boq(b.name, name=f"Ext {frappe.generate_hash(length=6)}")
+		self.assertEqual(frappe.db.get_value("Project", project["project"], "contract_value"), 5000)

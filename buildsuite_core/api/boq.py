@@ -18,7 +18,7 @@ from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_
 	ensure_issuing_body,
 )
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
-from buildsuite_core.sdk.hooks import call_hooks
+from buildsuite_core.sdk.hooks import call_hooks, chain_hooks
 
 
 def require_boq_write(boq):
@@ -186,6 +186,27 @@ BID_KINDS = ("Quotation", "Tender")
 _QUOTATION_SERVICE_ITEM = "Professional Services"
 
 
+def get_boq_contract_value(boq) -> frappe._dict:
+	"""What a BOQ is worth to the client, as bids and projects read it. Public and stable.
+
+	Returns planned_amount, margin_percent, margin_amount, tax_percent, tax_amount and
+	contract_value (planned + margin, before tax). Bids apply margin_percent / tax_percent to their
+	lines; a project raised without a won offer takes contract_value. Apps change it through the
+	``buildsuite_boq_contract_value`` hook: each function gets this dict and the BOQ doc and returns
+	the (changed) dict."""
+	doc = boq if isinstance(boq, Document) else frappe.get_doc("BOQ", boq)
+	planned, margin = flt(doc.planned_amount), flt(doc.margin_amount)
+	value = frappe._dict(
+		planned_amount=planned,
+		margin_percent=flt(doc.margin_rate),
+		margin_amount=margin,
+		tax_percent=flt(doc.tax_rate),
+		tax_amount=flt(doc.tax_amount),
+		contract_value=planned + margin,
+	)
+	return frappe._dict(chain_hooks("buildsuite_boq_contract_value", value, doc))
+
+
 def _lump_sum_uom() -> str:
 	"""The UOM for a group-mode lump-sum line. Both the Tender and the Quotation link `unit`/`uom`
 	to the UOM master, so a plain "LS" string fails validation — ensure a real "Lump Sum" UOM
@@ -286,6 +307,7 @@ def _tender_from_boq(src, lines: list[dict], title: str, submission_deadline: st
 	customer and the BOQ id) for the user to refine on the Tender form."""
 	if not submission_deadline:
 		frappe.throw(_("A tender needs a submission deadline."))
+	value = get_boq_contract_value(src)
 	doc = frappe.get_doc(
 		{
 			"doctype": "BuildSuite Tenders",
@@ -296,8 +318,8 @@ def _tender_from_boq(src, lines: list[dict], title: str, submission_deadline: st
 			"company": src.company,
 			"date_issued": today(),
 			"submission_deadline": submission_deadline,
-			"margin_percent": flt(src.margin_rate),
-			"tax_percent": flt(src.tax_rate),
+			"margin_percent": value.margin_percent,
+			"tax_percent": value.tax_percent,
 			"source_boq": src.name,
 			"source_boq_revision": src.revision,
 			"buildsuite_tenders_items": [
@@ -324,7 +346,7 @@ def _quotation_from_boq(src, lines: list[dict], title: str) -> str:
 	sell rate). A Quotation is party-bound, so the estimate needs a customer."""
 	if not src.customer:
 		frappe.throw(_("Set a customer on the estimate to raise a quotation (or raise a tender instead)."))
-	margin = flt(src.margin_rate)
+	margin = get_boq_contract_value(src).margin_percent
 	doc = frappe.get_doc(
 		{
 			"doctype": "Quotation",
@@ -557,7 +579,7 @@ def create_project_from_boq(
 	# priced total (planned cost + margin).
 	won = _won_offer_for_boq(src)
 	won_customer = _customer_of_won_quotation(won)
-	contract_value = won["taxable"] if won else flt(src.planned_amount) * (1 + flt(src.margin_rate) / 100.0)
+	contract_value = won["taxable"] if won else get_boq_contract_value(src).contract_value
 
 	proj = frappe.get_doc(
 		{
