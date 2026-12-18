@@ -254,7 +254,7 @@ class TestFinanceOverview(_Base):
 		self.assertTrue(frappe.has_permission("Purchase Invoice", "read", user=keeper))
 
 
-def insert_open_invoice(doctype, company, project, party, outstanding):
+def insert_open_invoice(doctype, company, project, party, outstanding, **extra):
 	"""A submitted invoice row with an outstanding amount, written straight to the table: the
 	figures read only these columns, and a full invoice needs a regional setup (tax, address)
 	that has nothing to do with who sees the totals."""
@@ -272,6 +272,7 @@ def insert_open_invoice(doctype, company, project, party, outstanding):
 			"docstatus": 1,
 			"grand_total": outstanding,
 			"outstanding_amount": outstanding,
+			**extra,
 		}
 	)
 	doc.db_insert()
@@ -326,6 +327,34 @@ class TestPmProjectMoney(_Base):
 			self.assertEqual(fp["have"][key], 0, key)
 		for key in ("advancesReceived", "toReimburse"):
 			self.assertEqual(fp["owe"][key], 0, key)
+
+	def test_a_bill_is_subcontractor_money_by_where_it_came_from_not_the_supplier_group(self):
+		# The same rule as the Receivables and Payables report: a Subcontractor Bill's invoice is
+		# subcontractor money whatever the supplier's group; an ordinary bill from a supplier in a
+		# "Subcontractor" group is supplier money. (The PM's project view isolates these rows.)
+		from buildsuite_core.api import finance_report
+
+		if not frappe.db.exists("Supplier Group", "Subcontractor"):
+			frappe.get_doc(
+				{"doctype": "Supplier Group", "supplier_group_name": "Subcontractor", "is_group": 0}
+			).insert(ignore_permissions=True)
+		grouped = frappe.get_doc(
+			{
+				"doctype": "Supplier",
+				"supplier_name": f"UAT FS Grp {self._n}",
+				"supplier_group": "Subcontractor",
+				"supplier_type": "Company",
+			}
+		).insert(ignore_permissions=True)
+		insert_open_invoice("Purchase Invoice", self.company, self.mine, grouped.name, 5)
+		insert_open_invoice(
+			"Purchase Invoice", self.company, self.mine, grouped.name, 7, subcontractor_bill="UAT-SB-X"
+		)
+		pm = self._user("Project Manager", self.mine)
+		fp = self._as(pm, finance_report.financial_position, self.company)
+		# 30 (setUp) + 5 are ordinary bills; 7 came from a Subcontractor Bill.
+		self.assertEqual(fp["owe"]["suppliers"], 35)
+		self.assertEqual(fp["owe"]["subcontractors"], 7)
 
 	def test_the_accountant_and_director_get_the_whole_company(self):
 		from buildsuite_core.api import finance_report

@@ -250,18 +250,20 @@ def financial_position(company: str | None = None):
 			)[0][0]
 		)
 
-	# Split open payables into supplier vs subcontractor by the supplier's group.
+	# Split open payables into supplier vs subcontractor by where the bill came from (a Subcontractor
+	# Bill's generated invoice), the same rule as the Receivables and Payables report. Not the
+	# supplier's group: a site that put ordinary suppliers in a "Subcontractor" group read their
+	# bills as subcontractor money.
 	pay_rows = frappe.db.sql(
-		"""SELECT pi.outstanding_amount AS amt,
-			(SELECT s.supplier_group FROM `tabSupplier` s WHERE s.name = pi.supplier) AS grp
+		"""SELECT pi.outstanding_amount AS amt, pi.subcontractor_bill AS subcontractor_bill
 		FROM `tabPurchase Invoice` pi
 		WHERE pi.docstatus = 1 AND pi.company = %(company)s AND pi.outstanding_amount > 0
 			AND (%(scoped)s = 0 OR pi.project IN %(projects)s)""",
 		params,
 		as_dict=True,
 	)
-	subcontractors = flt(sum(r.amt for r in pay_rows if r.grp == "Subcontractor"))
-	suppliers = flt(sum(r.amt for r in pay_rows if r.grp != "Subcontractor"))
+	subcontractors = flt(sum(r.amt for r in pay_rows if r.subcontractor_bill))
+	suppliers = flt(sum(r.amt for r in pay_rows if not r.subcontractor_bill))
 
 	have = {
 		"bank": bank,
