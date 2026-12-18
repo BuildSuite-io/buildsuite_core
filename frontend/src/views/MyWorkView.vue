@@ -6,8 +6,12 @@
 //
 // Everything comes from api.my_work.get_my_work, read as the person, so a role sees only the
 // records it may read; a row's button opens the place where that work is done. Review items open
-// in Review. An installed app adds its own bits through the slot under the headline
-// ("my-work.headline.after", e.g. an assistant's ask box) with { horizon } as context.
+// in Review. Installed apps add their own widgets through four slots (SDK 1.12), each given
+// { horizon, persona, homeKind } (the tab, the persona's slug and its home kind):
+//   my-work.top             above the horizon tabs
+//   my-work.headline.after  under the headline (e.g. an assistant's ask box)
+//   my-work.lists.after     after the lists
+//   my-work.side            under the to-dos
 import { computed, onMounted, ref, watch } from "vue";
 import { getMyWork } from "@/data/myWorkApi";
 import { useSessionStore } from "@/stores/session";
@@ -56,6 +60,15 @@ watch(activeCompany, () => {
 	load();
 });
 const page = computed(() => pages.value[tab.value] || null);
+// What every My Work slot gets. The persona comes with the first page read.
+const slotContext = computed(() => {
+	const first = Object.values(pages.value).find(Boolean);
+	return {
+		horizon: tab.value,
+		persona: first?.role || null,
+		homeKind: first?.home_kind || null,
+	};
+});
 const serverCounts = computed(
 	() => Object.values(pages.value).find((p) => p?.counts)?.counts || {}
 );
@@ -230,6 +243,8 @@ function finishWelcome() {
 				</div>
 			</section>
 
+			<ExtensionSlot name="my-work.top" :context="slotContext" wrapper-class="mb-5" />
+
 			<!-- Horizon tabs -->
 			<div
 				class="flex items-center gap-1 border-b border-ink-200 mb-5"
@@ -278,7 +293,7 @@ function finishWelcome() {
 
 					<ExtensionSlot
 						name="my-work.headline.after"
-						:context="{ horizon: tab }"
+						:context="slotContext"
 						wrapper-class="mt-5"
 					/>
 
@@ -331,9 +346,22 @@ function finishWelcome() {
 							"
 						/>
 					</template>
+
+					<ExtensionSlot
+						name="my-work.lists.after"
+						:context="slotContext"
+						wrapper-class="mt-8"
+					/>
 				</div>
 
-				<TodoPanel :horizon="tab" @counts="todoCounts = $event" />
+				<div class="min-w-0 lg:sticky lg:top-4">
+					<TodoPanel :horizon="tab" @counts="todoCounts = $event" />
+					<ExtensionSlot
+						name="my-work.side"
+						:context="slotContext"
+						wrapper-class="mt-6"
+					/>
+				</div>
 			</div>
 		</div>
 	</div>
