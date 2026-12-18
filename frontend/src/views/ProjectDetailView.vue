@@ -12,6 +12,7 @@ import AccessDenied from "@/components/AccessDenied.vue";
 import { isPermissionDenied, parseFrappeError } from "@/utils/frappeError";
 import { useRouter, useRoute, RouterLink } from "vue-router";
 import { useDataStore } from "@/stores";
+import { useSessionStore } from "@/stores/session";
 import { useConfirm } from "@/composables/useConfirm";
 import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
@@ -53,6 +54,7 @@ const props = defineProps({ id: String });
 const router = useRouter();
 const route = useRoute();
 const store = useDataStore();
+const session = useSessionStore();
 const confirmDialog = useConfirm();
 const { canEdit, canDelete, canCreate } = usePermissions();
 const adapter = createDataAdapter(store);
@@ -661,7 +663,7 @@ function buildProjectEditForm(source) {
 // Project Manager may set it — the server enforces the same rule.
 const companyFullDay = ref(null);
 const canEditFullDay = computed(
-	() => store.isAdmin || (!!project.value?.pm && project.value.pm === store.user?.id)
+	() => store.isAdmin || (!!project.value?.pm && project.value.pm === session.user)
 );
 const fullDayError = computed(() =>
 	parseFullDayHours(editForm.value.fullDayHours) === undefined ? __(FULL_DAY_HOURS_RULE) : ""
