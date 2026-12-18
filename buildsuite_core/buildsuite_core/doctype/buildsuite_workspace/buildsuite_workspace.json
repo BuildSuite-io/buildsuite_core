@@ -10,7 +10,6 @@
   "slug",
   "label",
   "column_break_meta",
-  "workspace_group",
   "sort_order",
   "section_break_display",
   "icon",
@@ -39,15 +38,6 @@
   {
    "fieldname": "column_break_meta",
    "fieldtype": "Column Break"
-  },
-  {
-   "default": "buildsuite",
-   "description": "buildsuite = a native SPA workspace; erpnext = an inherited workspace linking out to the Frappe desk.",
-   "fieldname": "workspace_group",
-   "fieldtype": "Select",
-   "in_list_view": 1,
-   "label": "Group",
-   "options": "buildsuite\nerpnext"
   },
   {
    "default": "0",
@@ -93,7 +83,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-09-15 00:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Workspace",

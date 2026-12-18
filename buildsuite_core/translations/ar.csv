@@ -2991,6 +2991,7 @@ Workspace,مساحة العمل
 Workspace Setting,إعداد مساحة العمل
 "Shortcuts, reports and records on each workspace page",الاختصارات والتقارير والسجلات في كل صفحة من صفحات مساحة العمل
 Shortcuts,الاختصارات
+"Shortcuts · Reports · Records","الاختصارات · التقارير · السجلات"
 The tiles at the top of the page. Each person sees those they may open.,المربعات أعلى الصفحة. يرى كل شخص ما يمكنه فتحه منها.
 "The Reports group: a report, or a page in the app. Each person sees those they may open.",مجموعة التقارير: تقرير، أو صفحة في التطبيق. يرى كل شخص ما يمكنه فتحه منها.
 "The Records group: each opens the list of a DocType, with its own columns and filters.",مجموعة السجلات: كل منها يفتح قائمة DocType بأعمدتها وعوامل التصفية الخاصة بها.
@@ -4489,7 +4490,6 @@ Your workspaces,مساحات عملك
 All systems,جميع الأنظمة
 {0} users,المستخدمون: {0}
 {0} projects,المشاريع: {0}
-12 workspaces installed,12 مساحة عمل مثبتة
 Recent activity,النشاط الأخير
 Last 5 events from the store,آخر 5 أحداث من المخزن
 System health,سلامة النظام
@@ -5325,10 +5325,7 @@ Copy everything below and paste it back.,انسخ كل ما يلي وألصقه 
 ERPNext navigation shown.,تم إظهار تنقل ERPNext.
 ERPNext navigation hidden.,تم إخفاء تنقل ERPNext.
 Failed to update the setting,تعذّر تحديث الإعداد
-Show ERPNext navigation in sidebar,إظهار تنقل ERPNext في الشريط الجانبي
-For everyone. The ERPNext workspaces still exist when this is off; only their section in the sidebar is hidden.,للجميع. تظل مساحات عمل ERPNext موجودة عند إيقاف هذا الخيار؛ يُخفى قسمها في الشريط الجانبي فقط.
 Sidebar,الشريط الجانبي
-"When on, the ERPNext section appears in the app sidebar for everyone. Off (default) hides it — the ERPNext workspaces still exist, only their nav is hidden.",عند التفعيل، يظهر قسم ERPNext في الشريط الجانبي للتطبيق للجميع. عند الإيقاف (الافتراضي) يُخفى — تبقى مساحات عمل ERPNext موجودة، ويُخفى تنقلها فقط.
 Optional — printed on Purchase Orders when this user is the site contact.,اختياري — يُطبع على أوامر الشراء عندما يكون هذا المستخدم جهة الاتصال في الموقع.
 Failed to load terms,تعذّر تحميل الشروط
 Give the clause a name — it's what the picker shows.,أدخل اسمًا للبند — وهو ما تعرضه قائمة الاختيار.
@@ -6255,9 +6252,6 @@ BuildSuite Administrator,مسؤول BuildSuite
 "Crews, overtime, wages to contractor.",الطواقم والعمل الإضافي وأجور المقاول.
 "Customers, quotations, tenders, and payment terms.",العملاء وعروض الأسعار والمناقصات وشروط الدفع.
 "Hours, man-days and labour cost by project, cost code or worker.",الساعات وأيام العمل وتكلفة العمالة حسب المشروع أو رمز التكلفة أو العامل.
-Inherited from ERPNext — extended for Plant & Machinery.,موروث من ERPNext — موسّع للمعدات والآليات.
-Inherited from ERPNext.,موروث من ERPNext.
-Inherited from Frappe HR — office staff only.,موروث من Frappe HR — لموظفي المكتب فقط.
 "Man-days on site by subcontractor, what they are worth, and what is billed, paid and still due.",أيام العمل في الموقع لكل مقاول باطن، وقيمتها، وما فُوتر ودُفع وما زال مستحقًا.
 "Material requests, supplier follow-up, GRN.",طلبات المواد ومتابعة المورّدين وإيصالات الاستلام.
 "Petty cash, cost summary, project P&L.",النثرية وملخص التكاليف وأرباح وخسائر المشروع.

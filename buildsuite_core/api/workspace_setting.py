@@ -48,10 +48,10 @@ def _workspace_list():
 	if not frappe.db.exists("DocType", "BuildSuite Workspace"):
 		return []
 	return [
-		{"slug": w.name, "label": w.label or w.name, "group": w.workspace_group}
+		{"slug": w.name, "label": w.label or w.name}
 		for w in frappe.get_all(
 			"BuildSuite Workspace",
-			fields=["name", "label", "workspace_group"],
+			fields=["name", "label"],
 			order_by="sort_order asc, label asc",
 		)
 	]
@@ -165,7 +165,6 @@ def get_workspace_settings():
 		"reports": by_ws,
 		"doctypes": by_dt,
 		"shortcuts": _shortcut_rows_by_workspace([w["slug"] for w in workspaces]),
-		"show_erpnext_nav": bool(settings.show_erpnext_nav),
 	}
 
 
@@ -473,7 +472,7 @@ def get_visible_workspaces():
 
 	workspaces = frappe.get_all(
 		"BuildSuite Workspace",
-		fields=["name", "label", "icon", "route", "workspace_group", "sort_order", "description"],
+		fields=["name", "label", "icon", "route", "sort_order", "description"],
 		order_by="sort_order asc",
 	)
 	out = []
@@ -493,7 +492,6 @@ def get_visible_workspaces():
 				"route": override.get("route") or ws.route,
 				"route_overridden": bool(override.get("route")),
 				"default_route": ws.route,
-				"group": ws.workspace_group,
 				"order": ws.sort_order,
 				"description": ws.description or "",
 				# The strongest hint among the user's roles (combined-responsibility users). Cosmetic.
@@ -704,24 +702,3 @@ def set_workspace_shortcuts(workspace: str, shortcuts: str | None = None):
 		if name not in kept and not s.app:
 			frappe.delete_doc(SHORTCUT, name, ignore_permissions=True, force=True)
 	return get_workspace_shortcuts_config()  # the request commits on success
-
-
-# --- ERPNext sidebar nav toggle ---------------------------------------------
-
-
-@frappe.whitelist(methods=["GET"])
-def get_erpnext_nav_enabled():
-	"""Whether the ERPNext navigation section is shown in the app sidebar (site-wide). Any
-	signed-in user — the sidebar reads it on boot. Default off (the section is hidden)."""
-	return bool(frappe.db.get_single_value(SETTINGS, "show_erpnext_nav"))
-
-
-@frappe.whitelist(methods=["POST"])
-def set_erpnext_nav_enabled(enabled: bool | int | str):
-	"""Show/hide the ERPNext navigation section in the app sidebar, site-wide. Admin only."""
-	_require_admin()
-	settings = frappe.get_single(SETTINGS)
-	settings.show_erpnext_nav = frappe.utils.cint(enabled)
-	settings.flags.ignore_permissions = True
-	settings.save()
-	return {"show_erpnext_nav": bool(settings.show_erpnext_nav)}

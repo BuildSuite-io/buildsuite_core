@@ -24,13 +24,11 @@ import {
 	setWorkspaceReports,
 	setWorkspaceDoctypes,
 	setWorkspaceShortcuts,
-	setErpnextNavEnabled,
 } from "@/data/workspaceSettingApi";
-import { WORKSPACE_ICON_NAMES } from "@/utils/workspaceIcons";
+import { WORKSPACE_ICON_NAMES, iconNameForEditing } from "@/utils/workspaceIcons";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
 import DeskActionBar from "@/components/desk/DeskActionBar.vue";
-import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
@@ -39,7 +37,7 @@ import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
 const store = useDataStore();
 const router = useRouter();
 
-const workspaces = ref([]); // [{ slug, label, group }]
+const workspaces = ref([]); // [{ slug, label }]
 // Per workspace: { shortcuts: [...], reports: [...], records: [...] }, as edited.
 const data = reactive({});
 // Per workspace: the JSON of what was last saved, to tell which ones have changes.
@@ -47,8 +45,6 @@ const saved = reactive({});
 const activeSlug = ref("");
 const loading = ref(true);
 const saving = ref(false);
-const showErpnextNav = ref(false);
-const savedErpnextNav = ref(false);
 
 const EXTERNAL = "External URL";
 
@@ -79,11 +75,14 @@ function snapshot(slug) {
 	return JSON.stringify(data[slug] || {});
 }
 
+// Rows show Core icon names; a legacy emoji icon is shown (and, once saved, stored) as its name.
+const withIconName = (row) => ({ ...row, icon: iconNameForEditing(row.icon) });
+
 function hydrateOne(slug, res) {
 	data[slug] = {
-		shortcuts: (res?.shortcuts?.[slug] || []).map((s) => ({ ...s })),
-		reports: (res?.reports?.[slug] || []).map(toReportRow),
-		records: (res?.doctypes?.[slug] || []).map((r) => ({ ...r })),
+		shortcuts: (res?.shortcuts?.[slug] || []).map((s) => withIconName(s)),
+		reports: (res?.reports?.[slug] || []).map((r) => withIconName(toReportRow(r))),
+		records: (res?.doctypes?.[slug] || []).map((r) => withIconName(r)),
 	};
 	saved[slug] = snapshot(slug);
 }
@@ -94,7 +93,6 @@ async function load() {
 		const res = await getWorkspaceSettings();
 		workspaces.value = res?.workspaces || [];
 		for (const w of workspaces.value) hydrateOne(w.slug, res);
-		showErpnextNav.value = savedErpnextNav.value = !!res?.show_erpnext_nav;
 		if (!workspaces.value.some((w) => w.slug === activeSlug.value))
 			activeSlug.value = workspaces.value[0]?.slug || "";
 	} catch (err) {
@@ -110,8 +108,7 @@ const activeLabel = computed(
 );
 const isDirty = (slug) => !!data[slug] && snapshot(slug) !== saved[slug];
 const dirtySlugs = computed(() => workspaces.value.map((w) => w.slug).filter(isDirty));
-const navDirty = computed(() => showErpnextNav.value !== savedErpnextNav.value);
-const hasChanges = computed(() => dirtySlugs.value.length > 0 || navDirty.value);
+const hasChanges = computed(() => dirtySlugs.value.length > 0);
 
 function counts(slug) {
 	const d = data[slug];
@@ -193,15 +190,6 @@ async function save() {
 	saving.value = true;
 	const failed = [];
 	try {
-		if (navDirty.value) {
-			try {
-				const res = await setErpnextNavEnabled(showErpnextNav.value);
-				savedErpnextNav.value = showErpnextNav.value = !!res.show_erpnext_nav;
-				store.showErpnextNav = showErpnextNav.value; // reflect in the sidebar now
-			} catch (err) {
-				failed.push(`${__("Sidebar")}: ${err.message || __("Failed to save")}`);
-			}
-		}
 		const done = [];
 		for (const slug of dirtySlugs.value) {
 			const label = workspaces.value.find((w) => w.slug === slug)?.label || slug;
@@ -293,30 +281,6 @@ onMounted(() => {
 			</div>
 
 			<template v-else>
-				<!-- Site-wide: not tied to a workspace. -->
-				<DeskSection id="sidebar" :title="__('Sidebar')" :cols="1">
-					<label class="flex items-start gap-3 py-1 text-sm cursor-pointer">
-						<input
-							v-model="showErpnextNav"
-							type="checkbox"
-							class="mt-0.5 accent-brand-600"
-							data-test="ws-erpnext-nav"
-						/>
-						<span>
-							<span class="text-ink-900 font-medium">{{
-								__("Show ERPNext navigation in sidebar")
-							}}</span>
-							<span class="block text-[11px] text-ink-500 mt-0.5">
-								{{
-									__(
-										"For everyone. The ERPNext workspaces still exist when this is off; only their section in the sidebar is hidden."
-									)
-								}}
-							</span>
-						</span>
-					</label>
-				</DeskSection>
-
 				<section class="mb-6">
 					<h3 class="desk-section-title">{{ __("Workspaces") }}</h3>
 					<hr class="desk-divider" />
@@ -336,6 +300,12 @@ onMounted(() => {
 					<div class="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,1fr)] gap-6">
 						<!-- Wide screens: the workspaces on the start side. -->
 						<nav class="hidden lg:block" :aria-label="__('Workspaces')">
+							<p
+								class="flex justify-end px-2.5 mb-1 text-[10px] text-ink-400"
+								data-test="ws-count-legend"
+							>
+								{{ __("Shortcuts · Reports · Records") }}
+							</p>
 							<ul class="space-y-0.5">
 								<li v-for="w in workspaces" :key="w.slug">
 									<button

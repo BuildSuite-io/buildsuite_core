@@ -161,11 +161,7 @@ const PAGE_TITLES = {
 	"scope-change": "Scope Change",
 	"project-finance": "Project Finance",
 	"petty-cash": "Petty Cash",
-	accounting: "Accounting",
-	buying: "Buying",
 	stock: "Stock",
-	assets: "Assets",
-	hr: "HR",
 	subcontractor: "Subcontractor",
 	labour: "Labour",
 	financials: "Financials",
@@ -1132,23 +1128,6 @@ const routes = [
 				props: true,
 			},
 
-			{
-				path: "accounting",
-				name: "accounting",
-				meta: { workspace: "accounting" },
-				component: () => import("@/views/workspaces/AccountingWorkspace.vue"),
-			},
-			{
-				path: "buying",
-				name: "buying",
-				meta: { workspace: "buying" },
-				component: () => import("@/views/PlaceholderView.vue"),
-				props: {
-					title: "Buying",
-					icon: "📥",
-					desc: "Suppliers, purchase orders and request-for-quotation flows.",
-				},
-			},
 			// The Stock workspace (prototype S480/S481): every stock movement by purpose, the Item,
 			// Item Group and Warehouse masters, and the stock reports.
 			{
@@ -1242,28 +1221,6 @@ const routes = [
 					STOCK_REPORT_SLUGS.includes(to.params.slug)
 						? true
 						: { path: `/procurement/report/${to.params.slug}`, query: to.query },
-			},
-			{
-				path: "assets",
-				name: "assets",
-				meta: { workspace: "assets" },
-				component: () => import("@/views/PlaceholderView.vue"),
-				props: {
-					title: "Assets",
-					icon: "🏭",
-					desc: "Plant, machinery and asset register.",
-				},
-			},
-			{
-				path: "hr",
-				name: "hr",
-				meta: { workspace: "hr" },
-				component: () => import("@/views/PlaceholderView.vue"),
-				props: {
-					title: "HR",
-					icon: "👤",
-					desc: "Office staff records, leaves and salary.",
-				},
 			},
 
 			{

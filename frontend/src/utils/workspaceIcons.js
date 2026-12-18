@@ -23,6 +23,7 @@ const EMOJI_TO_SLUG = {
 	"⚙️": "settings",
 	"📋": "clipboard-list",
 	"✅": "check-circle",
+	"✓": "check-circle",
 	"📝": "file-text",
 	"📅": "calendar",
 	"📈": "chart-line",
@@ -139,6 +140,14 @@ export function resolveWorkspaceIconSlug(input) {
 	if (PATHS[input]) return input;
 	if (SLUG_ALIASES[input]) return SLUG_ALIASES[input];
 	return "app";
+}
+
+/**
+ * The icon name to show in an editor: a legacy emoji becomes its Core icon name (so saving stores
+ * the name); anything else is returned as it is.
+ */
+export function iconNameForEditing(input) {
+	return (input && EMOJI_TO_SLUG[input]) || input || "";
 }
 
 // Slugs whose icon goes by another name (these rendered the generic grid before).

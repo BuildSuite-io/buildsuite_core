@@ -57,6 +57,23 @@ describe("Workspace Setting", () => {
 		cy.dt("workspace-shortcuts").should("contain", SHORTCUT);
 	});
 
+	it("labels the counts, shows icon names and has no ERPNext workspaces or toggle", () => {
+		cy.visitApp("/settings/workspaces");
+		cy.get('[data-test="ws-tab-site-execution"]', { timeout: 30000 }).click();
+		cy.dt("ws-count-legend")
+			.should("be.visible")
+			.and("contain", "Shortcuts · Reports · Records");
+		cy.dt("ws-erpnext-nav").should("not.exist");
+		cy.get('[data-test="ws-tab-accounting"]').should("not.exist");
+		// A legacy emoji icon shows as its Core icon name, and showing it is not an edit.
+		cy.dt("ws-shortcut-row")
+			.find('input[list="ws-icon-names"]')
+			.each(($input) => {
+				expect($input.val(), "icon name").to.match(/^[a-z0-9-]*$/);
+			});
+		cy.dt("save-btn").should("be.disabled");
+	});
+
 	after(() => {
 		cy.loginAs("admin");
 		openEquipment();
