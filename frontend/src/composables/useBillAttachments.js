@@ -31,7 +31,7 @@ export function useBillAttachments(id, confirmDialog) {
 				await new FileUploadHandler().upload(f, {
 					doctype: "Subcontractor Bill",
 					docname: id,
-					private: false,
+					private: true,
 				});
 			} catch (err) {
 				showToast(__("Failed to upload {0}", [f.name]), "error");
