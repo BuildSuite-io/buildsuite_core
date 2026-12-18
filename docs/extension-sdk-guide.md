@@ -40,6 +40,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Team-scoped workflow notifications on your own document types (1.11) | `doc_events` → `on_change` → `buildsuite_core.sdk.workflow.notify_on_workflow_change`: see "Workflow notifications on your document types" |
 | Add a workspace without writing its page (1.13) | a BuildSuite Workspace record with no route: see "A workspace without a page of its own" |
 | Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
+| Add a tab to the Project page (1.14) | `sdk.project.addTab({ id, label, component, order?, count?, when? })`: see "Tabs on the Project page" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
 A failing extension is isolated: its error is logged and the rest of the app keeps working.
@@ -523,3 +524,52 @@ the same page, and the side panel lists the workspace instead of hiding it. When
 page at that route (`sdk.routes.add`), it takes over, and `/workspaces/<slug>` sends people to it.
 As on every workspace, only users whose roles are on the record see it.
 
+## Tabs on the Project page (SDK 1.14)
+
+Add a tab to the Project page (budget, schedule, daily reports, billing, closure, ...) with
+`sdk.project.addTab`:
+
+    sdk.project.addTab({
+        id: "budget",
+        label: "Budget",
+        component: BudgetTab,
+        order: 35,
+        count: ({ projectId }) => budgetLines.value[projectId]?.length ?? null,
+        when: ({ project }) => project.status !== "Cancelled",
+    });
+
+- `id` names the tab and opens it from a link: `/core/projects/<project>#budget`. Core's own ids
+  (`overview`, `subprojects`, `work-packages`, `tasks`, `stage-planning`, `boq`, `scos`,
+  `attachments`, `team`) are refused with a console warning, and so is an id another app took.
+  The same id again from your app replaces the tab.
+- `label` is translated with `__()` when shown.
+- `order` places the tab among Core's: Overview 10, Subprojects 20, Work Packages 30, Tasks 40,
+  Stage Planning 50, BOQ 60, Scope Changes 70, Attachments 80, Team 90. An equal order goes after
+  Core's tab; no order puts the tab after all of them.
+- `count(ctx)` returns the number shown as "(N)" after the label, or null for none. It is read
+  whenever the tab bar is drawn, so keep it cheap (read a value you loaded, don't fetch).
+- `when(ctx)` hides the tab when it returns false. A link to a hidden tab opens Overview.
+
+`ctx`, and the component's props, are `{ project, projectId }`. `projectId` is the Project's
+name. `project` is a frozen copy of what the page loaded:
+
+| Key | Holds |
+| --- | --- |
+| `id`, `code`, `name` | the Project name, its project ID, its title |
+| `client`, `company`, `location` | customer, company, location |
+| `status`, `priority` | the shown status and the priority |
+| `type`, `projectType` | the project category and the ERPNext project type |
+| `startDate`, `endDate` | expected start and end (`YYYY-MM-DD`, or null) |
+| `budget`, `progress` | estimated costing and percent complete |
+| `pm` | the project manager's user id |
+| `isGroup`, `parentId` | whether it can hold subprojects, and its parent project |
+| `custom` | your app's Custom Fields on Project (`sdk.doctype("Project").on({ fields })`) |
+
+The tab renders inside a boundary: if it fails, only the tab's panel goes blank (the error is in
+the console) and the rest of the page works. A failing `count` or `when` is logged and treated as
+no count / hidden.
+
+App tabs are not in **Page tabs** (Project Settings, or the "..." menu on a project): those
+settings cover Core's tabs only. Whether an app tab shows is up to `when` and your app's own
+permissions: check them in `when` (e.g. with `sdk.composables.usePermissions()`), and load the
+tab's data through endpoints that check permission.
