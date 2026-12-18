@@ -506,17 +506,19 @@ function validateEdit() {
 async function saveEdit() {
 	if (!validateEdit() || !stage.value) return;
 	const b = await fetchProjectBounds(stage.value.project);
-	const boundsErr = outOfParentBoundsError(
+	// Which bound failed decides the field (the message is translated, so not its first word).
+	const startErr = outOfParentBoundsError(
 		editForm.value.plannedStart,
-		editForm.value.plannedEnd,
+		null,
 		b.start,
-		b.end,
+		null,
 		"project"
 	);
+	const boundsErr =
+		startErr ||
+		outOfParentBoundsError(null, editForm.value.plannedEnd, null, b.end, "project");
 	if (boundsErr) {
-		setErrors(
-			boundsErr.startsWith("Start") ? { plannedStart: boundsErr } : { plannedEnd: boundsErr }
-		);
+		setErrors(startErr ? { plannedStart: boundsErr } : { plannedEnd: boundsErr });
 		showToast(boundsErr, "error");
 		return;
 	}

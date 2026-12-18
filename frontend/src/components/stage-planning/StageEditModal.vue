@@ -88,8 +88,12 @@ function toggleDependency(depId) {
 								disabled
 							/>
 						</DeskField>
-						<DeskField :label="__('Planned start')">
-							<DeskInput v-model="form.plannedStart" type="date" />
+						<DeskField :label="__('Planned start')" :error="errors.plannedStart">
+							<DeskInput
+								v-model="form.plannedStart"
+								type="date"
+								@input="emit('clear-error', 'plannedStart')"
+							/>
 						</DeskField>
 						<DeskField :label="__('Planned end')" :error="errors.plannedEnd">
 							<DeskInput

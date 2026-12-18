@@ -132,4 +132,20 @@ describe("Stage Planning detail", () => {
 			expect(rows.find((r) => r.task === "TASK-CY-STUB-1").planned_qty).to.eq(55);
 		});
 	});
+
+	// A planned start before the project's start is shown on the Planned start field.
+	it("shows a planned start outside the project on its field", () => {
+		openStage("pm", stageDoc());
+		cy.dt("page-actions").contains("button", "Edit").click();
+		cy.contains("h2", "Edit stage")
+			.parents(".shadow-fp-lg")
+			.first()
+			.within(() => {
+				cy.get('input[type="date"]').first().type("2019-06-01");
+				cy.contains("button", "Save").click();
+				cy.contains("label", "Planned start")
+					.parent()
+					.should("contain", "can't be before the project start date");
+			});
+	});
 });
