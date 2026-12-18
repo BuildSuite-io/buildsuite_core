@@ -277,6 +277,58 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		by_project = pc.get_transaction_list(self.employee, project=self.project)
 		self.assertEqual(len(by_project), 2)
 
+	# --- amount paid can differ from the amount requested ---------------
+	def _request(self, amount):
+		return frappe.get_doc(
+			{
+				"doctype": "Petty Cash Request",
+				"project": self.project,
+				"request_date": "2026-07-20",
+				"amount": amount,
+				"purpose": "Float",
+				"requested_by": self.user,
+			}
+		).insert(ignore_permissions=True)
+
+	def test_partial_payment_posts_amount_paid_with_reason(self):
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=1500, amount_change_reason="Only 1,500 in the cash box")
+		req.reload()
+		self.assertEqual(req.status, "Disbursed")
+		self.assertEqual(flt(req.amount), 15000)  # the request keeps what was asked for
+		self.assertEqual(flt(req.paid_amount), 1500)
+		self.assertEqual(req.amount_change_reason, "Only 1,500 in the cash box")
+		# The Journal Entry moves what was actually paid, not what was requested.
+		je = frappe.get_doc("Journal Entry", req.journal_entry)
+		self.assertEqual(flt(je.accounts[0].debit_in_account_currency), 1500)
+		self.assertEqual(flt(je.accounts[1].credit_in_account_currency), 1500)
+		# So the holder's balance moves by 1,500.
+		self.assertEqual(flt(pc.get_balance_amount_approved(self.employee)), 1500)
+
+	def test_different_amount_without_reason_is_refused(self):
+		req = self._request(15000)
+		with self.assertRaises(frappe.ValidationError):
+			req.disburse(self._bank(), paid_amount=1500)
+		req.reload()
+		self.assertEqual(req.status, "Requested")  # nothing was posted
+
+	def test_same_amount_needs_no_reason(self):
+		req = self._request(4000)
+		req.disburse(self._bank(), paid_amount=4000)
+		req.reload()
+		self.assertEqual(req.status, "Disbursed")
+		self.assertFalse(req.amount_change_reason)  # reason is only kept when the amount changed
+
+	def test_reversal_clears_amount_paid(self):
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=12000, amount_change_reason="Short cash")
+		req.reload()
+		req.cancel_disbursement()
+		req.reload()
+		self.assertEqual(req.status, "Requested")
+		self.assertFalse(req.paid_amount)
+		self.assertFalse(req.amount_change_reason)
+
 
 class TestPettyCashGroupAccount(BuildSuiteTestCase):
 	"""A Petty Cash set up as a group (holders beneath it) must resolve to a postable ledger:

@@ -11,6 +11,7 @@ import { showToast } from "@/utils/appToast";
 import { listSuppliers, addSupplier, updateSupplier } from "@/data/suppliersApi";
 import { createDataAdapter } from "@/data/adapters";
 import { useConfirm } from "@/composables/useConfirm";
+import { useSupplierTrades } from "@/composables/useSupplierTrades";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskList from "@/components/desk/DeskList.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
@@ -45,6 +46,9 @@ async function load() {
 	}
 }
 onMounted(load);
+// The trade list for the form's Trades picker (the supplier's own trades come with its row).
+const supplierTrades = useSupplierTrades();
+onMounted(() => supplierTrades.load().catch(() => {}));
 
 const search = ref("");
 const typeFilter = ref("");
@@ -248,6 +252,8 @@ const breadcrumbs = [
 				"
 				:type-label="__('Supplier type')"
 				:type-options="MODAL_TYPES"
+				show-trades
+				:trade-options="supplierTrades.allTrades.value"
 				:initial="editing"
 				:server-error="modalError"
 				:can-delete="canDelete('subcontractor')"

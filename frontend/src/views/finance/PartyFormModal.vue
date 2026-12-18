@@ -3,7 +3,7 @@
 // share the same shape (name, type, contact, phone, email, tax id). The parent
 // supplies the title + type options and persists via its own API call, so this
 // component owns no data logic. Ported from the prototype (PartyFormModal).
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { __ } from "@/utils/translate";
 
 const props = defineProps({
@@ -15,6 +15,8 @@ const props = defineProps({
 	serverError: { type: String, default: "" }, // e.g. duplicate-name from the parent's save attempt
 	canDelete: { type: Boolean, default: false }, // show Delete when editing an existing record
 	readOnly: { type: Boolean, default: false }, // read-access persona: view the record, no edit/save/delete
+	showTrades: { type: Boolean, default: false }, // supplier only: the Trades picker
+	tradeOptions: { type: Array, default: () => [] }, // string[]: every enabled trade
 });
 const emit = defineEmits(["save", "close", "delete"]);
 
@@ -22,7 +24,21 @@ const form = ref(blank());
 const error = ref("");
 
 function blank() {
-	return { name: "", type: "", contactPerson: "", phone: "", email: "", gstin: "" };
+	return { name: "", type: "", trades: [], contactPerson: "", phone: "", email: "", gstin: "" };
+}
+
+const availableTrades = computed(() =>
+	props.tradeOptions.filter((t) => !form.value.trades.includes(t))
+);
+function addTrade(trade) {
+	if (trade && !form.value.trades.includes(trade)) form.value.trades.push(trade);
+}
+function removeTrade(trade) {
+	form.value.trades = form.value.trades.filter((t) => t !== trade);
+}
+function onPickTrade(event) {
+	addTrade(event.target.value);
+	event.target.value = "";
 }
 
 watch(
@@ -104,6 +120,46 @@ function onSave() {
 								{{ __(t) }}
 							</option>
 						</select>
+					</div>
+					<div v-if="showTrades">
+						<label
+							class="block text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1"
+							>{{ __("Trades") }}</label
+						>
+						<div v-if="form.trades.length" class="flex flex-wrap gap-1 mb-1.5">
+							<span
+								v-for="t in form.trades"
+								:key="t"
+								class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200"
+							>
+								{{ t }}
+								<button
+									type="button"
+									class="text-brand-500 hover:text-brand-900"
+									:aria-label="__('Remove {0}', [t])"
+									@click="removeTrade(t)"
+								>
+									✕
+								</button>
+							</span>
+						</div>
+						<select
+							class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+							data-test="supplier-add-trade"
+							@change="onPickTrade"
+						>
+							<option value="">{{ __("+ Add a trade…") }}</option>
+							<option v-for="t in availableTrades" :key="t" :value="t">
+								{{ t }}
+							</option>
+						</select>
+						<p class="text-[11px] text-ink-500 mt-1">
+							{{
+								__(
+									"What this supplier sells. Used to filter suppliers when picking one on an order."
+								)
+							}}
+						</p>
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<div>

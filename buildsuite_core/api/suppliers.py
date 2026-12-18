@@ -22,6 +22,31 @@ from buildsuite_core.utils.party import (
 _SUPPLIER_TYPES = ("Company", "Individual", "Partnership")
 
 
+def _trades_by_supplier():
+	"""{supplier name: [trade, ...]} for every regular supplier's Trades (one query)."""
+	out = {}
+	for r in frappe.get_all(
+		"Supplier Trade",
+		filters={"parenttype": "Supplier", "parentfield": "custom_trades"},
+		fields=["parent", "trade"],
+		order_by="idx asc",
+	):
+		out.setdefault(r.parent, []).append(r.trade)
+	return out
+
+
+def _set_trades(doc, trades):
+	"""Replace the supplier's Trades with `trades` (names of enabled Construction Trades)."""
+	wanted = []
+	for t in trades or []:
+		t = (t or "").strip()
+		if t and t not in wanted:
+			if not frappe.db.exists("Construction Trade", t):
+				frappe.throw(_("Trade {0} does not exist.").format(t))
+			wanted.append(t)
+	doc.set("custom_trades", [{"trade": t} for t in wanted])
+
+
 def _default_supplier_group(subcontractor=False):
 	if subcontractor:
 		return "Subcontractor"
@@ -42,6 +67,7 @@ def list_suppliers():
 		fields=["name", "supplier_name", "supplier_type", "tax_id", "custom_trade", "modified", "creation"],
 		order_by="modified desc",
 	)
+	trades = _trades_by_supplier()
 	out = []
 	for s in rows:
 		is_sub = s.supplier_type == "Subcontractor"
@@ -53,6 +79,7 @@ def list_suppliers():
 				"type": s.supplier_type or "",
 				"is_subcontractor": is_sub,
 				"trade": s.custom_trade or "" if is_sub else "",
+				"trades": trades.get(s.name, []),
 				"gstin": s.tax_id or "",
 				"contactPerson": contact["contact_person"],
 				"phone": contact["phone"],
@@ -73,6 +100,7 @@ def create_supplier(
 	contact_person: str | None = None,
 	phone: str | None = None,
 	email: str | None = None,
+	trades: list[str] | None = None,
 ):
 	"""Create a regular Supplier (subcontractors are created in the Subcontract module)."""
 	supplier_name = (supplier_name or "").strip()
@@ -91,6 +119,7 @@ def create_supplier(
 	doc.supplier_type = supplier_type
 	doc.supplier_group = _default_supplier_group()
 	doc.tax_id = (gstin or "").strip() or None
+	_set_trades(doc, trades)
 	doc.insert(ignore_permissions=True)
 
 	upsert_primary_contact("Supplier", doc.name, doc.supplier_name, contact_person, phone, email)
@@ -106,9 +135,10 @@ def update_supplier(
 	contact_person: str | None = None,
 	phone: str | None = None,
 	email: str | None = None,
+	trades: list[str] | None = None,
 ):
-	"""Update a supplier's name / type / tax id and its primary contact. Subcontractors
-	are managed in the Subcontract module, not here."""
+	"""Update a supplier's name / type / tax id / trades and its primary contact. Subcontractors
+	are managed in the Subcontract module, not here. `trades` replaces the list when given."""
 	if not frappe.has_permission("Supplier", "write"):
 		frappe.throw(_("You are not permitted to edit a supplier."), frappe.PermissionError)
 
@@ -126,7 +156,31 @@ def update_supplier(
 		doc.supplier_type = supplier_type
 	if gstin is not None:
 		doc.tax_id = gstin.strip() or None
+	if trades is not None:
+		_set_trades(doc, trades)
 	doc.save(ignore_permissions=True)
 
 	upsert_primary_contact("Supplier", doc.name, doc.supplier_name, contact_person, phone, email)
 	return {"name": doc.name, "supplier_name": doc.supplier_name}
+
+
+@frappe.whitelist()
+def list_construction_trades():
+	"""The enabled trades a supplier can be given (the picker's "Add a trade" list)."""
+	return frappe.get_list(
+		"Construction Trade",
+		filters={"enabled": 1},
+		pluck="name",
+		order_by="name asc",
+	)
+
+
+@frappe.whitelist()
+def supplier_trade_map():
+	"""Every supplier with its trades, for the trade filter on the RFQ and Purchase Order
+	supplier pickers: [{"name", "supplier_name", "trades": [...]}], by supplier name."""
+	trades = _trades_by_supplier()
+	return [
+		{"name": s.name, "supplier_name": s.supplier_name, "trades": trades.get(s.name, [])}
+		for s in frappe.get_list("Supplier", fields=["name", "supplier_name"], order_by="supplier_name asc")
+	]
