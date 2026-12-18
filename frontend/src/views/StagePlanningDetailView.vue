@@ -16,75 +16,28 @@ import { showToast } from "@/utils/appToast";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { createDataAdapter } from "@/data/adapters";
 import { useProjectNames } from "@/composables/useProjectNames";
-import { usePermissions } from "@/composables/usePermissions";
 import { outOfParentBoundsError } from "@/utils/dateBounds";
 import { fetchProjectBounds } from "@/utils/projectBounds";
+import { useStageWorkflow } from "@/composables/useStageWorkflow";
 
-// Mirrors the backend Stage Planning Approval workflow (permissions/setup.py
-// _STAGE_TRANSITIONS) — real BuildSuite roles, checked against session.access.roles.
-const STAGE_FULL_ROLES = [
-	"BuildSuite Director",
-	"BuildSuite PM",
-	"BuildSuite Administrator",
-	"System Manager",
-];
-const STAGE_FIELD_ROLES = [...STAGE_FULL_ROLES, "BuildSuite Site Engineer", "BuildSuite Foreman"];
-
-const WORKFLOW_ACTIONS = {
-	Draft: [{ action: "Submit for Approval", roles: STAGE_FIELD_ROLES, variant: "primary" }],
-	"Pending Approval": [
-		{ action: "Approve", roles: STAGE_FULL_ROLES, variant: "success" },
-		{ action: "Reject", roles: STAGE_FULL_ROLES, variant: "danger" },
-	],
-	// Rejected is an audit record (SAW-006): editing it isn't allowed; instead
-	// "Revise" CLONES it into a fresh Draft and opens the clone in edit mode.
-	Rejected: [{ action: "Revise", roles: STAGE_FIELD_ROLES, variant: "warning", clone: true }],
-	Approved: [
-		{ action: "Revise", roles: STAGE_FULL_ROLES, variant: "warning" },
-		{ action: "Cancel", roles: STAGE_FULL_ROLES, variant: "danger" },
-	],
-};
-
-// Roles allowed to edit the document in each workflow state. Site Engineer /
-// Foreman may edit their OWN Draft/Rejected stages (own-scope enforced server-side);
-// Approved is locked (Revise → Draft first; only System Manager has a direct override).
-const STATE_EDIT_ROLES = {
-	Draft: STAGE_FIELD_ROLES,
-	"Pending Approval": STAGE_FULL_ROLES,
-	// SAW-011 — an Approved stage is fully locked (Revise → Draft to change it).
-	Approved: [],
-	// SAW-006 — a Rejected stage is read-only; "Revise" clones it instead.
-	Rejected: [],
-	Cancelled: [],
-};
-
-// Delete gating per state. S100: an Approved stage may only be deleted by an
-// approver (full roles), not the creating Site Engineer / Foreman.
-const STATE_DELETE_ROLES = {
-	Draft: STAGE_FIELD_ROLES,
-	"Pending Approval": STAGE_FULL_ROLES,
-	Approved: STAGE_FULL_ROLES,
-	Rejected: STAGE_FIELD_ROLES,
-	Cancelled: STAGE_FULL_ROLES,
-};
-import StatusBadge from "@/components/StatusBadge.vue";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
-import DeskSection from "@/components/desk/DeskSection.vue";
-import DeskField from "@/components/desk/DeskField.vue";
-import DeskInput from "@/components/desk/DeskInput.vue";
-import DeskTextarea from "@/components/desk/DeskTextarea.vue";
-import DeskLink from "@/components/desk/DeskLink.vue";
 import StageTaskPicker from "@/components/StageTaskPicker.vue";
-import { fmtDate, isArabicUi, dateLocale, LATN_DATE } from "@/utils/format";
+import StageActionButtons from "@/components/stage-planning/StageActionButtons.vue";
+import StageKpiStrip from "@/components/stage-planning/StageKpiStrip.vue";
+import StageDetailsCard from "@/components/stage-planning/StageDetailsCard.vue";
+import StageTasksTable from "@/components/stage-planning/StageTasksTable.vue";
+import StageActivityPanel from "@/components/stage-planning/StageActivityPanel.vue";
+import StageEditModal from "@/components/stage-planning/StageEditModal.vue";
+import StageRejectModal from "@/components/stage-planning/StageRejectModal.vue";
 import { toDateInputValue } from "@/utils/dateInput";
-import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const route = useRoute();
 const store = useDataStore();
-const { projectName } = useProjectNames();
+// Starts the shared Project directory load at page setup (StageDetailsCard reads it).
+useProjectNames();
 const session = useSessionStore();
 const adapter = createDataAdapter(store);
 
@@ -320,13 +273,6 @@ const tasksById = computed(() => {
 	return map;
 });
 
-function taskName(id) {
-	return tasksById.value[id]?.name || id;
-}
-function taskStatus(id) {
-	return tasksById.value[id]?.status || "—";
-}
-
 const editing = ref(false);
 const saving = ref(false);
 const editForm = ref({});
@@ -343,83 +289,8 @@ function onStageReview() {
 }
 
 const userRoles = computed(() => session.access?.roles || []);
-
-const availableActions = computed(() => {
-	const state = stage.value?.workflowState || "Draft";
-	return (WORKFLOW_ACTIONS[state] || []).filter((a) =>
-		a.roles.some((r) => userRoles.value.includes(r))
-	);
-});
-
-const canEdit = computed(() => {
-	const state = stage.value?.workflowState || "Draft";
-	const editRoles = STATE_EDIT_ROLES[state] || [];
-	return editRoles.some((r) => userRoles.value.includes(r));
-});
-
-// DocPerm capability gate (separate from the workflow/role gate above) — used to
-// AND the persona's edit permission into the task-list controls.
-const { canEdit: canEditPerm } = usePermissions();
-
-const canDelete = computed(() => {
-	const state = stage.value?.workflowState || "Draft";
-	const delRoles = STATE_DELETE_ROLES[state] || [];
-	return delRoles.some((r) => userRoles.value.includes(r));
-});
-
-// SAW-011 — once Approved, the task list + planned quantities are locked for
-// everyone (the Add/Remove control and the inline qty inputs go read-only).
-const tasksLocked = computed(() => stage.value?.workflowState === "Approved");
-
-// Confirmation copy per workflow action — mirrors the prototype's stage dialogs
-// so Submit / Approve / Revise / Cancel all ask before they act.
-const ACTION_CONFIRM = {
-	"Submit for Approval": {
-		title: __("Submit for approval"),
-		message: __(
-			"This stage will be sent for approval. You won't be able to edit it while it is pending."
-		),
-		confirmLabel: __("Submit"),
-	},
-	Approve: {
-		title: __("Approve stage"),
-		message: __(
-			"Approving will lock the stage scope, dates, and task list. Subsequent edits require Revise."
-		),
-		confirmLabel: __("Approve"),
-	},
-	Revise: {
-		title: __("Revise stage"),
-		message: __(
-			"This stage will move back to Draft. You can keep editing and resubmit for approval when ready."
-		),
-		confirmLabel: __("Revise"),
-	},
-	Cancel: {
-		title: __("Cancel stage"),
-		message: __("This will cancel the stage."),
-		confirmLabel: __("Cancel stage"),
-		destructive: true,
-	},
-};
-
-// The workflow action awaiting confirmation (drives the ConfirmDialog below).
-const pendingAction = ref(null);
-const confirmContent = computed(() => {
-	const wf = pendingAction.value;
-	if (!wf) return {};
-	// Revise on a Rejected stage clones into a fresh Draft — say so explicitly.
-	if (wf.action === "Revise" && wf.clone) {
-		return {
-			title: __("Revise stage"),
-			message: __(
-				"A new draft copy will be created from this rejected stage so you can edit and resubmit it. The rejected stage is kept as a record."
-			),
-			confirmLabel: __("Revise"),
-		};
-	}
-	return ACTION_CONFIRM[wf.action] || {};
-});
+const { availableActions, canEdit, canDelete, tasksLocked, pendingAction, confirmContent } =
+	useStageWorkflow(stage, userRoles);
 
 // Route a workflow button to the right handler: Reject opens the reason modal;
 // every other action (Submit / Approve / Revise / Cancel) confirms first.
@@ -503,28 +374,7 @@ async function reviseRejectedStage() {
 }
 
 // SAW-013 — activity log. Fetched from the backend timeline (creation + workflow
-// transition comments) and rendered in the Activity panel.
-const ACTIVITY_GLYPHS = {
-	created: { glyph: "✓", cls: "text-ink-500" },
-	submitted: { glyph: "⌛", cls: "text-info-700" },
-	approved: { glyph: "✓", cls: "text-success-700" },
-	rejected: { glyph: "✕", cls: "text-danger-700" },
-	revised: { glyph: "↺", cls: "text-warning-700" },
-	cancelled: { glyph: "⊘", cls: "text-ink-500" },
-	info: { glyph: "•", cls: "text-ink-500" },
-};
-function activityGlyph(type) {
-	return ACTIVITY_GLYPHS[type]?.glyph || "•";
-}
-function activityGlyphCls(type) {
-	return ACTIVITY_GLYPHS[type]?.cls || "text-ink-500";
-}
-function activityWhen(at) {
-	if (!at) return "";
-	const d = new Date(String(at).replace(" ", "T"));
-	return isNaN(d) ? at : d.toLocaleString(isArabicUi() ? dateLocale() : undefined, LATN_DATE);
-}
-
+// transition comments) and rendered in the Activity panel (StageActivityPanel).
 const activityEntries = ref([]);
 async function fetchActivity() {
 	if (!stage.value) {
@@ -637,14 +487,6 @@ function cancelEdit() {
 	editForm.value = snapshotStage(stage.value);
 	setErrors({});
 	editing.value = false;
-}
-
-function toggleDependency(depId) {
-	const list = [...(editForm.value.dependencies || [])];
-	const i = list.indexOf(depId);
-	if (i === -1) list.push(depId);
-	else list.splice(i, 1);
-	editForm.value.dependencies = list;
 }
 
 function validateEdit() {
@@ -777,29 +619,6 @@ async function confirmDelete() {
 	}
 }
 
-const stageDurationDays = computed(() => {
-	const s = stage.value;
-	if (!s?.plannedStart || !s?.plannedEnd) return null;
-	const days = Math.ceil((new Date(s.plannedEnd) - new Date(s.plannedStart)) / 86400000) + 1;
-	return Math.max(0, days);
-});
-
-const stageTaskStats = computed(() => {
-	const rows = stage.value?.stagePlanningTasks || [];
-	let completed = 0;
-	let inProgress = 0;
-	for (const r of rows) {
-		const t = tasksById.value[r.task];
-		if (!t) continue;
-		const progress = Number(t.progress) || 0;
-		if (progress >= 100) completed++;
-		else if (progress > 0) inProgress++;
-	}
-	return { total: rows.length, completed, inProgress };
-});
-
-const dependencyCount = computed(() => (stage.value?.dependencies || []).length);
-
 const breadcrumbs = computed(() => {
 	const out = [
 		{ label: __("BuildSuite Core"), to: "/" },
@@ -822,79 +641,16 @@ usePageTitle(() => stage.value?.stageName);
 		:breadcrumbs="breadcrumbs"
 	>
 		<template #actions>
-			<!-- Stage Review — available in every state; gates on a delay reason if behind -->
-			<button
-				type="button"
-				class="text-xs px-2.5 py-1 border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium dark:bg-brand-950/30 dark:border-brand-800 dark:text-brand-300 dark:hover:bg-brand-950/50"
-				style="border-radius: 6px"
-				@click="onStageReview"
-			>
-				{{ __("Stage Review") }}
-			</button>
-
-			<!-- Workflow action buttons -->
-			<template v-for="wf in availableActions" :key="wf.action">
-				<button
-					v-if="wf.variant === 'primary'"
-					type="button"
-					class="desk-save-btn"
-					:disabled="!!workflowActing"
-					@click="runAction(wf)"
-				>
-					{{ workflowActing === wf.action ? `${__(wf.action)}…` : __(wf.action) }}
-				</button>
-				<button
-					v-else-if="wf.variant === 'success'"
-					type="button"
-					class="text-xs px-2.5 py-1 bg-success-600 hover:bg-success-700 text-white font-medium"
-					style="border-radius: 6px"
-					:disabled="!!workflowActing"
-					@click="runAction(wf)"
-				>
-					{{ workflowActing === wf.action ? `${__(wf.action)}…` : __(wf.action) }}
-				</button>
-				<button
-					v-else-if="wf.variant === 'warning'"
-					type="button"
-					class="text-xs px-2.5 py-1 border border-warning-300 bg-white hover:bg-warning-50 text-warning-700 dark:bg-ink-800 dark:border-ink-700 dark:hover:bg-ink-700"
-					style="border-radius: 6px"
-					:disabled="!!workflowActing"
-					@click="runAction(wf)"
-				>
-					{{ workflowActing === wf.action ? `${__(wf.action)}…` : __(wf.action) }}
-				</button>
-				<button
-					v-else-if="wf.variant === 'danger'"
-					type="button"
-					class="text-xs px-2.5 py-1 border border-danger-200 bg-white hover:bg-danger-50 text-danger-700 dark:bg-ink-800 dark:border-ink-700 dark:hover:bg-ink-700"
-					style="border-radius: 6px"
-					:disabled="!!workflowActing"
-					@click="runAction(wf)"
-				>
-					{{ workflowActing === wf.action ? `${__(wf.action)}…` : __(wf.action) }}
-				</button>
-			</template>
-
-			<!-- Edit only shown when the current state permits editing for this user's roles -->
-			<button
-				v-if="canEdit"
-				type="button"
-				class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:hover:bg-ink-700"
-				style="border-radius: 6px"
-				@click="startEdit"
-			>
-				{{ __("Edit") }}
-			</button>
-
-			<button
-				v-if="canDelete"
-				type="button"
-				class="text-xs px-2.5 py-1 border border-danger-200 bg-white hover:bg-danger-50 text-danger-700 dark:bg-ink-800 dark:border-ink-700 dark:hover:bg-ink-700"
-				style="border-radius: 6px"
-				@click="showDeleteConfirm = true"
-			>
-				{{ __("Delete") }}
-			</button>
+			<StageActionButtons
+				:available-actions="availableActions"
+				:workflow-acting="workflowActing"
+				:can-edit="canEdit"
+				:can-delete="canDelete"
+				@review="onStageReview"
+				@action="runAction"
+				@edit="startEdit"
+				@delete="showDeleteConfirm = true"
+			/>
 		</template>
 
 		<!-- Rejected banner -->
@@ -915,506 +671,34 @@ usePageTitle(() => stage.value?.stageName);
 			<div v-else class="text-sm text-ink-500 italic">{{ __("No reason recorded.") }}</div>
 		</div>
 
-		<!-- KPI strip -->
-		<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
-			<div
-				class="bg-white border border-ink-200 px-4 py-3 dark:bg-[#242424] dark:border-ink-700"
-				style="border-radius: 8px"
-			>
-				<div
-					class="text-[10px] uppercase tracking-wider text-ink-500 font-medium flex items-center gap-1.5"
-				>
-					<svg
-						class="w-3 h-3 text-ink-400"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						v-html="getWorkspaceIconPath('calendar')"
-					/>
-					{{ __("Window") }}
-				</div>
-				<div class="text-sm font-semibold text-ink-900 mt-1.5 dark:text-[#F5F5F5]">
-					{{ fmtDate(stage.plannedStart) || "—" }}
-				</div>
-				<div class="text-[11px] text-ink-500 mt-0.5">
-					{{ __("to") }} {{ fmtDate(stage.plannedEnd) || "—" }}
-				</div>
-			</div>
-			<div
-				class="bg-white border border-ink-200 px-4 py-3 dark:bg-[#242424] dark:border-ink-700"
-				style="border-radius: 8px"
-			>
-				<div
-					class="text-[10px] uppercase tracking-wider text-ink-500 font-medium flex items-center gap-1.5"
-				>
-					<svg
-						class="w-3 h-3 text-ink-400"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						v-html="getWorkspaceIconPath('chart-line')"
-					/>
-					{{ __("Duration") }}
-				</div>
-				<div
-					class="text-lg font-semibold text-ink-900 mt-1 tabular-nums dark:text-[#F5F5F5]"
-				>
-					{{ stageDurationDays !== null ? stageDurationDays : "—" }}
-					<span
-						v-if="stageDurationDays !== null"
-						class="text-xs text-ink-500 font-normal"
-						>{{ stageDurationDays === 1 ? __("day") : __("days") }}</span
-					>
-				</div>
-			</div>
-			<div
-				class="bg-white border border-ink-200 px-4 py-3 dark:bg-[#242424] dark:border-ink-700"
-				style="border-radius: 8px"
-			>
-				<div
-					class="text-[10px] uppercase tracking-wider text-ink-500 font-medium flex items-center gap-1.5"
-				>
-					<svg
-						class="w-3 h-3 text-ink-400"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						v-html="getWorkspaceIconPath('clipboard-list')"
-					/>
-					{{ __("Tasks") }}
-				</div>
-				<div
-					class="text-lg font-semibold text-ink-900 mt-1 tabular-nums dark:text-[#F5F5F5]"
-				>
-					{{ stageTaskStats.total }}
-				</div>
-				<div class="text-[11px] text-ink-500 mt-0.5">
-					<span class="text-success-700 font-medium">{{
-						stageTaskStats.completed
-					}}</span>
-					{{ __("done ·") }}
-					<span class="text-info-700 font-medium">{{ stageTaskStats.inProgress }}</span>
-					{{ __("in progress") }}
-				</div>
-			</div>
-			<div
-				class="bg-white border border-ink-200 px-4 py-3 dark:bg-[#242424] dark:border-ink-700"
-				style="border-radius: 8px"
-			>
-				<div
-					class="text-[10px] uppercase tracking-wider text-ink-500 font-medium flex items-center gap-1.5"
-				>
-					<svg
-						class="w-3 h-3 text-ink-400"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="1.8"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-						v-html="getWorkspaceIconPath('refresh-ccw')"
-					/>
-					{{ __("Dependencies") }}
-				</div>
-				<div
-					class="text-lg font-semibold text-ink-900 mt-1 tabular-nums dark:text-[#F5F5F5]"
-				>
-					{{ dependencyCount }}
-				</div>
-				<div class="text-[11px] text-ink-500 mt-0.5">
-					{{
-						dependencyCount === 0
-							? __("starts independently")
-							: dependencyCount === 1
-							? __("stage must complete first")
-							: __("stages must complete first")
-					}}
-				</div>
-			</div>
-		</div>
+		<StageKpiStrip :stage="stage" :tasks-by-id="tasksById" />
 
-		<!-- Stage details card -->
-		<section
-			class="bg-white border border-ink-200 overflow-hidden mb-5 dark:bg-[#242424] dark:border-ink-700"
-			style="border-radius: 12px"
-		>
-			<header
-				class="px-5 py-3 bg-gradient-to-r from-brand-50 to-white border-b border-ink-100 flex items-center gap-2 dark:from-brand-950/30 dark:to-[#242424] dark:border-ink-700"
-			>
-				<svg
-					class="w-4 h-4 text-brand-700"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="1.8"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-					v-html="getWorkspaceIconPath('info')"
-				/>
-				<h2 class="text-sm font-semibold text-ink-900 dark:text-[#F5F5F5]">
-					{{ __("Stage details") }}
-				</h2>
-			</header>
-			<div class="p-5 space-y-4">
-				<div>
-					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
-						{{ __("Project") }}
-					</div>
-					<div class="text-sm mt-1">
-						<DeskLink v-if="project" :to="`/projects/${project.id}`">{{
-							project.name
-						}}</DeskLink>
-						<span v-else class="text-ink-500">{{ projectName(stage.project) }}</span>
-					</div>
-				</div>
-				<div>
-					<div class="text-[10px] uppercase tracking-wider text-ink-500 font-medium">
-						{{ __("Description") }}
-					</div>
-					<div class="text-sm text-ink-700 mt-1 whitespace-pre-line dark:text-ink-300">
-						{{ stage.description || "—" }}
-					</div>
-				</div>
-			</div>
-		</section>
+		<StageDetailsCard :stage="stage" :project="project" :stages-by-id="stagesById" />
 
-		<!-- Dependencies -->
-		<DeskSection id="dependencies" :title="__('Dependencies')">
-			<div class="md:col-span-2">
-				<div v-if="(stage.dependencies || []).length" class="flex flex-wrap gap-1.5">
-					<DeskLink
-						v-for="depId in stage.dependencies"
-						:key="depId"
-						:to="`/stage-plannings/${depId}`"
-						class="text-[11px] px-2 py-0.5 bg-brand-50 text-brand-700 font-medium hover:no-underline dark:bg-brand-950/30 dark:text-brand-300"
-						style="border-radius: 9999px"
-						>{{ stagesById[depId]?.stageName || depId }}</DeskLink
-					>
-				</div>
-				<div v-else class="text-xs text-ink-400 italic">
-					{{ __("No dependencies · this stage can start independently.") }}
-				</div>
-			</div>
-		</DeskSection>
+		<StageTasksTable
+			:stage="stage"
+			:tasks-by-id="tasksById"
+			:tasks-locked="tasksLocked"
+			:saving="saving"
+			:pending-qty="pendingQty"
+			@open-picker="openPicker"
+			@qty-change="onPlannedQtyChange"
+		/>
 
-		<!-- Tasks in this stage -->
-		<section class="mb-6">
-			<div class="flex items-center justify-between mb-2">
-				<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-					{{ __("Tasks in this stage") }}
-				</div>
-				<div class="flex items-center gap-3">
-					<span class="text-[11px] text-ink-500 tabular-nums">
-						{{ (stage.stagePlanningTasks || []).length }}
-						{{
-							(stage.stagePlanningTasks || []).length === 1
-								? __("task")
-								: __("tasks")
-						}}
-					</span>
-					<span v-if="tasksLocked" class="text-[11px] text-ink-400 italic">{{
-						__("Locked — stage is approved")
-					}}</span>
-					<button
-						v-else-if="canEditPerm('stagePlanning')"
-						type="button"
-						class="text-xs px-2.5 py-1 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
-						style="border-radius: 6px"
-						:disabled="saving"
-						@click="openPicker"
-					>
-						{{ __("Add/Remove Tasks") }}
-					</button>
-				</div>
-			</div>
-			<div class="md:col-span-2">
-				<div
-					v-if="(stage.stagePlanningTasks || []).length"
-					class="border border-ink-200 dark:border-ink-700"
-					style="border-radius: 6px"
-				>
-					<div
-						class="grid bg-ink-50 border-b border-ink-200 text-[10px] uppercase tracking-wider text-ink-500 font-medium dark:bg-ink-800 dark:border-ink-700"
-						style="grid-template-columns: minmax(220px, 1fr) 110px 110px 110px 110px"
-					>
-						<div class="px-3 py-1.5">{{ __("Task") }}</div>
-						<div class="px-3 py-1.5">{{ __("Planned Start") }}</div>
-						<div class="px-3 py-1.5">{{ __("Planned End") }}</div>
-						<div class="px-3 py-1.5 text-end">{{ __("Planned Progress (%)") }}</div>
-						<div class="px-3 py-1.5">{{ __("Status") }}</div>
-					</div>
-					<div
-						v-for="row in stage.stagePlanningTasks"
-						:key="row.id"
-						class="grid desk-row-stripe hover:bg-brand-50 border-b border-ink-100 last:border-b-0 text-sm text-ink-800 items-center dark:border-ink-800 dark:hover:bg-brand-950/20"
-						style="grid-template-columns: minmax(220px, 1fr) 110px 110px 110px 110px"
-					>
-						<div class="px-3 py-1.5">
-							<RouterLink
-								v-if="row.task"
-								:to="`/tasks/${row.task}`"
-								class="text-ink-900 font-medium hover:underline dark:text-[#F5F5F5]"
-								>{{ taskName(row.task) }}</RouterLink
-							>
-							<span v-else class="text-ink-400 italic">{{
-								__("No task linked")
-							}}</span>
-						</div>
-						<div class="px-3 py-1.5 text-xs text-ink-700 dark:text-ink-300">
-							{{ fmtDate(row.plannedStart) || "—" }}
-						</div>
-						<div class="px-3 py-1.5 text-xs text-ink-700 dark:text-ink-300">
-							{{ fmtDate(row.plannedEnd) || "—" }}
-						</div>
-						<div class="px-2 py-1">
-							<div class="flex items-center gap-1 justify-end">
-								<DeskInput
-									:model-value="pendingQty[row.id] ?? row.plannedQty ?? 100"
-									type="number"
-									min="0"
-									max="100"
-									step="1"
-									class="!text-xs !text-end !py-1"
-									:disabled="tasksLocked || !canEditPerm('stagePlanning')"
-									@update:model-value="onPlannedQtyChange(row, $event)"
-								/>
-								<span class="text-[11px] text-ink-500">%</span>
-							</div>
-						</div>
-						<div class="px-3 py-1.5 whitespace-nowrap">
-							<StatusBadge
-								v-if="row.task"
-								:status="taskStatus(row.task)"
-								size="xs"
-							/>
-							<span v-else class="text-[10px] text-ink-400">—</span>
-						</div>
-					</div>
-				</div>
-				<div v-else class="text-xs text-ink-400 italic">
-					{{
-						__(
-							'No task rows yet · click "Add/Remove Tasks" above to pick tasks for this stage.'
-						)
-					}}
-				</div>
-			</div>
-		</section>
+		<StageActivityPanel :activity-entries="activityEntries" />
 
-		<!-- Activity — workflow transition timeline (actor + timestamp) -->
-		<section
-			data-test="stage-activity"
-			class="mb-6 border border-ink-200 dark:border-ink-700"
-			style="border-radius: 6px"
-		>
-			<header
-				class="px-4 py-2.5 border-b border-ink-200 bg-ink-50 dark:bg-ink-800 dark:border-ink-700"
-				style="border-radius: 6px 6px 0 0"
-			>
-				<div class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">
-					{{ __("Activity") }}
-				</div>
-			</header>
-			<div v-if="activityEntries.length" class="divide-y divide-ink-100 dark:divide-ink-800">
-				<div
-					v-for="(entry, i) in activityEntries"
-					:key="i"
-					class="px-4 py-2.5 flex items-start gap-3"
-				>
-					<span
-						:class="activityGlyphCls(entry.type)"
-						class="inline-flex items-center justify-center w-5 h-5 text-sm flex-shrink-0 leading-none"
-						>{{ activityGlyph(entry.type) }}</span
-					>
-					<div class="min-w-0 flex-1">
-						<div class="text-sm text-ink-800 dark:text-[#D4D4D4]">
-							{{ entry.text || entry.type }}
-						</div>
-						<div class="text-[11px] text-ink-500 mt-0.5">
-							{{ __("by") }} {{ entry.by_name || entry.by }} ·
-							{{ activityWhen(entry.at) }}
-						</div>
-					</div>
-				</div>
-			</div>
-			<div v-else class="px-4 py-3 text-xs text-ink-400 italic">
-				{{ __("No activity yet.") }}
-			</div>
-		</section>
-
-		<!-- Edit modal -->
-		<Teleport to="body">
-			<div
-				v-if="editing"
-				class="fixed inset-0 bg-ink-900/40 z-[60] flex items-center justify-center p-6"
-				@click.self="cancelEdit"
-			>
-				<div
-					class="bg-white border border-ink-200 w-full max-w-3xl shadow-fp-lg flex flex-col dark:bg-[#242424] dark:border-ink-700"
-					style="border-radius: 12px; max-height: calc(100vh - 3rem)"
-					@click.stop
-				>
-					<header
-						class="px-5 py-3 border-b border-ink-200 flex items-center justify-between flex-shrink-0 bg-white dark:bg-[#242424] dark:border-ink-700"
-						style="border-radius: 12px 12px 0 0"
-					>
-						<div class="min-w-0 flex-1">
-							<h2 class="text-sm font-semibold text-ink-900 dark:text-[#F5F5F5]">
-								{{ __("Edit stage") }}
-							</h2>
-							<p class="text-[11px] text-ink-500 mt-0.5 truncate">
-								{{ stage.stageName
-								}}<template v-if="project"> · {{ project.name }}</template>
-							</p>
-						</div>
-						<button
-							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
-							:aria-label="__('Close')"
-							@click="cancelEdit"
-						>
-							×
-						</button>
-					</header>
-
-					<div class="p-5 overflow-y-auto flex-1">
-						<DeskSection id="stage-details" :title="__('Stage details')">
-							<DeskField
-								:label="__('Stage name')"
-								required
-								:error="errors.stageName"
-							>
-								<DeskInput
-									v-model="editForm.stageName"
-									@input="clearError('stageName')"
-								/>
-							</DeskField>
-							<DeskField
-								:label="__('Project')"
-								:hint="
-									__(
-										'Locked after create — move tasks instead of reparenting a stage.'
-									)
-								"
-							>
-								<DeskInput
-									:model-value="project ? project.name : editForm.project"
-									disabled
-								/>
-							</DeskField>
-							<DeskField :label="__('Planned start')">
-								<DeskInput v-model="editForm.plannedStart" type="date" />
-							</DeskField>
-							<DeskField :label="__('Planned end')" :error="errors.plannedEnd">
-								<DeskInput
-									v-model="editForm.plannedEnd"
-									type="date"
-									@input="clearError('plannedEnd')"
-								/>
-							</DeskField>
-							<DeskField :label="__('Description')">
-								<DeskTextarea v-model="editForm.description" :rows="3" />
-							</DeskField>
-						</DeskSection>
-
-						<DeskSection id="dependencies-2" :title="__('Dependencies')">
-							<div class="md:col-span-2">
-								<div v-if="siblingStages.length" class="flex flex-wrap gap-2">
-									<label
-										v-for="sib in siblingStages"
-										:key="sib.id"
-										class="inline-flex items-center gap-1.5 text-xs text-ink-800 cursor-pointer px-2 py-1 border border-ink-200 hover:bg-ink-50 dark:border-ink-700 dark:hover:bg-ink-800"
-										style="border-radius: 6px"
-									>
-										<input
-											type="checkbox"
-											:checked="
-												(editForm.dependencies || []).includes(sib.id)
-											"
-											class="accent-brand-600"
-											@change="toggleDependency(sib.id)"
-										/>
-										<span class="font-mono text-[10px] text-ink-500">{{
-											sib.id
-										}}</span>
-										<span>{{ sib.stageName }}</span>
-									</label>
-								</div>
-								<div v-else class="text-xs text-ink-400 italic">
-									{{
-										__(
-											"No other stages on this project yet · add one to create a dependency."
-										)
-									}}
-								</div>
-								<div class="text-[11px] text-ink-500 mt-1.5">
-									{{
-										__(
-											"Pick the stages that must complete before this one can start."
-										)
-									}}
-								</div>
-							</div>
-						</DeskSection>
-
-						<DeskSection id="tasks" :title="__('Tasks')">
-							<div class="md:col-span-2 text-xs text-ink-500">
-								{{
-									(stage.stagePlanningTasks || []).length === 1
-										? __("{0} task linked · manage via the", [
-												(stage.stagePlanningTasks || []).length,
-										  ])
-										: __("{0} tasks linked · manage via the", [
-												(stage.stagePlanningTasks || []).length,
-										  ])
-								}}
-								<span class="font-medium text-ink-700 dark:text-ink-300">{{
-									__("Add/Remove Tasks")
-								}}</span>
-								{{ __("button on the page.") }}
-							</div>
-						</DeskSection>
-					</div>
-
-					<footer
-						class="px-5 py-3 border-t border-ink-200 flex items-center justify-end gap-2 flex-shrink-0 bg-white dark:bg-[#242424] dark:border-ink-700"
-						style="border-radius: 0 0 12px 12px"
-					>
-						<button
-							type="button"
-							class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
-							style="border-radius: 6px"
-							:disabled="saving"
-							@click="cancelEdit"
-						>
-							{{ __("Cancel") }}
-						</button>
-						<button
-							type="button"
-							class="desk-save-btn"
-							:disabled="saving"
-							@click="saveEdit"
-						>
-							{{ saving ? __("Saving…") : __("Save") }}
-						</button>
-					</footer>
-				</div>
-			</div>
-		</Teleport>
+		<StageEditModal
+			:open="editing"
+			:stage="stage"
+			:project="project"
+			:form="editForm"
+			:errors="errors"
+			:sibling-stages="siblingStages"
+			:saving="saving"
+			@cancel="cancelEdit"
+			@save="saveEdit"
+			@clear-error="clearError"
+		/>
 
 		<StageTaskPicker
 			v-model:open="pickerOpen"
@@ -1430,88 +714,15 @@ usePageTitle(() => stage.value?.stageName);
 			@save="onPickerSave"
 		/>
 
-		<!-- Reject modal -->
-		<Teleport to="body">
-			<div
-				v-if="showRejectModal"
-				class="fixed inset-0 bg-ink-900/40 z-[60] flex items-center justify-center p-6"
-				@click.self="showRejectModal = false"
-			>
-				<div
-					class="bg-white border border-ink-200 w-full max-w-lg shadow-fp-lg flex flex-col dark:bg-[#242424] dark:border-ink-700"
-					style="border-radius: 12px"
-					@click.stop
-				>
-					<header
-						class="px-5 py-3 border-b border-ink-200 flex items-center justify-between flex-shrink-0 dark:border-ink-700"
-						style="border-radius: 12px 12px 0 0"
-					>
-						<div class="min-w-0 flex-1">
-							<h2 class="text-sm font-semibold text-ink-900 dark:text-[#F5F5F5]">
-								{{ __("Reject stage") }}
-							</h2>
-							<p class="text-[11px] text-ink-500 mt-0.5 truncate">
-								{{ stage.stageName }}
-							</p>
-						</div>
-						<button
-							type="button"
-							class="text-ink-500 hover:text-ink-900 text-lg leading-none flex-shrink-0 ms-3 dark:text-ink-400 dark:hover:text-ink-200"
-							:aria-label="__('Close')"
-							@click="showRejectModal = false"
-						>
-							×
-						</button>
-					</header>
-
-					<div class="p-5">
-						<DeskField :label="__('Rejection reason')" required :error="rejectError">
-							<DeskTextarea
-								v-model="rejectReason"
-								data-test="reject-reason-input"
-								:rows="4"
-								:placeholder="__('Explain why this stage is being rejected…')"
-								@input="rejectError = ''"
-							/>
-						</DeskField>
-						<p class="text-[11px] text-ink-500 mt-1.5">
-							{{
-								__(
-									"This reason is recorded on the stage. Rejection is final — the stage cannot be revised afterwards."
-								)
-							}}
-						</p>
-					</div>
-
-					<footer
-						class="px-5 py-3 border-t border-ink-200 flex items-center justify-end gap-2 flex-shrink-0 dark:border-ink-700"
-						style="border-radius: 0 0 12px 12px"
-					>
-						<button
-							type="button"
-							class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 dark:bg-ink-800 dark:border-ink-700 dark:text-ink-100 dark:hover:bg-ink-700"
-							style="border-radius: 6px"
-							:disabled="workflowActing === 'Reject'"
-							@click="showRejectModal = false"
-						>
-							{{ __("Cancel") }}
-						</button>
-						<button
-							type="button"
-							data-test="reject-submit"
-							class="text-xs px-3 py-1.5 bg-danger-600 hover:bg-danger-700 text-white font-medium"
-							style="border-radius: 6px"
-							:disabled="workflowActing === 'Reject'"
-							@click="confirmReject"
-						>
-							{{
-								workflowActing === "Reject" ? __("Rejecting…") : __("Reject stage")
-							}}
-						</button>
-					</footer>
-				</div>
-			</div>
-		</Teleport>
+		<StageRejectModal
+			v-model:reason="rejectReason"
+			v-model:error="rejectError"
+			:open="showRejectModal"
+			:stage="stage"
+			:workflow-acting="workflowActing"
+			@close="showRejectModal = false"
+			@submit="confirmReject"
+		/>
 
 		<ConfirmDialog
 			v-model:open="showDeleteConfirm"
