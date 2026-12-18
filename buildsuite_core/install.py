@@ -33,6 +33,12 @@ def after_install():
 	from buildsuite_core.permissions.setup import setup_record_permissions
 
 	setup_record_permissions()
+	# The project scope rules BuildSuite ships (Subcontractor Bill). Patches don't run on install.
+	from buildsuite_core.buildsuite_core.doctype.project_scope_settings.project_scope_settings import (
+		seed_standard_rules,
+	)
+
+	seed_standard_rules()
 
 
 def after_migrate():

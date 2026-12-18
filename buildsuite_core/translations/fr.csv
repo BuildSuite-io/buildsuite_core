@@ -420,6 +420,32 @@ Project ID,ID du projet
 Project Manager,Chef de projet
 Project Name,Nom du projet
 Project Settings,Paramètres du projet
+Project Scope Settings,Paramètres de périmètre des projets
+Project Scope Rule,Règle de périmètre des projets
+Scoped document types,Types de documents limités aux projets
+Built in (always scoped),Intégrés (toujours limités)
+Records Without a Project,Enregistrements sans projet
+Document Type,Type de document
+Rules,Règles
+Visible,Visible
+Why it is built in,Pourquoi il est intégré
+These document types are scoped in code and can't be changed here.,Ces types de documents sont limités dans le code et ne peuvent pas être modifiés ici.
+Row {0}: {1} is already in the list.,Ligne {0} : {1} est déjà dans la liste.
+Row {0}: {1},Ligne {0} : {1}
+{0} is a standard rule: disable it instead of removing it.,{0} est une règle standard : désactivez-la au lieu de la supprimer.
+A standard rule's document type cannot be changed.,Le type de document d’une règle standard ne peut pas être modifié.
+{0} is not a document type.,{0} n’est pas un type de document.
+"{0} is a child table, single or virtual document type.",{0} est une table enfant ou un type de document unique ou virtuel.
+{0} is already scoped by BuildSuite (built in).,{0} est déjà limité par BuildSuite (intégré).
+{0} already has its own permission rules.,{0} a déjà ses propres règles d’autorisation.
+{0} has no Project field linking to Project.,{0} n’a pas de champ Projet lié à Projet.
+Only an administrator can change project scope settings.,Seul un administrateur peut modifier les paramètres de périmètre des projets.
+its item rows carry a project too,ses lignes d’articles portent aussi un projet
+it is reached through other documents,il est atteint via d’autres documents
+other scoping passes through it,d’autres limitations passent par lui
+scoped in code,limité dans le code
+{0}: {1} now see only their projects' records.,{0} : {1} ne voient désormais que les enregistrements de leurs projets.
+Who is narrowed,Qui est restreint
 Project Type,Type de projet
 Project budget (₹),Budget du projet (₹)
 Project category,Catégorie de projet
