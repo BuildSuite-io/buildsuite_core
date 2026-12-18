@@ -3032,8 +3032,6 @@ users,المستخدمون
 {0} saved,تم حفظ {0}
 {0} shortcuts,{0} اختصار
 {0} template,قالب {0}
-{0} workspace,{0} مساحة عمل
-{0} workspaces,{0} مساحة عمل
 — No linked asset —,— لا يوجد أصل مرتبط —
 — None —,— لا شيء —
 — not linked —,— غير مرتبط —
@@ -3933,7 +3931,6 @@ You may not read material requests.,لا يُسمح لك بقراءة طلبات
 {0} in stock,{0} في المخزون
 {0} of {1} match,{0} من {1} مطابق
 {0} {1} available,{0} {1} متاح
-{0} · raised {1},{0} · قُدّم {1}
 Back to home,العودة إلى الرئيسية
 Current,الحالي
 Due {0},الاستحقاق {0}
@@ -4482,90 +4479,10 @@ brings it into this report.,يُدخله في هذا التقرير.
 Link advance,ربط دفعة مقدّمة
 Unadjusted advances received from,الدفعات المقدّمة غير المسوّاة المستلمة من
 Company currency,عملة الشركة
-{0} · Books & ledgers,{0} · الدفاتر والسجلات
-Financial position,المركز المالي
-{0} vendor payments pending,مدفوعات موردين معلّقة: {0}
-Pending vendor payments,مدفوعات الموردين المعلّقة
-due in {0}d,مستحق خلال {0} يوم
-Your workspaces,مساحات عملك
-{0} · System overview,{0} · نظرة عامة على النظام
-All systems,جميع الأنظمة
-{0} users,المستخدمون: {0}
-{0} projects,المشاريع: {0}
-Recent activity,النشاط الأخير
-Last 5 events from the store,آخر 5 أحداث من المخزن
-System health,سلامة النظام
-{0} · Portfolio overview,{0} · نظرة عامة على المحفظة
-Avg variance,متوسط الانحراف
-"behind plan, schedule basis",متأخر عن الخطة، على أساس الجدول الزمني
-"ahead of plan, schedule basis",متقدم على الخطة، على أساس الجدول الزمني
-Open SCOs · value,أوامر تغيير النطاق المفتوحة · القيمة
-{0} pending decisions,قرارات معلّقة: {0}
-{0}{1}% variance,انحراف {0}{1}%
-No projects yet ·,لا توجد مشاريع بعد ·
 Create one,أنشئ واحدًا
-Top risks,أبرز المخاطر
 Schedule · cost · decisions,الجدول الزمني · التكلفة · القرارات
-No critical risks detected,لم تُرصد مخاطر حرجة
-"Schedule, cost, and decisions all within tolerance.",الجدول الزمني والتكلفة والقرارات كلها ضمن حدود التسامح.
-High-value approvals,الاعتمادات عالية القيمة
-SCO impact > {0}10 L,أثر أمر تغيير النطاق > {0}10 L
-No high-value approvals pending.,لا توجد اعتمادات عالية القيمة معلّقة.
-{0} · Estimating desk,{0} · مكتب التقدير
-BOQs to estimate this week,جداول الكميات المطلوب تقديرها هذا الأسبوع
-{0} draft BOQ,مسودات جداول الكميات: {0}
-{0} draft BOQs,مسودات جداول الكميات: {0}
-Active estimates,التقديرات النشطة
-Draft BOQs awaiting submission,مسودات جداول الكميات بانتظار التسجيل
-Tenders due,المناقصات المستحقة
-Avg win rate,متوسط نسبة الفوز
-Last 12 months,آخر 12 شهرًا
 Approved BOQs,جداول الكميات المعتمدة
-In execution as templates,قيد التنفيذ كقوالب
-Recent estimates,التقديرات الأخيرة
-No draft BOQs ·,لا توجد مسودات جداول كميات ·
-Open Estimation,فتح التقدير
-Combined planned value across shown drafts:,إجمالي القيمة المخططة للمسودات المعروضة:
-Logged in as,مسجّل الدخول باسم
-Detailed landing page coming in Phase 2.x.,صفحة الهبوط التفصيلية قادمة في المرحلة 2.x.
-"This is a stub. The next set of prompts will populate role-specific shortcuts, KPIs, and recent activity tuned to a {0}'s day.",هذه صفحة مؤقتة. ستملأ المجموعة التالية من التوجيهات الاختصارات الخاصة بالدور والمؤشرات الرئيسية والنشاط الأخير بما يناسب يوم {0}.
-{0} · People operations,{0} · عمليات الموظفين
-HR overview today,نظرة عامة على الموارد البشرية اليوم
-5 pending approvals,5 اعتمادات معلّقة
-Labour vs office staff,العمالة مقابل موظفي المكتب
-Two different populations. Office staff are managed in HR; site labour is managed in Workforce.,فئتان مختلفتان. يُدار موظفو المكتب في الموارد البشرية؛ وتُدار عمالة الموقع في القوى العاملة.
-{0} · My projects,{0} · مشاريعي
-{0} active project,المشاريع النشطة: {0}
-{0} active projects,المشاريع النشطة: {0}
-{0} pending approval,الاعتمادات المعلّقة: {0}
-{0} pending approvals,الاعتمادات المعلّقة: {0}
-{0} open task,المهام المفتوحة: {0}
-{0} open tasks,المهام المفتوحة: {0}
-{0} pending SCO,أوامر تغيير النطاق المعلّقة: {0}
-{0} pending SCOs,أوامر تغيير النطاق المعلّقة: {0}
-No projects assigned to you.,لا توجد مشاريع مسندة إليك.
-Pending approvals,الاعتمادات المعلّقة
-{0} · raised {1}d ago,{0} · صدر منذ {1} يوم
-No SCO approvals waiting on you.,لا توجد اعتمادات لأوامر تغيير النطاق بانتظارك.
-0 pending · Procurement (M4) — coming soon,0 معلّق · المشتريات (M4) — قريبًا
 Petty cash requests,طلبات النثرية
-0 pending · Project Finance (M8) — coming soon,0 معلّق · مالية المشاريع (M8) — قريبًا
-Today's critical tasks,المهام الحرجة اليوم
-Due {0} · {1} priority,مستحقة {0} · أولوية {1}
-No critical tasks · you're caught up.,لا توجد مهام حرجة · أنجزت كل شيء.
-"Good morning, {0}",صباح الخير، {0}
-Today's project,مشروع اليوم
-Today's quick actions,الإجراءات السريعة اليوم
-No open tasks assigned to you. Nice.,لا توجد مهام مفتوحة مسندة إليك. أحسنت.
-Alerts,التنبيهات
-All clear ✓,كل شيء على ما يرام ✓
-· No overdue tasks or behind-schedule work packages.,· لا توجد مهام متأخرة أو حزم عمل متأخرة عن الجدول.
-{0} · Site stores,{0} · مخازن الموقع
-Stock status today,حالة المخزون اليوم
-{0} GRN expected today,إيصالات استلام البضائع المتوقعة اليوم: {0}
-{0} GRNs expected today,إيصالات استلام البضائع المتوقعة اليوم: {0}
-Today's GRN list,قائمة إيصالات استلام البضائع اليوم
-{0} · expected {1},{0} · متوقع {1}
 Core edition,الإصدار الأساسي
 Go to,الانتقال إلى
 "Try a project, a person, a supplier, or a document number.",جرّب مشروعًا، أو شخصًا، أو مورّدًا، أو رقم مستند.
@@ -4576,7 +4493,6 @@ Enter to open,Enter للفتح
 Esc to close,Esc للإغلاق
 Open menu,فتح القائمة
 "Search anything — a project, a task, an order number...",ابحث عن أي شيء — مشروع، مهمة، رقم أمر...
-PROTOTYPE,نموذج أولي
 Browse all workspaces,تصفح جميع مساحات العمل
 Sell rate · +{0}% margin,سعر البيع · هامش +{0}%
 {0} — read-only · use,{0} — للقراءة فقط · استخدم

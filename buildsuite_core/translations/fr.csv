@@ -3032,8 +3032,6 @@ users,utilisateurs
 {0} saved,{0} enregistré
 {0} shortcuts,{0} raccourcis
 {0} template,modèle {0}
-{0} workspace,{0} espace de travail
-{0} workspaces,{0} espaces de travail
 — No linked asset —,— Aucune immobilisation liée —
 — None —,— Aucun —
 — not linked —,— non lié —
@@ -3933,7 +3931,6 @@ You may not read material requests.,Vous ne pouvez pas lire les demandes de mat�
 {0} in stock,{0} en stock
 {0} of {1} match,{0} sur {1} correspondent
 {0} {1} available,{0} {1} disponible(s)
-{0} · raised {1},{0} · créée le {1}
 Back to home,Retour à l'accueil
 Current,Actuel
 Due {0},Échéance {0}
@@ -4486,90 +4483,10 @@ brings it into this report.,l’intègre à ce rapport.
 Link advance,Lier une avance
 Unadjusted advances received from,Avances non ajustées reçues de
 Company currency,Devise de la société
-{0} · Books & ledgers,{0} · Livres et grands livres
-Financial position,Situation financière
-{0} vendor payments pending,{0} paiements fournisseurs en attente
-Pending vendor payments,Paiements fournisseurs en attente
-due in {0}d,échéance dans {0} j
-Your workspaces,Vos espaces de travail
-{0} · System overview,{0} · Vue d’ensemble du système
-All systems,Tous les systèmes
-{0} users,{0} utilisateurs
-{0} projects,{0} projets
-Recent activity,Activité récente
-Last 5 events from the store,5 derniers événements du store
-System health,Santé du système
-{0} · Portfolio overview,{0} · Vue d’ensemble du portefeuille
-Avg variance,Écart moyen
-"behind plan, schedule basis","en retard sur le plan, base planning"
-"ahead of plan, schedule basis","en avance sur le plan, base planning"
-Open SCOs · value,OM ouverts · valeur
-{0} pending decisions,{0} décisions en attente
-{0}{1}% variance,{0}{1} % d’écart
-No projects yet ·,Aucun projet pour l’instant ·
 Create one,En créer un
-Top risks,Principaux risques
 Schedule · cost · decisions,Planning · coût · décisions
-No critical risks detected,Aucun risque critique détecté
-"Schedule, cost, and decisions all within tolerance.","Planning, coût et décisions dans les tolérances."
-High-value approvals,Approbations de forte valeur
-SCO impact > {0}10 L,Impact OM > {0}10 L
-No high-value approvals pending.,Aucune approbation de forte valeur en attente.
-{0} · Estimating desk,{0} · Bureau d’estimation
-BOQs to estimate this week,Devis quantitatifs à estimer cette semaine
-{0} draft BOQ,{0} devis quantitatif en brouillon
-{0} draft BOQs,{0} devis quantitatifs en brouillon
-Active estimates,Estimations actives
-Draft BOQs awaiting submission,Devis quantitatifs en brouillon en attente de soumission
-Tenders due,Soumissions à rendre
-Avg win rate,Taux de succès moyen
-Last 12 months,12 derniers mois
 Approved BOQs,Devis quantitatifs approuvés
-In execution as templates,En exécution comme modèles
-Recent estimates,Estimations récentes
-No draft BOQs ·,Aucun devis quantitatif en brouillon ·
-Open Estimation,Ouvrir Estimation
-Combined planned value across shown drafts:,Valeur planifiée cumulée des brouillons affichés :
-Logged in as,Connecté en tant que
-Detailed landing page coming in Phase 2.x.,Page d’accueil détaillée prévue en phase 2.x.
-"This is a stub. The next set of prompts will populate role-specific shortcuts, KPIs, and recent activity tuned to a {0}'s day.","Ceci est une ébauche. La prochaine série d’invites ajoutera des raccourcis, KPI et activités récentes propres au rôle, adaptés à la journée d’un {0}."
-{0} · People operations,{0} · Opérations RH
-HR overview today,Aperçu RH du jour
-5 pending approvals,5 approbations en attente
-Labour vs office staff,Main-d’œuvre vs personnel de bureau
-Two different populations. Office staff are managed in HR; site labour is managed in Workforce.,Deux populations différentes. Le personnel de bureau est géré dans RH ; la main-d’œuvre de chantier dans Main-d'œuvre.
-{0} · My projects,{0} · Mes projets
-{0} active project,{0} projet actif
-{0} active projects,{0} projets actifs
-{0} pending approval,{0} approbation en attente
-{0} pending approvals,{0} approbations en attente
-{0} open task,{0} tâche ouverte
-{0} open tasks,{0} tâches ouvertes
-{0} pending SCO,{0} OM en attente
-{0} pending SCOs,{0} OM en attente
-No projects assigned to you.,Aucun projet ne vous est attribué.
-Pending approvals,Approbations en attente
-{0} · raised {1}d ago,{0} · créé il y a {1} j
-No SCO approvals waiting on you.,Aucune approbation d’OM ne vous attend.
-0 pending · Procurement (M4) — coming soon,0 en attente · Approvisionnement (M4) — bientôt disponible
 Petty cash requests,Demandes de petite caisse
-0 pending · Project Finance (M8) — coming soon,0 en attente · Finance de projet (M8) — bientôt disponible
-Today's critical tasks,Tâches critiques du jour
-Due {0} · {1} priority,Échéance {0} · priorité {1}
-No critical tasks · you're caught up.,Aucune tâche critique · vous êtes à jour.
-"Good morning, {0}","Bonjour, {0}"
-Today's project,Projet du jour
-Today's quick actions,Actions rapides du jour
-No open tasks assigned to you. Nice.,Aucune tâche ouverte ne vous est attribuée. Bien joué.
-Alerts,Alertes
-All clear ✓,Tout est en ordre ✓
-· No overdue tasks or behind-schedule work packages.,· Aucune tâche en retard ni lot de travaux en retard sur le planning.
-{0} · Site stores,{0} · Magasins de chantier
-Stock status today,État du stock aujourd’hui
-{0} GRN expected today,{0} réception attendue aujourd’hui
-{0} GRNs expected today,{0} réceptions attendues aujourd’hui
-Today's GRN list,Réceptions du jour
-{0} · expected {1},{0} · attendu {1}
 Core edition,Édition Core
 Go to,Aller à
 "Try a project, a person, a supplier, or a document number.","Essayez un projet, une personne, un fournisseur ou un numéro de document."
@@ -4580,7 +4497,6 @@ Enter to open,Entrée pour ouvrir
 Esc to close,Échap pour fermer
 Open menu,Ouvrir le menu
 "Search anything — a project, a task, an order number...","Recherchez n’importe quoi — un projet, une tâche, un numéro de commande..."
-PROTOTYPE,PROTOTYPE
 Browse all workspaces,Parcourir tous les espaces de travail
 Sell rate · +{0}% margin,Tarif de vente · +{0} % de marge
 {0} — read-only · use,{0} — lecture seule · utilisez
