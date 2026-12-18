@@ -1,6 +1,7 @@
 <script setup>
 // "Tasks in this stage": the stage's task rows with their planned dates, an inline planned
 // progress (%) input and the task's current status, plus the Add/Remove Tasks button.
+import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import { __ } from "@/utils/translate";
 import StatusBadge from "@/components/StatusBadge.vue";
@@ -12,7 +13,8 @@ const props = defineProps({
 	stage: { type: Object, required: true },
 	// { task id: { name, status, progress } } — the project's tasks, loaded by the page.
 	tasksById: { type: Object, default: () => ({}) },
-	// SAW-011 — an Approved stage's task list and planned quantities are read-only.
+	// SAW-011 — an Approved, Rejected or Cancelled stage's task list and planned
+	// quantities are read-only.
 	tasksLocked: { type: Boolean, default: false },
 	saving: { type: Boolean, default: false },
 	// { row id: qty } typed but not yet reloaded (the page saves them debounced).
@@ -24,6 +26,14 @@ const emit = defineEmits(["open-picker", "qty-change"]);
 // DocPerm capability gate (separate from the workflow/role gate) — ANDed into the
 // task-list controls.
 const { canEdit: canEditPerm } = usePermissions();
+
+// Why the task list is read-only, named after the stage's state.
+const lockedLabel = computed(() => {
+	const state = props.stage.workflowState;
+	if (state === "Rejected") return __("Locked — stage is rejected");
+	if (state === "Cancelled") return __("Locked — stage is cancelled");
+	return __("Locked — stage is approved");
+});
 
 function taskName(id) {
 	return props.tasksById[id]?.name || id;
@@ -46,7 +56,7 @@ function taskStatus(id) {
 					{{ (stage.stagePlanningTasks || []).length === 1 ? __("task") : __("tasks") }}
 				</span>
 				<span v-if="tasksLocked" class="text-[11px] text-ink-400 italic">{{
-					__("Locked — stage is approved")
+					lockedLabel
 				}}</span>
 				<button
 					v-else-if="canEditPerm('stagePlanning')"

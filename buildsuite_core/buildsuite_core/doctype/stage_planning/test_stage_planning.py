@@ -125,6 +125,37 @@ class TestStagePlanning(BuildSuiteTestCase):
 		st.stage_planning_tasks[0].planned_qty = 50
 		self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
 
+	def test_rejected_and_cancelled_stage_tasks_are_locked(self):
+		"""A Rejected or Cancelled stage is a final record: the transitions into
+		those states go through, but its task list can't change afterwards."""
+		p = self._make_project()
+		t = self._make_task(p.name)
+		t2 = self._make_task(p.name)
+
+		rejected = self._make_stage(p.name, task=t.name)
+		apply_workflow(rejected, "Submit for Approval")
+		reject_stage_planning(rejected.name, "Scope is wrong")
+		cancelled = self._make_stage(p.name, task=t.name)
+		self._approve(cancelled)
+		apply_workflow(cancelled, "Cancel")
+
+		for name, state in ((rejected.name, "Rejected"), (cancelled.name, "Cancelled")):
+			st = frappe.get_doc("Stage Planning", name)
+			self.assertEqual(st.workflow_state, state)
+			st.stage_planning_tasks[0].planned_qty = 50
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+			st = frappe.get_doc("Stage Planning", name)
+			st.append("stage_planning_tasks", {"task": t2.name, "planned_qty": 10, "qty_unit": "%"})
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+			st = frappe.get_doc("Stage Planning", name)
+			st.set("stage_planning_tasks", [])
+			self.assertRaises(frappe.ValidationError, lambda: st.save(ignore_permissions=True))
+
+		# The revise copy of the rejected stage is still made and is editable.
+		copy = frappe.get_doc("Stage Planning", revise_stage_planning(rejected.name)["name"])
+		copy.stage_planning_tasks[0].planned_qty = 50
+		copy.save(ignore_permissions=True)  # must not raise
+
 	def test_approved_to_draft_allows_task_change(self):
 		"""SAW-011 — Revise (Approved -> Draft) reopens editing."""
 		p = self._make_project()

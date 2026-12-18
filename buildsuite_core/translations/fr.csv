@@ -1863,6 +1863,8 @@ Loading scope change order…,Chargement de l’ordre de modification…
 Locked after create — move tasks instead of reparenting a stage.,Verrouillé après création — déplacez les tâches plutôt que de rattacher une étape ailleurs.
 Locked after create — moving a work package across projects isn't supported.,Verrouillé après création — déplacer un lot de travaux entre projets n’est pas pris en charge.
 Locked — stage is approved,Verrouillé — l’étape est approuvée
+Locked — stage is rejected,Verrouillé — l’étape est rejetée
+Locked — stage is cancelled,Verrouillé — l’étape est annulée
 Logged,Enregistré
 Mark complete,Marquer terminé
 Material planned-vs-actual cost (from this stage's BOQ lines) will appear here once Estimation / BOQ is available.,Le coût planifié vs réel des matériaux (d’après les lignes de devis de cette étape) apparaîtra ici une fois l’Estimation / le devis disponible.
@@ -5780,6 +5782,7 @@ Milestones must add up to 100%. They add up to {0}%.,Les jalons doivent totalise
 Salary Structure Assignment not found for {0} as on {1}.,Affectation de structure salariale introuvable pour {0} au {1}.
 Salary Structure {0} evaluates to a net of zero. ,La structure salariale {0} donne un net de zéro. 
 An approved stage is locked. Revise it back to Draft to ,Une étape approuvée est verrouillée. Révisez-la pour la remettre en brouillon afin de 
+A rejected or cancelled stage is locked. Its tasks and planned quantities can't change.,Une étape rejetée ou annulée est verrouillée. Ses tâches et quantités prévues ne peuvent pas être modifiées.
 A rejection reason is required to reject this stage.,Un motif de rejet est requis pour rejeter cette étape.
 Submitted for approval,Soumis pour approbation
 Revised — reopened to Draft,Révisé — rouvert en brouillon

@@ -204,4 +204,18 @@ describe("Stage Planning detail", () => {
 			.should("contain", "Use Revise afterwards to make a corrected copy.")
 			.and("not.contain", "cannot be revised");
 	});
+
+	// A Rejected or Cancelled stage is a final record: its task list is read-only, like an
+	// Approved one.
+	it("shows the task list read-only on a Rejected or Cancelled stage", () => {
+		[
+			["Rejected", "Locked — stage is rejected"],
+			["Cancelled", "Locked — stage is cancelled"],
+		].forEach(([state, label]) => {
+			openStage("pm", stageDoc({ workflow_state: state, reject_reason: "Scope is wrong" }));
+			cy.contains(label).should("be.visible");
+			cy.contains("button", "Add/Remove Tasks").should("not.exist");
+			cy.get('input[type="number"]').should("have.length", 2).and("be.disabled");
+		});
+	});
 });

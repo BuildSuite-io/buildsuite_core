@@ -89,7 +89,11 @@ export function useStageWorkflow(stage, userRoles) {
 
 	// SAW-011 — once Approved, the task list + planned quantities are locked for
 	// everyone (the Add/Remove control and the inline qty inputs go read-only).
-	const tasksLocked = computed(() => stage.value?.workflowState === "Approved");
+	// Rejected and Cancelled stages are final records and locked the same way;
+	// the server refuses task changes in all three states.
+	const tasksLocked = computed(() =>
+		["Approved", "Rejected", "Cancelled"].includes(stage.value?.workflowState)
+	);
 
 	// Confirmation copy per workflow action — mirrors the prototype's stage dialogs
 	// so Submit / Approve / Revise / Cancel all ask before they act.

@@ -47,18 +47,27 @@ class StagePlanning(Document):
 		# (Approved -> Draft), which changes workflow_state and so isn't blocked
 		# here. Editing a Rejected stage is no longer auto-flipped to Draft
 		# (SAW-006) — the frontend clones it via revise_stage_planning() instead.
+		# Rejected and Cancelled stages are final records: their task list is
+		# locked too. Only a change made while the stored state stays the same is
+		# refused, so the workflow transitions into those states still go through.
 		if not self.is_new():
 			before = self.get_doc_before_save()
 			if (
 				before
-				and before.workflow_state == "Approved"
-				and self.workflow_state == "Approved"
+				and before.workflow_state in ("Approved", "Rejected", "Cancelled")
+				and self.workflow_state == before.workflow_state
 				and self._stage_tasks_changed(before)
 			):
+				if before.workflow_state == "Approved":
+					frappe.throw(
+						_(
+							"An approved stage is locked. Revise it back to Draft to "
+							"change tasks or planned quantities."
+						)
+					)
 				frappe.throw(
 					_(
-						"An approved stage is locked. Revise it back to Draft to "
-						"change tasks or planned quantities."
+						"A rejected or cancelled stage is locked. Its tasks and planned quantities can't change."
 					)
 				)
 
