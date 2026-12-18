@@ -42,7 +42,7 @@ import {
 	setViewWrapper,
 } from "@/sdk/registry";
 
-export const SDK_VERSION = "1.12"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute; 1.8: BOQ page slots, BOQ backend hooks; 1.9: workspace shortcut + override hooks; 1.10: workspace page slots; 1.11: workflow notifications on an app's own document types (Python); 1.12: My Work slots with persona and home kind
+export const SDK_VERSION = "1.13"; // 1.1: views.override/wrap, doctype().on, form slots; 1.2: settings.addTile, useExtensionFields; 1.3: doctype().on({ listColumns }); 1.4: site-level customisations; 1.5: section anchors, detail anchors, shared runtime for built extensions; 1.6: field rules, field anchors, field-level errors, form scopes, list sorting / preset filters / more lists; 1.7: nav.add / nav.setGroupTitle, the shell.overlay slot, utils.recordRoute; 1.8: BOQ page slots, BOQ backend hooks; 1.9: workspace shortcut + override hooks; 1.10: workspace page slots; 1.11: workflow notifications on an app's own document types (Python); 1.12: My Work slots with persona and home kind; 1.13: generic workspace page
 
 /** The parts every extension shares, the same for all of them. Also published as
  *  globalThis.__buildsuite before extensions load, so an extension built with its own bundler

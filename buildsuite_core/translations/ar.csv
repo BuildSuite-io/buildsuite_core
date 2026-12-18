@@ -2988,6 +2988,7 @@ What this persona is for,الغرض من هذا الملف الوظيفي
 Work Package label,تسمية حزمة العمل
 Workflows,مسارات سير العمل
 Workspace,مساحة العمل
+This workspace is not available.,مساحة العمل هذه غير متاحة.
 Workspace Setting,إعداد مساحة العمل
 "Shortcuts, reports and records on each workspace page",الاختصارات والتقارير والسجلات في كل صفحة من صفحات مساحة العمل
 Shortcuts,الاختصارات
@@ -4335,6 +4336,7 @@ Required access,الوصول المطلوب
 System Manager role,دور System Manager
 Your roles,أدوارك
 Go to Home,الانتقال إلى الرئيسية
+Go to My Work,الانتقال إلى أعمالي
 Open Frappe Desk,فتح Frappe Desk
 not found.,غير موجود.
 to make changes,لإجراء التغييرات

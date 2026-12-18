@@ -767,7 +767,8 @@ export const useDataStore = defineStore("data", {
 					slug: w.slug,
 					name: w.label,
 					icon: w.icon,
-					to: w.route,
+					// No route of its own: the generic workspace page (router: "workspace").
+					to: w.route || `/workspaces/${w.slug}`,
 					// An installed app moved this workspace's landing page (buildsuite_workspace_overrides).
 					routeOverridden: !!w.route_overridden,
 					defaultRoute: w.default_route || w.route,

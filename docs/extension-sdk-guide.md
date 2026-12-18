@@ -38,6 +38,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Hide a BuildSuite workspace, or send its landing page to your own route (1.9) | hook `buildsuite_workspace_overrides` |
 | Add a widget to a workspace page (1.10) | `sdk.slots.add("workspaces.top" \| "workspace.<slug>.top" \| ".shortcuts.after" \| ".bottom", Component)`: see "Slots on the workspace pages" |
 | Team-scoped workflow notifications on your own document types (1.11) | `doc_events` → `on_change` → `buildsuite_core.sdk.workflow.notify_on_workflow_change`: see "Workflow notifications on your document types" |
+| Add a workspace without writing its page (1.13) | a BuildSuite Workspace record with no route: see "A workspace without a page of its own" |
 | Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
 
@@ -504,4 +505,21 @@ Each component gets the props `{ horizon, persona, homeKind }`: the open tab (`t
     });
 
 `page.app-home.top` / `.bottom` (every page has them) still work and sit outside My Work's layout.
+
+## A workspace without a page of its own (SDK 1.13)
+
+Your app can add a workspace without writing its landing page. Ship a **BuildSuite Workspace**
+record (a fixture or a patch: slug, label, sort order, the roles that see it) and leave **Route**
+empty. The workspace then opens Core's generic workspace page at `/workspaces/<slug>`, which shows:
+
+- the label and description from the record;
+- its shortcuts (add them with the `buildsuite_workspace_shortcuts` hook, or a site adds them in
+  Workspace Setting), its Records and its Reports groups (Workspace Setting);
+- the workspace slots `workspaces.top`, `workspace.<slug>.top`, `workspace.<slug>.shortcuts.after`
+  and `workspace.<slug>.bottom`, for your own widgets.
+
+A route the app has no page for (for example `/pioneer-budget`, set before your page exists) opens
+the same page, and the side panel lists the workspace instead of hiding it. When you later add a
+page at that route (`sdk.routes.add`), it takes over, and `/workspaces/<slug>` sends people to it.
+As on every workspace, only users whose roles are on the record see it.
 
