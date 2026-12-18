@@ -107,10 +107,16 @@ class TestReviewThresholds(BuildSuiteTestCase):
 		self.assertEqual(review.review_threshold("review_rate_tolerance"), 0.075)
 		self.assertEqual(review.review_threshold("review_scope_change_share"), 0.12)
 
-	def test_settings_screen_empty_value_means_the_default(self):
-		core_settings.set_review_thresholds(review_rate_tolerance=None, review_scope_change_share=0)
+	def test_settings_screen_zero_means_the_default(self):
+		core_settings.set_review_thresholds(review_rate_tolerance=0, review_scope_change_share=0)
 		self.assertEqual(review.review_threshold("review_rate_tolerance"), 0.05)
 		self.assertEqual(review.review_threshold("review_scope_change_share"), 0.05)
+
+	def test_settings_screen_keeps_a_threshold_left_out(self):
+		core_settings.set_review_thresholds(review_rate_tolerance=8, review_scope_change_share=9)
+		core_settings.set_review_thresholds(review_scope_change_share=11)
+		self.assertEqual(frappe.db.get_single_value(SETTINGS, "review_rate_tolerance"), 8)
+		self.assertEqual(frappe.db.get_single_value(SETTINGS, "review_scope_change_share"), 11)
 
 	def test_negative_threshold_is_refused_in_the_doctype(self):
 		# The doctype's validate refuses it, so Desk and the settings screen share the rule.

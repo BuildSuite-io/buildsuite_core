@@ -74,12 +74,14 @@ def get_core_settings():
 def set_review_thresholds(
 	review_rate_tolerance: float | None = None, review_scope_change_share: float | None = None
 ):
-	"""Set the Review thresholds (%), administrator only. The doctype's validate checks them,
-	as it does when they are edited in Desk; empty or 0 means the 5% default."""
+	"""Set the Review thresholds (%), administrator only. A threshold left out is kept; 0 means
+	the 5% default. The doctype's validate checks them, as it does when they are edited in Desk."""
 	_require_admin()
 	doc = frappe.get_single(SETTINGS)
-	doc.review_rate_tolerance = flt(review_rate_tolerance)
-	doc.review_scope_change_share = flt(review_scope_change_share)
+	if review_rate_tolerance is not None:
+		doc.review_rate_tolerance = flt(review_rate_tolerance)
+	if review_scope_change_share is not None:
+		doc.review_scope_change_share = flt(review_scope_change_share)
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return {"review_thresholds": {f: flt(doc.get(f)) for f in REVIEW_THRESHOLD_FIELDS}}
