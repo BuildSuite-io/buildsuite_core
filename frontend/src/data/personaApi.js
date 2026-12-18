@@ -37,6 +37,22 @@ export const PROJECT_VISIBILITY_OPTIONS = [
 ];
 export const DEFAULT_PROJECT_VISIBILITY = "Team projects only";
 
+// Persona.document_visibility — which projects' documents (orders, receipts, requests, work
+// orders, bills, invoices) the persona's users see (permissions/project.document_visibility).
+export const DOCUMENT_VISIBILITY_OPTIONS = [
+	{
+		value: "Follow project visibility",
+		label: "Follow project visibility",
+		hint: "The documents of the projects they see.",
+	},
+	{
+		value: "All projects' documents",
+		label: "All projects' documents",
+		hint: "Every project's documents, even when they see only their team's projects.",
+	},
+];
+export const DEFAULT_DOCUMENT_VISIBILITY = "Follow project visibility";
+
 export const listPersonas = () => call("list_personas");
 export const getPersona = (name) => call("get_persona", { name });
 export const listAssignableRoles = () => call("list_assignable_roles");

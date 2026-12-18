@@ -172,7 +172,7 @@ separate names, so neither caller changes.
 | Item Group and Warehouse owners / Stock Entry owners | `STOCK_OWNER_ROLES` / `STOCK_ENTRY_OWNER_ROLES` (same members, another order) | tuple |
 | Every Stock Entry purpose (ERPNext stock roles) | `STOCK_UNRESTRICTED_ROLES` | set |
 | The stock reports | `STOCK_REPORT_ROLES` (one object: `setup` finds those anchors with `is`) | tuple |
-| Procurement and finance documents seen company-wide | `COMPANY_WIDE_DOCUMENT_ROLES` | tuple |
+| Procurement and finance documents seen company-wide, for a user with no persona or holding one on top of their persona (`permissions/project.document_visibility`) | `COMPANY_WIDE_DOCUMENT_ROLES` | tuple |
 | The old opt-in Purchase Order Approval's roles (a patch reads them) | `LEGACY_PURCHASE_ORDER_ROLES` | list |
 | Subcontract, Measurement Book, Subcontractor Bill / Work Order | `SUBCONTRACT_FULL_ROLES`, `SUBCONTRACT_READ_ROLES`, `MB_FULL_ROLES`, `BILL_FULL_ROLES` | tuple |
 | Mobile app: Field Attendance creators / every persona but the BSA | `MOBILE_FIELD_ATT_ROLES` / `MOBILE_ALL_ROLES` | tuple |

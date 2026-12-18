@@ -5333,6 +5333,12 @@ No clauses for {0} yet.,لا توجد بنود لـ {0} بعد.
 Project access,الوصول إلى المشاريع
 Project visibility,ظهور المشاريع
 "Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.",ينطبق على المشاريع ومهامها وحزم العمل وقيود الإنجاز وخطط المراحل. يرى دور System Manager جميع المشاريع دائمًا.
+Document visibility,ظهور المستندات
+Follow project visibility,اتباع ظهور المشاريع
+All projects' documents,مستندات جميع المشاريع
+The documents of the projects they see.,مستندات المشاريع التي يرونها.
+"Every project's documents, even when they see only their team's projects.",مستندات كل مشروع، حتى عندما لا يرون سوى مشاريع فريقهم.
+"Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.",ينطبق على أوامر الشراء والاستلامات وطلبات المواد وأوامر العمل وفواتير الموردين والفواتير. تبقى صلاحيات الأدوار هي التي تحدد ما يمكنهم فتحه وفعله.
 Workflow notifications follow the project team,إشعارات سير العمل تتبع فريق المشروع
 "For workflows marked ""Team-scoped notifications"": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected.","لسير العمل المعلَّم بـ ""Team-scoped notifications"": يُبلَّغ مستخدمو هذا الملف الوظيفي بالخطوة التالية لسير عمل المستند فقط عندما يكونون ضمن فريق مشروعه (إذا كان للمشروع فريق). أوقف هذا الخيار للملف الوظيفي الذي يشرف على جميع المشاريع. لا يتأثر سير العمل الآخر."
 Set up app data?,إعداد بيانات التطبيق؟

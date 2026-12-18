@@ -28,16 +28,22 @@ Users who see every project (Administrator, System Manager, an "All projects" pe
 added to a team" persona not on a team) and portal (website) users are never narrowed. A record not
 saved yet is left to the DocPerms.
 
-Three carve-outs (`project_scope.MAINTAINER_ROLES`, `COMPANY_WIDE_ROLES`, `PICKER_ROLES`), as the
-client decided on 2026-12-16:
+Three carve-outs (`project_scope.MAINTAINER_ROLES`, `COMPANY_WIDE_DOCTYPES` with the persona's
+Document visibility, `PICKER_ROLES`), as the client decided on 2026-12-16:
 
 - **Maintainers** of a party master see all of it, and everything reached through it (its
   addresses and contacts): Supplier: Administrator, Director, Procurement Officer, Accountant;
   Customer: Administrator, Director, Accountant. They create the party a new order, bill or
   project goes to before it reaches any project.
-- **Company-wide roles** (Administrator, Director, Procurement Officer, Accountant) see every
-  Purchase Order, Purchase Receipt, Material Request, Subcontractor Work Order, Purchase Invoice
-  and Sales Invoice, whatever their persona's project visibility.
+- **Every project's documents**: a user whose persona's **Document visibility** is "All projects'
+  documents" sees every Purchase Order, Purchase Receipt, Material Request, Subcontractor Work
+  Order, Purchase Invoice and Sales Invoice, whatever their persona's project visibility
+  (`permissions/project.document_visibility`). Seeded for the Director, the two admin personas, the
+  Procurement Officer and the Accountant (patch `seed_persona_document_visibility` gives each
+  existing persona what its users saw). A user with no persona, or holding a company-wide role
+  (`COMPANY_WIDE_DOCUMENT_ROLES`) that their persona does not grant, still sees them all by role.
+  The older Purchase Order hook (`permissions/purchase_order.is_po_scoped`) follows the same
+  setting.
 - **Pickers** see the whole list but nothing further: Supplier: Site Engineer, Foreman, Store
   Keeper (a delivery with no purchase order in BuildSuite Field), PM and QS (they raise and edit
   orders and work orders to any supplier or subcontractor); Customer: PM (a new project's client).
@@ -136,8 +142,8 @@ None left. The four rows below were removed by the project scope registry; kept 
 The project scope registry follows `_is_scoped` below, so the "until added to a team" gap applies to
 it as well. Inside it, the master maintainers (Supplier: Administrator, Director, Procurement
 Officer, Accountant; Customer: Administrator, Director, Accountant) see the whole party master and
-its addresses and contacts (`project_scope.MAINTAINER_ROLES`), the company-wide roles see every
-procurement and finance document (`COMPANY_WIDE_ROLES`), and the pickers (site team, PM, QS; PM for
+its addresses and contacts (`project_scope.MAINTAINER_ROLES`), personas whose Document visibility is
+"All projects' documents" see every procurement and finance document (`COMPANY_WIDE_DOCTYPES`), and the pickers (site team, PM, QS; PM for
 customers) see the whole list without reaching further (`PICKER_ROLES`).
 
 

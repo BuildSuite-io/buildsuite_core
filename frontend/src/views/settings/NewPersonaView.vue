@@ -11,6 +11,8 @@ import {
 	listAssignableRoles,
 	PROJECT_VISIBILITY_OPTIONS,
 	DEFAULT_PROJECT_VISIBILITY,
+	DOCUMENT_VISIBILITY_OPTIONS,
+	DEFAULT_DOCUMENT_VISIBILITY,
 } from "@/data/personaApi";
 import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -35,11 +37,14 @@ const form = reactive({
 	// New personas start team-scoped — the safe default; widen it here if this persona should
 	// see more.
 	projectVisibility: DEFAULT_PROJECT_VISIBILITY,
+	documentVisibility: DEFAULT_DOCUMENT_VISIBILITY,
 	// On for a persona scoped to its teams' projects (the seed default), off for "All projects".
 	teamScopedNotifications: true,
 });
 const visibilityHint = () =>
 	__(PROJECT_VISIBILITY_OPTIONS.find((o) => o.value === form.projectVisibility)?.hint || "");
+const documentVisibilityHint = () =>
+	__(DOCUMENT_VISIBILITY_OPTIONS.find((o) => o.value === form.documentVisibility)?.hint || "");
 const errors = ref({});
 const saving = ref(false);
 const assignableRoles = ref([]);
@@ -64,6 +69,7 @@ async function save() {
 			sort_order: Number(form.sortOrder) || 0,
 			roles: form.roles,
 			project_visibility: form.projectVisibility,
+			document_visibility: form.documentVisibility,
 			team_scoped_notifications: form.teamScopedNotifications ? 1 : 0,
 		});
 		showToast(__("Persona created"));
@@ -176,6 +182,29 @@ onMounted(async () => {
 						>
 							<option
 								v-for="o in PROJECT_VISIBILITY_OPTIONS"
+								:key="o.value"
+								:value="o.value"
+							>
+								{{ __(o.label) }}
+							</option>
+						</DeskSelect>
+					</DeskField>
+					<DeskField
+						:label="__('Document visibility')"
+						:hint="
+							documentVisibilityHint() +
+							' ' +
+							__(
+								'Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.'
+							)
+						"
+					>
+						<DeskSelect
+							v-model="form.documentVisibility"
+							data-test="document-visibility"
+						>
+							<option
+								v-for="o in DOCUMENT_VISIBILITY_OPTIONS"
 								:key="o.value"
 								:value="o.value"
 							>

@@ -31,6 +31,7 @@ def _serialize(doc):
 		"sort_order": doc.sort_order,
 		"is_default": doc.is_default,
 		"project_visibility": doc.project_visibility,
+		"document_visibility": doc.get("document_visibility"),
 		"team_scoped_notifications": doc.get("team_scoped_notifications") or 0,
 		"roles": [r.role for r in doc.roles],
 	}
@@ -42,7 +43,15 @@ def list_personas():
 	_require_admin()
 	rows = frappe.get_all(
 		"Persona",
-		fields=["name", "persona_name", "slug", "enabled", "sort_order", "project_visibility"],
+		fields=[
+			"name",
+			"persona_name",
+			"slug",
+			"enabled",
+			"sort_order",
+			"project_visibility",
+			"document_visibility",
+		],
 		order_by="sort_order asc",
 	)
 	for row in rows:
@@ -92,6 +101,7 @@ def save_persona(
 	sort_order: int = 0,
 	roles: str | None = None,
 	project_visibility: str | None = None,
+	document_visibility: str | None = None,
 	team_scoped_notifications: int | str | None = None,
 ):
 	"""Create or update a persona. The persona_name is the record key and is only
@@ -119,6 +129,8 @@ def save_persona(
 	if project_visibility:
 		# The doctype's Select validation rejects anything that is not one of its options.
 		doc.project_visibility = project_visibility
+	if document_visibility:
+		doc.document_visibility = document_visibility
 	if team_scoped_notifications is not None:
 		doc.team_scoped_notifications = 1 if cint(team_scoped_notifications) else 0
 

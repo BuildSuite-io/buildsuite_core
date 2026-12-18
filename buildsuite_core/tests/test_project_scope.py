@@ -17,7 +17,11 @@ projects, for lists and records alike.
 - who sees the whole master (client decision, 2026-12-16): the maintainers (Administrator,
   Director, Procurement Officer, Accountant) see every supplier and its addresses and contacts; the
   PM, the QS and the site team see the whole supplier list but only their projects' addresses and
-  contacts; the company-wide roles see every purchase order.
+  contacts; the company-wide roles see every purchase order;
+- who sees every project's documents is the persona's Document visibility (seeded for the
+  Procurement Officer, Accountant, Director and admins); a company-wide role added on top of a
+  persona keeps it, and a user with no persona follows their roles; the seeding patch keeps what
+  each persona's users saw.
 
 The grants these use come from permissions.setup (install) and the grant_scoped_dependency_access
 patch (existing sites); setUp applies the patch inside the test's transaction."""
@@ -563,3 +567,135 @@ class TestWorkOrderReads(_ScopeBase):
 				self.assertEqual(listed, {ours.name})
 				frappe.set_user("Administrator")
 				self._assert_sees(user, "Subcontractor Work Order", [ours.name], [theirs.name])
+
+
+class TestDocumentVisibility(_ScopeBase):
+	"""Persona.document_visibility decides who sees every project's documents (orders, receipts,
+	requests, work orders, invoices), separately from the persona's project visibility."""
+
+	def setUp(self):
+		super().setUp()
+		supplier = self._supplier().name
+		self.ours = self._po(supplier, self.mine).name
+		self.other = self._po(supplier, self.theirs).name
+
+	def _set(self, persona, value):
+		doc = frappe.get_doc("Persona", persona)
+		doc.document_visibility = value
+		doc.save(ignore_permissions=True)
+
+	def _no_persona_user(self, role, project):
+		user = frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": f"docvis-{frappe.generate_hash(length=8)}@example.com",
+				"first_name": "Docvis",
+				"user_type": "System User",
+				"send_welcome_email": 0,
+			}
+		).insert(ignore_permissions=True)
+		user.add_roles(role)
+		self._team(project, user.name)
+		return user.name
+
+	def test_the_seeded_personas_keep_who_saw_every_document(self):
+		from buildsuite_core.permissions.project import ALL_DOCUMENTS, FOLLOW_PROJECTS, document_visibility
+
+		for persona, expected in (
+			("Procurement Officer", ALL_DOCUMENTS),
+			("Accountant", ALL_DOCUMENTS),
+			("Director / Owner", ALL_DOCUMENTS),
+			("Project Manager", FOLLOW_PROJECTS),
+			("Site Engineer", FOLLOW_PROJECTS),
+		):
+			with self.subTest(persona=persona):
+				self.assertEqual(document_visibility(self._user(persona, self.mine)), expected)
+
+	def test_all_projects_documents_shows_every_order_to_a_team_scoped_persona(self):
+		from buildsuite_core.permissions.project import ALL_DOCUMENTS
+
+		self._set("Site Engineer", ALL_DOCUMENTS)
+		engineer = self._user("Site Engineer", self.mine)
+		self._assert_sees(engineer, "Purchase Order", [self.ours, self.other], [])
+		# Projects themselves still follow project visibility.
+		frappe.set_user(engineer)
+		try:
+			self.assertEqual(
+				set(
+					frappe.get_list(
+						"Project", filters={"name": ["in", [self.mine, self.theirs]]}, pluck="name"
+					)
+				),
+				{self.mine},
+			)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_follow_project_visibility_narrows_a_company_wide_persona(self):
+		from buildsuite_core.permissions.project import FOLLOW_PROJECTS
+
+		self._set("Accountant", FOLLOW_PROJECTS)
+		accountant = self._user("Accountant", self.mine)
+		self._assert_sees(accountant, "Purchase Order", [self.ours], [self.other])
+
+	def test_a_company_wide_role_on_top_of_the_persona_keeps_every_document(self):
+		pm = self._user("Project Manager", self.mine)
+		frappe.get_doc("User", pm).add_roles("BuildSuite Accountant")
+		self._assert_sees(pm, "Purchase Order", [self.ours, self.other], [])
+
+	def test_with_no_persona_the_roles_decide(self):
+		accountant = self._no_persona_user("BuildSuite Accountant", self.mine)
+		self._assert_sees(accountant, "Purchase Order", [self.ours, self.other], [])
+		engineer = self._no_persona_user("BuildSuite Site Engineer", self.mine)
+		self._assert_sees(engineer, "Purchase Order", [self.ours], [self.other])
+
+	def test_the_patch_gives_each_persona_what_its_users_saw(self):
+		from buildsuite_core.permissions.project import ALL_DOCUMENTS, FOLLOW_PROJECTS
+
+		custom = {}
+		for label, role in (("Payables", "BuildSuite Accountant"), ("Checker", "BuildSuite Site Engineer")):
+			doc = frappe.get_doc(
+				{
+					"doctype": "Persona",
+					"persona_name": f"UAT Docvis {label} {frappe.generate_hash(length=4)}",
+					"slug": f"uat-docvis-{frappe.generate_hash(length=6)}",
+					"roles": [{"role": role}],
+				}
+			).insert(ignore_permissions=True)
+			custom[doc.name] = ALL_DOCUMENTS if role == "BuildSuite Accountant" else FOLLOW_PROJECTS
+		for persona in frappe.get_all("Persona", pluck="name"):
+			frappe.db.set_value("Persona", persona, "document_visibility", FOLLOW_PROJECTS)
+
+		patch = importlib.import_module("buildsuite_core.patches.seed_persona_document_visibility")
+		patch.execute()
+		patch.execute()  # idempotent
+
+		expected = {
+			"Accountant": ALL_DOCUMENTS,
+			"Procurement Officer": ALL_DOCUMENTS,
+			"Director / Owner": ALL_DOCUMENTS,
+			"BuildSuite Administrator": ALL_DOCUMENTS,
+			"Project Manager": FOLLOW_PROJECTS,
+			"Site Engineer": FOLLOW_PROJECTS,
+			**custom,
+		}
+		for persona, value in expected.items():
+			with self.subTest(persona=persona):
+				self.assertEqual(frappe.db.get_value("Persona", persona, "document_visibility"), value)
+
+	def test_the_persona_screen_reads_and_saves_it(self):
+		from buildsuite_core.api.persona import get_persona, list_personas, save_persona
+		from buildsuite_core.permissions.project import ALL_DOCUMENTS
+
+		current = get_persona("Quantity Surveyor")
+		saved = save_persona(
+			name="Quantity Surveyor",
+			enabled=current["enabled"],
+			sort_order=current["sort_order"],
+			roles=json.dumps(current["roles"]),
+			document_visibility=ALL_DOCUMENTS,
+		)
+		self.assertEqual(saved["document_visibility"], ALL_DOCUMENTS)
+		self.assertEqual(get_persona("Quantity Surveyor")["document_visibility"], ALL_DOCUMENTS)
+		listed = {p["name"]: p for p in list_personas()}
+		self.assertEqual(listed["Quantity Surveyor"]["document_visibility"], ALL_DOCUMENTS)

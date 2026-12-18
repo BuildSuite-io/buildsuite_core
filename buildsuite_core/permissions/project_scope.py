@@ -23,7 +23,8 @@ What a path reaches is visible when:
 	Company      always (a company's own address or contact)
 	Lead         the user may read Lead (only their own when their Lead right is "Only If Creator")
 	registered   its own paths say so (or the user maintains that master, MAINTAINER_ROLES, or
-	             holds a company-wide role for it, COMPANY_WIDE_ROLES)
+	             it is a project document, COMPANY_WIDE_DOCTYPES, and their persona's Document
+	             visibility is "All projects' documents", permissions.project.document_visibility)
 
 `unlinked` says what happens to a record whose project fields are all empty: HIDDEN, or VISIBLE
 (bills and invoices: overheads carry no project).
@@ -50,7 +51,6 @@ import frappe
 from buildsuite_core.permissions.roles import (
 	ACCOUNTANT,
 	BUILDSUITE_ADMINISTRATOR,
-	COMPANY_WIDE_DOCUMENT_ROLES,
 	DIRECTOR,
 	FOREMAN,
 	PM,
@@ -85,21 +85,19 @@ MAINTAINER_ROLES = {
 	),
 }
 
-# Procurement and finance documents the company-wide roles see whole, whatever their persona's
-# project visibility: the Procurement Officer runs every order, receipt and request, the Accountant
-# every bill and invoice, the Director and the admins everything. Others follow their projects.
-_COMPANY_WIDE = COMPANY_WIDE_DOCUMENT_ROLES
-COMPANY_WIDE_ROLES = {
-	doctype: _COMPANY_WIDE
-	for doctype in (
-		"Purchase Order",
-		"Purchase Receipt",
-		"Material Request",
-		"Subcontractor Work Order",
-		"Purchase Invoice",
-		"Sales Invoice",
-	)
-}
+# Procurement and finance documents: a user whose persona's Document visibility is "All projects'
+# documents" sees every one, whatever their project visibility (seeded for the Procurement Officer,
+# who runs every order, receipt and request, the Accountant, every bill and invoice, and the
+# Director and the admins; a user with no persona, by the company-wide roles,
+# permissions.project.document_visibility). Others follow their projects.
+COMPANY_WIDE_DOCTYPES = (
+	"Purchase Order",
+	"Purchase Receipt",
+	"Material Request",
+	"Subcontractor Work Order",
+	"Purchase Invoice",
+	"Sales Invoice",
+)
 
 # The roles that pick a party from the whole list see every record of it, but reach no further:
 # the party's addresses and contacts still follow their projects. The site team record a delivery
@@ -275,10 +273,12 @@ def _context(user):
 		return None
 	if not _is_scoped(user):
 		return None
+	from buildsuite_core.permissions.project import sees_every_projects_documents
+
 	roles = set(frappe.get_roles(user))
-	exempt = {
-		doctype for doctype, by in (*MAINTAINER_ROLES.items(), *COMPANY_WIDE_ROLES.items()) if roles & set(by)
-	}
+	exempt = {doctype for doctype, by in MAINTAINER_ROLES.items() if roles & set(by)}
+	if sees_every_projects_documents(user):
+		exempt.update(COMPANY_WIDE_DOCTYPES)
 	listed = {doctype for doctype, by in PICKER_ROLES.items() if roles & set(by)}
 	# (A picker's own list is unscoped; what it reaches still goes through the compiler below.)
 	return _Ctx(exempt, _lead_mode(user), listed)
@@ -538,7 +538,7 @@ def compile_all():
 	path whose field or doctype is not there."""
 	out = {}
 	for doctype in REGISTRY:
-		for exempt in ((), tuple(MAINTAINER_ROLES), (*MAINTAINER_ROLES, *COMPANY_WIDE_ROLES)):
+		for exempt in ((), tuple(MAINTAINER_ROLES), (*MAINTAINER_ROLES, *COMPANY_WIDE_DOCTYPES)):
 			for lead in ("all", "own", "none"):
 				out[(doctype, exempt, lead)] = _compiled(doctype, _Ctx(exempt, lead))
 	return out

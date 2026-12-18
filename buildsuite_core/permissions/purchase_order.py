@@ -11,7 +11,8 @@ projects", "All projects until added to a team", "Team projects only"): a scoped
 orders of the projects whose team they are on, and an order with no project is hidden from them
 (client decision, 2026-12-16; the QS since #586).
 
-The Procurement Officer, the Accountant, the Director and the admins read every order (company-wide).
+The Procurement Officer, the Accountant, the Director and the admins read every order (company-wide),
+and so does any user whose persona's Document visibility is "All projects' documents".
 A user is scoped only when ALL of their Purchase Order read comes from the scoped roles: someone who
 also holds a role with its own read keeps everything that role gives them. Like every has_permission
 hook, this only denies; it never grants beyond the DocPerm.
@@ -22,7 +23,7 @@ its own query with `scoped_projects` (frappe.get_all and SQL do not see the hook
 
 import frappe
 
-from buildsuite_core.permissions.project import _is_project_member, _is_scoped
+from buildsuite_core.permissions.project import _is_project_member, _is_scoped, sees_every_projects_documents
 from buildsuite_core.permissions.roles import PO_SCOPED_ROLES
 
 PURCHASE_ORDER = "Purchase Order"
@@ -51,9 +52,12 @@ def reads_only_through_scoped_roles(user: str | None = None) -> bool:
 
 
 def is_po_scoped(user: str | None = None) -> bool:
-	"""Whether `user` sees only their team projects' Purchase Orders."""
+	"""Whether `user` sees only their team projects' Purchase Orders. A persona whose Document
+	visibility is "All projects' documents" sees every order, as in the project scope registry."""
 	user = user or frappe.session.user
-	return reads_only_through_scoped_roles(user) and _is_scoped(user)
+	return (
+		reads_only_through_scoped_roles(user) and _is_scoped(user) and not sees_every_projects_documents(user)
+	)
 
 
 def scoped_projects(user: str | None = None) -> list[str] | None:
