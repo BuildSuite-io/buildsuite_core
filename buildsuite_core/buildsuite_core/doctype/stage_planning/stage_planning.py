@@ -204,6 +204,8 @@ def reject_stage_planning(name: str, reason: str):
 	enforces that the calling user is allowed to perform the transition from the
 	current state.
 	"""
+	# Permission first: the reason is written straight to the column below.
+	frappe.get_doc("Stage Planning", name).check_permission("write")
 	reason = (reason or "").strip()
 	if not reason:
 		frappe.throw(_("A rejection reason is required."))

@@ -224,6 +224,33 @@ class TestStagePlanning(BuildSuiteTestCase):
 		self.assertEqual(st.workflow_state, "Rejected")
 		self.assertEqual(st.reject_reason, "Out of scope")
 
+	def test_reject_checks_permission_first(self):
+		"""A user who cannot write the stage is refused before the reason is stored."""
+		p = self._make_project()
+		st = self._make_stage(p.name)
+		apply_workflow(st, "Submit for Approval")
+		est = f"est-{self._n}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": est,
+				"first_name": "EST",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": "Estimator",
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+
+		frappe.set_user(est)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				reject_stage_planning(st.name, "Not mine to reject")
+		finally:
+			frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.get_value("Stage Planning", st.name, "reject_reason"))
+		self.assertEqual(frappe.db.get_value("Stage Planning", st.name, "workflow_state"), "Pending Approval")
+
 	def test_site_engineer_cannot_approve(self):
 		# SAW-010 — Approve/Reject are not available to a Site Engineer.
 		from frappe.model.workflow import get_transitions
