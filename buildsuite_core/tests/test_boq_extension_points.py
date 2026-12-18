@@ -1,0 +1,199 @@
+# Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
+# For license information, please see license.txt
+"""The BOQ's extension points for apps built on Core (docs/extension-sdk-guide.md, "Backend
+hooks"). Each one keeps Core's behaviour when nothing is configured; these tests cover both the
+default and the extension."""
+
+from contextlib import contextmanager
+from unittest.mock import patch
+
+import frappe
+from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+
+from buildsuite_core.api import boq as api
+from buildsuite_core.tests.base import BuildSuiteTestCase
+
+# Custom fields the tests add to the four BOQ doctypes: one copied, one marked No Copy.
+CUSTOM = {
+	dt: [
+		{"fieldname": "bsx_note", "fieldtype": "Data", "label": "BSX Note"},
+		{"fieldname": "bsx_private", "fieldtype": "Data", "label": "BSX Private", "no_copy": 1},
+	]
+	for dt in ("BOQ", "BOQ Group", "BOQ Item", "BOQ Sub Item")
+}
+
+# Functions the tests register under a hook record their calls here.
+CALLS = []
+
+
+def record_revision(src, new):
+	CALLS.append(("revision", src, new))
+
+
+@contextmanager
+def hooked(**hooks):
+	"""Run with extra functions listed under the given hook names (as an app's hooks.py would)."""
+	original = frappe.get_hooks
+
+	def get_hooks(hook=None, *args, **kwargs):
+		if hook in hooks:
+			return list(hooks[hook])
+		return original(hook, *args, **kwargs)
+
+	with patch.object(frappe, "get_hooks", get_hooks):
+		yield
+
+
+class _BOQBase(BuildSuiteTestCase):
+	def setUp(self):
+		super().setUp()
+		CALLS.clear()
+		self.project = self._make_project(company=self.company).name
+
+	def _other_project(self):
+		h = frappe.generate_hash(length=6)
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": f"UAT {h}",
+					"custom_project_id": f"UAT-{h}",
+					"project_status": "Ongoing",
+					"company": self.company,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _boq(self, **kw):
+		return frappe.get_doc(
+			{
+				"doctype": "BOQ",
+				"project": self.project,
+				"title": "Ext",
+				"margin_rate": 10,
+				"tax_rate": 18,
+				**kw,
+			}
+		).insert(ignore_permissions=True)
+
+	def _group(self, boq, **kw):
+		return frappe.get_doc(
+			{"doctype": "BOQ Group", "boq": boq, "code": "A", "group_name": "Civil", **kw}
+		).insert(ignore_permissions=True)
+
+	def _item(self, boq, group, qty=1, rate=0, **kw):
+		return frappe.get_doc(
+			{
+				"doctype": "BOQ Item",
+				"boq": boq,
+				"boq_group": group,
+				"code": f"A.{frappe.generate_hash(length=3)}",
+				"description": "x",
+				"unit": "Nos",
+				"planned_qty": qty,
+				"rate": rate,
+				**kw,
+			}
+		).insert(ignore_permissions=True)
+
+	def _sub_item(self, boq, item, rate_master, qty_per_unit=2, **kw):
+		return frappe.get_doc(
+			{
+				"doctype": "BOQ Sub Item",
+				"boq": boq,
+				"boq_item": item,
+				"rate_master": rate_master,
+				"description": "s",
+				"qty_per_unit": qty_per_unit,
+				**kw,
+			}
+		).insert(ignore_permissions=True)
+
+
+class TestRevisionCopiesCustomFields(_BOQBase):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		create_custom_fields(CUSTOM)
+		frappe.db.commit()  # the schema change commits anyway; make the fixture explicit
+
+	@classmethod
+	def tearDownClass(cls):
+		for dt, fields in CUSTOM.items():
+			for f in fields:
+				frappe.delete_doc("Custom Field", f"{dt}-{f['fieldname']}", force=True)
+			frappe.clear_cache(doctype=dt)
+		frappe.db.commit()  # the fixtures' schema change must not leak into other tests
+		super().tearDownClass()
+
+	def _tree(self):
+		b = self._boq(bsx_note="head", bsx_private="head-private")
+		g = self._group(b.name, bsx_note="group", bsx_private="x")
+		it = self._item(b.name, g.name, 2, bsx_note="item", bsx_private="x")
+		rm = self._make_rate_master(rate=50)
+		self._sub_item(b.name, it.name, rm.name, bsx_note="sub", bsx_private="x")
+		return b
+
+	def test_a_revision_copies_custom_fields_but_not_no_copy_ones(self):
+		b = self._tree()
+		new = api.create_revision(b.name)
+		self.assertEqual(frappe.db.get_value("BOQ", new, ["bsx_note", "bsx_private"]), ("head", None))
+		for dt, note in (("BOQ Group", "group"), ("BOQ Item", "item"), ("BOQ Sub Item", "sub")):
+			with self.subTest(doctype=dt):
+				rows = frappe.get_all(dt, filters={"boq": new}, fields=["bsx_note", "bsx_private"])
+				self.assertEqual(len(rows), 1)
+				self.assertEqual((rows[0].bsx_note, rows[0].bsx_private), (note, None))
+
+	def test_a_revision_still_resets_lineage_status_and_totals(self):
+		b = self._tree()
+		api.submit_boq(b.name)
+		api.approve_boq(b.name)
+		new = frappe.get_doc("BOQ", api.create_revision(b.name))
+		self.assertEqual((new.status, new.base_revision, new.revision), ("Draft", b.name, 2))
+		self.assertFalse(new.approved_by)
+		self.assertEqual(new.margin_rate, 10)
+		self.assertEqual(new.planned_amount, 200)  # 2 x (2 x 50), recomputed from the copied tree
+
+	def test_a_project_clone_copies_custom_fields(self):
+		self._tree()
+		other = self._other_project()
+		res = api.clone_boq(from_project=self.project, to_project=other)
+		self.assertEqual(frappe.db.get_value("BOQ Item", {"boq": res["boq"]}, "bsx_note"), "item")
+
+
+class TestRevisionCreatedHook(_BOQBase):
+	def test_hook_gets_the_source_and_the_new_revision(self):
+		b = self._boq()
+		with hooked(buildsuite_boq_revision_created=[f"{__name__}.record_revision"]):
+			new = api.create_revision(b.name)
+		self.assertEqual(CALLS, [("revision", b.name, new)])
+
+	def test_no_hook_no_call(self):
+		api.create_revision(self._boq().name)
+		self.assertEqual(CALLS, [])
+
+
+class TestPublicPermissionHelpers(_BOQBase):
+	def test_public_names_and_old_aliases(self):
+		self.assertIs(api._require_write, api.require_boq_write)
+		self.assertIs(api._require_draft, api.require_boq_draft)
+
+	def test_require_boq_draft_refuses_a_submitted_boq(self):
+		b = self._boq()
+		api.require_boq_draft(b)  # a Draft passes
+		api.submit_boq(b.name)
+		b.reload()
+		with self.assertRaises(frappe.ValidationError):
+			api.require_boq_draft(b)
+
+	def test_require_boq_write_refuses_a_user_without_write(self):
+		b = self._boq()
+		api.require_boq_write(b.name)  # Administrator passes
+		frappe.set_user("Guest")
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				api.require_boq_write(b.name)
+		finally:
+			frappe.set_user("Administrator")
