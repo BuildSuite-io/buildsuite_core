@@ -3122,8 +3122,8 @@ Owner view,عرض المالك
 No Site Execution shortcuts available.,لا تتوفر اختصارات لتنفيذ المواقع.
 Configure shortcuts,ضبط الاختصارات
 Added by the {0} app; removed when the app is uninstalled.,أضافه التطبيق {0}؛ يُحذف عند إلغاء تثبيت التطبيق.
-Shipped with BuildSuite. Turn it off instead of removing it.,مرفق مع BuildSuite. عطّله بدلًا من حذفه.
-Turn it off instead: it comes with BuildSuite or an app.,عطّله بدلًا من ذلك: إنه يأتي مع BuildSuite أو مع تطبيق.
+Shipped with BuildSuite. Once removed, it is not added back.,مرفق مع BuildSuite. بعد حذفه لا تتم إعادته.
+Turn it off instead: it comes with an app.,عطّله بدلًا من ذلك: إنه يأتي مع تطبيق.
 No shortcuts on {0} yet.,لا توجد اختصارات في {0} بعد.
 Every shortcut needs a label and a route or URL.,يحتاج كل اختصار إلى تسمية ومسار أو عنوان URL.
 A shortcut's URL must start with http:// or https://.,يجب أن يبدأ عنوان URL للاختصار بـ http:// أو https://.
