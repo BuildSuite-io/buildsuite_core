@@ -14,7 +14,7 @@ const props = defineProps({
 	compareMode: { type: Boolean, default: false },
 	isEditable: { type: Boolean, default: false },
 });
-const emit = defineEmits(["update:search", "expand-all", "collapse-all", "add-group"]);
+const emit = defineEmits(["update:search", "expand-all", "collapse-all", "add-group", "revision"]);
 const { canEdit, canCreate } = usePermissions();
 
 const searchModel = computed({
@@ -80,15 +80,14 @@ const searchModel = computed({
 		<div v-if="compareMode && baseBoq" class="ms-2 text-[11px] text-ink-500">
 			{{ __("Δ vs R{0} shown on each item row", [baseBoq.revision]) }}
 		</div>
-		<!-- Known issue, kept as it was on the page: "+ Revision" below calls createRevision, which
-		     is not defined, so the click does nothing (the ⋯ menu's "+ Revision" works). -->
 		<div class="ms-auto flex items-center gap-2">
 			<span v-if="!isEditable" class="text-[11px] text-ink-400 italic">
 				{{ __("{0} — read-only · use", [__(boq.status)]) }}
 				<button
 					v-if="canCreate('boq')"
 					type="button"
-					@click="createRevision"
+					@click="emit('revision')"
+					data-test="boq-readonly-revision"
 					class="desk-link"
 				>
 					+ {{ __("Revision") }}
