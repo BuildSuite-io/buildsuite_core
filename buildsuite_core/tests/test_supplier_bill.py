@@ -1139,3 +1139,46 @@ class TestSupplierBillPaymentPermissions(BuildSuiteTestCase):
 		frappe.set_user(self._persona_user("Site Engineer", "se"))
 		with self.assertRaises(frappe.PermissionError):
 			list_payments(name)
+
+	def _tax_template(self):
+		from buildsuite_core.utils.subcontract_billing import _ensure_account
+
+		account = _ensure_account(self.company, "Input Tax SupBill", "Liability", "Tax", "Duties and Taxes")
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Purchase Taxes and Charges Template",
+					"title": f"SupBill Tax {frappe.generate_hash(length=6)}",
+					"company": self.company,
+					"taxes": [
+						{
+							"charge_type": "On Net Total",
+							"account_head": account,
+							"description": "VAT",
+							"rate": 5,
+						}
+					],
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def test_tax_template_rows_refuse_a_user_who_cannot_pick_the_template(self):
+		from buildsuite_core.api.supplier_bill import get_tax_template_rows
+
+		template = self._tax_template()
+		# The HR Manager has no access to tax templates.
+		frappe.set_user(self._persona_user("HR Manager", "hr"))
+		with self.assertRaises(frappe.PermissionError):
+			get_tax_template_rows(template)
+
+	def test_tax_template_rows_for_a_billing_picker_role(self):
+		from buildsuite_core.api.supplier_bill import get_tax_template_rows
+
+		template = self._tax_template()
+		# The Project Manager may pick a template (select, not read) and gets its rows.
+		frappe.set_user(self._persona_user("Project Manager", "pm"))
+		rows = get_tax_template_rows(template)
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0]["rate"], 5)

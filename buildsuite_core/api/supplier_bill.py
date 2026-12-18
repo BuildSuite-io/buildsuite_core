@@ -785,7 +785,7 @@ def save_bill(payload: str):
 	pi.taxes_and_charges = data.get("taxes_and_charges") or None
 	rows = data.get("taxes")
 	if rows is None and pi.taxes_and_charges:
-		rows = get_tax_template_rows(pi.taxes_and_charges)
+		rows = _template_rows(pi.taxes_and_charges)
 	for t in rows or []:
 		if not t.get("account_head"):
 			continue
@@ -1222,7 +1222,18 @@ def list_tax_templates(company: str | None = None):
 
 @frappe.whitelist()
 def get_tax_template_rows(template: str):
+	"""A template's tax rows, for someone who may pick the template (select, which read implies)."""
 	doc = frappe.get_doc("Purchase Taxes and Charges Template", template)
+	doc.check_permission("select")
+	return _tax_template_rows(doc)
+
+
+def _template_rows(template):
+	"""save_bill's expansion of the bill's own template: no picker check, as before."""
+	return _tax_template_rows(frappe.get_doc("Purchase Taxes and Charges Template", template))
+
+
+def _tax_template_rows(doc):
 	return [
 		{
 			"charge_type": t.charge_type,
