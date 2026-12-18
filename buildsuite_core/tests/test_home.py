@@ -3,9 +3,12 @@
 
 """Home dashboard — the KPIs are scoped to the logged-in user's visible projects/tasks."""
 
+from unittest.mock import patch
+
 import frappe
 
 from buildsuite_core.api.home import get_home_dashboard
+from buildsuite_core.permissions.roles import DIRECTOR, PM, SITE_ENGINEER
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
@@ -161,3 +164,62 @@ class TestHomeDashboard(BuildSuiteTestCase):
 		self.assertTrue(matches(f"axb-{self._n}@example.com"))
 		self.assertFalse(matches(f"a_b-{self._n}@example.com"))
 		self.assertFalse(matches(f"xb-{self._n}@example.com"))
+
+	def _custom_persona_user(self, kind, role):
+		frappe.local.request_cache.clear()  # home_kind is cached per request
+		slug = f"bsx-{frappe.generate_hash(length=6)}"
+		persona = frappe.get_doc(
+			{
+				"doctype": "Persona",
+				"persona_name": f"BSX {slug}",
+				"slug": slug,
+				"home_kind": kind,
+				"project_visibility": "Team projects only",
+			}
+		).insert(ignore_permissions=True)
+		user = self._persona_user(persona.name, slug)
+		frappe.get_doc("User", user).add_roles(role)
+		return user, slug
+
+	def _labels(self, user):
+		frappe.set_user(user)
+		try:
+			dash = get_home_dashboard()
+		finally:
+			frappe.set_user("Administrator")
+		return dash, [t["label"] for t in dash["snapshot"]]
+
+	def test_a_custom_persona_gets_its_home_kinds_dashboard(self):
+		# An Office persona of an app's own gets the PM's dashboard, not the Site Engineer's.
+		_, pm_labels = self._labels(self._persona_user("Project Manager", "pm"))
+		user, slug = self._custom_persona_user("Office", PM)
+		dash, labels = self._labels(user)
+		self.assertEqual(labels, pm_labels)
+		self.assertEqual(dash["role"], slug)  # still reported as its own persona
+		self.assertEqual(dash["cta"]["to"], "/project-dashboard")
+
+	def test_a_custom_persona_of_no_kind_keeps_the_site_view(self):
+		_, se_labels = self._labels(self._persona_user("Site Engineer", "se"))
+		user, _ = self._custom_persona_user(None, SITE_ENGINEER)
+		dash, labels = self._labels(user)
+		self.assertEqual(labels, se_labels)
+		self.assertEqual(dash["greeting_sub"], "Here is a snapshot of your work today.")
+
+	def test_a_borrowed_dashboard_hides_money_the_persona_may_not_read(self):
+		# An Owner persona gets the Director's dashboard, but receivables and payables show only
+		# to someone who may read the invoices.
+		user, _ = self._custom_persona_user("Owner", SITE_ENGINEER)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, labels = self._labels(user)
+		self.assertIn("Receivables", labels)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 0)
+		self.assertEqual(values["Payables"], 0)
+
+	def test_the_director_still_sees_the_money(self):
+		director = self._persona_user("Director / Owner", "dir")
+		frappe.get_doc("User", director).add_roles(DIRECTOR)
+		with patch("buildsuite_core.api.home._sum", return_value=1000.0):
+			dash, _ = self._labels(director)
+		values = {t["label"]: t["value"] for t in dash["snapshot"]}
+		self.assertEqual(values["Receivables"], 1000.0)
