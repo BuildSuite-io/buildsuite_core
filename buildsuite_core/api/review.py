@@ -286,6 +286,19 @@ def _app_spec(kind, source, taken_keys, taken_doctypes):
 	}
 
 
+HOOK_ERROR_LOG_EVERY = 3600  # seconds
+
+
+def _log_hook_error(path, title):
+	"""Log a broken approval-kinds hook at most once an hour per hook: Review reads the hooks on
+	every request, and one Error Log per request would bury the log."""
+	key = f"bs_review_kinds_error:{path}"
+	if frappe.cache.get_value(key):
+		return
+	frappe.cache.set_value(key, 1, expires_in_sec=HOOK_ERROR_LOG_EVERY)
+	frappe.log_error(title)
+
+
 @request_cache
 def _app_specs():
 	"""{key: spec} for the kinds installed apps declare (hook buildsuite_review_kinds), worked out
@@ -297,13 +310,13 @@ def _app_specs():
 		try:
 			declared = frappe.get_attr(path)() or []
 		except Exception:
-			frappe.log_error(f"Review: the approval kinds hook {path} failed")
+			_log_hook_error(path, f"Review: the approval kinds hook {path} failed")
 			continue
 		for kind in declared:
 			try:
 				spec = _app_spec(kind, path, specs, taken_doctypes)
 			except Exception:
-				frappe.log_error(f"Review: an approval kind from {path} could not be read")
+				_log_hook_error(path, f"Review: an approval kind from {path} could not be read")
 				continue
 			if spec:
 				specs[kind["key"]] = spec

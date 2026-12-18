@@ -316,6 +316,16 @@ class TestReviewAppKinds(_PersonaBase):
 			with self.assertRaises(frappe.ValidationError):
 				review.get_review_item("ghost", self.wp.name)
 
+	def test_a_broken_hook_is_logged_once_not_on_every_request(self):
+		path = f"{__name__}.broken_kinds"
+		frappe.cache.delete_value(f"bs_review_kinds_error:{path}")
+		self.addCleanup(frappe.cache.delete_value, f"bs_review_kinds_error:{path}")
+		with patch.object(frappe, "log_error") as log_error:
+			for _request in range(3):
+				with hooked(path):
+					review.review_kinds()
+		self.assertEqual(log_error.call_count, 1)
+
 	def test_a_route_without_name_falls_back_to_the_record_view(self):
 		with hooked(f"{__name__}.kinds_with_an_odd_route"):
 			self._as(self.pm)
