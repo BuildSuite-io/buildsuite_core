@@ -315,6 +315,7 @@ def statement(employee: str):
 				"disbursement_date",
 				"disbursed_on",
 				"amount",
+				"paid_amount",
 				"purpose",
 			],
 		):
@@ -333,7 +334,9 @@ def statement(employee: str):
 					"project": d.project,
 					"account": None,
 					"status": "Disbursed",
-					"in": flt(d.amount),
+					# What was actually paid (the disbursement Journal Entry's amount), which can differ
+					# from the amount requested; older requests have no paid_amount.
+					"in": flt(d.paid_amount or d.amount),
 					"out": 0.0,
 					"ref": d.name,
 				}

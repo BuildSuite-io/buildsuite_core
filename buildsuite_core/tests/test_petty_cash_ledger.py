@@ -346,6 +346,27 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		self.assertFalse(req.paid_amount)
 		self.assertFalse(req.amount_change_reason)
 
+	def test_statement_shows_the_amount_paid_not_the_amount_requested(self):
+		from buildsuite_core.api.petty_cash import holder_balances, statement
+
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=1500, amount_change_reason="Only 1,500 in the cash box")
+		row = next(r for r in statement(self.employee) if r["ref"] == req.name)
+		self.assertEqual(flt(row["in"]), 1500)
+		# The statement agrees with the ledger-based balance.
+		mine = next(r for r in holder_balances() if r["employee"] == self.employee)
+		self.assertEqual(flt(mine["disbursed"]), 1500)
+
+	def test_statement_falls_back_to_the_amount_for_an_older_disbursement(self):
+		from buildsuite_core.api.petty_cash import statement
+
+		req = self._request(4000)
+		req.disburse(self._bank())
+		# A request disbursed before Amount Paid existed has 0 there (the column's default).
+		frappe.db.set_value("Petty Cash Request", req.name, "paid_amount", 0)
+		row = next(r for r in statement(self.employee) if r["ref"] == req.name)
+		self.assertEqual(flt(row["in"]), 4000)
+
 
 class TestPettyCashGroupAccount(BuildSuiteTestCase):
 	"""A Petty Cash set up as a group (holders beneath it) must resolve to a postable ledger:
