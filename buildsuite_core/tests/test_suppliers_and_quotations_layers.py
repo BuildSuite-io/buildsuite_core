@@ -145,8 +145,7 @@ class TestSupplierAccess(_Base):
 		)
 
 	def test_a_foreman_is_refused_the_supplier_list(self):
-		# The Foreman holds no Supplier right, and the list is not gated on it. A list that
-		# comes back is a gap (the same one as the subcontractor list).
+		# The Foreman holds no Supplier right, so the list is refused.
 		foreman = self._user("BuildSuite Foreman")
 		sup_api.create_supplier(supplier_name=f"Hidden Sup {self._n}")
 		self.assertRaises(frappe.PermissionError, self._as, foreman, sup_api.list_suppliers)

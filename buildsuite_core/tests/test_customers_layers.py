@@ -217,8 +217,28 @@ class TestCustomerAccess(_CustomerBase):
 		self._as(user, api.update_customer, name, gstin="27ABCDE1234F1Z5")
 		self.assertEqual(frappe.db.get_value("Customer", name, "tax_id"), "27ABCDE1234F1Z5")
 
-	def test_a_site_engineer_cannot_list_customers(self):
+	def test_a_site_engineer_lists_only_their_projects_customers_without_the_advance(self):
+		# The Site Engineer reads the customers of the projects they are on (the client picker),
+		# but not their money: the advance is a Payment Entry figure.
 		user = self._user("BuildSuite Site Engineer")
-		name = self._new()
-		listed = [r["id"] for r in self._as(user, api.list_customers)]
-		self.assertNotIn(name, listed)
+		mine, other = self._new(), self._new()
+		project = frappe.get_doc("Project", self._make_project().name)
+		project.customer = mine
+		project.append("custom_team_members", {"user": user})
+		project.save(ignore_permissions=True)
+
+		rows = {r["id"]: r for r in self._as(user, api.list_customers)}
+		self.assertIn(mine, rows)
+		self.assertNotIn(other, rows)
+		self.assertIsNone(rows[mine]["advance"])
+		self.assertEqual(self._row(mine)["advance"], 0)
+
+	def test_someone_who_cannot_read_customers_is_refused_the_list(self):
+		# A signed-in user with no role at all.
+		user = f"uat-cust-norole-{self._n}@example.com"
+		frappe.get_doc(
+			{"doctype": "User", "email": user, "first_name": "UAT", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		self.assertFalse(frappe.has_permission("Customer", "read", user=user))
+		with self.assertRaises(frappe.PermissionError):
+			self._as(user, api.list_customers)

@@ -735,13 +735,15 @@ def _serialize_subcontractor(sup):
 @frappe.whitelist()
 def list_subcontractors():
 	"""All subcontractor Suppliers with their trade, tax id and primary-contact details.
-	Suppliers are global parties (no company field), so the list is never company-scoped."""
-	rows = frappe.get_all(
+	Suppliers are global parties (no company field), so the list is never company-scoped. Read as
+	the user (Supplier read, and their User Permissions)."""
+	if not frappe.has_permission("Supplier", "read"):
+		frappe.throw(_("You are not permitted to read subcontractors."), frappe.PermissionError)
+	rows = frappe.get_list(
 		"Supplier",
 		filters={"supplier_type": SUBCONTRACTOR_TYPE},
 		fields=["name", "supplier_name", "custom_trade", "tax_id", "disabled"],
 		order_by="supplier_name asc",
-		limit_page_length=0,
 	)
 	return [_serialize_subcontractor(frappe._dict(r)) for r in rows]
 

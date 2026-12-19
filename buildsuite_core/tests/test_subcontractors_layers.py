@@ -123,8 +123,7 @@ class TestSubcontractorAccess(_SubcontractorBase):
 		self.assertEqual(frappe.db.get_value("Supplier", made["name"], "tax_id"), "VAT-9")
 
 	def test_a_foreman_is_refused_the_subcontractor_list(self):
-		# The Foreman has no Supplier right in the matrix, and the list is not gated on it: this
-		# test expects the refusal the rule gives. A list that comes back is a gap (see the report).
+		# The Foreman has no Supplier right in the matrix, so the list is refused.
 		foreman = self._user("BuildSuite Foreman")
 		api.create_subcontractor(subcontractor_name=self._new_name("Hidden"))
 		self.assertRaises(frappe.PermissionError, self._as, foreman, api.list_subcontractors)
