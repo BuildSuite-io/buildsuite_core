@@ -50,6 +50,18 @@ class TestSupplierTrades(BuildSuiteTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self._supplier("Bad Trade Co", ["No Such Trade " + self._n])
 
+	def test_disabled_trade_is_refused(self):
+		off = self._trade("Retired")
+		frappe.db.set_value("Construction Trade", off, "enabled", 0)
+		with self.assertRaises(frappe.ValidationError):
+			self._supplier("Retired Co", [off])
+
+	def test_a_trade_disabled_later_is_kept_on_save(self):
+		name = self._supplier("Sand Co", [self.trade_a, self.trade_b])
+		frappe.db.set_value("Construction Trade", self.trade_b, "enabled", 0)
+		api.update_supplier(name, trades=[self.trade_a, self.trade_b])
+		self.assertEqual(self._row(name)["trades"], [self.trade_a, self.trade_b])
+
 	def test_trade_map_lists_each_supplier_with_its_trades(self):
 		a = self._supplier("Sand Co", [self.trade_a])
 		b = self._supplier("Cement Co", [self.trade_a, self.trade_b])

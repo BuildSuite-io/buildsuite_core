@@ -36,13 +36,19 @@ def _trades_by_supplier():
 
 
 def _set_trades(doc, trades):
-	"""Replace the supplier's Trades with `trades` (names of enabled Construction Trades)."""
+	"""Replace the supplier's Trades with `trades` (names of enabled Construction Trades). A trade
+	the supplier already has is kept even if it has since been disabled, so saving the supplier
+	with its current list still works."""
+	current = {r.trade for r in doc.get("custom_trades") or []}
 	wanted = []
 	for t in trades or []:
 		t = (t or "").strip()
 		if t and t not in wanted:
-			if not frappe.db.exists("Construction Trade", t):
+			enabled = frappe.db.get_value("Construction Trade", t, "enabled")
+			if enabled is None:
 				frappe.throw(_("Trade {0} does not exist.").format(t))
+			if not enabled and t not in current:
+				frappe.throw(_("Trade {0} is disabled.").format(t))
 			wanted.append(t)
 	doc.set("custom_trades", [{"trade": t} for t in wanted])
 
