@@ -1130,6 +1130,20 @@ Party or document…,الطرف أو المستند…
 Pay,دفع
 Pay bill,دفع الفاتورة
 Pay from,الدفع من
+Amount paid,المبلغ المدفوع
+Amount Paid,المبلغ المدفوع
+Amount paid must be greater than zero.,يجب أن يكون المبلغ المدفوع أكبر من صفر.
+Enter the amount paid.,أدخل المبلغ المدفوع.
+The amount requested unless you pay a different one.,المبلغ المطلوب ما لم تدفع مبلغًا مختلفًا.
+Reason for changing the amount,سبب تغيير المبلغ
+Reason for Changing the Amount,سبب تغيير المبلغ
+Give a reason for changing the amount.,اذكر سبب تغيير المبلغ.
+Give a reason for paying a different amount than the {0} requested.,اذكر سبب دفع مبلغ مختلف عن المبلغ المطلوب {0}.
+Less than the {0} requested. The reason is kept on the request.,أقل من المبلغ المطلوب {0}. يُحفظ السبب في الطلب.
+More than the {0} requested. The reason is kept on the request.,أكثر من المبلغ المطلوب {0}. يُحفظ السبب في الطلب.
+"e.g. Only ₹3,000 in the site cash box; balance next week","مثال: 3,000 ₹ فقط في صندوق نقد الموقع؛ والباقي الأسبوع القادم"
+The amount actually paid out. Equals Amount unless the payer changed it at disbursement; the disbursement Journal Entry posts this amount.,المبلغ المدفوع فعليًا. يساوي المبلغ ما لم يغيّره الدافع عند الصرف؛ ويُرحّل قيد اليومية للصرف هذا المبلغ.
+Why the amount paid differs from the amount requested.,سبب اختلاف المبلغ المدفوع عن المبلغ المطلوب.
 Payable,مستحق الدفع
 Payables,مستحقات الدفع
 Payables (aged),مستحقات الدفع (حسب الأعمار)
@@ -1600,6 +1614,11 @@ Total advance recovered,إجمالي الدفعات المقدّمة المست�
 Total taxes,إجمالي الضرائب
 Total value,القيمة الإجمالية
 Trade,الحرفة
+Trades,الحِرف
++ Add a trade…,+ إضافة حرفة…
+Trade {0} does not exist.,الحرفة {0} غير موجودة.
+Supplier Trade,حرفة المورد
+What this supplier sells. Used to filter suppliers when picking one on an order.,ما يبيعه هذا المورد. يُستخدم لتصفية الموردين عند اختيار أحدهم في طلب.
 Trade is required.,الحرفة مطلوبة.
 WO,أمر العمل
 WO ID,معرّف أمر العمل

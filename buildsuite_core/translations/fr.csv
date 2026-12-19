@@ -1130,6 +1130,20 @@ Party or document…,Tiers ou document…
 Pay,Payer
 Pay bill,Payer la facture fournisseur
 Pay from,Payer depuis
+Amount paid,Montant payé
+Amount Paid,Montant payé
+Amount paid must be greater than zero.,Le montant payé doit être supérieur à zéro.
+Enter the amount paid.,Saisissez le montant payé.
+The amount requested unless you pay a different one.,"Le montant demandé, sauf si vous payez un montant différent."
+Reason for changing the amount,Motif de modification du montant
+Reason for Changing the Amount,Motif de modification du montant
+Give a reason for changing the amount.,Indiquez le motif de modification du montant.
+Give a reason for paying a different amount than the {0} requested.,Indiquez pourquoi vous payez un montant différent des {0} demandés.
+Less than the {0} requested. The reason is kept on the request.,Inférieur aux {0} demandés. Le motif est conservé sur la demande.
+More than the {0} requested. The reason is kept on the request.,Supérieur aux {0} demandés. Le motif est conservé sur la demande.
+"e.g. Only ₹3,000 in the site cash box; balance next week",ex. Seulement 3 000 ₹ dans la caisse du chantier ; le solde la semaine prochaine
+The amount actually paid out. Equals Amount unless the payer changed it at disbursement; the disbursement Journal Entry posts this amount.,Le montant réellement versé. Égal au Montant sauf si le payeur l’a modifié au décaissement ; l’écriture de journal du décaissement comptabilise ce montant.
+Why the amount paid differs from the amount requested.,Pourquoi le montant payé diffère du montant demandé.
 Payable,À payer
 Payables,Dettes fournisseurs
 Payables (aged),Dettes fournisseurs (âgées)
@@ -1600,6 +1614,11 @@ Total advance recovered,Total des avances récupérées
 Total taxes,Total des taxes
 Total value,Valeur totale
 Trade,Corps de métier
+Trades,Corps de métier
++ Add a trade…,+ Ajouter un corps de métier…
+Trade {0} does not exist.,Le corps de métier {0} n’existe pas.
+Supplier Trade,Corps de métier du fournisseur
+What this supplier sells. Used to filter suppliers when picking one on an order.,Ce que vend ce fournisseur. Sert à filtrer les fournisseurs lors du choix sur une commande.
 Trade is required.,Le corps de métier est obligatoire.
 WO,OT
 WO ID,ID de l’OT
