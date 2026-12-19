@@ -86,6 +86,7 @@ My petty cash requests (I am the requester), newest first.
     {
       "name": "PCR-2026-00027",
       "amount": "$ 500.00",
+      "paid_amount": "$ 300.00",
       "purpose": "Diesel for the site generator",
       "status": "Disbursed",
       "request_date": "2026-12-10",
@@ -97,6 +98,9 @@ My petty cash requests (I am the requester), newest first.
 }
 ```
 
+`amount`: the amount requested.
+`paid_amount`: the amount actually paid, which can differ from the amount requested; `null` until
+the request is Disbursed. Show this one for a paid request.
 `paid_on`: the day the cash was paid, only when Disbursed.
 
 ---
