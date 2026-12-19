@@ -3140,7 +3140,7 @@ Owner view,Vue propriétaire
 No Site Execution shortcuts available.,Aucun raccourci d'exécution de chantier disponible.
 Configure shortcuts,Configurer les raccourcis
 Added by the {0} app; removed when the app is uninstalled.,Ajouté par l’application {0} ; supprimé lors de sa désinstallation.
-Shipped with BuildSuite. Once removed, it is not added back.,Fourni avec BuildSuite. Une fois supprimé, il n’est pas rajouté.
+"Shipped with BuildSuite. Once removed, it is not added back.","Fourni avec BuildSuite. Une fois supprimé, il n’est pas rajouté."
 Turn it off instead: it comes with an app.,Désactivez-le plutôt : il vient d’une application.
 No shortcuts on {0} yet.,Aucun raccourci sur {0} pour l’instant.
 Every shortcut needs a label and a route or URL.,Chaque raccourci nécessite un libellé et un chemin ou une URL.
