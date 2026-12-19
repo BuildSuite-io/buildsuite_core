@@ -773,6 +773,8 @@ CUSTOM_FIELD = {
 			"label": "Trades",
 			"options": "Supplier Trade",
 			"insert_after": "supplier_type",
+			# A subcontractor has its own single Trade (custom_trade below), so hide this for them.
+			"depends_on": "eval:doc.supplier_type!='Subcontractor'",
 			"description": "What this supplier sells. Used to filter suppliers when picking one on an order.",
 			"module": "BuildSuite Core",
 		},

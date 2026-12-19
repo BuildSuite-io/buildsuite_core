@@ -4390,6 +4390,7 @@ Remove section,Retirer la section
 Pull in a different clause…,Insérer une autre clause…
 Create new trade,Créer un corps de métier
 Trade name,Nom du corps de métier
+Trade {0} is disabled.,Le corps de métier {0} est désactivé.
 Pick a trade…,Choisir un corps de métier…
 Create a new trade,Créer un nouveau corps de métier
 No rows yet.,Aucune ligne pour l’instant.
