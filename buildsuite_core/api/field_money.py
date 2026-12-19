@@ -5,7 +5,8 @@ SiteExpensesView). Money follows the person, not the site, so neither screen is 
 
 	get_petty_cash            my cash in hand (the same figure as the home's Money card), what I
 	                          received and spent, and whether I may request
-	list_petty_cash_requests  my petty cash requests, a page at a time, searched and filtered by status
+	list_petty_cash_requests  my petty cash requests, a page at a time, searched and filtered by status;
+	                          a disbursed one carries paid_amount (what was paid) beside amount
 	get_petty_cash_request    one request, in full, for its record screen
 	get_expenses              who I am as a holder, whether I may log, and my default project
 	list_my_expenses          my expenses (I am their owner, the beneficiary), a page at a time,
@@ -126,6 +127,14 @@ def get_petty_cash() -> dict:
 	}
 
 
+def _paid_amount(request, currency):
+	"""What was paid on a disbursed request, formatted: it can differ from the amount requested.
+	None until it is paid. A request disbursed before Amount Paid existed has none, so its amount."""
+	if request.status != "Disbursed":
+		return None
+	return _money(request.paid_amount or request.amount, currency)
+
+
 @frappe.whitelist()
 def list_petty_cash_requests(
 	start: int = 0, page_length: int = 20, search: str | None = None, status: str | None = None
@@ -139,7 +148,16 @@ def list_petty_cash_requests(
 		filters["status"] = status
 	page = get_page(
 		PETTY,
-		fields=["name", "amount", "purpose", "status", "request_date", "disbursement_date", "disbursed_on"],
+		fields=[
+			"name",
+			"amount",
+			"paid_amount",
+			"purpose",
+			"status",
+			"request_date",
+			"disbursement_date",
+			"disbursed_on",
+		],
 		filters=filters,
 		search=search,
 		search_fields=("purpose", "name"),
@@ -151,6 +169,7 @@ def list_petty_cash_requests(
 		{
 			"name": r.name,
 			"amount": _money(r.amount, currency),
+			"paid_amount": _paid_amount(r, currency),
 			"purpose": r.purpose,
 			"status": r.status,
 			"request_date": str(r.request_date) if r.request_date else None,
