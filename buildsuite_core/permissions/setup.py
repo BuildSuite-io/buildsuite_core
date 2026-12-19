@@ -1060,10 +1060,10 @@ MEASUREMENT_BOOK_ROLE_PERMS = {
 	ESTIMATOR: _READ,  # read-only (per the Estimator ruling)
 	ACCOUNTANT: _READ,
 }
-# Subcontractor Bill (RA Bill) — submittable. The QS + subcontract full roles raise and
-# submit progress bills; the Accountant + Site Engineer + Estimator read them. Every role that
-# can read a Work Order reads Bills too — the WO list shows a "% billed" column sourced from
-# them, so a WO reader without Bill read would 403 the whole list.
+# Subcontractor Bill (RA Bill) — submittable. The QS + subcontract full roles and the Accountant
+# raise and submit progress bills; the PM and Procurement Officer prepare them; the Director and
+# Site Engineer read them. The Estimator reads Work Orders but has no Bill access; the Work Order
+# page loads bills only for bill readers.
 # NOTE: `_BILL_FULL_ROLES` is shared with the Work Order matrix (where the Director stays
 # full CRWDSX). On the Bill, the Director is oversight-only — the explicit `_READ` below wins
 # over the `_FULL_SUB` spread, so the Director reads bills but never raises/submits them.

@@ -17,9 +17,9 @@ from buildsuite_core.permissions.setup import (
 
 
 def execute():
-	# Re-apply subcontract perms first (adds Estimator read on Subcontractor Bill — the WO list
-	# shows a "% billed" column, so a WO reader without Bill read 403s the whole list), then the
-	# reference read-mirror on top.
+	# Re-apply the subcontract matrix first, then the reference read-mirror on top. When this
+	# patch was written the matrix gave the Estimator read on Subcontractor Bill; it no longer
+	# does (the Estimator ruling), and the Work Order page loads bills only for bill readers.
 	setup_subcontract_permissions()
 	setup_child_table_read_access()
 	frappe.clear_cache()
