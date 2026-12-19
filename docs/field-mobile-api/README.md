@@ -3,6 +3,11 @@
 This is the API reference for rebuilding the BuildSuite mobile app (Flutter) on the **same
 backend endpoints** that the BuildSuite Field web app (the phone PWA served at `/field`) uses.
 
+The endpoints live in BuildSuite Core (`buildsuite_core.api.field*` and the desktop endpoints
+named here). The `/field` web app itself is part of BuildSuite Pro: a site with only Core has
+the endpoints but not the web screens. Where these pages name a "Field screen", it is the Pro web
+app's route, given so a mobile developer can see which screen uses the call.
+
 ## What BuildSuite Field is
 
 BuildSuite Field is the phone app for the site team. It is a set of screens over a BuildSuite
@@ -48,7 +53,7 @@ For example `https://erp.example.com/api/method/buildsuite_core.api.field.get_ho
 | 1 | [Authentication and conventions](01-auth-and-conventions.md) | Sign-in, tokens, CSRF, GET vs POST, parameters, paging, reply envelope, errors, dates, files and uploads, permissions for the UI |
 | 2 | [Home and app shell](02-home.md) | Who am I, access context, home, my projects, project home, app settings (UI mode) |
 | 3 | [My tasks and Update progress](03-tasks.md) | Task lists, one task, filing progress with photos |
-| 4 | [Attendance](04-attendance.md) | Sheets, roster, crews, workers, save, submit, register clashes |
+| 4 | [Attendance](04-attendance.md) | Sheets, roster, crews, workers, save, submit, cancel, amend, register clashes, field employees |
 | 5 | [Subcontractors](05-subcontractors.md) | The day's subcontractors, headcount entries, save, submit |
 | 6 | [Material requests](06-material-requests.md) | List, one request, save a draft, item and unit lookups, create an item, cost codes |
 | 7 | [Deliveries](07-deliveries.md) | Open orders, one order, confirm a delivery, unmatched delivery, over-receipt rule |
@@ -100,6 +105,11 @@ other endpoints the "Use" column says which method to use; see
 | GET | `buildsuite_core.api.field_attendance.get_roster` | Workers allocated to a project |
 | GET | `buildsuite_core.api.field_attendance.get_field_attendance` | One sheet |
 | POST only | `buildsuite_core.api.field_attendance.save_field_attendance` | Create or edit a draft sheet |
+| POST only | `buildsuite_core.api.field_attendance.submit_field_attendance` | Submit a sheet (no workflow) |
+| POST only | `buildsuite_core.api.field_attendance.cancel_field_attendance` | Cancel a submitted sheet (no workflow) |
+| POST only | `buildsuite_core.api.field_attendance.amend_field_attendance` | A draft copy of a cancelled sheet |
+| GET | `buildsuite_core.api.field_attendance.register_total` | A register column's total (desktop helper) |
+| POST only | `buildsuite_core.api.field_employee.save_field_employee` | Create or edit a field employee (desktop) |
 
 ### Subcontractors
 
@@ -109,7 +119,7 @@ other endpoints the "Use" column says which method to use; see
 | GET | `buildsuite_core.api.field_attendance_app.list_manpower_entries` | A project's headcount entries, paged |
 | GET | `buildsuite_core.api.subcontractor_manpower.get_entry` | One headcount entry |
 | GET | `buildsuite_core.api.subcontractor_manpower.last_entry` | Last submitted entry ("same as last day") |
-| POST | `buildsuite_core.api.subcontractor_manpower.save_entry` | Create or edit a draft entry |
+| POST only | `buildsuite_core.api.subcontractor_manpower.save_entry` | Create or edit a draft entry |
 
 ### Material requests
 
@@ -117,7 +127,7 @@ other endpoints the "Use" column says which method to use; see
 |-----|------|---------|
 | GET | `buildsuite_core.api.field_material.list_my_material_requests` | Requests on a project the person may read, paged ("mine" filter) |
 | GET | `buildsuite_core.api.field_material.get_my_material_request` | One request |
-| POST | `buildsuite_core.api.procurement_docs.save_material_request` | Create or edit a draft request |
+| POST only | `buildsuite_core.api.procurement_docs.save_material_request` | Create or edit a draft request |
 | GET | `buildsuite_core.api.field_material.list_items` | Item picker, paged |
 | GET | `frappe.client.get_list` | Enabled units (UOM) |
 | GET | `buildsuite_core.api.subcontract.get_project_cost_codes` | A project's cost codes (approved estimate) |
@@ -128,10 +138,10 @@ other endpoints the "Use" column says which method to use; see
 |-----|------|---------|
 | GET | `buildsuite_core.api.field_deliveries.get_deliveries` | Open purchase orders on a project, paged |
 | GET | `buildsuite_core.api.field_deliveries.get_delivery` | One order's lines to confirm |
-| POST | `buildsuite_core.api.field_deliveries.confirm_delivery` | Draft Purchase Receipt against the order |
-| POST | `buildsuite_core.api.procurement_docs.submit_purchase_receipt` | Post (submit) the receipt |
+| POST only | `buildsuite_core.api.field_deliveries.confirm_delivery` | Draft Purchase Receipt against the order |
+| POST only | `buildsuite_core.api.procurement_docs.submit_purchase_receipt` | Post (submit) the receipt |
 | GET | `buildsuite_core.api.field_deliveries.search_delivery_masters` | Supplier or item typeahead |
-| POST | `buildsuite_core.api.field_deliveries.capture_unmatched_delivery` | Draft receipt with no purchase order |
+| POST only | `buildsuite_core.api.field_deliveries.capture_unmatched_delivery` | Draft receipt with no purchase order |
 
 ### Material consumption
 
@@ -162,7 +172,7 @@ other endpoints the "Use" column says which method to use; see
 | GET | `buildsuite_core.api.field_money.get_petty_cash` | My cash in hand, received, spent |
 | GET | `buildsuite_core.api.field_money.list_petty_cash_requests` | My petty cash requests, paged |
 | GET | `buildsuite_core.api.field_money.get_petty_cash_request` | One request |
-| POST | `buildsuite_core.api.petty_cash.save_request` | Create or edit a request |
+| POST only | `buildsuite_core.api.petty_cash.save_request` | Create or edit a request |
 | GET | `buildsuite_core.api.petty_cash.get_request` | One request, raw (used by the Pay sheet) |
 | GET | `buildsuite_core.api.petty_cash.list_cash_bank_accounts` | Accounts to pay from (used by the Pay sheet) |
 | POST only | `buildsuite_core.api.petty_cash.disburse` | Pay a petty cash request |
@@ -171,7 +181,7 @@ other endpoints the "Use" column says which method to use; see
 | GET | `buildsuite_core.api.field_money.get_my_expense` | One expense |
 | GET | `buildsuite_core.api.field_money.search_projects` | Projects an expense can go on, paged |
 | GET | `buildsuite_core.api.expense_entry.list_expense_accounts` | Expense accounts for a company |
-| POST | `buildsuite_core.api.expense_entry.save_expense` | Create or edit a draft expense |
+| POST only | `buildsuite_core.api.expense_entry.save_expense` | Create or edit a draft expense |
 
 ### To-do
 
@@ -179,7 +189,7 @@ other endpoints the "Use" column says which method to use; see
 |-----|------|---------|
 | GET | `buildsuite_core.api.field_todo.get_todo_summary` | Counts for the home card |
 | GET | `buildsuite_core.api.field_todo.list_my_todos` | My open to-dos, paged |
-| POST | `buildsuite_core.api.todo.set_todo_status` | Mark a to-do done (or another status) |
+| POST only | `buildsuite_core.api.todo.set_todo_status` | Mark a to-do done (or another status) |
 
 ### Review
 

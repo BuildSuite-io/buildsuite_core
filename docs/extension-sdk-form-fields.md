@@ -167,7 +167,7 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | Name | Label | Core requires it | Screen |
 | --- | --- | --- | --- |
 | `title` | For | yes | NewQuotationView |
-| `party_name` | Customer | yes | NewQuotationView |
+| `party_name` | Quotation to | yes | NewQuotationView |
 | `customer_type` | Customer type |  | NewQuotationView |
 | `project` | Project |  | NewQuotationView |
 | `transaction_date` | Date issued | yes | NewQuotationView |
@@ -225,6 +225,7 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | `project` | Project | yes | NewSubcontractorWorkOrderView |
 | `date` | Date | yes | NewSubcontractorWorkOrderView |
 | `delivery_type` | Delivery type |  | NewSubcontractorWorkOrderView |
+| `billing_basis` | Billing basis | yes | NewSubcontractorWorkOrderView |
 | `retention_percent` | Retention % |  | NewSubcontractorWorkOrderView |
 | `terms_template` | Import from template |  | NewSubcontractorWorkOrderView |
 | `terms` | Terms |  | NewSubcontractorWorkOrderView |

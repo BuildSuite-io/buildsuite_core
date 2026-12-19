@@ -22,6 +22,8 @@ difference is an explicit option, not a silent change.
 | How much of a resource the estimate allows / has been consumed on a BOQ line | `utils/cost_position.allowed_qty(...)`, `consumed_qty(...)` |
 | The rate the estimate froze for a resource on a BOQ line | `utils/cost_position.frozen_rate(...)` |
 | Who approves going over the estimate | `utils/cost_position.approval_route(...)` (nobody yet) |
+| How much of the project tree a user sees (their persona's Project visibility) | `permissions/project.project_visibility(user)` |
+| Whether a user sees every project's documents (their persona's Document visibility) | `permissions/project.sees_every_projects_documents(user)`, `document_visibility(user)` |
 | A role name in Python | `permissions/roles.py` constant (`PM`, `SYSTEM_MANAGER`, ...) |
 | A set of roles a check or a grant uses | `permissions/roles.py` group (`ADMIN_ROLES`, `LEADERSHIP_ROLES`, ...) |
 

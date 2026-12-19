@@ -2,7 +2,8 @@
 
 [Back to the index](README.md)
 
-The decisions waiting on the signed-in person, in one inbox. Seven kinds:
+The decisions waiting on the signed-in person, in one inbox. Seven kinds come with BuildSuite
+Core:
 
 | `kind` | Record | Who decides (as in the full app) | Decisions |
 |--------|--------|----------------------------------|-----------|
@@ -13,6 +14,14 @@ The decisions waiting on the signed-in person, in one inbox. Seven kinds:
 | `mb` | Measurement Book | Write permission on it | Certify / Send back |
 | `expense` | Expense Entry | Accountant, Director, Administrator | Verify / Send back |
 | `petty` | Petty Cash Request | Accountant, Director, Administrator | Pay (see [disburse](10-money.md#disburse)) |
+
+An installed app may add its own kinds (for example a Pro feature's approvals). Each has its own
+`kind` key and record type, follows that record type's approval workflow, and is decided the
+same way: Approve and Send back are the workflow's actions open to the person. Its items have
+the usual keys; `title` is the record's title, `sub` its workflow state, and `route` its
+desktop route. Do not hard-code the list of kinds: read them from the replies (`kinds` in
+`get_review_queue`, `review.kinds` in [get_home](02-home.md#get_home)) and treat an unknown
+`kind` like a workflow kind.
 
 "Send back" always needs a reason: it is kept as a comment on the record ("Sent back: ...") and
 becomes a to-do for whoever raised it. Material requests then go to Rejected, estimates back to
@@ -33,7 +42,7 @@ The inbox. Field always asks for `scope=mine` with paging.
 | Name | Type | Required | Default | Notes |
 |------|------|----------|---------|-------|
 | `scope` | string | no | `mine` | `mine` (waiting on me), `others` (I raised, waiting on someone), `done` (I decided today). |
-| `kind` | string | no | all | One of the kinds above. |
+| `kind` | string | no | all | One of the kinds above, or an app's kind. An unknown kind: 417 `Unknown kind xyz`. |
 | `search` | string | no | | Matches the title, ID or project name. |
 | `order` | string | no | `urgent` | `urgent` (urgent first, then newest) or `oldest` (waited longest first). |
 | `start` | int | no | 0 | Used only with `page_length`. |
@@ -107,7 +116,7 @@ The inbox. Field always asks for `scope=mine` with paging.
 | `urgent` | A material request needed within 2 days. |
 | `checks` | The automatic review checks (only for `scope=mine`): `ok: false` is something to look at. `to_decide` counts them; `clean` is true when there are none. |
 | `actions` | What the person may do: `approve` / `send_back` are button labels (or `null`); `pay` is "Pay" on a petty cash item for whoever may pay it (else `null`); `finish_in_core` means "finish in the full app". |
-| `route` | The record's route in the **desktop** app (`https://<site>/core` + route); a mobile app can offer it as "Open in the full app". |
+| `route` | The record's route in the **desktop** app (`https://<site>/core` + route); a mobile app can offer it as "Open in the full app". An app's kind without a route of its own uses the generic record view, `/records/<doctype>/<name>`. |
 | `lines` | Material requests only: lines with what is already at site. |
 | `kinds` | Counts per kind in this scope (before `kind` filtering), for filter chips. |
 

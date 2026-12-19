@@ -1,5 +1,8 @@
 # Review of the current implementation: `feat/app-extension-hooks`
 
+Status: historical. The extension SDK replaced this branch (see
+[extension-sdk-guide.md](extension-sdk-guide.md)); this review describes code that is not in Core.
+
 Purpose: a factual record of the issues in the existing branch, as input for the alternative design in
 [extension-sdk-plan.md](extension-sdk-plan.md).
 

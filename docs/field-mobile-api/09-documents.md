@@ -187,6 +187,7 @@ progress entry's date, progress and note.
       "creation": "2026-12-14 09:41:07.512330",
       "owner": "ada.obi@example.com",
       "owner_name": "Ada Obi",
+      "can_remove": false,
       "entry_date": "2026-12-14",
       "progress": 55.0,
       "caption": "Level 3 slab poured on grid C-F."
@@ -225,6 +226,7 @@ on one of their progress entries.
   "creation": "2026-12-10 14:22:31.903114",
   "owner": "tunde.bello@example.com",
   "owner_name": "Tunde Bello",
+  "can_remove": false,
   "attached_to_doctype": "Task",
   "task": "TASK-2026-00117",
   "task_subject": "Block B slab casting, level 3"

@@ -74,7 +74,7 @@ then undated ones (newest first).
 | `description` | Plain text (HTML stripped). |
 | `assigned_by_name` | Who assigned it, or `null` when the person assigned it to themselves. |
 | `reference_type`, `reference_name`, `reference_label` | The record it is about, if any; `reference_label` is its title for projects, tasks, work packages, stage plans, estimates, scope changes, customers and suppliers, else its ID. |
-| `field_route` | The Field web app's route for that record, or `null` when Field has no screen for it. Map it to your own screen. |
+| `field_route` | The Field web app's route for that record, or `null` when Field has no screen for it (or the record has no project). Map it to your own screen. |
 
 The routes `field_route` can hold:
 
@@ -96,10 +96,9 @@ Path parts are URL-encoded.
 
 ## set_todo_status
 
-`POST /api/method/buildsuite_core.api.todo.set_todo_status`
+`POST /api/method/buildsuite_core.api.todo.set_todo_status` (POST only)
 
-Change a to-do's status. Field uses it for "Mark done" (`Closed`). The desktop's endpoint. Not
-restricted to POST on the server, but it writes: always use POST.
+Change a to-do's status. Field uses it for "Mark done" (`Closed`). The desktop's endpoint.
 
 **Who:** whoever may write the to-do (Frappe checks it on save).
 
