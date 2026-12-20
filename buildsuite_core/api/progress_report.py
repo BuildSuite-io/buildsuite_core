@@ -90,6 +90,8 @@ def get_progress_report(
 ):
 	if not project or not frappe.db.exists("Project", project):
 		frappe.throw(frappe._("Project not found."))
+	if not frappe.has_permission("Project", "read", doc=project):
+		frappe.throw(frappe._("You are not permitted to read this project."), frappe.PermissionError)
 	period = period if period in _SPANS else "weekly"
 	audience = audience if audience in _AUDIENCES else "client"
 	end = getdate(date) if date else getdate(nowdate())
