@@ -7,6 +7,7 @@ import { toasts } from "@/utils/appToast";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import { useConfirmState } from "@/composables/useConfirm";
 import RouteProgressBar from "@/components/RouteProgressBar.vue";
+import SiteAccessStrip from "@/components/SiteAccessStrip.vue";
 
 const { state: confirmState, onConfirm, onCancel } = useConfirmState();
 
@@ -38,6 +39,7 @@ watch(
 </script>
 
 <template>
+	<SiteAccessStrip />
 	<RouteProgressBar />
 	<router-view v-slot="{ Component }">
 		<transition name="fade" mode="out-in">
