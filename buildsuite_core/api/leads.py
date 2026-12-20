@@ -274,8 +274,28 @@ def delete_lead(name: str):
 		frappe.throw(_("This lead is a customer now, so it stays on record."))
 	if frappe.db.exists("Quotation", {"quotation_to": "Lead", "party_name": name}):
 		frappe.throw(_("This lead has quotations, so it stays on record."))
+	_release_lead_contacts(name)
 	frappe.delete_doc("Lead", name)
 	return {"ok": True}
+
+
+def _release_lead_contacts(lead):
+	"""Delete the lead's own Contacts and Addresses (linked to it alone), and unlink it from shared
+	ones, before the lead goes. ERPNext's Lead.on_trash does the same as the person, and the roles
+	that delete leads have no Contact or Address delete, so the delete was refused. Done here for
+	this lead's records only, once delete on the lead is checked (docs/permission-exceptions.md)."""
+	for parenttype in ("Contact", "Address"):
+		for parent in frappe.get_all(
+			"Dynamic Link",
+			filters={"parenttype": parenttype, "link_doctype": "Lead", "link_name": lead},
+			pluck="parent",
+		):
+			doc = frappe.get_doc(parenttype, parent)
+			if len(doc.links) == 1:
+				doc.delete(ignore_permissions=True)
+				continue
+			doc.links = [l for l in doc.links if not (l.link_doctype == "Lead" and l.link_name == lead)]
+			doc.save(ignore_permissions=True)
 
 
 @frappe.whitelist(methods=["POST"])
