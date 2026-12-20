@@ -103,7 +103,9 @@ Nothing arrived against an order? `GET ...search_delivery_masters` (Supplier, th
    `GET buildsuite_core.api.petty_cash.list_cash_bank_accounts?company=<request.company>`.
 4. Finance: `POST buildsuite_core.api.petty_cash.disburse` with `name`, `paid_from`,
    `disbursement_date` (today or earlier, not before the request date) and optional
-   `reference`. The request is now `Disbursed`; the holder's balance goes up.
+   `reference`. To pay a different amount than requested, add `paid_amount` and an
+   `amount_change_reason`. The request is now `Disbursed`; the holder's balance goes up by the
+   amount paid.
 
 ## Log an expense, then verify it
 

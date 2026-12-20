@@ -45,7 +45,7 @@ A BuildSuite Core extension. Install it on a site that has `buildsuite_core`:
 Edit `{app}/public/js/extension.js` (the `register(sdk)` function) to add pages, slots,
 workspace tiles, view overrides and DocType hooks. Declare settings pages and Custom Fields in
 `{app}/hooks.py`. Reload the browser after changing the file; run `bench build --app {app}`
-only if you add files under `public/`. See `docs/extension-sdk-plan.md` in buildsuite_core.
+only if you add files under `public/`. See `docs/extension-sdk-guide.md` in buildsuite_core.
 """,
 		f"{app}/__init__.py": '__version__ = "0.0.1"\n',
 		f"{app}/modules.txt": f"{title}\n",

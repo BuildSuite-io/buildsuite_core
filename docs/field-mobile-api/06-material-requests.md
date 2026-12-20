@@ -161,11 +161,10 @@ One request for the record view: lines, dates, status, approval state and sent-b
 
 ## save_material_request
 
-`POST /api/method/buildsuite_core.api.procurement_docs.save_material_request`
+`POST /api/method/buildsuite_core.api.procurement_docs.save_material_request` (POST only)
 
 Create or update a **draft** Material Request (type Purchase). The same endpoint as the desktop
-form, so the same validations, company and store defaults apply. Not restricted to POST on the
-server, but it writes: always use POST.
+form, so the same validations, company and store defaults apply.
 
 **Who:** whoever may create material requests (new) or write the request (edit). Offer Edit only
 when [get_record_actions](13-record-actions.md#get_record_actions) says `can_edit` (under the
@@ -187,7 +186,7 @@ Each line in `items`:
 | `item_code` | string | yes | Lines without an item or with qty <= 0 are dropped. |
 | `qty` | number | yes | Above 0. An integer when the unit is whole-number-only. |
 | `uom` | string | no | Defaults to the item's unit. Field sends the item's stock unit. |
-| `rate` | number | no | Field sends the item's standard rate (or 0). |
+| `rate` | number | no | Field pre-fills it from the item picker's rate (or 0). |
 | `description` | string | no | The line note. |
 | `schedule_date` | string | no | Defaults to the request's `schedule_date`, else today. |
 | `cost_code` | object or null | no | `{"type": "group" or "item", "group_code", "item_code", "label"}` from [get_project_cost_codes](#get_project_cost_codes). |
@@ -225,6 +224,7 @@ the record view's "Submit for Approval".
 
 One page of the Item master for a line, A to Z by name, as the desktop picker reads it
 (enabled items, not fixed assets), searched on the server, read with the person's permission.
+Each item carries its stock unit and rates, to pre-fill a line.
 
 | Name | Type | Required | Default | Notes |
 |------|------|----------|---------|-------|
@@ -241,6 +241,7 @@ One page of the Item master for a line, A to Z by name, as the desktop picker re
       "item_name": "OPC Cement 42.5R (50 kg)",
       "stock_uom": "Bag",
       "standard_rate": 45.0,
+      "last_purchase_rate": 44.5,
       "whole_number": true
     }
   ],
@@ -248,7 +249,9 @@ One page of the Item master for a line, A to Z by name, as the desktop picker re
 }
 ```
 
-No `total`. `whole_number`: the unit takes whole numbers only.
+No `total`. `whole_number`: the unit takes whole numbers only. `last_purchase_rate` is the rate
+the item was last bought at, which the desktop picker uses to pre-fill a line's rate;
+`standard_rate` is the item's standard selling rate. Either may be `0`.
 
 ### Units: frappe.client.get_list (UOM)
 
@@ -280,11 +283,12 @@ Field always uses the item group `Materials`. Reply: the new Item (all fields; F
 The cost codes of a project: the groups and items of its **approved** estimate (BOQ). Used by
 the cost code picker on material request lines, attendance and material consumption.
 
-**Who:** any signed-in user (there is no permission check on this endpoint).
+**Who:** whoever may read the project; 403 otherwise.
 
 **Parameters:** `project` (string, required).
 
-**Reply:** a list; empty when the project has no approved estimate.
+**Reply:** a list; empty when `project` is empty or the project has no approved estimate. Groups
+come first (by code), then items (by code).
 
 ```json
 [

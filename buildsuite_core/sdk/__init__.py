@@ -5,7 +5,7 @@
 
 Import from `buildsuite_core.sdk`, not from Core's internals. Everything exported here is
 versioned with SDK_VERSION; anything else may change without notice. See
-docs/extension-sdk-plan.md."""
+docs/extension-sdk-guide.md."""
 
 from buildsuite_core.sdk.apps import get_apps
 from buildsuite_core.sdk.boq import get_boq_contract_value, require_boq_draft, require_boq_write

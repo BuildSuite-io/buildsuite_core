@@ -115,9 +115,9 @@ a:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-o
   <header>
     <span class="eyebrow">BuildSuite extension SDK</span>
     <h1>From zero to a customised BuildSuite in four steps</h1>
-    <p class="lede">An extension is an ordinary Frappe app with one extra line and a small JavaScript file. It adds pages, tiles and sections to BuildSuite Core without rebuilding Core, and uninstalling it removes them again.</p>
+    <p class="lede">An extension is an ordinary Frappe app with one extra line and a small JavaScript file. It adds pages, tiles, sections, tabs and approvals to BuildSuite Core without rebuilding Core, and uninstalling it removes them again. The full reference is <a href="extension-sdk-guide.md">extension-sdk-guide.md</a>.</p>
     <div class="legend">
-      <span class="chip built">Built</span> works on the <code>feat/extension-sdk</code> branch today
+      <span class="chip built">Built</span> works in BuildSuite Core today
       <span class="chip planned">Planned</span> designed, not built yet
     </div>
   </header>
@@ -134,16 +134,18 @@ a:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-o
 <pre><span class="d"># from your bench</span>
 bench new-buildsuite-extension acme_ext --title "Acme Extension"
 bench get-app ./acme_ext
-bench --site mysite install-app acme_ext</pre>
+bench --site &lt;site&gt; install-app acme_ext</pre>
         <p class="note" style="margin-top:10px">About 30 seconds. A complete working demo lives in <code>examples/buildsuite_demo_extension</code>.</p>
       </div>
       <div class="col">
         <div class="cap">What you get</div>
 <pre>acme_ext/
 ├── pyproject.toml
+├── README.md
 └── acme_ext/
     ├── hooks.py              <span class="d"># declares your extension</span>
     ├── modules.txt
+    ├── patches.txt
     └── public/js/
         └── extension.js      <span class="d"># export default register(sdk)</span></pre>
       </div>
@@ -154,7 +156,7 @@ bench --site mysite install-app acme_ext</pre>
     <div class="step-head">
       <span class="n">Step 2</span>
       <h2 id="s2">Declare it and customise</h2>
-      <span class="chips"><span class="chip built">Built: hook, page, slot, tile, view override, form hooks, settings page, field rules, list columns and presets</span></span>
+      <span class="chips"><span class="chip built">Built: hook, page, slot, tile, view override, form hooks, settings page, field rules, list columns and presets, side panel, Project tabs</span></span>
     </div>
     <div class="step-cols">
       <div class="col">
@@ -162,7 +164,7 @@ bench --site mysite install-app acme_ext</pre>
 <pre>buildsuite_frontend_extensions = [{
   <span class="k">"name"</span>: <span class="s">"acme_ext"</span>,
   <span class="k">"js"</span>:   <span class="s">"/assets/acme_ext/js/extension.js"</span>,
-  <span class="k">"min_sdk"</span>: <span class="s">"1.6"</span>,
+  <span class="k">"min_sdk"</span>: <span class="s">"1.15"</span>,
 }]
 
 <span class="d"># a settings page with no JavaScript: a Single DocType</span>
@@ -215,6 +217,10 @@ buildsuite_settings_pages = [{
     listColumns: [{ field: <span class="s">"custom_region"</span>, label: <span class="s">"Region"</span> }],
     listFilters: [{ label: <span class="s">"North only"</span>, filters: [[<span class="s">"custom_region"</span>, <span class="s">"="</span>, <span class="s">"North"</span>]] }],
   });
+
+  <span class="d">// an item in the side panel, and a tab on the Project page</span>
+  sdk.nav.add({ key: <span class="s">"diary"</span>, label: <span class="s">"Site diary"</span>, icon: <span class="s">"clipboard-list"</span>, to: <span class="s">"/site-diary"</span>, order: 30 });
+  sdk.project.addTab({ id: <span class="s">"diary"</span>, label: <span class="s">"Diary"</span>, component: DiaryTab, order: 85 });
 }</pre>
       </div>
     </div>
@@ -230,7 +236,7 @@ buildsuite_settings_pages = [{
       <div class="col">
         <div class="cap">Terminal</div>
 <pre><span class="d"># extension.js is plain JavaScript: Vue arrives as sdk.vue</span>
-bench --site mysite migrate   <span class="d"># only if you ship fixtures or doctypes</span></pre>
+bench --site &lt;site&gt; migrate   <span class="d"># only if you ship fixtures or doctypes</span></pre>
       </div>
       <div class="col">
         <p>Reload the app. Core loads <code>extension.js</code> at runtime from the installed app, checks the SDK version, and calls <code>register(sdk)</code>. An extension that fails to load or throws while rendering is logged and skipped, and the page around it keeps working.</p>
@@ -284,11 +290,11 @@ bench --site mysite migrate   <span class="d"># only if you ship fixtures or doc
   <section class="step" aria-labelledby="s6">
     <div class="step-head"><h2 id="s6">Where the SDK lives: inside Core</h2></div>
     <div class="repos">
-      <div class="repo"><code>buildsuite_core.sdk</code><p>The Python half: extension discovery, settings pages, <code>seed_if_missing</code>, Custom Field helpers for bespoke save APIs, the customisation validators and the scaffold.</p></div>
-      <div class="repo"><code>register(sdk)</code><p>The JavaScript half is the object an extension receives: routes, slots, views, doctype hooks, field rules, list extras, plus Core's own Vue and controls.</p></div>
+      <div class="repo"><code>buildsuite_core.sdk</code><p>The Python half: <code>seed_if_missing</code>, Custom Field helpers for bespoke save APIs, BOQ helpers, workflow notifications, and the readers behind the hooks (extensions, settings pages, apps, customisations). Hooks in your <code>hooks.py</code> add workspace shortcuts, BOQ logic and Review approval kinds.</p></div>
+      <div class="repo"><code>register(sdk)</code><p>The JavaScript half is the object an extension receives: routes, slots, views, doctype hooks, field rules, list extras, the side panel, Project tabs, plus Core's own Vue and controls.</p></div>
       <div class="repo"><code>bench new-buildsuite-extension</code><p>Writes the starter app. There is no template repo and there are no separate SDK packages: an extension runs on a site that has BuildSuite Core installed.</p></div>
     </div>
-    <p class="note">One version covers both halves (<code>SDK_VERSION</code>, now 1.6); an extension states the minimum it needs with <code>min_sdk</code>.</p>
+    <p class="note">One version covers both halves (<code>SDK_VERSION</code>, now 1.15); an extension states the minimum it needs with <code>min_sdk</code>.</p>
   </section>
 
   <section class="step" aria-labelledby="s7">
@@ -302,14 +308,21 @@ bench --site mysite migrate   <span class="d"># only if you ship fixtures or doc
           <tr><td>Override or wrap any named Core page; hooks and slots on the generic DocType form</td><td><span class="chip built">Built</span></td></tr>
           <tr><td>Settings pages as Single DocTypes declared in hooks.py, with no JavaScript</td><td><span class="chip built">Built</span></td></tr>
           <tr><td>Custom Field controls on all 20 bespoke create forms and the Project and Task edit screens; the named save APIs carry them (each tested end to end)</td><td><span class="chip built">Built</span></td></tr>
-          <tr><td>Anchors: before or after any section of any form (138 sections), the Quotation and Assembly detail pages, and before or after any named field</td><td><span class="chip built">Built (1.5, 1.6)</span></td></tr>
+          <tr><td>Anchors: before or after any section of a bespoke form, the Quotation and Assembly detail pages, and before or after any named field</td><td><span class="chip built">Built (1.5, 1.6)</span></td></tr>
           <tr><td>Core field rules: hide (never a Core-required field), read-only, label, hint, required, as objects or functions of the form; messages under a field from beforeSave; every form has its own scope, including the progress and dependency dialogs on the Task page</td><td><span class="chip built">Built (1.6)</span></td></tr>
-          <tr><td>List columns on more than 40 lists, server-side sortable on server-paged lists; one-click preset filters; rows keyed by something other than the name</td><td><span class="chip built">Built (1.3, 1.6)</span></td></tr>
+          <tr><td>List columns on every generic DocType list and the main hand-built lists, server-side sortable on server-paged lists; one-click preset filters; rows keyed by something other than the name</td><td><span class="chip built">Built (1.3, 1.6)</span></td></tr>
           <tr><td>Components as .vue files through the build kit, sharing Core's Vue and controls at runtime</td><td><span class="chip built">Built (1.5)</span></td></tr>
-          <tr><td>Scaffold command, author guide, generated field reference, versioning policy, demo app, 39 backend tests and 31 Cypress specs (some Cypress specs repeat across forms)</td><td><span class="chip built">Built</span></td></tr>
+          <tr><td>Scaffold command, author guide, generated field reference, versioning policy, demo app, backend and Cypress tests</td><td><span class="chip built">Built</span></td></tr>
+          <tr><td>Side panel items and group title; an app-wide overlay slot; links to a record's page</td><td><span class="chip built">Built (1.7)</span></td></tr>
+          <tr><td>BOQ page slots and BOQ backend hooks; persona home kind</td><td><span class="chip built">Built (1.8)</span></td></tr>
+          <tr><td>Workspace shortcuts and overrides from hooks.py; slots on every workspace page; a generic page for a workspace with no page of its own</td><td><span class="chip built">Built (1.9, 1.10, 1.13)</span></td></tr>
+          <tr><td>Team-scoped workflow notifications on an app's own document types</td><td><span class="chip built">Built (1.11)</span></td></tr>
+          <tr><td>Slots on My Work, with the persona and its home kind</td><td><span class="chip built">Built (1.12)</span></td></tr>
+          <tr><td>Tabs on the Project page</td><td><span class="chip built">Built (1.14)</span></td></tr>
+          <tr><td>Approval kinds in Review from an app's own document types; buttons on a Review item</td><td><span class="chip built">Built (1.15)</span></td></tr>
           <tr><td>Site-level customisations: List Column, Form Field, Workspace Tile and Notice records, validated strictly</td><td><span class="chip built">Built (1.4, first slice)</span></td></tr>
           <tr><td>Editor or onboarding page, AI authoring and drag-and-drop for site customisations</td><td><span class="chip planned">Parked for AI authoring</span></td></tr>
-          <tr><td>Reordering Core fields; presets on hand-built lists; per-user saved views</td><td><span class="chip planned">Planned</span></td></tr>
+          <tr><td>Reordering Core fields; presets on hand-built lists; per-user saved views; more Python helpers; an SDK changelog and surface check in CI</td><td><span class="chip planned">Planned</span></td></tr>
         </tbody>
       </table>
     </div>

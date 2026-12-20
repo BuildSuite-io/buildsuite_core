@@ -135,7 +135,7 @@ The `doc` object:
 | `narrative` | string | no | The note ("What moved today?"). |
 | `skilled`, `unskilled` | int | no | Headcounts. Not sent by Field. |
 | `weather` | string | no | `Clear`, `Rainy`, `Hot`, `Cold` or `Storm`. Not sent by Field. |
-| `blocker` | 0/1 | no | Not sent by Field. With `1`, `blocker_detail` is required. |
+| `blocker` | 0/1 | no | Not sent by Field. With `1`, `blocker_detail` is required, and the entry may repeat the current progress (even 0%) to log a day lost to a blocker; it still cannot go below it. |
 | `blocker_detail` | string | no | |
 
 Example body:

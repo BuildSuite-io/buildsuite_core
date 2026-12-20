@@ -64,8 +64,9 @@ What the signed-in person may do with one record now.
 
 Type-specific rules already folded in:
 
-- **Petty Cash Request** (not submittable): while `Requested` it may be edited, withdrawn
-  (`can_cancel`) or deleted; once Disbursed only finance's reversal on the desktop changes it.
+- **Petty Cash Request** (not submittable): while `Requested` it may be edited or withdrawn
+  (`can_cancel`); it may be deleted while `Requested` or `Cancelled`; once Disbursed only
+  finance's reversal on the desktop changes it.
   Paying is not an action here: see [disburse](10-money.md#disburse).
 - **Expense Entry:** Submit means **Verify**, and Submit / Cancel are finance only.
 - **Subcontractor Manpower Entry:** only whoever filed it, or a PM or QS, gets any action.
@@ -110,10 +111,14 @@ delete:
 | `delete` | Deletes a draft. |
 | a workflow action | Runs Frappe's workflow transition (which may submit or cancel the document). For a Material Request waiting for approval, the Director's Approve / Reject is allowed through even though the Director cannot otherwise edit or submit requests. |
 
+There is no amend action. A cancelled record is amended on the desktop, or with its type's own
+endpoint (for attendance, [amend_field_attendance](04-attendance.md#amend_field_attendance)).
+
 **Errors (417 unless noted):**
 
 | Message |
 |---------|
+| `Which record?` (no `name`) |
 | `Only a draft can be deleted.` / `Only a draft can be submitted.` / `Only a submitted record can be cancelled.` |
 | `Material Request follows an approval workflow: use its actions.` (`submit`/`cancel` sent under a workflow) |
 | `Only a Requested request can be cancelled.` (petty cash) |

@@ -27,10 +27,10 @@ submitted, today's entries the person may open (drafts too), the shifts still fr
 subcontractor's work orders with their lines. `count` and `recorded` cover all of them, for
 "X of Y recorded".
 
-**Who:** whoever may **read** headcount entries, and read the project. Work orders are read on the
-person's behalf (the site team may file headcounts without reading work orders). `can_record`
-says whether the person may create entries; with `can_record: false` show the day read-only
-(no record buttons).
+**Who:** whoever may **read** headcount entries, and read the project. Work orders are read with
+the person's own permissions: the site team read the work orders on their own projects. Someone
+who may not read work orders gets no rows (`count` 0). `can_record` says whether the person may
+create entries; with `can_record: false` show the day read-only (no record buttons).
 
 **Parameters:**
 
@@ -106,7 +106,7 @@ says whether the person may create entries; with `can_record: false` show the da
 | `entries` | Today's entries (draft or submitted) the person may read. `docstatus` 0 draft, 1 submitted. |
 | `free_shifts` | Shifts with no entry (draft or submitted) today, by anyone. Offer "Record" only for these; for a taken shift open the existing entry instead. |
 | `work_orders[].billing_basis` | `"Man-day"` (a line per trade, billed per man-day) or `"Measured Quantity"`. |
-| `work_orders[].lines` | The order's lines; a man-day order's lines become the entry's rows. |
+| `work_orders[].lines` | The order's lines; a man-day order's lines become the entry's rows. `rate` is `null` for someone who may not see the work order's money (the site team); the key is always there. |
 | `trades` | Trade suggestions for a row (labour grades, the trade master, trades already used). |
 
 **Errors:** 403 "Not permitted" (no read on headcount entries); 417 "Project is required."; 403/404 on the project.
@@ -278,10 +278,9 @@ day" copies its rows into the form.
 
 ## save_entry
 
-`POST /api/method/buildsuite_core.api.subcontractor_manpower.save_entry`
+`POST /api/method/buildsuite_core.api.subcontractor_manpower.save_entry` (POST only)
 
-Create a new draft entry, or update a draft (the rows sent replace the entry's rows). Not
-restricted to POST on the server, but it writes: always use POST.
+Create a new draft entry, or update a draft (the rows sent replace the entry's rows).
 
 **Who:** whoever may create headcount entries (new) or write the entry (edit).
 

@@ -28,7 +28,7 @@ plus their `depends_on` edges. The engine is a pure graph computation layered on
 - **`exp_start_date` / `exp_end_date`** (native) — the working start/finish. These are the
   authoritative schedule dates the Gantt reads and writes.
 - **`task_status`** (custom) — BuildSuite status (`Yet To Start / In Progress / In Delay /
-  Completed / Blocked`); the native `status` is hidden. (See main CLAUDE.md §5.)
+  Completed / Blocked`); the native `status` is hidden.
 - **`type`** (native Task Type link) — `Milestone` is special: a **zero-duration** point in
   time held on `exp_end_date` only (start collapses to end — see `normalize_milestone_task`).
 - **`progress`** (native) — server-derived; drives actuals and status.
@@ -122,9 +122,9 @@ dates that the user creates directly are **flagged**, not auto-corrected.
 
 ## 6. Undo + Revisions — `Schedule Snapshot`
 
-A shared snapshot layer (see also `docs/`-adjacent code in
-`api/schedule_snapshot.py`). A **`Schedule Snapshot`** doctype (per project) stores a
-serialized copy of the project's task dates (`exp_start_date`/`exp_end_date`) with a `kind`:
+A shared snapshot layer (`api/schedule_snapshot.py`). A **`Schedule Snapshot`** doctype (per
+project) stores a serialized copy of the project's task dates (`exp_start_date`/`exp_end_date`)
+with a `kind`:
 
 - **Undo** — captured automatically **right before a group action** (a cascade where
   `reschedule_downstream` moves ≥1 downstream task; a single-task move captures nothing).
@@ -141,9 +141,12 @@ serialized copy of the project's task dates (`exp_start_date`/`exp_end_date`) wi
 
 **Restore** uses the same machinery as the cascade: write dates back via `doc.save()` (per-Task
 write perms enforced) under `in_schedule_cascade`, then `recompute_schedule_conflicts` for the
-changed tasks. Capture runs with `ignore_permissions` (the user is already permitted to make
-the change that triggered it). Permissions on the doctype follow **Task-edit rights**
-(`setup_schedule_snapshot_permissions` → `TASK_ROLE_PERMS`).
+changed tasks. Every endpoint first checks that the user may read the **Project**; capture
+then inserts with `ignore_permissions`, and the task dates are written with per-Task write
+permission. The doctype's own rights (`SCHEDULE_SNAPSHOT_ROLE_PERMS` in `permissions/setup.py`)
+follow `TASK_ROLE_PERMS`, except the Director, who only reads and deletes. Since capture, undo and
+restore don't use those rights, the Director can still save and restore revisions; **Delete
+revision** is the Schedule Snapshot delete right.
 
 Scope note: snapshots capture **dates only**, not predecessor edges — matching the
 cascade-undo need. Extending revisions to the dependency graph means serializing/restoring
@@ -221,4 +224,4 @@ Over `buildsuite_core.api.schedule.*`, `schedule_engine.*`, and `schedule_snapsh
 - **Snapshots are dates-only** and bounded (last 10 Undo/project). Undo is a **pop** (destroys
   the snapshot); a Revision restore is non-destructive and captures its own Undo first.
 - **Backend touching whitelisted methods / hooks / permissions → `bench migrate`** + a real
-  browser pass before "done" (main CLAUDE.md §3).
+  browser pass before "done" (see AGENTS.md).

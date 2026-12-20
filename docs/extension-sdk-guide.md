@@ -4,13 +4,61 @@ Written for developers building an app that customises BuildSuite Core.
 
 A one-page visual walkthrough is in [extension-sdk-quickstart.html](extension-sdk-quickstart.html); open it in a browser.
 
+An extension is an ordinary Frappe app. It changes BuildSuite without a fork: it adds pages,
+workspace widgets, form fields, list columns, tabs and approvals, and it ships its own Python (DocTypes,
+hooks, permissions, workflows, reports) the normal Frappe way. Core never names an app or a customer.
+
 ## Start
 
     bench new-buildsuite-extension acme_ext --title "Acme Extension"
     bench get-app ./acme_ext && bench --site <site> install-app acme_ext
 
+`--dest <folder>` writes the app somewhere other than the bench `apps` folder. The command writes
+`pyproject.toml`, `README.md`, `hooks.py` (with the hook below, `required_apps = ["buildsuite_core"]`
+and commented examples for settings pages and Custom Field fixtures), `modules.txt`, `patches.txt` and a
+working `public/js/extension.js` that adds a banner to the home page.
+
 The app declares one hook and ships one ES module. Reload the browser after editing
-`public/js/extension.js`; no frontend build is needed because Vue arrives as `sdk.vue`.
+`public/js/extension.js`; no frontend build is needed because Vue arrives as `sdk.vue`. Run
+`bench build --app <app>` only when you add new files under `public/`.
+
+A complete example app, with a page, slots, a settings page, a Custom Field fixture and hooks, is in
+`examples/buildsuite_demo_extension` in this repository.
+
+## How it works
+
+**Discovery.** The app lists its frontend entry in its own `hooks.py`:
+
+    buildsuite_frontend_extensions = [
+        {
+            "name": "acme_ext",                          # unique, shown in console messages
+            "js": "/assets/acme_ext/js/extension.js",    # an ES module: export default register(sdk)
+            "css": "/assets/acme_ext/css/extension.css", # optional
+            "min_sdk": "1.15",                           # optional: the oldest SDK it works with
+        },
+    ]
+
+Frappe returns the hooks of installed apps only, so the extension is active on a site exactly when
+its app is installed there. Core keeps only `/assets/...` paths (no other hosts, no `..`) and the first
+entry of each name (`buildsuite_core.sdk.get_extension_entries`). The boot payload carries the list
+(`buildsuite_extensions`) and the version (`buildsuite_sdk_version`).
+
+**Loading.** After boot and before the first page opens, Core imports each module and calls its
+default export, `register(sdk)`, in hook order. `register` may be `async`. A module whose `min_sdk` is
+newer than Core's, that has no default export, or that throws is skipped with a console warning; the
+others and Core keep working. A slot component or Project tab that fails while rendering is caught
+(`ExtensionBoundary`) and only that part goes blank. A view wrapper that fails falls back to Core's page.
+
+**Shared runtime.** An extension does not bundle Vue or Core's controls. It takes them from the `sdk`
+object (`sdk.vue`, `sdk.controls.DeskField`, ...). A bundle built with the build kit gets the same
+copies through `globalThis.__buildsuite` (see "Writing components as .vue files").
+
+**Order.** Registries are filled in this order: Core, then the apps (in hook order), then the site's
+own customisations (BuildSuite Customisation records). Where order matters, the later one wins.
+
+**Uninstalling.** Everything an extension registers in the browser goes away with the app. The
+records it adds through hooks are handled as each section says (workspace shortcuts are removed, for
+example).
 
 ## What you can do
 
@@ -23,6 +71,7 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Wrap or replace a Core page | `sdk.views.wrap(name, Component)` / `sdk.views.override(name, Component)` |
 | React to a DocType form | `sdk.doctype(dt).on({ defaults, onLoad, beforeSave, afterSave })` |
 | Carry Custom Fields through a bespoke form | `sdk.doctype(dt).on({ fields: [...] })` plus a control in the `form.<DocType>.top/bottom` slot |
+| Add a settings tile for a page you registered | `sdk.settings.addTile(group, { label, to, description?, icon? })` |
 | Add a column to a list (also sortable) | `sdk.doctype(dt).on({ listColumns: [{ field, label, align?, render?(value, row) }] })` |
 | Offer a one-click filter above a list | `sdk.doctype(dt).on({ listFilters: [{ label, filters }] })` |
 | Hide, relabel, require or lock a Core field | `sdk.doctype(dt).on({ fieldRules: { <name>: { hidden, readOnly, label, hint, required } } })` |
@@ -42,9 +91,73 @@ The app declares one hook and ships one ES module. Reload the browser after edit
 | Add a widget to Home, My Work (1.12) | `sdk.slots.add("my-work.top" \| "my-work.headline.after" \| "my-work.lists.after" \| "my-work.side", Component)`: see "Slots on My Work" |
 | Add a tab to the Project page (1.14) | `sdk.project.addTab({ id, label, component, order?, count?, when? })`: see "Tabs on the Project page" |
 | Add your own approvals to Review and My Work (1.15) | hook `buildsuite_review_kinds` (Python, document types with an active workflow): see "Approval kinds in Review" |
+| Add a button to a Review item | `sdk.slots.add("review.detail.actions", Component)`: see "Approval kinds in Review" |
 | Link to a record's page (1.7) | `sdk.utils.recordRoute(doctype, name)`: Core's own page for that record type, else the generic record view |
+| Seed records without overwriting a site's edits | `buildsuite_core.sdk.seed_if_missing(doctype, filters, values)` |
 
-A failing extension is isolated: its error is logged and the rest of the app keeps working.
+A failing extension is isolated: its error is logged and the rest of the app keeps working. The full
+list of what `sdk` holds, the Python SDK and every hook and slot is in "Reference" at the end.
+
+## Pages, slots, tiles and views
+
+**A page.** `sdk.routes.add(route)` takes a vue-router record with a `path` and a `component` and adds
+it inside the app shell (the `shell` route), so it gets the side panel and the top bar. The same
+`meta` guards as Core's routes apply: `meta.requiresAdmin`, `meta.workspace` (the page belongs to that
+workspace and needs access to it) and `meta.cap`.
+
+    sdk.routes.add({ path: "acme/diaries", name: "acme-diaries", component: Diaries });
+
+**A slot.** `sdk.slots.add(name, Component, { when?, order? })` adds a component to a named place.
+Every page has `page.<route name>.top` and `page.<route name>.bottom`, drawn by the app shell around
+the page, so bespoke pages are covered too. Those two pass no props. Other slots pass a context,
+listed with each slot below; the component receives it as props. `when(context)` shows the component
+only when it returns true (a `when` that throws hides it). `order` sorts several components in one
+slot, lowest first (default 0). An empty slot renders nothing.
+
+**A workspace tile.** `sdk.workspaces.addTile(slug, { label, to, description?, icon? })` adds a tile
+to the Reports group of that workspace page, after the reports the site configured. The same `to`
+twice from one app is added once. For shortcuts (the main tile grid) use the
+`buildsuite_workspace_shortcuts` hook instead; see "Workspaces: shortcuts and overrides".
+
+**A settings page.** A Single DocType needs no JavaScript. List it in `hooks.py`:
+
+    buildsuite_settings_pages = [
+        {
+            "doctype": "Acme Settings",            # must be a Single DocType
+            "group": "Acme",                       # the tile group on Settings (default "Extensions")
+            "label": "Acme settings",
+            "description": "Defaults for the Acme module",
+            "icon": "settings",                    # optional
+        },
+    ]
+
+The Settings page shows it as a tile to users who can read the DocType, and `/settings/doc/<DocType>`
+renders it with the generic form (no Delete button). Saving follows the DocType's own permissions.
+A page with its own UI is registered with `sdk.routes.add` and listed with
+`sdk.settings.addTile("Acme", { label, to, description?, icon? })`.
+
+**Replacing or wrapping a Core page.** `sdk.views.override(routeName, Component)` replaces a Core
+page; your component then owns it across upgrades. `sdk.views.wrap(routeName, Wrapper)` renders
+around it: the wrapper gets the route's props plus `original`, and draws the Core page with
+`h(props.original, attrs)`. Prefer `wrap`: it keeps Core's page and its fixes. Both can apply to one
+route (the wrapper wraps the override). A wrapper that throws is dropped and the Core page shown. A
+second `override` or `wrap` of the same route replaces the first, with a console warning. Route names
+are in `frontend/src/router/index.js`.
+
+**Hooks on the generic DocType form.** `sdk.doctype(dt).on({...})` registers, for one DocType (or
+`"*"` for every one):
+
+| Hook | Called with | When |
+| --- | --- | --- |
+| `defaults` | `(form)`; on a bespoke form `(form, context)` | a new record opens; set values on `form` (or `context.custom`) |
+| `onLoad` | `(form, doc)`; on a bespoke form `(form, doc, context)` | a saved record is loaded |
+| `beforeSave` | `(payload, form)` | before saving; throwing stops the save and shows the message |
+| `afterSave` | `(doc, { isNew })` | after a successful save |
+
+Hooks of several extensions run in registration order, `"*"` first. A failure in any hook but
+`beforeSave` is logged and ignored. Unknown keys passed to `on()` are refused when you register.
+The generic form also offers the slots `form.<DocType>.top` and `form.<DocType>.bottom`, with the
+props `form` and `doctype`.
 
 ## Versioning and stability
 
@@ -65,7 +178,8 @@ Measurement Book, Assembly and Estimate Template. The edit screens of Project an
 forms that also edit (Quotation, Tender, Work Order, Bill, Consumption, Measurement Book) load saved values.
 
 The registry key is the DocType that stores the record, which is not always the screen's name: Field Employee
-saves an `Employee`, Subcontractor a `Supplier`, Material Consumption a `Stock Entry`. Register against that.
+saves an `Employee`, Subcontractor a `Supplier`, Material Consumption a `Stock Entry`, Tender a
+`BuildSuite Tenders`. Register against that.
 A Custom Field on `Employee`, `Supplier` or `Stock Entry` is a field of that DocType everywhere, not only on the
 BuildSuite screen.
 
@@ -157,8 +271,9 @@ New Progress Entry screen share the names, so one rule applies to both. A screen
 
 `listColumns` adds a column to every list of that DocType that is built on `DocTypeListView` or passes
 `filter-doctype` / `ext-doctype` to `DeskList`: all the generic DocType lists, plus Subcontractors, Subcontractor
-Bills, Machinery, Machinery Usage, Material Consumption, Rate Master, and the Subprojects, Work Packages, Tasks and BOQ
-tabs of a project (and a work package's tasks). The values are not on the rows the list was given, so `DeskList`
+Bills, Machinery, Machinery Usage, Stock Entries (`Stock Entry`, Material Consumption included), Rate Master, the
+Suppliers and Customers lists of Project Finance, and the Subprojects, Work Packages, Tasks and BOQ tabs of a project
+(and a work package's tasks). The values are not on the rows the list was given, so `DeskList`
 reads them for the rows on screen in one query (by document name, up to 500 rows at a time).
 
 ```js
@@ -193,9 +308,10 @@ anything where order matters the site wins over an app and an app over Core.
 | List Column | `{doctype, field, label?, align?}` | a column on that DocType's lists |
 | Form Field | `{doctype, fieldname, position?}` | a control, drawn from the Custom Field's meta, on a bespoke form |
 | Workspace Tile | `{workspace, label, to, description?}` | a tile on a workspace |
-| Notice | `{slot, message, tone?}` | a plain-text notice in a slot such as `page.app-home.top` |
+| Notice | `{slot, message, tone?}` | a plain-text notice in a `page.<route name>.top` / `.bottom` or `form.<DocType>.top` / `.bottom` slot |
 
-Rules the server enforces: unknown keys are refused; `to` must be a path inside the app; a notice is text,
+`align` is `left`, `right` or `center`; `position` is `top` (default `bottom`); `tone` is `info` (default),
+`success` or `warning`. Rules the server enforces: unknown keys are refused; `to` must be a path inside the app; a notice is text,
 never HTML; a Form Field must name a **Custom Field** (create it first with Frappe's own tooling), never a
 standard field. A record that stops validating later (a field deleted) is skipped, not fatal.
 
@@ -205,7 +321,6 @@ would get two controls.
 
 The same data can be written by a person in the Desk list, or by an AI or a drag-and-drop editor through
 the normal document API, and it takes effect on the next page load.
-
 
 ## Placing a component between Core's sections (SDK 1.5)
 
@@ -231,7 +346,7 @@ The side panel has two groups:
 
 | Group | Holds | Behaviour |
 | --- | --- | --- |
-| `main` (title "BuildSuite") | My Work (order 10, Core's Home with the open to-do count), Insights (order 40, leadership), then your items by `order` | always open |
+| `main` (title "BuildSuite") | My Work (order 10, with the open to-do count), Review (order 20, with the count of decisions waiting), Insights (order 40, leadership only), and your items, all sorted by `order` | always open |
 | `workspaces` | Core's workspaces in their registry order, then your items | collapsible, closed by default, remembered per person; opens on its own while the current page is inside it |
 
 Add an item with `sdk.nav.add`:
@@ -241,7 +356,7 @@ Add an item with `sdk.nav.add`:
       label: __("Ask Park"),
       icon: "sparkles",             // a Core icon name, or SVG markup for a 24x24 outline icon
       to: "/park",                  // a route in the app (yours or Core's)
-      order: 20,                    // in "main": between My Work (10) and Insights (40)
+      order: 30,                    // in "main": between Review (20) and Insights (40)
       group: "main",                // "main" (default) or "workspaces"
       badge: () => countWaiting(),  // optional: a number, or a function (async allowed) returning one
       when: (ctx) => ctx.roles.includes("Projects Manager"),  // optional; ctx = { roles, isAdmin, canRead }
@@ -308,9 +423,22 @@ Example:
 `extension.js` (and `extension.css`). It does not bundle Vue, the router or Core: `vue`, `vue-router`,
 the Desk controls, `usePermissions`/`useDoctypeMeta`/…, `__`, `showToast`, `fmtCurrency`, `fmtDate`,
 `parseFrappeError` and `frappeRequest` all resolve to Core's own copies at runtime. Any other `@/…`
-import fails the build, so an extension cannot depend on Core internals. See ep_custom's `frontend/` for
-a complete example (`vite.config.mjs`, `src/style.css` with `@tailwind utilities;`). Declare the built
-file in hooks.py with `buildsuite_frontend_extensions` (`"min_sdk": "1.5"`).
+import fails the build, so an extension cannot depend on Core internals. `ExtensionSlot` and
+`ExtensionFormScope` resolve too. A composable import (`@/composables/<name>`) resolves to the one of that
+name in `sdk.composables`, so import only those.
+
+    // acme_ext/frontend/vite.config.mjs
+    import { extensionConfig } from "../../buildsuite_core/frontend/sdk-kit/vite.mjs";
+    export default extensionConfig({
+        root: import.meta.dirname,
+        entry: "src/index.js",          // export default function register(sdk) { ... }
+        outDir: "../acme_ext/public/js", // writes extension.js and extension.css
+    });
+
+For styles, put `@tailwind utilities;` in `src/style.css` and import it from the entry. Tailwind runs
+over your sources with Core's theme and no reset, so your classes look like Core's and nothing else is
+restyled. Declare the built files in `hooks.py` with `buildsuite_frontend_extensions` (`js` and `css`,
+`"min_sdk": "1.5"` or later).
 
 ## Backend hooks: the BOQ (SDK 1.8)
 
@@ -625,3 +753,99 @@ transitions; Send back also keeps the reason as a comment and gives the requeste
 A kind whose key or document type is already in Review, or whose document type is missing or has
 no active workflow, is left out with a warning in the log; Review keeps working. Each kind adds the
 same queries as Core's workflow kinds, so keep `checks` cheap: it runs for each item on the page.
+
+**A button on a Review item.** The open item's action bar has a slot, `review.detail.actions`, at its
+end. The component gets `item`: the item as Review shows it (`key`, `kind`, `doctype`, `name`, `title`,
+`project`, `from_user`, `state`, `checks`, `actions`, `route`, ...). It works for every kind, Core's
+included, so check `item.kind` or `item.doctype` in `when` to show it on some only:
+
+    sdk.slots.add("review.detail.actions", DiscussButton, {
+        when: ({ item }) => item?.doctype === "Pioneer Indent",
+    });
+
+## Reference
+
+### The `sdk` object
+
+`register(sdk)` receives:
+
+| Member | What it is |
+| --- | --- |
+| `version` | the SDK version, e.g. `"1.15"` |
+| `extension` | your entry's `name` |
+| `vue`, `vueRouter` | Core's Vue and vue-router modules |
+| `routes.add(route)` | a page in the app shell |
+| `slots.add(name, component, { when?, order? })` | a component in a named slot |
+| `views.override(name, component)`, `views.wrap(name, wrapper)` | replace or wrap a Core page by route name |
+| `doctype(dt).on({...})` | `defaults`, `onLoad`, `beforeSave`, `afterSave`, `fields`, `fieldRules`, `listColumns`, `listFilters` |
+| `workspaces.addTile(slug, tile)` | a tile in a workspace's Reports group |
+| `settings.addTile(group, tile)` | a tile on the Settings page |
+| `nav.add(item)`, `nav.setGroupTitle(group, title)` | the side panel |
+| `project.addTab(tab)` | a tab on the Project page |
+| `controls` | `DeskPage`, `DeskForm`, `DeskSection`, `DeskField`, `DeskInput`, `DeskSelect`, `DeskTextarea`, `DeskLinkPicker`, `DeskActionBar`, `DeskList`, `ExtensionSlot`, `ExtensionFormScope` |
+| `composables` | `usePermissions`, `useDoctypeMeta`, `useDocTypeList`, `useFormErrors`, `useConfirm`, `useActiveCompany`, `useExtensionFields` |
+| `utils` | `__` (translate), `showToast`, `fmtCurrency`, `fmtDate`, `parseFrappeError`, `request` (calls a whitelisted method: `request({ url: "acme_ext.api.fn", params })`), `FieldErrors`, `recordRoute(doctype, name)` |
+| `FieldErrors` | the same class as `utils.FieldErrors` |
+
+Everything else in Core is private.
+
+### The Python SDK
+
+Import from `buildsuite_core.sdk`, never from Core's other modules:
+
+| Name | Use |
+| --- | --- |
+| `SDK_VERSION` | the same version as the JavaScript side |
+| `seed_if_missing(doctype, filters, values=None)` | create a record only when none matches `filters`; never changes an existing one, so a re-run on migrate keeps an admin's edits. Returns the existing or new document |
+| `apply_custom_fields(doc, values)`, `custom_field_values(doc)` | carry Custom Fields through a whitelisted save function (see "Bespoke save APIs and Custom Fields") |
+| `require_boq_write(boq)`, `require_boq_draft(doc)`, `get_boq_contract_value(boq)` | BOQ checks and value (see "Backend hooks: the BOQ") |
+| `notify_on_workflow_change` | the `on_change` handler for team-scoped workflow notifications |
+| `get_extension_entries()`, `get_settings_pages()`, `get_apps()`, `get_customisations()` | what Core reads from the hooks and records, as the boot payload carries it |
+
+### Hooks Core reads from your `hooks.py`
+
+| Hook | Section |
+| --- | --- |
+| `buildsuite_frontend_extensions` | "How it works" |
+| `buildsuite_settings_pages` | "Pages, slots, tiles and views" |
+| `buildsuite_apps` | below |
+| `buildsuite_workspace_shortcuts`, `buildsuite_workspace_overrides` | "Workspaces: shortcuts and overrides" |
+| `buildsuite_boq_revision_created`, `buildsuite_boq_margin_tax`, `buildsuite_boq_contract_value`, `buildsuite_boq_item_rolled_up` | "Backend hooks: the BOQ" |
+| `buildsuite_review_kinds` | "Approval kinds in Review" |
+| `doc_events` with `buildsuite_core.sdk.workflow.notify_on_workflow_change` | "Workflow notifications on your document types" |
+
+**The app switcher.** An app with its own full page (not a route inside the BuildSuite app) lists
+itself with `buildsuite_apps`:
+
+    buildsuite_apps = [
+        {
+            "name": "acme",                     # unique id
+            "title": "Acme",                    # shown as is (not translated)
+            "description": "Acme site tools",   # the tooltip, translated in the app
+            "route": "/acme",                   # a full-page address on this site, starting with "/"
+            "icon": "hard-hat",                 # optional: a workspace icon name
+            "has_permission": "acme.api.can_open",  # optional: dotted path, returns bool
+        },
+    ]
+
+The switcher in the side panel lists the apps the user may open; with none, it is not shown. A
+`has_permission` that fails hides that app and logs the error.
+
+### Slots
+
+| Slot | Props |
+| --- | --- |
+| `page.<route name>.top`, `.bottom` | none |
+| `shell.overlay` | `routeName`, `routePath` |
+| `form.<DocType>.top`, `.bottom` (generic form) | `form`, `doctype` |
+| `form.<DocType>.top`, `.bottom`, `.before.<section id>`, `.after.<section id>` (bespoke forms) | `form`, `custom`, `doc` (and `setTerms` on Quotation) |
+| `form.<DocType>.before.field.<name>`, `.after.field.<name>` | as the form's |
+| `detail.Quotation.before.lines`, `detail.Quotation.after.lines`, `detail.Assembly.after.summary` | `doc`, `persist(values)`, `reload()` |
+| `boq.detail.toolbar`, `boq.detail.side` | `boq`, `isEditable` |
+| `boq.item.actions` | `item`, `boq`, `isEditable` |
+| `workspaces.top`, `workspace.<slug>.top`, `workspace.<slug>.bottom` | `workspace`, `label`, `access`, `route` |
+| `workspace.<slug>.shortcuts.after` | the same, plus `shortcuts` |
+| `my-work.top`, `my-work.headline.after`, `my-work.lists.after`, `my-work.side` | `horizon`, `persona`, `homeKind` |
+| `review.detail.actions` | `item` |
+
+Project page tabs are added with `sdk.project.addTab`, not a slot.
