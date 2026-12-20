@@ -22,6 +22,7 @@ from buildsuite_core.permissions.subcontractor_bill import can_read_bill_money
 from buildsuite_core.permissions.work_order import WORK_ORDER_LINE, blank_rates, can_read_rates
 from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils import cost_code
+from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.subcon_manpower import (
 	BILL,
@@ -337,8 +338,7 @@ def amend_entry(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled entry can be amended."))
-	copy = frappe.copy_doc(src)
-	copy.amended_from = src.name
+	copy = amended_copy(src)
 	copy.insert()
 	return _serialize(copy)
 
