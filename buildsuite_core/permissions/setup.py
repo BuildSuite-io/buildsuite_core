@@ -1662,6 +1662,11 @@ _SALES_MASTER_PERMS = {
 SALES_PERMS = {
 	"Lead": (LEAD_ROLE_PERMS, _PTYPES),
 	"Quotation": (QUOTATION_ROLE_PERMS, _SUBMIT_PTYPES),
+	# Tenders and the payment term templates they take follow quotations: the sales managers keep
+	# them (and move and award tenders), the PM reads them. Neither is submittable (a tender's status
+	# is a field), so they take the plain ptypes.
+	"BuildSuite Tenders": (QUOTATION_ROLE_PERMS, _PTYPES),
+	"BuildSuite Payment Term Template": (QUOTATION_ROLE_PERMS, _PTYPES),
 	"UTM Source": ({role: _READ for role in LEAD_ROLE_PERMS}, _PTYPES),
 	"Quotation Lost Reason": (_SALES_MASTER_PERMS, _PTYPES),
 	"Competitor": (_SALES_MASTER_PERMS, _PTYPES),
