@@ -304,6 +304,7 @@ doc_events = {
 	# A lead's status follows its quotations — drafts included (see utils.lead).
 	"Quotation": {
 		"before_insert": "buildsuite_core.utils.quotation.set_company",
+		"before_validate": "buildsuite_core.utils.quotation.require_party_and_lines",
 		"validate": "buildsuite_core.utils.quotation.clear_milestone_timing",
 		"after_insert": "buildsuite_core.utils.lead.sync_quotation_leads",
 		"on_update": "buildsuite_core.utils.lead.sync_quotation_leads",
