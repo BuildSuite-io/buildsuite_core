@@ -148,7 +148,12 @@ class TestTimesheetCosting(BuildSuiteTestCase):
 
 	def test_salaried_worker_is_still_costed_from_the_field_employee_wages(self):
 		"""buildsuite_hr marks some workers "Salaried" and prices their attendance from a salary
-		structure. A timesheet is costed from the Field Employee's Wage and Wage For Overtime only."""
+		structure. A timesheet is costed from the Field Employee's Wage and Wage For Overtime only.
+		Needs that app (an optional one): skipped where it isn't installed."""
+		try:
+			import buildsuite_hr.labour_costing  # the app is installed
+		except ImportError:
+			self.skipTest("buildsuite_hr's labour costing is not installed")
 		frappe.db.set_value("Employee", self.worker, "custom_labour_wage_type", "Salaried")
 		self._salary_assignment(self.worker)
 		with patch(

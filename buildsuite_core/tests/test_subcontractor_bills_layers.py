@@ -68,8 +68,8 @@ class TestBillAccess(_BillAccessBase):
 		# The Estimator ruling: no Subcontractor Bill right at all, so the bill is not theirs to open.
 		estimator = self._user("BuildSuite Estimator")
 		self.assertRaises(frappe.PermissionError, self._as, estimator, api.get_bill, self.bill)
-		listed = self._as(estimator, api.list_bills)
-		self.assertNotIn(self.bill, [row["name"] for row in listed])
+		# The list is read with get_list, which refuses a role with no read at all.
+		self.assertRaises(frappe.PermissionError, self._as, estimator, api.list_bills)
 
 	def test_a_site_engineer_reads_a_bill_but_cannot_submit_it(self):
 		engineer = self._user("BuildSuite Site Engineer")
