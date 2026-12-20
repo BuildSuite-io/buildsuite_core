@@ -12,6 +12,7 @@ import frappe
 from frappe import _
 
 from buildsuite_core.utils.party import (
+	can_read_advances,
 	primary_contact,
 	unallocated_advance,
 	upsert_primary_contact,
@@ -67,12 +68,17 @@ def _default_supplier_group(subcontractor=False):
 def list_suppliers():
 	"""Every supplier (incl. subcontractors) with type, trade, tax id, primary contact
 	and advance paid — most-recently-updated first. `updated`/`created` are returned so the
-	list can be re-sorted by either client-side. Subcontractor rows carry is_subcontractor + trade."""
-	rows = frappe.get_all(
+	list can be re-sorted by either client-side. Subcontractor rows carry is_subcontractor + trade.
+	Read as the user (Supplier read, and their User Permissions); the advance is a Payment Entry
+	figure, so it is None for someone who can't read Payment Entries."""
+	if not frappe.has_permission("Supplier", "read"):
+		frappe.throw(_("You are not permitted to read suppliers."), frappe.PermissionError)
+	rows = frappe.get_list(
 		"Supplier",
 		fields=["name", "supplier_name", "supplier_type", "tax_id", "custom_trade", "modified", "creation"],
 		order_by="modified desc",
 	)
+	sees_advances = can_read_advances()
 	trades = _trades_by_supplier()
 	out = []
 	for s in rows:
@@ -90,7 +96,7 @@ def list_suppliers():
 				"contactPerson": contact["contact_person"],
 				"phone": contact["phone"],
 				"email": contact["email"],
-				"advance": unallocated_advance("Supplier", s.name),
+				"advance": unallocated_advance("Supplier", s.name) if sees_advances else None,
 				"updated": str(s.modified or ""),
 				"created": str(s.creation or ""),
 			}
