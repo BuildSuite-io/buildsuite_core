@@ -249,11 +249,12 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 STOCK_ENTRY_ROLE_PERMS = {
 	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	DIRECTOR: _FULL_SUB,
-	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
-	# reverses stock. No delete or amend.
+	# Issues and transfers, and cancels a wrong one (ISS-474). No delete or amend.
 	PM: {**_CRWS, "cancel": 1},
-	SITE_ENGINEER: _CRWS,  # posts Material Issue for consumption
-	FOREMAN: _CRWS,  # posts Material Issue from site
+	# Post Material Issues from site. setup_mobile_permissions raises both to the full lifecycle,
+	# so they also cancel a wrong issue.
+	SITE_ENGINEER: _CRWS,
+	FOREMAN: _CRWS,
 	PROCUREMENT_OFFICER: _FULL_SUB,
 	STORE_KEEPER: _FULL_SUB,
 	ACCOUNTANT: _READ,

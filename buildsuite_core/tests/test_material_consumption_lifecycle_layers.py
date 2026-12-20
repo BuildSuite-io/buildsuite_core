@@ -164,7 +164,14 @@ class TestIssueAmendment(_IssueBase):
 
 
 class TestIssueAccess(_IssueBase):
-	def test_a_site_engineer_raises_an_issue_but_cannot_cancel_a_posted_one(self):
+	def test_a_site_engineer_raises_an_issue_and_cancels_a_posted_one(self):
+		# The mobile layer gives the Site Engineer the full Stock Entry lifecycle, cancel included.
+		# Apply it here (it only raises rights), so the test does not depend on the site's state.
+		from buildsuite_core.permissions.setup import setup_mobile_permissions
+
+		setup_mobile_permissions()
+		frappe.clear_cache(doctype=STOCK_ENTRY)
+		self.addCleanup(frappe.clear_cache, doctype=STOCK_ENTRY)
 		engineer = self._user("BuildSuite Site Engineer")
 		name = self._as(
 			engineer,
@@ -174,5 +181,5 @@ class TestIssueAccess(_IssueBase):
 		)["name"]
 		self.assertEqual(frappe.db.get_value(STOCK_ENTRY, name, "docstatus"), 0)
 		submit_material_consumption(name)  # posted by the admin, as the Foreman's issue would be
-		self.assertRaises(frappe.PermissionError, self._as, engineer, cancel_material_consumption, name)
-		self.assertEqual(frappe.db.get_value(STOCK_ENTRY, name, "docstatus"), 1)
+		self._as(engineer, cancel_material_consumption, name)
+		self.assertEqual(frappe.db.get_value(STOCK_ENTRY, name, "docstatus"), 2)
