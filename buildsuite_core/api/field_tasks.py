@@ -6,7 +6,7 @@
 	get_project_tasks     a project's My tasks: tasks assigned to me there, by work package, then
 	                      due date; paged and searched on the server (subject, work package)
 	get_task              one task for the Update progress screen, with whether I may file
-	                      progress on it
+	                      progress on it, and its unit and total when it is measured in a quantity
 
 Filing progress itself goes through Frappe's insert of a Task Progress Entry, as the full app
 does, so the entry's rules (cumulative, no going back, no entry on a completed task, blocked
@@ -27,6 +27,7 @@ from frappe.utils import add_days, flt, getdate, nowdate
 from buildsuite_core.api.field import ACTIVE_PROJECT
 from buildsuite_core.api.my_work import _my_task_filters
 from buildsuite_core.utils.field_paging import count, page_args, page_of, search_term
+from buildsuite_core.utils.progress_measure import entry_measure_fields
 
 TASK_FIELDS = [
 	"name",
@@ -153,4 +154,7 @@ def get_task(task: str) -> dict:
 		"progress": flt(doc.progress),
 		"completed": completed,
 		"can_file": bool(frappe.has_permission("Task Progress Entry", "create")) and not completed,
+		# A task measured in a quantity: its unit, total and the quantity done so far (all None on
+		# a task in percent). File progress_qty, the total done so far, and the percentage follows.
+		**entry_measure_fields(doc.name),
 	}

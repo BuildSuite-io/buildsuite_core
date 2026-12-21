@@ -11,6 +11,8 @@
   "company",
   "progress_section",
   "cumulative_progress",
+  "progress_qty",
+  "progress_uom",
   "column_break_bume",
   "entry_date",
   "narrative",
@@ -57,6 +59,23 @@
    "reqd": 1
   },
   {
+   "fieldname": "progress_qty",
+   "fieldtype": "Float",
+   "label": "Quantity done",
+   "non_negative": 1,
+   "description": "On a task measured in a quantity: the total done so far, in its unit. The cumulative progress is worked out from it.",
+   "depends_on": "eval:doc.progress_uom"
+  },
+  {
+   "fieldname": "progress_uom",
+   "fieldtype": "Link",
+   "options": "UOM",
+   "label": "Unit",
+   "read_only": 1,
+   "description": "The task's unit, copied when the entry is saved.",
+   "depends_on": "eval:doc.progress_uom"
+  },
+  {
    "description": "Count of skilled workers on site today",
    "fieldname": "skilled",
    "fieldtype": "Int",
@@ -74,7 +93,7 @@
    "label": "Narrative"
   },
   {
-   "description": "Optional \u2014 only if it's worth recording.",
+   "description": "Optional — only if it's worth recording.",
    "fieldname": "weather",
    "fieldtype": "Select",
    "label": "Weather",
@@ -125,7 +144,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-06-19 06:32:33.461896",
+ "modified": "2026-12-21 12:14:02.730613",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Task Progress Entry",

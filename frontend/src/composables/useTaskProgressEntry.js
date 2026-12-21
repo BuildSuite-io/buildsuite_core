@@ -2,7 +2,9 @@
 // Replaces the previous route-jump to /app/progress-entries/new. Keeps the user on the task home;
 // after the save the page's task and entries reload so the progress card updates immediately.
 // `props` is the page's (props.id is the task); `task` its loaded task; `taskResource` and
-// `entriesResource` the page's reads; `progressScope` the dialog's ExtensionFormScope.
+// `entriesResource` the page's reads; `progressScope` the dialog's ExtensionFormScope; `measure`
+// taskMeasure(task) and `qtyNow` the quantity done so far, on a task measured in a quantity (the
+// entry then takes the quantity and the server works the percentage out from it).
 import { ref, reactive, computed, watch } from "vue";
 import { useSessionStore } from "@/stores/session";
 import { useFormErrors } from "@/composables/useFormErrors";
@@ -11,11 +13,13 @@ import FileUploadHandler from "frappe-ui-file-upload-handler";
 import { showToast } from "@/utils/appToast";
 import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
+import { fmtQty, pctFromQty } from "@/utils/progressMeasure";
 
 export function useTaskProgressEntry(
 	props,
-	{ task, taskResource, entriesResource, adapter, userName, progressScope }
+	{ task, taskResource, entriesResource, adapter, userName, progressScope, measure, qtyNow }
 ) {
+	const byQty = () => !!measure?.value?.byQty;
 	const session = useSessionStore();
 	const filingProgress = ref(false);
 	const savingProgress = ref(false);
@@ -23,6 +27,7 @@ export function useTaskProgressEntry(
 		entryDate: "",
 		enteredBy: "",
 		progressPct: 0,
+		progressQty: 0,
 		narrative: "",
 		skilledLabour: 0,
 		unskilledLabour: 0,
@@ -43,6 +48,7 @@ export function useTaskProgressEntry(
 		clearError: clearProgressError,
 	} = useFormErrors({
 		cumulative_progress: "progressPct",
+		progress_qty: "progressQty",
 		entry_date: "entryDate",
 		blocker_detail: "blockerNote",
 	});
@@ -100,6 +106,7 @@ export function useTaskProgressEntry(
 		progressForm.entryDate = localToday(); // the user's today (toISOString is the UTC date)
 		progressForm.enteredBy = session.user && session.user !== "Guest" ? session.user : "";
 		progressForm.progressPct = task.value?.progress ?? 0;
+		progressForm.progressQty = qtyNow?.value ?? 0;
 		progressForm.narrative = "";
 		progressForm.skilledLabour = 0;
 		progressForm.unskilledLabour = 0;
@@ -115,6 +122,13 @@ export function useTaskProgressEntry(
 	watch(
 		() => progressForm.blockerFlag,
 		(on) => {
+			if (byQty()) {
+				const floorQty = Number(qtyNow?.value) || 0;
+				const qty = Number(progressForm.progressQty);
+				if (on && (progressForm.progressQty === "" || Number.isNaN(qty) || qty < floorQty))
+					progressForm.progressQty = floorQty;
+				return;
+			}
 			const floor = Number(task.value?.progress) || 0;
 			const pct = Number(progressForm.progressPct);
 			if (on && (progressForm.progressPct === "" || Number.isNaN(pct) || pct < floor))
@@ -131,8 +145,41 @@ export function useTaskProgressEntry(
 		clearPendingAttachments();
 		filingProgress.value = false;
 	}
+	function validateQuantity(e) {
+		// validateProgressEntry, in the task's unit.
+		const { uom, total } = measure.value;
+		const qty = Number(progressForm.progressQty);
+		const floor = Number(qtyNow?.value) || 0;
+		const now = `${fmtQty(floor)} ${uom}`;
+		if (progressForm.progressQty === "" || Number.isNaN(qty) || qty < 0 || qty > total) {
+			e.progressQty = __("Between 0 and {0} {1}", [fmtQty(total), uom]);
+		} else if (progressForm.blockerFlag) {
+			if (qty < floor)
+				e.progressQty = __(
+					"A blocked day can't lower progress — enter the current {0} or more.",
+					[now]
+				);
+		} else if (qty <= 0) {
+			e.progressQty = __(
+				"A progress entry can't be zero — record the quantity actually done."
+			);
+		} else if (qty <= floor) {
+			e.progressQty = __(
+				"Progress must increase — enter more than the current {0}. Entries are cumulative.",
+				[now]
+			);
+		}
+	}
 	function validateProgressEntry() {
 		const e = {};
+		if (byQty()) {
+			validateQuantity(e);
+			if (progressForm.blockerFlag && !progressForm.blockerNote.trim()) {
+				e.blockerNote = __("Describe the blocker");
+			}
+			setProgressErrors(e);
+			return Object.keys(e).length === 0;
+		}
 		const pct = Number(progressForm.progressPct);
 		const floor = Number(task.value?.progress) || 0;
 		if (Number.isNaN(pct) || pct > 100) {
@@ -166,7 +213,11 @@ export function useTaskProgressEntry(
 		const payload = {
 			task: props.id,
 			entry_date: progressForm.entryDate,
-			cumulative_progress: progressForm.progressPct,
+			cumulative_progress: byQty()
+				? pctFromQty(progressForm.progressQty, measure.value.total)
+				: progressForm.progressPct,
+			// the quantity done, on a task measured in one: the server works the % out from it
+			...(byQty() ? { progress_qty: progressForm.progressQty } : {}),
 			narrative: progressForm.narrative,
 			skilled: progressForm.skilledLabour,
 			unskilled: progressForm.unskilledLabour,

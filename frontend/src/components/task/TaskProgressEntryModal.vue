@@ -10,6 +10,7 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
+import ProgressDoneField from "@/components/task/ProgressDoneField.vue";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __ } from "@/utils/translate";
 
@@ -22,8 +23,17 @@ defineProps({
 	savingProgress: { type: Boolean, default: false },
 	enteredByName: { type: String, default: "" },
 	enteredByRole: { type: String, default: "" },
+	measure: { type: Object, default: () => ({ byQty: false, uom: "%", total: 100 }) }, // taskMeasure(task)
+	canEditOnTask: { type: Boolean, default: false }, // shows "Change unit or total on the task"
 });
-const emit = defineEmits(["cancel", "save", "clear-error", "files-picked", "remove-attachment"]);
+const emit = defineEmits([
+	"cancel",
+	"save",
+	"clear-error",
+	"files-picked",
+	"remove-attachment",
+	"edit-task",
+]);
 
 const WEATHER_OPTIONS = ["Clear", "Rainy", "Hot", "Cold", "Storm"];
 const progressScope = ref(null);
@@ -110,28 +120,19 @@ function clearProgressError(key) {
 						:form="progressForm"
 					>
 						<DeskSection id="progress" :title="__('Progress')" :cols="2">
-							<DeskField
-								name="progress_pct"
-								:label="__('Cumulative progress (%)')"
-								required
-								:hint="
-									__(
-										'The NEW cumulative % after this entry — not a delta. Can\'t go below the current {0}%.',
-										[task.progress || 0]
-									)
+							<ProgressDoneField
+								v-model:pct="progressForm.progressPct"
+								v-model:qty="progressForm.progressQty"
+								:measure="measure"
+								:min-pct="task.progress || 0"
+								:can-edit-on-task="canEditOnTask"
+								:errors="progressErrors"
+								@input="
+									clearProgressError('progressPct');
+									clearProgressError('progressQty');
 								"
-								:error="progressErrors.progressPct"
-							>
-								<DeskInput
-									v-model="progressForm.progressPct"
-									data-test="field-progress"
-									type="number"
-									:min="task.progress || 0"
-									max="100"
-									step="1"
-									@input="clearProgressError('progressPct')"
-								/>
-							</DeskField>
+								@edit-task="emit('edit-task')"
+							/>
 							<DeskField
 								name="entry_date"
 								:label="__('Entry date')"

@@ -22,10 +22,12 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import ProgressDoneField from "@/components/task/ProgressDoneField.vue";
+import { taskMeasure, fmtQty, pctFromQty, qtyOfTotal } from "@/utils/progressMeasure";
 
 const router = useRouter();
 const route = useRoute();
-const { canCreate } = usePermissions();
+const { canCreate, canEditRecord } = usePermissions();
 const adapter = createDataAdapter();
 
 const cameFromTaskId = route.query.taskId || null;
@@ -35,6 +37,7 @@ const form = reactive({
 	taskId: cameFromTaskId || "",
 	entryDate: localToday(), // the user's today (toISOString is the UTC date)
 	progressPct: 0,
+	progressQty: 0, // on a task measured in a quantity: the total done so far, in its unit
 	narrative: "",
 	skilledLabour: 0,
 	unskilledLabour: 0,
@@ -48,6 +51,7 @@ const { errors, applyServerErrors, setErrors, clearError } = useFormErrors({
 	task: "taskId",
 	entry_date: "entryDate",
 	cumulative_progress: "progressPct",
+	progress_qty: "progressQty",
 	blocker_detail: "blockerNote",
 });
 const saving = ref(false);
@@ -149,7 +153,16 @@ function loadTaskResource(taskId) {
 	}
 	taskResource.value = adapter.read("Task", taskId, {
 		nameField: "name",
-		fields: ["name", "subject", "status", "progress", "project"],
+		fields: [
+			"name",
+			"subject",
+			"status",
+			"progress",
+			"project",
+			"type",
+			"progress_uom",
+			"progress_total_qty",
+		],
 		transform(rows) {
 			return rows.map((row) => ({
 				id: row?.name || "",
@@ -157,6 +170,9 @@ function loadTaskResource(taskId) {
 				status: row?.status || "",
 				progress: Number(row?.progress) || 0,
 				project: row?.project || "",
+				task_type: row?.type || "",
+				progressUom: row?.progress_uom || "",
+				progressTotalQty: Number(row?.progress_total_qty) || 0,
 			}));
 		},
 	});
@@ -187,8 +203,73 @@ const selectedTask = computed(() => {
 		status: row.status || "",
 		progress: Number(row.progress) || 0,
 		project: row.project || "",
+		task_type: row.task_type || row.type || "",
+		progressUom: row.progressUom || row.progress_uom || "",
+		progressTotalQty: Number(row.progressTotalQty ?? row.progress_total_qty) || 0,
 	};
 });
+
+// How the task's progress is measured (utils/progressMeasure). On a task measured in a quantity
+// the entry takes the total done so far in its unit; the server works the percentage out from it.
+const measure = computed(() => taskMeasure(selectedTask.value));
+// The most any entry on the task records: the floor of a new entry, in the task's unit.
+const qtyEntriesResource = ref(null);
+watch(
+	() => (measure.value.byQty ? selectedTask.value?.id : null),
+	(taskId) => {
+		qtyEntriesResource.value = taskId
+			? adapter.list("Task Progress Entry", {
+					fields: ["progress_qty"],
+					filters: [["task", "=", taskId]],
+					orderBy: "progress_qty desc",
+					pageLength: 1,
+			  })
+			: null;
+	},
+	{ immediate: true }
+);
+const qtyFloor = computed(() => {
+	if (!measure.value.byQty) return 0;
+	if ((Number(selectedTask.value?.progress) || 0) >= 100) return measure.value.total;
+	const row = firstResourceRow(qtyEntriesResource.value);
+	return Number(row?.progress_qty) || 0;
+});
+// "Change unit or total on the task" for whoever may edit an Activity task.
+const canEditMeasure = computed(
+	() => selectedTask.value?.task_type === "Activity" && canEditRecord("task", selectedTask.value)
+);
+function editTaskMeasure() {
+	router.push({ path: `/tasks/${form.taskId}`, query: { edit: 1 } });
+}
+// What is wrong with the quantity entered, or "" (validate's rules, in the task's unit).
+function quantityError() {
+	const { uom, total } = measure.value;
+	const qty = Number(form.progressQty);
+	const now = `${fmtQty(qtyFloor.value)} ${uom}`;
+	if (form.progressQty === "" || Number.isNaN(qty) || qty < 0 || qty > total)
+		return __("Between 0 and {0} {1}", [fmtQty(total), uom]);
+	if (form.blockerFlag)
+		return qty < qtyFloor.value
+			? __("A blocked day can't lower progress — enter the current {0} or more.", [now])
+			: "";
+	if (qty <= 0) return __("A progress entry can't be zero — record the quantity actually done.");
+	if (qty <= qtyFloor.value)
+		return __(
+			"Progress must increase — enter more than the current {0}. Entries are cumulative.",
+			[now]
+		);
+	return "";
+}
+watch(
+	() => [form.progressQty, qtyFloor.value, form.blockerFlag, measure.value.byQty],
+	() => {
+		if (!measure.value.byQty || form.progressQty === "" || form.progressQty === null)
+			return clearError("progressQty");
+		const msg = quantityError();
+		if (msg) errors.value = { ...errors.value, progressQty: msg };
+		else clearError("progressQty");
+	}
+);
 
 // When arriving from a task (route ?taskId=), back-fill the Project picker from
 // that task so the picker + the task scope stay consistent.
@@ -211,12 +292,17 @@ watch(
 		form.progressPct = progressFloor.value;
 	}
 );
+// ...and a quantity entry to the quantity done so far, once it is known.
+watch(qtyFloor, (q) => {
+	form.progressQty = q;
+});
 
 // Live validation — surface the monotonic error the moment the value drops
 // below the floor (or out of range), instead of waiting for submit.
 watch(
 	() => [form.progressPct, progressFloor.value, form.blockerFlag],
 	() => {
+		if (measure.value.byQty) return; // checked in the unit (quantityError)
 		const raw = form.progressPct;
 		if (raw === "" || raw === null) {
 			clearError("progressPct");
@@ -267,6 +353,12 @@ watch(
 watch(
 	() => form.blockerFlag,
 	(on) => {
+		if (measure.value.byQty) {
+			const qty = Number(form.progressQty);
+			if (on && (form.progressQty === "" || Number.isNaN(qty) || qty < qtyFloor.value))
+				form.progressQty = qtyFloor.value;
+			return;
+		}
 		const pct = Number(form.progressPct);
 		if (on && (form.progressPct === "" || Number.isNaN(pct) || pct < progressFloor.value))
 			form.progressPct = progressFloor.value;
@@ -276,6 +368,12 @@ watch(
 // Clamp to the floor on blur/commit so the field can't be left below the task's
 // current progress (paste / typing can bypass the input's min attribute).
 function clampProgress() {
+	if (measure.value.byQty) {
+		let qty = Number(form.progressQty);
+		if (Number.isNaN(qty)) qty = qtyFloor.value;
+		form.progressQty = Math.min(measure.value.total, Math.max(qtyFloor.value, qty));
+		return;
+	}
 	let pct = Number(form.progressPct);
 	if (Number.isNaN(pct)) pct = progressFloor.value;
 	form.progressPct = Math.min(100, Math.max(progressFloor.value, pct));
@@ -290,7 +388,10 @@ function validate() {
 			"This task is already Completed — no further progress entries can be added."
 		);
 	const pct = Number(form.progressPct);
-	if (Number.isNaN(pct) || pct > 100) {
+	if (measure.value.byQty) {
+		const msg = quantityError();
+		if (msg) e.progressQty = msg;
+	} else if (Number.isNaN(pct) || pct > 100) {
 		e.progressPct = __("Progress must be between 0 and 100");
 	} else if (form.blockerFlag) {
 		if (pct < progressFloor.value)
@@ -320,7 +421,10 @@ async function save() {
 		const payload = {
 			task: form.taskId,
 			entry_date: form.entryDate,
-			cumulative_progress: Number(form.progressPct),
+			cumulative_progress: measure.value.byQty
+				? pctFromQty(form.progressQty, measure.value.total)
+				: Number(form.progressPct),
+			...(measure.value.byQty ? { progress_qty: Number(form.progressQty) } : {}),
 			narrative: form.narrative,
 			skilled: Number(form.skilledLabour) || 0,
 			unskilled: Number(form.unskilledLabour) || 0,
@@ -447,38 +551,32 @@ const breadcrumbs = [
 						<strong class="text-ink-800">{{ selectedTask.name }}</strong>
 						{{ __("is currently at") }}
 						<strong class="text-ink-800 tabular-nums"
-							>{{ selectedTask.progress }}% · {{ selectedTask.status }}</strong
+							>{{
+								measure.byQty
+									? qtyOfTotal(qtyFloor, measure)
+									: `${selectedTask.progress}%`
+							}}
+							· {{ selectedTask.status }}</strong
 						>{{
 							__(
-								". The Cumulative progress % you enter below will become the task's new state on save."
+								". The cumulative progress you enter below will become the task's new state on save."
 							)
 						}}
 					</div>
 				</DeskSection>
 
 				<DeskSection id="progress" :title="__('Progress')" :cols="2">
-					<DeskField
-						name="progress_pct"
-						:label="__('Cumulative progress (%)')"
-						required
-						:hint="
-							__(
-								'The NEW cumulative % after this entry — not a delta. Can\'t go below the current {0}%.',
-								[progressFloor]
-							)
-						"
-						:error="errors.progressPct"
-					>
-						<DeskInput
-							v-model="form.progressPct"
-							type="number"
-							:min="progressFloor"
-							max="100"
-							step="1"
-							@change="clampProgress"
-							@blur="clampProgress"
+					<div class="md:col-span-2" @focusout="clampProgress">
+						<ProgressDoneField
+							v-model:pct="form.progressPct"
+							v-model:qty="form.progressQty"
+							:measure="measure"
+							:min-pct="progressFloor"
+							:can-edit-on-task="canEditMeasure"
+							:errors="errors"
+							@edit-task="editTaskMeasure"
 						/>
-					</DeskField>
+					</div>
 					<div class="md:col-span-2">
 						<DeskField
 							name="narrative"

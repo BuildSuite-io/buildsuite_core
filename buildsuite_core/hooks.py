@@ -366,6 +366,8 @@ doc_events = {
 			"buildsuite_core.api.schedule.validate_task_dependencies",
 			"buildsuite_core.api.schedule.normalize_milestone_task",
 			"buildsuite_core.utils.date_bounds.validate_task_dates",
+			# Before the status sync: a corrected total can move the task's progress and status.
+			"buildsuite_core.utils.progress_measure.validate_task_measure",
 			"buildsuite_core.utils.task.update_task_status",
 			# Last: a task can't start while a Finish-to-Start predecessor is open.
 			"buildsuite_core.utils.task.enforce_predecessor_gate",

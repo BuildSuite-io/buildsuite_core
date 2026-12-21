@@ -25,6 +25,8 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import ProgressMeasureFields from "@/components/task/ProgressMeasureFields.vue";
+import { measureDraftOf, measureFields, measureDraftErrors } from "@/utils/progressMeasure";
 
 const router = useRouter();
 const route = useRoute();
@@ -56,6 +58,8 @@ const { errors, applyServerErrors, setErrors, clearError } = useFormErrors({
 	owner: "assignee",
 });
 const saving = ref(false);
+// How the new task's progress is measured: a percentage, or a unit and total (Activity only).
+const measureDraft = ref(measureDraftOf(null));
 
 const lockedProject = computed(() => !!route.query.projectId);
 const lockedWP = computed(() => !!route.query.workPackageId);
@@ -74,6 +78,7 @@ function validate() {
 	if (!form.projectId) e.projectId = __("Project is required");
 	const endErr = endBeforeStartError(form.startDate, form.endDate);
 	if (endErr) e.endDate = endErr;
+	if (form.taskType === "Activity") Object.assign(e, measureDraftErrors(measureDraft.value));
 	setErrors(e);
 	return Object.keys(e).length === 0;
 }
@@ -112,6 +117,7 @@ async function save() {
 			exp_end_date: form.endDate,
 			expected_time: Number(form.estimatedHours) || 0,
 			owner: form.assignee, // Map to owner for the adapter/Frappe consistency
+			...(form.taskType === "Activity" ? measureFields(measureDraft.value) : {}),
 			...ext.payload(), // an installed app's Custom Fields
 		};
 		await ext.beforeSave(payload, form);
@@ -274,6 +280,16 @@ const breadcrumbs = [
 					<DeskField name="estimated_hours" :label="__('Estimated hours')">
 						<DeskInput v-model="form.estimatedHours" type="number" />
 					</DeskField>
+				</DeskSection>
+
+				<!-- How progress is measured on this task. -->
+				<DeskSection
+					v-if="form.taskType === 'Activity'"
+					id="progress-measure"
+					:title="__('Progress measure')"
+					:cols="3"
+				>
+					<ProgressMeasureFields v-model="measureDraft" :errors="errors" />
 				</DeskSection>
 
 				<DeskSection id="assignment" :title="__('Assignment')" :cols="3">

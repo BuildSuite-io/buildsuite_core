@@ -1885,6 +1885,31 @@ Creating this dependency would close a cycle.,Créer cette dépendance fermerait
 Ctrl + scroll to zoom,Ctrl + molette pour zoomer
 Cumulative progress,Avancement cumulé
 Cumulative progress (%),Avancement cumulé (%)
+Pick the unit,Choisissez l’unité
+Give the total quantity,Indiquez la quantité totale
+Measure progress in,Mesurer l’avancement en
+Fixed: progress is already recorded in it.,Fixé : l’avancement y est déjà enregistré.
+"Pick a percentage or a unit, such as m³ or nos. It can change until the first progress is recorded. Lists and reports still show %.","Choisissez un pourcentage ou une unité, comme m³ ou nos. Le choix peut changer jusqu’au premier avancement enregistré. Les listes et les rapports affichent toujours le %."
+Percentage (%),Pourcentage (%)
+A quantity,Une quantité
+Total quantity,Quantité totale
+"The whole task, in {0}.","La tâche entière, en {0}."
+"The whole task, in the unit.","La tâche entière, dans l’unité."
+Progress done,Avancement réalisé
+"The total done so far, not today's alone.","Le total réalisé à ce jour, pas seulement celui d’aujourd’hui."
+of {0},sur {0}
+Change unit or total on the task,Modifier l’unité ou le total sur la tâche
+Progress measure,Mesure de l’avancement
+{0} of {1} {2} done,{0} sur {1} {2} réalisés
+Between 0 and {0} {1},Entre 0 et {0} {1}
+A blocked day can't lower progress — enter the current {0} or more.,Un jour bloqué ne peut pas faire baisser l’avancement — saisissez les {0} actuels ou plus.
+A progress entry can't be zero — record the quantity actually done.,Une saisie d’avancement ne peut pas être nulle — enregistrez la quantité réellement réalisée.
+Progress must increase — enter more than the current {0}. Entries are cumulative.,L’avancement doit augmenter — saisissez plus que les {0} actuels. Les saisies sont cumulatives.
+"{0} {1} is already done, so the total can't be less.","{0} {1} sont déjà réalisés, le total ne peut donc pas être inférieur."
+Cumulative quantity done ({0}),Quantité cumulée réalisée ({0})
+Out of {0} {1}. The percent follows from it.,Sur {0} {1}. Le pourcentage en découle.
+Progress Unit,Unité d’avancement
+Total Quantity,Quantité totale
 Currently,Actuellement
 Dashboard,Tableau de bord
 Delay reasons,Motifs de retard
@@ -2067,6 +2092,7 @@ Predecessors,Prédécesseurs
 Progress %,Avancement %
 Progress (actual / planned),Avancement (réel / planifié)
 Progress can't go below the recorded {0}%. Entries are cumulative.,L’avancement ne peut pas descendre sous les {0} % enregistrés. Les saisies sont cumulatives.
+Progress can't go below the recorded {0}. Entries are cumulative.,L’avancement ne peut pas descendre sous les {0} enregistrés. Les saisies sont cumulatives.
 Progress entry deleted,Saisie d’avancement supprimée
 Progress entry filed,Saisie d’avancement enregistrée
 Progress entry not found.,Saisie d’avancement introuvable.
@@ -4511,6 +4537,7 @@ Items consumed,Articles consommés
 Selected task,Tâche sélectionnée
 is currently at,est actuellement à
 . The Cumulative progress % you enter below will become the task's new state on save.,. Le % d’avancement cumulé saisi ci-dessous deviendra le nouvel état de la tâche à l’enregistrement.
+. The cumulative progress you enter below will become the task's new state on save.,. L’avancement cumulé saisi ci-dessous deviendra le nouvel état de la tâche à l’enregistrement.
 404 · Not Found,404 · Introuvable
 We couldn't find that page,Nous n’avons pas trouvé cette page
 "The page or record doesn't exist, may have been deleted, or you don't have access to it.","La page ou l’enregistrement n’existe pas, a peut-être été supprimé, ou vous n’y avez pas accès."
@@ -4556,6 +4583,7 @@ Unlinked advances paid to,Avances non liées versées à
 — the suggested allocation settles as much of it as each advance allows.,— la répartition suggérée en règle autant que chaque avance le permet.
 Latest:,Dernière :
 {0}% on {1},{0} % le {1}
+{0} on {1},{0} le {1}
 · {0} entry total,· {0} saisie au total
 · {0} entries total,· {0} saisies au total
 ⚠ Older entry — task's current progress is,⚠ Saisie plus ancienne — l’avancement actuel de la tâche est
@@ -5928,8 +5956,16 @@ You can't log progress on this task yet — its Finish-to-Start predecessor '{0}
 Task {0} is already Completed — no further progress entries can be added.,La tâche {0} est déjà terminée — aucune autre saisie d’avancement ne peut être ajoutée.
 No changes made — there's nothing to save.,Aucune modification — il n’y a rien à enregistrer.
 Cumulative progress can't exceed 100%.,L’avancement cumulé ne peut pas dépasser 100 %.
-No changes made — {0}% is already the task's current progress. ,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. 
-Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). 
+No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. Une saisie d’avancement doit l’augmenter.
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). Les saisies d’avancement sont cumulatives et ne peuvent qu’augmenter.
+Quantity done,Quantité réalisée
+"Give the total quantity of the task, in {0}.","Indiquez la quantité totale de la tâche, en {0}."
+Pick the unit the task's progress is measured in.,Choisissez l’unité dans laquelle l’avancement de la tâche est mesuré.
+"Progress is already recorded in {0}, so it can't change to {1}.","L’avancement est déjà enregistré en {0}, il ne peut donc pas passer en {1}."
+percent,pourcentage
+The quantity done must be between 0 and {0} {1}.,La quantité réalisée doit être comprise entre 0 et {0} {1}.
+No changes made — {0} {1} is already the task's current progress. A progress entry has to increase it.,Aucune modification — {0} {1} est déjà l’avancement actuel de la tâche. Une saisie d’avancement doit l’augmenter.
+Progress can't go backwards — {0} {1} is below the task's current progress ({2} {1}). Progress entries are cumulative and can only increase.,L’avancement ne peut pas reculer — {0} {1} est inférieur à l’avancement actuel de la tâche ({2} {1}). Les saisies d’avancement sont cumulatives et ne peuvent qu’augmenter.
 Cumulative progress cannot exceed 100%,L’avancement cumulé ne peut pas dépasser 100 %
 "{0} is for a different work order, so it can't be measured in this book.","{0} concerne un autre ordre de travaux, il ne peut donc pas être mesuré dans ce carnet."
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,Le modèle de taxe {0} appartient à une autre société — choisissez-en un pour {1} (la société de ce projet).

@@ -133,6 +133,30 @@ class TestTask(BuildSuiteTestCase):
 		t.reload()
 		self.assertEqual(t.work_package, wp_b.name)
 
+	def test_editing_the_latest_entry_moves_the_task_progress(self):
+		# Correcting the latest entry's progress is what the task then reads, up or down.
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		self._file_tpe(t.name, 30)
+		tpe = self._file_tpe(t.name, 60)
+		tpe.cumulative_progress = 50
+		tpe.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Task", t.name, "progress"), 50)
+		tpe.reload()
+		tpe.cumulative_progress = 70
+		tpe.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Task", t.name, "progress"), 70)
+
+	def test_editing_the_entry_that_completed_a_task_reopens_it(self):
+		p = self._make_project(company=self.company)
+		t = self._make_task(p.name)
+		tpe = self._file_tpe(t.name, 100)
+		self.assertEqual(frappe.db.get_value("Task", t.name, "task_status"), "Completed")
+		tpe.cumulative_progress = 90
+		tpe.save(ignore_permissions=True)
+		task = frappe.db.get_value("Task", t.name, ["progress", "task_status"], as_dict=True)
+		self.assertEqual((task.progress, task.task_status), (90, "In Progress"))
+
 	def test_delete_task_cascades_tpes(self):
 		# TSK-013: deleting a task removes its progress entries.
 		p = self._make_project(company=self.company)
