@@ -207,6 +207,10 @@ class TaskProgressEntry(Document):
 					"user": self.owner,
 				},
 			)
+		else:
+			# An edited entry: the detail rows don't say which entry they came from, so rebuild
+			# them from every entry, this one with its new values.
+			self._rebuild_task_details(task)
 
 		task.progress = max(
 			(flt(row.cumulative_progress or 0) for row in task.get("task_progress_details") or []),
@@ -223,10 +227,38 @@ class TaskProgressEntry(Document):
 		# status value and throws on save.
 		if task.progress >= 100:
 			task.task_status = "Completed"
+		elif task.task_status == "Completed":
+			# The entry that completed the task was corrected below 100%. ERPNext forces a
+			# Completed task back to 100%, so the native status leaves Completed too.
+			task.task_status = "In Progress"
+			if task.status == "Completed":
+				task.status = "Working"
 		elif task.task_status in (None, "", "Yet To Start") and not (self.blocker and task.progress <= 0):
 			# A blocked day at 0% records no work, so the task stays Yet To Start.
 			task.task_status = "In Progress"
 		task.save(ignore_permissions=True)
+
+	def _rebuild_task_details(self, task):
+		rows = frappe.get_all(
+			"Task Progress Entry",
+			filters={"task": self.task, "name": ("!=", self.name)},
+			fields=["entry_date", "cumulative_progress", "owner", "creation"],
+		)
+		rows.append(
+			frappe._dict(
+				entry_date=self.entry_date,
+				cumulative_progress=self.cumulative_progress,
+				owner=self.owner,
+				creation=self.creation,
+			)
+		)
+		rows.sort(key=lambda r: (str(r.entry_date), str(r.creation)))
+		task.set("task_progress_details", [])
+		for row in rows:
+			task.append(
+				"task_progress_details",
+				{"date": row.entry_date, "cumulative_progress": row.cumulative_progress, "user": row.owner},
+			)
 
 	def on_trash(self):
 		# Reverting on delete: drop this entry's detail row from the parent task,
