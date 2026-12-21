@@ -277,19 +277,20 @@ def _documents(project):
 @frappe.whitelist()
 def get_project(project: str) -> dict:
 	"""One project's home in the Field app: its name and each tile's live count. A tile's key is
-	present only when the person may read what it opens (the app hides the others): tasks,
+	present only when the person may read what it opens (the app hides the others): tasks (the
+	project's open tasks, the team's, assigned to the person or not),
 	attendance_done, material_requests (not approved yet, the list's "open" chip), deliveries,
 	consumption (drafts, the list's Draft chip), documents, subcontractors (None: no tile)."""
 	from buildsuite_core.api.field_material import count_open_material_requests
 
 	doc = frappe.get_doc("Project", project)
 	doc.check_permission("read")
-	user = frappe.session.user
 	today = getdate(nowdate())
 	tiles = {}
 	if _can_read("Task"):
-		mine = {**_my_task_filters(user), "project": project}
-		tiles["tasks"] = _count("Task", mine)
+		# The project's open tasks, assigned to the person or not, as its task list shows them.
+		open_tasks = {"project": project, "is_template": 0, "task_status": ["!=", "Completed"]}
+		tiles["tasks"] = _count("Task", open_tasks)
 	if _can_read("Field Attendance"):
 		tiles["attendance_done"] = bool(
 			_count("Field Attendance", {"project": project, "date": today, "docstatus": ["<", 2]})

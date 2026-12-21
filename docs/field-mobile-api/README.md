@@ -14,7 +14,7 @@ BuildSuite Field is the phone app for the site team. It is a set of screens over
 site (a Frappe / ERPNext site with the `buildsuite_core` app installed):
 
 - Home: what waits on me (reviews, to-dos, money) and my projects.
-- A project's home with tiles: My tasks, Attendance, Subcontractors, Material requests,
+- A project's home with tiles: Tasks, Attendance, Subcontractors, Material requests,
   Deliveries, Material consumption, Documents.
 - My money: petty cash and expenses.
 - To-do and Review (approve or send back).
@@ -52,7 +52,7 @@ For example `https://erp.example.com/api/method/buildsuite_core.api.field.get_ho
 |---|------|--------|
 | 1 | [Authentication and conventions](01-auth-and-conventions.md) | Sign-in, tokens, CSRF, GET vs POST, parameters, paging, reply envelope, errors, dates, files and uploads, permissions for the UI |
 | 2 | [Home and app shell](02-home.md) | Who am I, access context, home, my projects, project home, app settings (UI mode) |
-| 3 | [My tasks and Update progress](03-tasks.md) | Task lists, one task, filing progress with photos |
+| 3 | [Project tasks and Update progress](03-tasks.md) | Task lists, one task, filing progress with photos |
 | 4 | [Attendance](04-attendance.md) | Sheets, roster, crews, workers, save, submit, cancel, amend, register clashes, field employees |
 | 5 | [Subcontractors](05-subcontractors.md) | The day's subcontractors, headcount entries, save, submit |
 | 6 | [Material requests](06-material-requests.md) | List, one request, save a draft, item and unit lookups, create an item, cost codes |
@@ -90,7 +90,7 @@ other endpoints the "Use" column says which method to use; see
 
 | Use | Path | Purpose |
 |-----|------|---------|
-| GET | `buildsuite_core.api.field_tasks.get_project_tasks` | My tasks on a project, paged |
+| GET | `buildsuite_core.api.field_tasks.get_project_tasks` | A project's tasks (the team's), paged |
 | GET | `buildsuite_core.api.field_tasks.get_task` | One task for Update progress |
 | POST only | `frappe.client.insert` | Create a Task Progress Entry (also used to create an Item) |
 | POST only | `upload_file` | Attach a photo or file to a record |

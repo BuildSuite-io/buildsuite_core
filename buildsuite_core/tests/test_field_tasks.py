@@ -3,7 +3,8 @@
 """BuildSuite Field's tasks (api.field_tasks), as the personas who use them:
 
 - My tasks today lists exactly what the home card counts, overdue first;
-- a project's My tasks lists the person's tasks there (open first) with their work package;
+- a project's tasks list every task on it for the team, assigned to the person or not, with its
+  work package;
 - the Update progress screen's task says whether the person may file progress, and a site
   engineer can file it the way the phone does (Frappe's insert);
 - a project or task off the person's team is refused."""
@@ -16,7 +17,9 @@ from buildsuite_core.tests.test_field_app import _FieldData
 
 
 class TestFieldTasks(_FieldData):
-	def test_a_projects_tasks_are_mine_open_first_with_their_work_package(self):
+	def test_a_projects_tasks_are_the_teams_with_their_work_package(self):
+		"""Every task on the project, the person's own and a teammate's, not only what is assigned to
+		them; a template task is not one of them."""
 		engineer = self._make_user("Site Engineer")
 		other = self._make_user("Site Engineer")
 		project = self._make_project()
@@ -27,13 +30,16 @@ class TestFieldTasks(_FieldData):
 		done = self._task(project, engineer, end=add_days(self.today, -3), status="Completed")
 		open_task = self._task(project, engineer, end=add_days(self.today, 4))
 		frappe.db.set_value("Task", open_task.name, "work_package", wp.name)
-		self._task(project, other, end=add_days(self.today, 2))  # someone else's
+		theirs = self._task(project, other, end=add_days(self.today, 2))  # a teammate's
+		unassigned = self._make_task(project.name)
+		template = self._make_task(project.name)
+		frappe.db.set_value("Task", template.name, "is_template", 1)
 
 		frappe.set_user(engineer)
 		page = get_project_tasks(project.name)
-		self.assertEqual(page["total"], 2)
+		self.assertEqual(page["total"], 4)
 		rows = {r["name"]: r for r in page["rows"]}
-		self.assertEqual(set(rows), {open_task.name, done.name})
+		self.assertEqual(set(rows), {open_task.name, done.name, theirs.name, unassigned.name})
 		self.assertEqual(rows[open_task.name]["work_package_name"], "Substructure")
 		self.assertEqual(rows[open_task.name]["work_package_order"], 0)
 		self.assertIsNone(rows[done.name]["work_package"])
@@ -84,6 +90,27 @@ class TestFieldTasks(_FieldData):
 		).insert()
 		self.assertEqual(entry.company, project.company)
 		self.assertEqual(get_task(task.name)["progress"], 25)
+
+	def test_a_team_member_files_progress_on_a_task_not_assigned_to_them(self):
+		engineer = self._make_user("Site Engineer")
+		foreman = self._make_user("Foreman / Supervisor")
+		project = self._make_project()
+		self._team(project, engineer, foreman)
+		task = self._task(project, engineer, end=add_days(self.today, 4))  # the engineer's
+
+		frappe.set_user(foreman)
+		self.assertIn(task.name, [r["name"] for r in get_project_tasks(project.name)["rows"]])
+		self.assertTrue(get_task(task.name)["can_file"])
+		frappe.get_doc(
+			{
+				"doctype": "Task Progress Entry",
+				"task": task.name,
+				"entry_date": str(self.today),
+				"cumulative_progress": 30,
+				"narrative": "Shuttering done",
+			}
+		).insert()
+		self.assertEqual(get_task(task.name)["progress"], 30)
 
 	def test_a_completed_task_takes_no_progress(self):
 		engineer = self._make_user("Site Engineer")
