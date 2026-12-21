@@ -7,10 +7,25 @@ import { reviewPayments, withdrawPayment } from "@/data/financePaymentApi";
 import { fmtINR, fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
+// The admin roles, which may always take a workflow step: named as "an admin", not one by one.
+const ADMIN_ROLES = new Set(["BuildSuite Administrator", "System Manager", "Administrator"]);
+
+/** Who submits a payment in review, from the workflow's roles, in plain words: "Director or an
+ * admin" rather than "BuildSuite Director, BuildSuite Administrator, System Manager". */
+export function approverLabel(roles = []) {
+	const named = roles
+		.filter((r) => !ADMIN_ROLES.has(r))
+		.map((r) => __(r.replace(/^BuildSuite /, "")));
+	const admin = roles.some((r) => ADMIN_ROLES.has(r));
+	if (!named.length) return admin ? __("an admin") : "";
+	const list = named.join(", ");
+	return admin ? __("{0} or an admin", [list]) : list;
+}
+
 /** What to tell the person after recording a payment: posted, or waiting in review. */
 export function paymentNotice(res, posted) {
 	if (!res?.in_review) return posted;
-	const who = (res.approvers || []).map((r) => __(r)).join(", ");
+	const who = approverLabel(res.approvers || []);
 	return __("{0} is in review. It is posted when {1} submits it (Payments › In review).", [
 		res.payment_entry,
 		who || __("the approver"),

@@ -12,6 +12,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import { getFinancePayment } from "@/data/financePaymentApi";
+import { approverLabel } from "@/composables/usePaymentReview";
 import { fmtINR, fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
@@ -39,7 +40,7 @@ watch(() => [props.name, props.version], load, { immediate: true });
 
 const inReview = computed(() => p.value?.status === "In Review");
 const doc = computed(() => p.value?.target || null);
-const approvers = computed(() => (p.value?.approvers || []).map((r) => __(r)).join(", "));
+const approvers = computed(() => approverLabel(p.value?.approvers || []));
 const facts = computed(() =>
 	[
 		[__("Date"), fmtDate(p.value.date)],

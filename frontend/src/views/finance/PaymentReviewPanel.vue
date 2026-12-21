@@ -6,7 +6,7 @@
 // are listed with why.
 import { ref, computed, watch } from "vue";
 import { useConfirm } from "@/composables/useConfirm";
-import { usePaymentReview } from "@/composables/usePaymentReview";
+import { usePaymentReview, approverLabel } from "@/composables/usePaymentReview";
 import { usePaymentFilters } from "@/composables/usePaymentFilters";
 import PaymentPreviewModal from "@/components/finance/PaymentPreviewModal.vue";
 import PaymentFilterBar from "@/components/finance/PaymentFilterBar.vue";
@@ -43,7 +43,7 @@ const {
 	ageDays,
 } = usePaymentReview(changed);
 
-const approvers = computed(() => (props.review.approvers || []).map((r) => __(r)).join(", "));
+const approvers = computed(() => approverLabel(props.review.approvers || []));
 
 const statusFilter = ref("In Review");
 const { f, filtered, totalIn, totalOut, hasFilters, clearFilters, accountOptions, partyOptions } =
