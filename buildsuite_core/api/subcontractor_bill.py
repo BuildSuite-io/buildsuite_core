@@ -22,6 +22,7 @@ from buildsuite_core.permissions.work_order import can_read_rates
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
+from buildsuite_core.utils.payment_review import post_or_review, review_response
 
 BILL = "Subcontractor Bill"
 WORK_ORDER = "Subcontractor Work Order"
@@ -543,7 +544,8 @@ def record_payment(
 	paid_from: str | None = None,
 	reference_no: str | None = None,
 ):
-	"""Create + submit a Payment Entry against the bill's Purchase Invoice (used by tests / API)."""
+	"""Create + submit a Payment Entry against the bill's Purchase Invoice. While the payment
+	approval flow is on it waits in review instead (utils.payment_review)."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	bill = frappe.get_doc(BILL, name)
@@ -571,9 +573,12 @@ def record_payment(
 		pe.reference_no = reference_no
 		pe.reference_date = date or bill.date
 	pe.flags.ignore_permissions = True
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name, "payment": _payment_summary(frappe.get_doc(BILL, name))}
+	in_review = post_or_review(pe)
+	return {
+		"payment_entry": pe.name,
+		"payment": _payment_summary(frappe.get_doc(BILL, name)),
+		**review_response(in_review),
+	}
 
 
 @frappe.whitelist()

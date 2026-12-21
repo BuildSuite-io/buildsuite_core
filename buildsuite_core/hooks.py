@@ -298,7 +298,13 @@ doc_events = {
 	"Report": {"validate": "buildsuite_core.report_access.validate_report_roles"},
 	# Reference No is optional in BuildSuite (SPA + mobile); default it for a bank Payment
 	# Entry so no path (advance / receipt / bill payment) hits ERPNext's mandatory check.
-	"Payment Entry": {"before_validate": "buildsuite_core.utils.payment.default_bank_reference"},
+	# While the payment approval flow is on (an active Workflow on Payment Entry), a payment is
+	# posted only by its workflow step, and money in review is held back (utils.payment_review).
+	"Payment Entry": {
+		"before_validate": "buildsuite_core.utils.payment.default_bank_reference",
+		"validate": "buildsuite_core.utils.payment_review.hold_back_in_review",
+		"before_submit": "buildsuite_core.utils.payment_review.guard_submit",
+	},
 	# ERPNext stamps the global default company; BuildSuite resolves the working one (which
 	# follows the topbar switcher), and the print's letter head is picked from it.
 	# A lead's status follows its quotations — drafts included (see utils.lead).

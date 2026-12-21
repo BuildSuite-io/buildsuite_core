@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import flt, nowdate
 
 from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
+from buildsuite_core.utils.payment_review import post_or_review, review_response
 from buildsuite_core.utils.project import default_company
 
 PI = "Purchase Invoice"
@@ -889,7 +890,8 @@ def record_payment(
 	pay_from: str | None = None,
 	reference_no: str | None = None,
 ):
-	"""Create + submit a Payment Entry paying the bill FROM a Bank/Cash account."""
+	"""Create + submit a Payment Entry paying the bill FROM a Bank/Cash account.
+	While the payment approval flow is on it waits in review instead (utils.payment_review)."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	pi = frappe.get_doc(PI, name)
@@ -917,9 +919,8 @@ def record_payment(
 	pe.reference_no = reference_no or "Payment"
 	pe.reference_date = date or nowdate()
 	pe.flags.ignore_permissions = True
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name, "payment": _payment_summary(name)}
+	in_review = post_or_review(pe)
+	return {"payment_entry": pe.name, "payment": _payment_summary(name), **review_response(in_review)}
 
 
 @frappe.whitelist()
@@ -965,7 +966,8 @@ def record_advance(
 	reference_no: str | None = None,
 ):
 	"""Pay a supplier an advance BEFORE (or without) a bill — a submitted on-account Payment
-	Entry whose full amount stays unallocated until a later bill draws it down."""
+	Entry whose full amount stays unallocated until a later bill draws it down. While the payment
+	approval flow is on it waits in review first (utils.payment_review)."""
 	from erpnext.accounts.party import get_party_account
 
 	if not supplier:
@@ -1002,9 +1004,8 @@ def record_advance(
 		pe.reference_date = date or nowdate()
 	pe.custom_is_bs_advance = 1  # durable marker — a fully-consumed advance must never read as a payment
 	pe.set_missing_values()
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name}
+	in_review = post_or_review(pe)
+	return {"payment_entry": pe.name, **review_response(in_review)}
 
 
 # --------------------------------------------------------------------------- #

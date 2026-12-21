@@ -220,6 +220,70 @@ Suppliers,الموردون
 Invoices,الفواتير
 Bills,الفواتير المستحقة
 Payments,المدفوعات
+In review,قيد المراجعة
+In Review,قيد المراجعة
+Payment,دفعة
+Invoice receipt,تحصيل فاتورة
+Customer advance,دفعة مقدمة من عميل
+Bill payment,سداد فاتورة
+Supplier advance,دفعة مقدمة لمورد
+Subcontractor advance,دفعة مقدمة لمقاول باطن
+Subcontractor payment,سداد لمقاول باطن
+Preview this payment,معاينة هذه الدفعة
+Submit 1 payment?,اعتماد دفعة واحدة؟
+Submit {0} payments?,اعتماد {0} دفعات؟
+"In {0}, out {1}.",الوارد {0}، الصادر {1}.
+Each is posted: balances and outstandings move. Any that cannot be posted are listed and left in review.,تُرحَّل كل دفعة: تتغير الأرصدة والمبالغ المستحقة. ما لا يمكن ترحيله يُدرج ويبقى قيد المراجعة.
+Submit {0},اعتماد {0}
+Give a reason for rejecting the payments.,اذكر سبب رفض الدفعات.
+Give a reason for rejecting the payment.,اذكر سبب رفض الدفعة.
+{0} rejected.,تم رفض {0}.
+Not submitted:,لم تُعتمد:
+Not rejected:,لم تُرفض:
+Submitted by,اعتمدها
+In review & rejected,قيد المراجعة والمرفوضة
+Not posted yet. Submitting posts the payment and moves balances. Submitted by: {0}.,لم تُرحَّل بعد. الاعتماد يرحّل الدفعة ويغيّر الأرصدة. يعتمدها: {0}.
+"Reject {0} ({1}, {2}):",رفض {0} ({1}، {2}):
+Why? (required),لماذا؟ (مطلوب)
+Reject selected,رفض المحدد
+Submit selected,اعتماد المحدد
+One reason for all (required),سبب واحد للجميع (مطلوب)
+1 day in review,يوم واحد قيد المراجعة
+{0} days in review,{0} أيام قيد المراجعة
+Waiting,بانتظار
+No payments match the filters.,لا توجد دفعات مطابقة للمرشحات.
+Nothing waiting in review.,لا شيء بانتظار المراجعة.
+Received into,استُلمت في
+Reference no,رقم المرجع
+To be submitted by,يعتمدها
+Received from,مستلمة من
+Paid to,مدفوعة إلى
+their no. {0},رقمهم {0}
+Outstanding now,المستحق الآن
+After this payment,بعد هذه الدفعة
+Set against invoices,مخصومة من الفواتير
+Set against bills,مخصومة من فواتير الموردين
+Still unused,غير مستخدمة بعد
+Review history,سجل المراجعة
+{0} payment,{0} دفعة
+{0} payments,{0} دفعات
+{0} is in review. It is posted when {1} submits it (Payments › In review).,{0} قيد المراجعة. تُرحَّل عندما يعتمدها {1} (المدفوعات › قيد المراجعة).
+the approver,المعتمِد
+"{0} of {1} — {2}, {3}.",{0} بقيمة {1} — {2}، {3}.
+Submitting posts it: balances and outstandings move.,الاعتماد يرحّلها: تتغير الأرصدة والمبالغ المستحقة.
+Withdraw {0}?,سحب {0}؟
+It is taken out of review and deleted. Nothing was posted.,تُسحب من المراجعة وتُحذف. لم يُرحَّل شيء.
+No payment approval flow is set.,لم يُحدَّد مسار لاعتماد الدفعات.
+{0} is not waiting in review.,{0} ليست بانتظار المراجعة.
+You can't submit {0}.,لا يمكنك اعتماد {0}.
+You can't reject {0}.,لا يمكنك رفض {0}.
+Payments need approval. {0} is posted when it is submitted from Payments > In review.,الدفعات تحتاج إلى اعتماد. تُرحَّل {0} عند اعتمادها من المدفوعات > قيد المراجعة.
+This payment,هذه الدفعة
+Payment approval,اعتماد الدفعات
+"{0} is already waiting in review against {1}, so at most {2} can be raised now.",{0} بانتظار المراجعة بالفعل على {1}، لذا يمكن تسجيل {2} كحد أقصى الآن.
+It could not be taken.,تعذّر تنفيذ الإجراء.
+Only the person who raised {0} can withdraw it.,يمكن فقط لمن سجّل {0} سحبها.
+Self approval is not allowed,لا يُسمح بالاعتماد الذاتي
 Petty Cash,النثرية
 Expenses,المصروفات
 Financial Overview,النظرة المالية العامة

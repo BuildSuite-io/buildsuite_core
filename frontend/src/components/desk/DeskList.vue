@@ -37,6 +37,8 @@ const props = defineProps({
 	searchPlaceholder: { type: String, default: "Search" },
 	bulkSelect: { type: Boolean, default: false },
 	selected: { type: Array, default: () => [] }, // selected row keys for bulk-select
+	// The search / sort / columns bar. Off for a list whose filters sit above it.
+	showToolbar: { type: Boolean, default: true },
 	showSort: { type: Boolean, default: true },
 	showColumns: { type: Boolean, default: true },
 	showAddFilter: { type: Boolean, default: true },
@@ -389,7 +391,10 @@ const showPagination = computed(() => {
 		>
 			<DeskFilterPopover v-if="filters" :filters="filters" />
 			<!-- Filter bar — flat white background, pill inputs, soft small buttons -->
-			<div class="border-b border-ink-200 px-3 py-2 flex items-center gap-2 flex-wrap">
+			<div
+				v-if="showToolbar"
+				class="border-b border-ink-200 px-3 py-2 flex items-center gap-2 flex-wrap"
+			>
 				<!-- Search with leading magnifier icon -->
 				<div class="relative">
 					<svg

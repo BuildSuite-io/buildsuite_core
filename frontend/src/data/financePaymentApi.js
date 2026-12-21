@@ -17,3 +17,11 @@ async function call(method, args) {
 
 export const listFinancePayments = (company) => call("list_payments", company ? { company } : {});
 export const cancelFinancePayment = (name) => call("cancel_payment", { name });
+
+// Payment review (utils.payment_review): while the Payment Approval workflow is on, every payment
+// waits In Review until a role the workflow names submits (posts) or rejects it.
+export const listPaymentReview = (company) => call("list_review", company ? { company } : {});
+export const reviewPayments = (names, action, reason) =>
+	call("review_payments", { names: JSON.stringify(names), action, reason });
+export const withdrawPayment = (name) => call("withdraw_payment", { name });
+export const getFinancePayment = (name) => call("get_payment", { name });
