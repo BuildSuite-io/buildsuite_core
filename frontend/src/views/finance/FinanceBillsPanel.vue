@@ -28,6 +28,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { useActiveCompany } from "@/composables/useActiveCompany";
 import { fmtDate, fmtINR, fmtCurrency } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 
 const breadcrumbs = [
 	{ label: __("Project Finance"), to: "/project-finance" },
@@ -204,7 +205,7 @@ async function savePay() {
 	if (!pay.pay_from) return showToast(__("Pick the account to pay from."), "error");
 	pay.saving = true;
 	try {
-		await recordSupplierBillPayment({
+		const res = await recordSupplierBillPayment({
 			name: pay.row.name,
 			amount: amt,
 			date: pay.date,
@@ -214,7 +215,7 @@ async function savePay() {
 		});
 		pay.open = false;
 		load();
-		showToast(__("Payment made."));
+		showToast(paymentNotice(res, __("Payment made.")));
 	} catch (err) {
 		showToast(err.message || __("Payment failed"), "error");
 	} finally {
@@ -280,7 +281,7 @@ async function saveAdvance() {
 	if (!adv.pay_from) return showToast(__("Pick the account to pay from."), "error");
 	adv.saving = true;
 	try {
-		await recordSupplierAdvance({
+		const res = await recordSupplierAdvance({
 			supplier: adv.supplier,
 			amount: Number(adv.amount),
 			date: adv.date,
@@ -290,7 +291,7 @@ async function saveAdvance() {
 		});
 		adv.open = false;
 		load();
-		showToast(__("Advance recorded."));
+		showToast(paymentNotice(res, __("Advance recorded.")));
 	} catch (err) {
 		showToast(err.message || __("Failed to record advance"), "error");
 	} finally {

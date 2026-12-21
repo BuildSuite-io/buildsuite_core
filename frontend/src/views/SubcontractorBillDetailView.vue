@@ -45,6 +45,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { fmtINR } from "@/utils/format";
 import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 
 const props = defineProps({ id: String });
 const router = useRouter();
@@ -323,7 +324,7 @@ async function savePayment() {
 	if (!pay.value.account) return showToast(__("Pick the account to pay from."), "error");
 	pay.value.saving = true;
 	try {
-		await recordBillPayment({
+		const res = await recordBillPayment({
 			name: bill.value.name,
 			amount: amt,
 			date: pay.value.date,
@@ -334,7 +335,7 @@ async function savePayment() {
 		pay.value.open = false;
 		await load();
 		await loadPayments();
-		showToast(__("Payment recorded."));
+		showToast(paymentNotice(res, __("Payment recorded.")));
 	} catch (err) {
 		showToast(err.message || __("Payment failed"), "error");
 	} finally {

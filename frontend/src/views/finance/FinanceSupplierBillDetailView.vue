@@ -39,6 +39,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { useSupplierBillTotals } from "@/composables/useSupplierBillTotals";
 import { fmtDate, fmtCurrency } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 import { usePageTitle } from "@/composables/usePageTitle";
 
 const props = defineProps({ id: { type: String, required: true } });
@@ -214,10 +215,10 @@ async function openPay() {
 	}
 	payOpen.value = true;
 }
-async function onPaid() {
+async function onPaid(res) {
 	payOpen.value = false;
 	await load();
-	showToast(__("Payment made."));
+	showToast(paymentNotice(res, __("Payment made.")));
 }
 
 // --- advance payments (ERPNext-native adjustment) ---

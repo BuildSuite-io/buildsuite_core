@@ -220,6 +220,70 @@ Suppliers,Fournisseurs
 Invoices,Factures
 Bills,Factures fournisseurs
 Payments,Paiements
+In review,En revue
+In Review,En revue
+Payment,Paiement
+Invoice receipt,Encaissement de facture
+Customer advance,Avance client
+Bill payment,Paiement de facture
+Supplier advance,Avance fournisseur
+Subcontractor advance,Avance sous-traitant
+Subcontractor payment,Paiement sous-traitant
+Preview this payment,Aperçu de ce paiement
+Submit 1 payment?,Valider 1 paiement ?
+Submit {0} payments?,Valider {0} paiements ?
+"In {0}, out {1}.","Entrées {0}, sorties {1}."
+Each is posted: balances and outstandings move. Any that cannot be posted are listed and left in review.,Chacun est comptabilisé : les soldes et les restes dus changent. Ceux qui ne peuvent pas l'être sont listés et restent en revue.
+Submit {0},Valider {0}
+Give a reason for rejecting the payments.,Indiquez pourquoi vous rejetez les paiements.
+Give a reason for rejecting the payment.,Indiquez pourquoi vous rejetez le paiement.
+{0} rejected.,{0} rejeté(s).
+Not submitted:,Non validés :
+Not rejected:,Non rejetés :
+Submitted by,Validé par
+In review & rejected,En revue et rejetés
+Not posted yet. Submitting posts the payment and moves balances. Submitted by: {0}.,Pas encore comptabilisé. La validation comptabilise le paiement et change les soldes. Validé par : {0}.
+"Reject {0} ({1}, {2}):","Rejeter {0} ({1}, {2}) :"
+Why? (required),Pourquoi ? (obligatoire)
+Reject selected,Rejeter la sélection
+Submit selected,Valider la sélection
+One reason for all (required),Un motif pour tous (obligatoire)
+1 day in review,1 jour en revue
+{0} days in review,{0} jours en revue
+Waiting,En attente
+No payments match the filters.,Aucun paiement ne correspond aux filtres.
+Nothing waiting in review.,Rien en attente de revue.
+Received into,Reçu sur
+Reference no,N° de référence
+To be submitted by,À valider par
+Received from,Reçu de
+Paid to,Payé à
+their no. {0},leur n° {0}
+Outstanding now,Reste dû actuel
+After this payment,Après ce paiement
+Set against invoices,Imputé sur des factures
+Set against bills,Imputé sur des factures fournisseurs
+Still unused,Encore disponible
+Review history,Historique de revue
+{0} payment,{0} paiement
+{0} payments,{0} paiements
+{0} is in review. It is posted when {1} submits it (Payments › In review).,{0} est en revue. Il sera comptabilisé quand {1} le validera (Paiements › En revue).
+the approver,l'approbateur
+"{0} of {1} — {2}, {3}.","{0} de {1} — {2}, {3}."
+Submitting posts it: balances and outstandings move.,La validation le comptabilise : les soldes et les restes dus changent.
+Withdraw {0}?,Retirer {0} ?
+It is taken out of review and deleted. Nothing was posted.,Il est retiré de la revue et supprimé. Rien n'a été comptabilisé.
+No payment approval flow is set.,Aucun circuit d'approbation des paiements n'est défini.
+{0} is not waiting in review.,{0} n'est pas en attente de revue.
+You can't submit {0}.,Vous ne pouvez pas valider {0}.
+You can't reject {0}.,Vous ne pouvez pas rejeter {0}.
+Payments need approval. {0} is posted when it is submitted from Payments > In review.,Les paiements doivent être approuvés. {0} est comptabilisé quand il est validé depuis Paiements > En revue.
+This payment,Ce paiement
+Payment approval,Approbation des paiements
+"{0} is already waiting in review against {1}, so at most {2} can be raised now.","{0} est déjà en revue sur {1}, donc au plus {2} peut être saisi maintenant."
+It could not be taken.,L'action n'a pas pu être effectuée.
+Only the person who raised {0} can withdraw it.,Seule la personne qui a saisi {0} peut le retirer.
+Self approval is not allowed,L'auto-approbation n'est pas autorisée
 Petty Cash,Petite caisse
 Expenses,Dépenses
 Financial Overview,Aperçu financier
