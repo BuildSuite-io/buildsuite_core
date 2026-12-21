@@ -14,7 +14,12 @@ so this report and the Stage Planning screens never disagree.
 """
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, flt, getdate, nowdate
+
+from buildsuite_core.report_access import is_route_permitted
+
+DELAY_ANALYSIS_ROUTE = "/reports/delay-analysis"
 
 SILENT_DAYS = 3
 TREND_WEEKS = 6
@@ -144,9 +149,14 @@ def _weekly_trend(project, as_of):
 
 @frappe.whitelist()
 def delay_analysis(project: str | None = None):
-	"""The three Delay Analysis views for a project. Empty payload when no project is given."""
+	"""The three Delay Analysis views for a project. Empty payload when no project is given.
+	Open to the roles the report's tile names, and only for a project the user may read."""
+	if not is_route_permitted(DELAY_ANALYSIS_ROUTE):
+		frappe.throw(_("You don't have access to this report."), frappe.PermissionError)
 	if not project:
 		return {"stages": [], "silent_tasks": [], "weekly_trend": []}
+	if not frappe.has_permission("Project", "read", doc=project):
+		frappe.throw(_("You are not permitted to read this project."), frappe.PermissionError)
 	as_of = getdate(nowdate())
 	return {
 		"stages": _stages(project, as_of),

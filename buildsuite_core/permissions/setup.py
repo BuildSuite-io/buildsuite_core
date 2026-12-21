@@ -249,11 +249,12 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 STOCK_ENTRY_ROLE_PERMS = {
 	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	DIRECTOR: _FULL_SUB,
-	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
-	# reverses stock. No delete or amend.
+	# Issues and transfers, and cancels a wrong one (ISS-474). No delete or amend.
 	PM: {**_CRWS, "cancel": 1},
-	SITE_ENGINEER: _CRWS,  # posts Material Issue for consumption
-	FOREMAN: _CRWS,  # posts Material Issue from site
+	# Post Material Issues from site. setup_mobile_permissions raises both to the full lifecycle,
+	# so they also cancel a wrong issue.
+	SITE_ENGINEER: _CRWS,
+	FOREMAN: _CRWS,
 	PROCUREMENT_OFFICER: _FULL_SUB,
 	STORE_KEEPER: _FULL_SUB,
 	ACCOUNTANT: _READ,
@@ -1661,6 +1662,11 @@ _SALES_MASTER_PERMS = {
 SALES_PERMS = {
 	"Lead": (LEAD_ROLE_PERMS, _PTYPES),
 	"Quotation": (QUOTATION_ROLE_PERMS, _SUBMIT_PTYPES),
+	# Tenders and the payment term templates they take follow quotations: the sales managers keep
+	# them (and move and award tenders), the PM reads them. Neither is submittable (a tender's status
+	# is a field), so they take the plain ptypes.
+	"BuildSuite Tenders": (QUOTATION_ROLE_PERMS, _PTYPES),
+	"BuildSuite Payment Term Template": (QUOTATION_ROLE_PERMS, _PTYPES),
 	"UTM Source": ({role: _READ for role in LEAD_ROLE_PERMS}, _PTYPES),
 	"Quotation Lost Reason": (_SALES_MASTER_PERMS, _PTYPES),
 	"Competitor": (_SALES_MASTER_PERMS, _PTYPES),

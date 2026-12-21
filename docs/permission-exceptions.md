@@ -107,7 +107,7 @@ None left. The four rows below were removed by the project scope registry; kept 
 | api/field_attendance_app.py `get_subcontractor_day` | Subcontractor Work Order + lines | site team | **REMOVED**: `frappe.get_list` (registry-scoped); line `rate` null for the site team, key kept (the Field mobile app) |
 | api/subcontractor_manpower.py `_serialize` | work order + lines | entry readers | |
 | api/insights.py `line_dataset` | Expense Entry lines, Purchase Receipt, Stock Entry, Field Attendance | parent-doctype readers | **FIXED** (2026-12-15): parents are read with `frappe.get_list`, so if_owner, the project team, User Permissions and the purpose gate apply; only those parents' lines are joined (`frappe.get_all` on the child table) |
-| api/suppliers.py `list_suppliers`; api/customers.py `list_customers` | every Supplier / Customer, its primary contact (`utils/party.primary_contact`) and its open advance (`unallocated_advance`) | **any logged-in user** (no permission check) | `frappe.get_all`, so the project scope registry does not narrow them. `api/suppliers._trades_by_supplier` also reads every supplier's Trades, but only rows of suppliers already in the list are returned |
+| api/suppliers.py `list_suppliers`; api/customers.py `list_customers`; api/subcontract.py `list_subcontractors` | Supplier / Customer, primary contact, open advance | readers of Supplier / Customer | **FIXED** (2026-12-19): refuse without read and read with `frappe.get_list`, so User Permissions and the project scope apply (a Site Engineer sees their projects' customers). The advance is null without Payment Entry read (`utils/party.can_read_advances`). `api/suppliers._trades_by_supplier` still reads every supplier's Trades, but only trade names |
 | api/home.py `get_home_dashboard` | SI/PI outstanding, PO totals, many counts | every persona, by tile | "elevated count/sum… Keep it that way". The SI/PI money follows `finance_report.finance_scope` (2026-12-18): company-wide for the Director, Accountant and admins, the PM's own projects for a PM, nothing for anyone else |
 | api/home.py `_cash_and_bank` | Account / GL balances | Director, Accountant, admins (`finance_scope` company-wide) | |
 | api/stock_masters.py:49-60 `_items_in_stock` | Bin | stock roles | count only |
@@ -123,6 +123,7 @@ None left. The four rows below were removed by the project scope registry; kept 
 | api/field_employee.py:81-132 | Employee | HR, PM, Site Engineer | self-service User Permission workaround |
 | utils/petty_cash.py:245, 264 | Journal Entry insert/submit/cancel | disburse roles (JE read only) | |
 | doctype/petty_cash_request/petty_cash_request.py `disburse`, `cancel_disbursement`; api/petty_cash.py `issue_direct`, `undisburse`, `cancel_request` | Petty Cash Request | disburse roles (`_can_disburse`); `cancel_request`: write on the request | the save after paying sets `paid_amount`, `amount_change_reason` and the status; `issue_direct` inserts the holder's request; `undisburse` deletes a direct issue |
+| api/leads.py `_release_lead_contacts` (`delete_lead`) | the lead's own Contact / Address: delete, or unlink the lead from a shared one | lead deleters (Director, Estimator, QS, admins; no Contact / Address delete) | ERPNext's `Lead.on_trash` does this as the person, so deleting a lead with a contact was refused. Only after Lead delete is checked, and only records linked to that lead (2026-12-20) |
 | doctype/expense_entry/expense_entry.py:181, 194 | Journal Entry | expense submitters | |
 | utils/subcontract_billing.py `generate_purchase_invoice` | Purchase Invoice, Account, UOM, Item | QS, Accountant | "internal accounting artifact" |
 | api/finance_account.py:151-268 | Account, opening JE | Admin, Director, Accountant | role-gated |
@@ -190,7 +191,7 @@ utils/project.py; utils/task.py (three). Patches: backfill_stage_aggregates:20, 
 2. ~~insights.line_dataset: expense lines company-wide to any expense reader.~~ Fixed (parents read with `frappe.get_list`).
 3. ~~home.get_home_dashboard: company-wide money totals by tile.~~ Now the Finance Overview's roles only; the PM gets their own projects (`finance_report.finance_scope`).
 4. ~~GL Entry, GL and P&L reports for PM and QS.~~ Removed (2026-12-15). (Address and Contact desk read for the site team: now project-scoped.)
-5. "Until added to a team" visibility; `list_suppliers` / `list_customers` for any logged-in user. (create_customer now needs Customer create.)
+5. "Until added to a team" visibility. ~~`list_suppliers` / `list_customers` for any logged-in user.~~ Fixed (read as the user). (create_customer now needs Customer create.)
 
 | setup.py grant_accountant_expense_entry_rights; patches/grant_accountant_expense_entry_rights (2026-12-14) | BuildSuite Accountant | Expense Entry: + select, email, import, share (on top of CRWD + submit/cancel/amend; not if_owner; no mask) | Business-set rule (Role Permissions Manager screenshot): the Accountant runs expenses end to end. Add-only. |
 

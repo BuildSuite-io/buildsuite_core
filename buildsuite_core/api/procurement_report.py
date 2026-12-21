@@ -328,7 +328,11 @@ def count_above_estimate(rows) -> int:
 
 @frappe.whitelist()
 def rate_check(project: str | None = None):
-	"""Purchase rate vs estimate — see rate_check_rows."""
+	"""Purchase rate vs estimate — see rate_check_rows. Open to the roles the report's tile names."""
+	from buildsuite_core.report_access import is_route_permitted
+
+	if not is_route_permitted("/procurement/report/rate-check"):
+		frappe.throw(frappe._("You don't have access to this report."), frappe.PermissionError)
 	rows, unlinked = rate_check_rows(_po_projects(project))
 	return {"rows": rows, "unlinked": unlinked}
 

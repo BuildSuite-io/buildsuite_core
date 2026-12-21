@@ -109,10 +109,15 @@ class TestWorkforceReports(_ScopeBase):
 		sheet = self._sheet(self.mine, [{"employee": self.worker_b, "status": "Half Day"}])
 		self.assertEqual(flt(self._rows(LABOUR, sheet)[0]["daily_wage_calculated"]), 550)
 
-	def test_an_absent_worker_writes_no_labour_row(self):
+	def test_an_absent_worker_has_a_labour_row_with_no_wage(self):
+		# The register records the absence: a row with no hours and no wage
+		# (test_attendance_full_day.test_absent_has_no_hours_and_no_wage).
 		self._estimate(self.mine)  # gives the ITEM cost code a home on this project
 		sheet = self._sheet(self.mine, [{"employee": self.worker_a, "status": "Absent", **ITEM}])
-		self.assertEqual(self._rows(LABOUR, sheet), [])
+		rows = self._rows(LABOUR, sheet)
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(flt(rows[0].daily_wage_calculated), 0)
+		self.assertEqual(self._labour_total(self.mine), 0)
 
 	def test_a_draft_sheet_writes_no_labour_rows(self):
 		sheet = self._sheet(self.mine, [{"employee": self.worker_a, "status": "Present"}], submit=False)

@@ -16,6 +16,12 @@ def amended_copy(src):
 	amended = frappe.copy_doc(src)
 	amended.amended_from = src.name
 	amended.docstatus = 0
+	# The copy also keeps the original's status ("Cancelled"), and not every doctype recomputes it
+	# on save (a Supplier Quotation doesn't): start it again at the field's default, else Draft.
+	status = amended.meta.get_field("status")
+	if status and amended.get("status") == "Cancelled":
+		options = (status.options or "").split("\n")
+		amended.status = status.default or ("Draft" if "Draft" in options else None)
 	workflow = get_workflow_name(src.doctype)
 	if workflow:
 		wf = frappe.get_cached_doc("Workflow", workflow)
