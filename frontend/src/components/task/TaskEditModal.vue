@@ -10,6 +10,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import ProgressMeasureFields from "@/components/task/ProgressMeasureFields.vue";
 import { __ } from "@/utils/translate";
 
 defineProps({
@@ -19,8 +20,13 @@ defineProps({
 	editErrors: { type: Object, default: () => ({}) },
 	ext: { type: Object, required: true },
 	taskTypes: { type: Array, default: () => [] },
+	// How progress is measured (ProgressMeasureFields): the draft, its errors, and whether progress
+	// is already recorded (percentage or unit are then fixed).
+	measure: { type: Object, required: true },
+	measureErrors: { type: Object, default: () => ({}) },
+	measureLocked: { type: Boolean, default: false },
 });
-const emit = defineEmits(["cancel", "save", "clear-error"]);
+const emit = defineEmits(["cancel", "save", "clear-error", "update:measure"]);
 
 function cancelEdit() {
 	emit("cancel");
@@ -135,6 +141,21 @@ function clearEditError(key) {
 								@change="clearEditError('endDate')"
 							/>
 						</DeskField>
+					</DeskSection>
+
+					<!-- How progress is measured on this task. Everywhere else (lists, roll-ups,
+					     reports) it is still shown in percent. -->
+					<DeskSection
+						v-if="form.task_type === 'Activity'"
+						id="progress-measure"
+						:title="__('Progress measure')"
+					>
+						<ProgressMeasureFields
+							:model-value="measure"
+							:locked="measureLocked"
+							:errors="measureErrors"
+							@update:model-value="(v) => emit('update:measure', v)"
+						/>
 					</DeskSection>
 
 					<DeskSection id="assignment-status" :title="__('Assignment & status')">

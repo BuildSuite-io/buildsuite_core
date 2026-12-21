@@ -1885,6 +1885,31 @@ Creating this dependency would close a cycle.,إنشاء هذا الارتباط
 Ctrl + scroll to zoom,Ctrl + التمرير للتكبير
 Cumulative progress,الإنجاز التراكمي
 Cumulative progress (%),الإنجاز التراكمي (%)
+Pick the unit,اختر الوحدة
+Give the total quantity,أدخل الكمية الإجمالية
+Measure progress in,قياس الإنجاز بـ
+Fixed: progress is already recorded in it.,ثابت: الإنجاز مسجّل به بالفعل.
+"Pick a percentage or a unit, such as m³ or nos. It can change until the first progress is recorded. Lists and reports still show %.",اختر نسبة مئوية أو وحدة، مثل m³ أو nos. يمكن تغييرها حتى تسجيل أول إنجاز. تبقى القوائم والتقارير بالنسبة %.
+Percentage (%),نسبة مئوية (%)
+A quantity,كمية
+Total quantity,الكمية الإجمالية
+"The whole task, in {0}.",المهمة كاملة، بـ{0}.
+"The whole task, in the unit.",المهمة كاملة، بالوحدة.
+Progress done,الإنجاز المحقق
+"The total done so far, not today's alone.",الإجمالي المنجز حتى الآن، وليس ما أُنجز اليوم فقط.
+of {0},من {0}
+Change unit or total on the task,غيّر الوحدة أو الإجمالي في المهمة
+Progress measure,مقياس الإنجاز
+{0} of {1} {2} done,أُنجز {0} من {1} {2}
+Between 0 and {0} {1},بين 0 و{0} {1}
+A blocked day can't lower progress — enter the current {0} or more.,لا يمكن ليوم فيه عائق أن يخفّض الإنجاز — أدخل {0} الحالية أو أكثر.
+A progress entry can't be zero — record the quantity actually done.,لا يمكن أن يكون قيد الإنجاز صفرًا — سجّل الكمية المنجزة فعليًا.
+Progress must increase — enter more than the current {0}. Entries are cumulative.,يجب أن يزداد الإنجاز — أدخل أكثر من {0} الحالية. القيود تراكمية.
+"{0} {1} is already done, so the total can't be less.",تم إنجاز {0} {1} بالفعل، لذا لا يمكن أن يكون الإجمالي أقل.
+Cumulative quantity done ({0}),الكمية التراكمية المنجزة ({0})
+Out of {0} {1}. The percent follows from it.,من أصل {0} {1}. تُحسب النسبة المئوية منها.
+Progress Unit,وحدة الإنجاز
+Total Quantity,الكمية الإجمالية
 Currently,حاليًا
 Dashboard,لوحة المعلومات
 Delay reasons,أسباب التأخير
@@ -2067,6 +2092,7 @@ Predecessors,المهام السابقة
 Progress %,الإنجاز %
 Progress (actual / planned),الإنجاز (الفعلي / المخطط)
 Progress can't go below the recorded {0}%. Entries are cumulative.,لا يمكن أن يقل الإنجاز عن {0}% المسجّل. القيود تراكمية.
+Progress can't go below the recorded {0}. Entries are cumulative.,لا يمكن أن يقل الإنجاز عن {0} المسجّل. القيود تراكمية.
 Progress entry deleted,تم حذف قيد الإنجاز
 Progress entry filed,تم تسجيل قيد الإنجاز
 Progress entry not found.,لم يُعثر على قيد الإنجاز.
@@ -4504,6 +4530,7 @@ Items consumed,الأصناف المستهلكة
 Selected task,المهمة المحددة
 is currently at,وصلت حاليًا إلى
 . The Cumulative progress % you enter below will become the task's new state on save.,. نسبة الإنجاز التراكمية % التي تُدخلها أدناه ستصبح الحالة الجديدة للمهمة عند الحفظ.
+. The cumulative progress you enter below will become the task's new state on save.,. الإنجاز التراكمي الذي تُدخله أدناه سيصبح الحالة الجديدة للمهمة عند الحفظ.
 404 · Not Found,404 · غير موجود
 We couldn't find that page,تعذّر العثور على تلك الصفحة
 "The page or record doesn't exist, may have been deleted, or you don't have access to it.",الصفحة أو السجل غير موجود، أو ربما حُذف، أو ليست لديك صلاحية الوصول إليه.
@@ -4549,6 +4576,7 @@ Unlinked advances paid to,الدفعات المقدّمة غير المربوط�
 — the suggested allocation settles as much of it as each advance allows.,— التخصيص المقترح يسوّي أكبر قدر منه تسمح به كل دفعة مقدّمة.
 Latest:,الأحدث:
 {0}% on {1},{0}% في {1}
+{0} on {1},{0} في {1}
 · {0} entry total,· إجمالي القيود: {0}
 · {0} entries total,· إجمالي القيود: {0}
 ⚠ Older entry — task's current progress is,⚠ قيد أقدم — الإنجاز الحالي للمهمة هو
@@ -5923,6 +5951,14 @@ No changes made — there's nothing to save.,لم تُجرَ أي تغييرات
 Cumulative progress can't exceed 100%.,لا يمكن أن يتجاوز الإنجاز التراكمي 100%.
 No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. يجب أن يزيد قيد الإنجاز منه.
 Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). قيود الإنجاز تراكمية ولا يمكنها إلا أن تزداد.
+Quantity done,الكمية المنجزة
+"Give the total quantity of the task, in {0}.",أدخل الكمية الإجمالية للمهمة، بـ{0}.
+Pick the unit the task's progress is measured in.,اختر الوحدة التي يُقاس بها إنجاز المهمة.
+"Progress is already recorded in {0}, so it can't change to {1}.",الإنجاز مسجّل بالفعل بـ{0}، لذا لا يمكن تغييره إلى {1}.
+percent,نسبة مئوية
+The quantity done must be between 0 and {0} {1}.,يجب أن تكون الكمية المنجزة بين 0 و{0} {1}.
+No changes made — {0} {1} is already the task's current progress. A progress entry has to increase it.,لم تُجرَ أي تغييرات — {0} {1} هو الإنجاز الحالي للمهمة بالفعل. يجب أن يزيد قيد الإنجاز منه.
+Progress can't go backwards — {0} {1} is below the task's current progress ({2} {1}). Progress entries are cumulative and can only increase.,لا يمكن أن يتراجع الإنجاز — {0} {1} أقل من الإنجاز الحالي للمهمة ({2} {1}). قيود الإنجاز تراكمية ولا يمكنها إلا أن تزداد.
 Cumulative progress cannot exceed 100%,لا يمكن أن يتجاوز الإنجاز التراكمي 100%
 "{0} is for a different work order, so it can't be measured in this book.",{0} يخص أمر عمل آخر، لذا لا يمكن قياسه في هذا السجل.
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,قالب الضريبة {0} يتبع شركة أخرى — اختر قالبًا لـ {1} (شركة هذا المشروع).

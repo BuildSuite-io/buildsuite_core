@@ -93,7 +93,23 @@ progress on it.
   "task_status": "In Progress",
   "progress": 40.0,
   "completed": false,
-  "can_file": true
+  "can_file": true,
+  "progress_uom": null,
+  "progress_total_qty": null,
+  "progress_qty": null,
+  "measure_locked": 1
+}
+```
+
+A task measured in a quantity (here 315 of 420 m³ done, 75%):
+
+```json
+{
+  "progress": 75.0,
+  "progress_uom": "m³",
+  "progress_total_qty": 420.0,
+  "progress_qty": 315.0,
+  "measure_locked": 1
 }
 ```
 
@@ -101,6 +117,10 @@ progress on it.
 |-----|---------|
 | `completed` | Status Completed or progress at 100: no more progress can be filed. |
 | `can_file` | The person may create a Task Progress Entry and the task is not completed. The entry's own rules still decide on save (see below). |
+| `progress_uom` | The unit the task's progress is measured in (`m³`, `m`…), or `null` for a percentage. Only an Activity task takes a unit. The unit and the total are set on the task in the full app; the app only shows them. |
+| `progress_total_qty` | The whole task in that unit, or `null`. |
+| `progress_qty` | The quantity done so far, in that unit, or `null`. A new entry must be above it. |
+| `measure_locked` | `1` once progress above zero is recorded: the percentage or unit can no longer change (the total still can). |
 
 **Errors:** 404 when the task does not exist; 403 when the person may not read it.
 
@@ -131,7 +151,8 @@ The `doc` object:
 | `doctype` | string | yes | `"Task Progress Entry"` |
 | `task` | string | yes | Task ID. |
 | `entry_date` | string | yes | `YYYY-MM-DD`. Field sends the phone's today. |
-| `cumulative_progress` | number | yes | The task's new **total** progress in percent, above the current progress, at most 100. Field steps it by 5. |
+| `cumulative_progress` | number | yes | The task's new **total** progress in percent, above the current progress, at most 100. Field steps it by 5. On a task measured in a quantity, send `progress_qty`: the percentage is then worked out from it. |
+| `progress_qty` | number | on a quantity task | The task's new **total** quantity done, in `progress_uom`, above `progress_qty` and at most `progress_total_qty`. Ignored on a task in percent. A client that sends only `cumulative_progress` still files: the quantity is worked out from the percentage. |
 | `narrative` | string | no | The note ("What moved today?"). |
 | `skilled`, `unskilled` | int | no | Headcounts. Not sent by Field. |
 | `weather` | string | no | `Clear`, `Rainy`, `Hot`, `Cold` or `Storm`. Not sent by Field. |
@@ -163,8 +184,10 @@ Example body:
 }
 ```
 
-**Side effects:** the entry is saved (it is not a submittable document). The task's progress
-becomes the highest cumulative value filed; at 100 its status becomes Completed, otherwise a
+**Side effects:** the entry is saved (it is not a submittable document). On a task measured in a
+quantity, the entry's `cumulative_progress` is the quantity's share of the total (2 decimals,
+100 only when the whole total is done) and it carries `progress_qty` and `progress_uom`. The
+task's progress becomes the highest cumulative value filed; at 100 its status becomes Completed, otherwise a
 task not started becomes In Progress; the project's progress is rolled up.
 
 **Errors (HTTP 417 unless noted):**
@@ -178,6 +201,7 @@ task not started becomes In Progress; the project's progress is rolled up.
 | `Task TASK-2026-00117 is already Completed — no further progress entries can be added.` |
 | `You can't log progress on this task yet — its Finish-to-Start predecessor '...' isn't Completed.` |
 | `A blocker note is required when the blocker flag is set.` |
+| On a task measured in a quantity: `The quantity done must be between 0 and 420 m³.`, `A progress entry can't be zero — record the quantity actually done.`, `No changes made — 315 m³ is already the task's current progress. A progress entry has to increase it.`, `Progress can't go backwards — 300 m³ is below the task's current progress (315 m³). Progress entries are cumulative and can only increase.` |
 | 403 `PermissionError`: the person may not create progress entries. |
 
 Then upload each photo with [`upload_file`](01-auth-and-conventions.md#upload), `doctype` =

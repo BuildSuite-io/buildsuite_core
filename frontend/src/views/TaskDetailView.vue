@@ -12,7 +12,7 @@ import { fetchProjectBounds } from "@/utils/projectBounds";
 // dependency and progress-entry logic in useTaskDependencies / useTaskProgressEntry.
 
 import { ref, computed, watch, nextTick } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useUserNames } from "@/composables/useUserNames";
 import { showToast } from "@/utils/appToast";
 import { parseFrappeError, isPermissionDenied } from "@/utils/frappeError";
@@ -43,8 +43,18 @@ import { docFields } from "@/sdk/registry";
 import { setTaskAssignee, getTaskAssignee } from "@/data/taskAssignmentApi";
 import { fmtDate } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import {
+	taskMeasure,
+	qtyDone,
+	measureLocked,
+	measureDraftOf,
+	measureFields,
+	measureDraftErrors,
+	fmtQty,
+} from "@/utils/progressMeasure";
 
 const props = defineProps({ id: String });
+const route = useRoute();
 const router = useRouter();
 const { userName } = useUserNames();
 const adapter = createDataAdapter();
@@ -102,6 +112,8 @@ function loadTaskResource() {
 			"exp_end_date",
 			"type",
 			"description",
+			"progress_uom",
+			"progress_total_qty",
 			...docFields("Task"), // an installed app's Custom Fields
 		],
 		cache: `buildsuite-task-detail:${props.id}`,
@@ -121,6 +133,8 @@ function loadTaskResource() {
 				endDate: row?.exp_end_date || null,
 				task_type: row?.type || "Activity",
 				description: row?.description || "",
+				progressUom: row?.progress_uom || "",
+				progressTotalQty: Number(row?.progress_total_qty) || 0,
 			}));
 		},
 	});
@@ -222,6 +236,7 @@ const entriesResource = adapter.list("Task Progress Entry", {
 		"task",
 		"entry_date",
 		"cumulative_progress",
+		"progress_qty",
 		"narrative",
 		"skilled",
 		"unskilled",
@@ -242,6 +257,7 @@ const entriesResource = adapter.list("Task Progress Entry", {
 			task: row?.task || "",
 			entryDate: row?.entry_date || null,
 			progressPct: Number(row?.cumulative_progress) || 0,
+			progressQty: Number(row?.progress_qty) || 0,
 			narrative: row?.narrative || "",
 			skilledLabour: Number(row?.skilled) || 0,
 			unskilledLabour: Number(row?.unskilled) || 0,
@@ -257,6 +273,15 @@ const entryRows = computed(() => resourceRows(entriesResource));
 const recentEntries = computed(() => entryRows.value.slice(0, 3));
 const entryCount = computed(() => entryRows.value.length);
 const latestEntry = computed(() => entryRows.value[0] || null);
+
+// How this task's progress is measured: a percentage (default) or a quantity (utils/progressMeasure).
+const measure = computed(() => taskMeasure(task.value));
+const qtyNow = computed(() => qtyDone(task.value, entryRows.value));
+const isMeasureLocked = computed(() => measureLocked(entryRows.value));
+// Only someone who may edit an Activity task changes its unit or total.
+const canEditMeasure = computed(
+	() => task.value?.task_type === "Activity" && canEditRecord("task", task.value)
+);
 
 // ----- File Progress Entry modal (useTaskProgressEntry) -------------------
 const {
@@ -280,6 +305,8 @@ const {
 	adapter,
 	userName,
 	progressScope,
+	measure,
+	qtyNow,
 });
 // --- Edit modal error handling ---
 const {
@@ -303,6 +330,8 @@ const {
 // that gets reset on cancel so the store record isn't touched mid-edit.
 const editing = ref(false);
 const form = ref({});
+const editMeasure = ref(measureDraftOf(null));
+const editMeasureErrors = ref({});
 const ext = useExtensionFields("Task", form);
 
 // Normalize task fields for the edit modal so native date inputs receive a
@@ -340,8 +369,39 @@ async function startEdit() {
 	if (!task.value) return;
 	form.value = buildEditForm(task.value);
 	resetEditErrors();
+	editMeasure.value = measureDraftOf(task.value);
+	editMeasureErrors.value = {};
 	await ext.load(task.value.extCustom);
 	editing.value = true;
+}
+// From a progress entry form to the task's Edit form: here, or arriving from New Progress Entry
+// (?edit=1), once the task has loaded.
+function editFromEntry() {
+	cancelProgressEntry();
+	startEdit();
+}
+let editFromQueryDone = false;
+watch(
+	task,
+	(t) => {
+		if (editFromQueryDone || !t || !route.query.edit) return;
+		editFromQueryDone = true;
+		if (canEditRecord("task", t)) startEdit();
+		router.replace({ query: { ...route.query, edit: undefined } });
+	},
+	{ immediate: true }
+);
+// What the Edit form's measure would leave wrong, or {} (the server holds the same rules).
+function measureErrors() {
+	if (form.value.task_type !== "Activity") return {};
+	const e = measureDraftErrors(editMeasure.value);
+	if (Object.keys(e).length || !isMeasureLocked.value || !measure.value.byQty) return e;
+	if (Number(editMeasure.value.total) < (qtyNow.value || 0))
+		e.total = __("{0} {1} is already done, so the total can't be less.", [
+			fmtQty(qtyNow.value),
+			measure.value.uom,
+		]);
+	return e;
 }
 async function saveEdit() {
 	// A Milestone saves on its due date (its start collapses onto it), so check that date, not the
@@ -355,6 +415,8 @@ async function saveEdit() {
 		endErr ||
 		startErr ||
 		outOfParentBoundsError(start, form.value.endDate, b.start, b.end, "project");
+	editMeasureErrors.value = measureErrors();
+	if (Object.keys(editMeasureErrors.value).length) return;
 	if (boundsErr) {
 		// a Milestone has no Start on screen: its error goes under Due
 		const onStart = startErr && form.value.task_type !== "Milestone";
@@ -374,6 +436,8 @@ async function saveEdit() {
 				form.value.task_type === "Milestone" ? form.value.endDate : form.value.startDate,
 			exp_end_date: form.value.endDate,
 			description: form.value.description,
+			// how progress is measured: an Activity's unit and total, or a percentage
+			...(form.value.task_type === "Activity" ? measureFields(editMeasure.value) : {}),
 			...ext.payload(), // an installed app's Custom Fields
 		};
 		await ext.beforeSave(payload, form.value);
@@ -385,7 +449,8 @@ async function saveEdit() {
 			await loadAssignee();
 		}
 		editing.value = false;
-		taskResource.value?.reload?.();
+		// a corrected total works the entries' percentages out again
+		await Promise.all([taskResource.value?.reload?.(), entriesResource.fetch()]);
 		showToast(__("Task updated"));
 	} catch (err) {
 		showToast(applyEditErrors(err) ?? __("Failed to save task"), "error");
@@ -513,6 +578,8 @@ usePageTitle(() => task.value?.name);
 					:task="task"
 					:latest-entry="latestEntry"
 					:entry-count="entryCount"
+					:measure="measure"
+					:qty-now="qtyNow"
 					@file="fileProgressEntry"
 				/>
 
@@ -618,6 +685,7 @@ usePageTitle(() => task.value?.name);
 					:task="task"
 					:recent-entries="recentEntries"
 					:entry-count="entryCount"
+					:measure="measure"
 				/>
 			</aside>
 		</div>
@@ -630,6 +698,9 @@ usePageTitle(() => task.value?.name);
 			:edit-errors="editErrors"
 			:ext="ext"
 			:task-types="taskTypes"
+			v-model:measure="editMeasure"
+			:measure-errors="editMeasureErrors"
+			:measure-locked="isMeasureLocked"
 			@cancel="cancelEdit"
 			@save="saveEdit"
 			@clear-error="clearEditError"
@@ -647,6 +718,9 @@ usePageTitle(() => task.value?.name);
 			:saving-progress="savingProgress"
 			:entered-by-name="enteredByName"
 			:entered-by-role="enteredByRole"
+			:measure="measure"
+			:can-edit-on-task="canEditMeasure"
+			@edit-task="editFromEntry"
 			@cancel="cancelProgressEntry"
 			@save="saveProgressEntry"
 			@clear-error="clearProgressError"

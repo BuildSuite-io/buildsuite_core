@@ -6,6 +6,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import { fmtDate } from "@/utils/format";
+import { fmtQty, qtyOfTotal } from "@/utils/progressMeasure";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __ } from "@/utils/translate";
 
@@ -13,6 +14,9 @@ const props = defineProps({
 	task: { type: Object, required: true },
 	latestEntry: { type: Object, default: null },
 	entryCount: { type: Number, default: 0 },
+	// taskMeasure(task) and, on a task measured in a quantity, the quantity done so far.
+	measure: { type: Object, default: () => ({ byQty: false }) },
+	qtyNow: { type: Number, default: null },
 });
 const emit = defineEmits(["file"]);
 const { canCreate } = usePermissions();
@@ -77,14 +81,28 @@ const progressColor = computed(() => {
 					>{{ task.progress }}%</span
 				>
 			</div>
+			<div
+				v-if="measure.byQty"
+				data-test="task-progress-qty"
+				class="text-sm text-ink-700 mt-2 tabular-nums"
+			>
+				{{
+					__("{0} of {1} {2} done", [fmtQty(qtyNow), fmtQty(measure.total), measure.uom])
+				}}
+			</div>
 			<div class="text-[11px] text-ink-500 mt-3">
 				<template v-if="latestEntry">
 					{{ __("Latest:") }}
 					<DeskLink :to="`/progress-entries/${latestEntry.id}`">{{
-						__("{0}% on {1}", [
-							latestEntry.progressPct,
-							fmtDate(latestEntry.entryDate),
-						])
+						measure.byQty
+							? __("{0} on {1}", [
+									qtyOfTotal(latestEntry.progressQty, measure),
+									fmtDate(latestEntry.entryDate),
+							  ])
+							: __("{0}% on {1}", [
+									latestEntry.progressPct,
+									fmtDate(latestEntry.entryDate),
+							  ])
 					}}</DeskLink>
 					{{ __("by") }}
 					<UserAvatar :user-id="latestEntry.enteredBy" size="xs" />

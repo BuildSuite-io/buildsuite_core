@@ -15,6 +15,8 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import ProgressMeasureFields from "@/components/task/ProgressMeasureFields.vue";
+import { measureDraftOf, measureFields, measureDraftErrors } from "@/utils/progressMeasure";
 import { createDataAdapter } from "@/data/adapters";
 import { setTaskAssignee } from "@/data/taskAssignmentApi";
 import { __ } from "@/utils/translate";
@@ -29,6 +31,8 @@ const adapter = createDataAdapter();
 const saving = ref(false);
 
 const { taskTypes } = useTaskTypes();
+// How the new task's progress is measured: a percentage, or a unit and total (Activity only).
+const measureDraft = ref(measureDraftOf(null));
 const { errors, applyServerErrors, setErrors, clearError } = useFormErrors({
 	subject: "name",
 	project: "projectId",
@@ -80,6 +84,7 @@ watch(
 		form.assignee = "";
 		form.startDate = new Date().toISOString().slice(0, 10);
 		form.endDate = "";
+		measureDraft.value = measureDraftOf(null);
 		setErrors({});
 	}
 );
@@ -132,6 +137,7 @@ function validate() {
 		if (boundsErr.startsWith("Start")) e.startDate = boundsErr;
 		else e.endDate = boundsErr;
 	}
+	if (form.task_type === "Activity") Object.assign(e, measureDraftErrors(measureDraft.value));
 	setErrors(e);
 	return Object.keys(e).length === 0;
 }
@@ -153,6 +159,7 @@ async function save() {
 			priority: form.priority,
 			exp_start_date: form.task_type === "Milestone" ? form.endDate : form.startDate,
 			exp_end_date: form.endDate,
+			...(form.task_type === "Activity" ? measureFields(measureDraft.value) : {}),
 		});
 		// Assignee is Frappe-native `_assign`, set after insert (single-assignee).
 		if (form.assignee && task?.name) {
@@ -303,6 +310,14 @@ async function save() {
 								@change="clearError('endDate')"
 							/>
 						</DeskField>
+					</DeskSection>
+
+					<DeskSection
+						v-if="form.task_type === 'Activity'"
+						id="progress-measure"
+						:title="__('Progress measure')"
+					>
+						<ProgressMeasureFields v-model="measureDraft" :errors="errors" />
 					</DeskSection>
 
 					<DeskSection id="assignment-status" :title="__('Assignment & status')">
