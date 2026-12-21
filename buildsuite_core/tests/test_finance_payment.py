@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
 # For license information, please see license.txt
 
-"""Project Finance › Payments — the unified register (api/finance_payment.py) over ERPNext
+"""Project Finance > Payments — the unified register (api/finance_payment.py) over ERPNext
 Payment Entries: classify each submitted party payment by movement type/direction, and cancel."""
 
 import json
@@ -167,7 +167,9 @@ class TestFinancePayment(BuildSuiteTestCase):
 		sub = self._subcontractor()
 		cash = self._cash()
 		bill = self._submitted_subcontractor_bill(sub, amount=100000, retention=10)
-		res = record_payment(bill.name, amount=50000, date="2026-07-21", mode_of_payment="Cash", paid_from=cash)
+		res = record_payment(
+			bill.name, amount=50000, date="2026-07-21", mode_of_payment="Cash", paid_from=cash
+		)
 
 		rows = {p["name"]: p for p in list_payments(company=self.company)}
 		row = rows[res["payment_entry"]]
@@ -203,6 +205,23 @@ class TestFinancePayment(BuildSuiteTestCase):
 		self.assertEqual(row["dir"], "out")
 
 	# --- listing scope -------------------------------------------------------
+	def test_list_payments_needs_payment_read(self):
+		"""The register is read only by who may read payments (a Site Engineer may not)."""
+		from buildsuite_core.api.finance_payment import list_payments
+
+		email = f"uat-pay-{frappe.generate_hash(length=8)}@example.com"
+		user = frappe.get_doc(
+			{"doctype": "User", "email": email, "first_name": "UAT", "send_welcome_email": 0}
+		).insert(ignore_permissions=True)
+		user.add_roles("BuildSuite Site Engineer")
+		self.assertFalse(frappe.has_permission("Payment Entry", "read", user=email))
+		frappe.set_user(email)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				list_payments(company=self.company)
+		finally:
+			frappe.set_user("Administrator")
+
 	def test_list_payments_excludes_draft_and_cancelled(self):
 		from buildsuite_core.api.finance_payment import cancel_payment, list_payments
 		from buildsuite_core.api.invoice import record_receipt
@@ -264,7 +283,5 @@ class TestFinancePayment(BuildSuiteTestCase):
 
 		out = cancel_payment(r["payment_entry"])
 		self.assertTrue(out["cancelled"])
-		self.assertAlmostEqual(
-			flt(frappe.get_doc("Sales Invoice", name).outstanding_amount), 25000, places=2
-		)
+		self.assertAlmostEqual(flt(frappe.get_doc("Sales Invoice", name).outstanding_amount), 25000, places=2)
 		self.assertNotIn(r["payment_entry"], {p["name"] for p in list_payments(company=self.company)})

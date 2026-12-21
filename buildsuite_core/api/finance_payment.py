@@ -46,6 +46,7 @@ def _classify(pe, refs, sub_suppliers):
 @frappe.whitelist()
 def list_payments(company: str | None = None):
 	"""Every submitted party Payment Entry for the active (default) company, newest first."""
+	frappe.has_permission(PE, "read", throw=True)
 	company = company or default_company()
 	pes = frappe.get_all(
 		PE,
