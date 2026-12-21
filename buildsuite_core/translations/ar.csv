@@ -6374,6 +6374,9 @@ Procurement Officer,مسؤول المشتريات
 Store Keeper,أمين المخزن
 "Receives, issues, and reconciles stock at site stores.",يستلم المخزون ويصرفه ويطابقه في مخازن الموقع.
 Accountant,المحاسب
+Director,المدير
+an admin,مسؤول
+{0} or an admin,{0} أو مسؤول
 "Books vendor and subcontractor payments, petty cash, journals.",يسجّل مدفوعات المورّدين ومقاولي الباطن والنثرية والقيود اليومية.
 "Office-staff HR — employees, leave, salary, appraisal (site labour lives in Workforce).",الموارد البشرية لموظفي المكتب — الموظفون والإجازات والرواتب والتقييم (عمالة الموقع ضمن القوى العاملة).
 "Full access — Frappe-platform admin: sites, apps, backups, integrations, troubleshooting.",وصول كامل — مسؤول منصة Frappe: المواقع والتطبيقات والنسخ الاحتياطية والتكاملات واستكشاف الأخطاء.
