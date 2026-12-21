@@ -6,6 +6,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from buildsuite_core.utils.progress_measure import entry_quantity, fmt_qty, measure_of
+
 
 def revert_task_on_tpe_delete(tpe):
 	"""Rebuild the task's progress detail rows from the remaining TPEs after a delete.
@@ -75,6 +77,8 @@ class TaskProgressEntry(Document):
 		cumulative_progress: DF.Float
 		entry_date: DF.Date
 		narrative: DF.SmallText | None
+		progress_qty: DF.Float
+		progress_uom: DF.Link | None
 		skilled: DF.Int
 		task: DF.Link
 		unskilled: DF.Int
@@ -102,8 +106,19 @@ class TaskProgressEntry(Document):
 		if self.blocker and not (self.blocker_detail or "").strip():
 			frappe.throw(_("A blocker note is required when the blocker flag is set."))
 
+		# A task measured in a quantity: the quantity done sets the percentage.
+		measure = measure_of(self.task) if self.task else None
+		if measure:
+			entry_quantity(self, measure)
+		else:
+			self.progress_qty = 0
+			self.progress_uom = None
+
 		self._reject_noop_edit()
-		self._validate_monotonic_progress()
+		if measure:
+			self._validate_monotonic_quantity(measure)
+		else:
+			self._validate_monotonic_progress()
 
 	def _block_if_predecessor_incomplete(self):
 		from buildsuite_core.api.schedule import incomplete_fs_predecessor
@@ -134,6 +149,7 @@ class TaskProgressEntry(Document):
 	# row, the save is a no-op and must be blocked (not logged as a duplicate).
 	_TRACKED_FIELDS = (
 		"cumulative_progress",
+		"progress_qty",
 		"entry_date",
 		"narrative",
 		"weather",
@@ -194,6 +210,36 @@ class TaskProgressEntry(Document):
 					"Progress can't go backwards — {0}% is below the task's current progress ({1}%). "
 					"Progress entries are cumulative and can only increase."
 				).format(value if value % 1 else int(value), label)
+			)
+
+	def _validate_monotonic_quantity(self, measure):
+		# _validate_monotonic_progress, in the task's unit: every entry records more than the task
+		# already has, except a blocked day, which may record it unchanged.
+		uom, _total = measure
+		value = flt(self.progress_qty)
+		if value <= 0 and not self.blocker:
+			frappe.throw(_("A progress entry can't be zero — record the quantity actually done."))
+		filters = {"task": self.task}
+		if not self.is_new():
+			filters["name"] = ("!=", self.name)
+		floor = max(
+			(flt(x) for x in frappe.get_all("Task Progress Entry", filters=filters, pluck="progress_qty")),
+			default=0,
+		)
+		same = abs(value - floor) < 0.0005
+		if same and not self.blocker:
+			frappe.throw(
+				_(
+					"No changes made — {0} {1} is already the task's current progress. "
+					"A progress entry has to increase it."
+				).format(fmt_qty(floor), uom)
+			)
+		if value < floor and not same:
+			frappe.throw(
+				_(
+					"Progress can't go backwards — {0} {1} is below the task's current progress ({2} {1}). "
+					"Progress entries are cumulative and can only increase."
+				).format(fmt_qty(value), uom, fmt_qty(floor))
 			)
 
 	def before_save(self):

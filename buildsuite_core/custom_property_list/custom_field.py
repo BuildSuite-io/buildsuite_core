@@ -345,6 +345,28 @@ CUSTOM_FIELD = {
 			"module": "BuildSuite Core",
 		},
 		{
+			# How the task's progress is measured (utils/progress_measure.py): empty for a
+			# percentage, or a unit with the whole task in it. Activity tasks only.
+			"fieldname": "progress_uom",
+			"fieldtype": "Link",
+			"label": "Progress Unit",
+			"options": "UOM",
+			"insert_after": "progress",
+			"depends_on": "eval:doc.type=='Activity'",
+			"description": "Leave empty to measure progress in percent. Fixed once progress is recorded.",
+			"module": "BuildSuite Core",
+		},
+		{
+			"fieldname": "progress_total_qty",
+			"fieldtype": "Float",
+			"label": "Total Quantity",
+			"insert_after": "progress_uom",
+			"depends_on": "eval:doc.type=='Activity' && doc.progress_uom",
+			"non_negative": 1,
+			"description": "The whole task, in the progress unit. It can't go below the quantity already done.",
+			"module": "BuildSuite Core",
+		},
+		{
 			"fieldname": "task_progress_details",
 			"fieldtype": "Table",
 			"label": "Task Progress Details",
