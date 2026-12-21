@@ -89,6 +89,18 @@ CUSTOM_FIELD = {
 			"no_copy": 1,
 			"module": "BuildSuite Core",
 		},
+		{
+			# Why a payment in review was rejected (utils.payment_review), set by the reviewer.
+			"fieldname": "payment_reject_reason",
+			"fieldtype": "Small Text",
+			"label": "Reason for Rejection",
+			"insert_after": "custom_is_bs_advance",
+			"read_only": 1,
+			"depends_on": "eval:doc.payment_reject_reason",
+			"print_hide": 1,
+			"no_copy": 1,
+			"module": "BuildSuite Core",
+		},
 	],
 	"Project": [
 		{

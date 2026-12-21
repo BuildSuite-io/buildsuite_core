@@ -132,6 +132,7 @@ None left. The four rows below were removed by the project scope registry; kept 
 | api/boq.py:238, 1184; invoice.py:41-53; supplier_bill.py:86-122; timesheet.py:34; field_employee.py:28 | UOM, Item Group, Item, Account, Activity Type, Employment Type | endpoint callers | create the master on first use |
 | utils/project.py:253-277 `cascade_delete_project` | child Projects, Stage, Task, WP, File | project deleters | guarded cascade |
 | doctype/task_progress_entry/task_progress_entry.py:61, 229 | Task rollup | Foreman, Site Engineer | derived progress |
+| utils/payment_review.py `take_step` (api/finance_payment.py `review_payments`) | Payment Entry submit (Submit) or save (Reject) | the roles the active payment Workflow names on those steps (shipped: Director, admins) | while the payment approval flow is on, the workflow step is the permission: its role needs read on Payment Entry (the Workflow check asks that of every role it names) but not write or submit. Frappe still checks the transition for the user on save, and a plain submit is refused (`guard_submit`) |
 
 ## D. Grants in the matrix that exist only because another feature needs them
 
