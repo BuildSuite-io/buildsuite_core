@@ -254,7 +254,7 @@ One project's home: its name and each tile's live count.
 
 | Tile | Present when | Value |
 |------|--------------|-------|
-| `tasks` | the person reads tasks | My open tasks on the project. |
+| `tasks` | the person reads tasks | The project's open tasks, assigned to the person or not. |
 | `attendance_done` | the person reads attendance | `true` when a sheet (draft or submitted) exists for today. |
 | `material_requests` | the person reads material requests | Requests on the project not approved yet (draft, waiting for approval or sent back) that the person may read: the list's "open" chip. |
 | `deliveries` | the person reads purchase orders | Open orders awaiting delivery (same rule as [get_deliveries](07-deliveries.md#get_deliveries)). |

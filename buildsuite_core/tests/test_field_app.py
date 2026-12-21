@@ -149,10 +149,12 @@ class TestFieldProjects(_FieldData):
 		self._team(project, engineer)
 		self._task(project, engineer, end=add_days(self.today, 2))
 		self._task(project, engineer, end=add_days(self.today, 2), status="Completed")
+		# A teammate's open task counts too: the tile is the project's open tasks.
+		self._task(project, self._make_user("Foreman / Supervisor"), end=add_days(self.today, 3))
 		frappe.set_user(engineer)
 		home = get_project(project.name)
 		self.assertEqual(home["project_name"], project.project_name)
-		self.assertEqual(home["tiles"]["tasks"], 1)
+		self.assertEqual(home["tiles"]["tasks"], 2)
 		self.assertFalse(home["tiles"]["attendance_done"])
 		self.assertEqual(home["tiles"]["documents"], 0)
 

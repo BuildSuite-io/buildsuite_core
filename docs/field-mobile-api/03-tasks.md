@@ -1,12 +1,12 @@
-# My tasks and Update progress
+# Project tasks and Update progress
 
 [Back to the index](README.md)
 
-The project's **My tasks** list (tasks assigned to me), and **Update progress** on one task: a
-new cumulative percentage, a note and photos.
+The project's **task list** and **Update progress** on one task: a new cumulative percentage, a
+note and photos.
 
-"Assigned to me" means the task's Frappe assignment (`_assign`) includes the signed-in user. Only
-tasks on a project and not templates are listed.
+The list is every task on the project, assigned to the signed-in user or not: the project's team
+sees all its tasks and may file progress on any of them. Templates are not listed.
 
 ---
 
@@ -14,11 +14,13 @@ tasks on a project and not templates are listed.
 
 `GET /api/method/buildsuite_core.api.field_tasks.get_project_tasks`
 
-My tasks on one project, a page at a time, grouped by work package (in the order the packages
-were created), then by due date.
+The tasks on one project, a page at a time, grouped by work package (in the order the packages
+were created), then by due date. Every task on the project is listed, not only those assigned to
+the person.
 
-**Who:** whoever may read the project. Without Task read the list is empty. Typically the site
-team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
+**Who:** whoever may read the project; a person scoped to their teams sees the tasks of the
+projects they are on the team of. Without Task read the list is empty. Filing progress needs
+Task Progress Entry create (Site Engineer, Foreman, PM, Director, admins), on any task listed.
 
 **Parameters:**
 
@@ -53,7 +55,7 @@ team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
 }
 ```
 
-- Completed tasks assigned to me are listed too (`task_status: "Completed"`, `progress: 100`).
+- Completed tasks are listed too (`task_status: "Completed"`, `progress: 100`).
 - `work_package_order` is the package's position on the project (0-based): group rows under
   `work_package_name` in that order. A task with no package has `work_package`,
   `work_package_name` and `work_package_order` all `null`.
@@ -63,7 +65,7 @@ team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
 
 **Side effects:** none.
 
-**Field screen:** My tasks (`/p/:projectId/tasks`).
+**Field screen:** Tasks (`/p/:projectId/tasks`).
 
 ---
 
