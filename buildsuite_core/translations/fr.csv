@@ -5925,8 +5925,8 @@ You can't log progress on this task yet — its Finish-to-Start predecessor '{0}
 Task {0} is already Completed — no further progress entries can be added.,La tâche {0} est déjà terminée — aucune autre saisie d’avancement ne peut être ajoutée.
 No changes made — there's nothing to save.,Aucune modification — il n’y a rien à enregistrer.
 Cumulative progress can't exceed 100%.,L’avancement cumulé ne peut pas dépasser 100 %.
-No changes made — {0}% is already the task's current progress. ,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. 
-Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). 
+No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. Une saisie d’avancement doit l’augmenter.
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). Les saisies d’avancement sont cumulatives et ne peuvent qu’augmenter.
 Cumulative progress cannot exceed 100%,L’avancement cumulé ne peut pas dépasser 100 %
 "{0} is for a different work order, so it can't be measured in this book.","{0} concerne un autre ordre de travaux, il ne peut donc pas être mesuré dans ce carnet."
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,Le modèle de taxe {0} appartient à une autre société — choisissez-en un pour {1} (la société de ce projet).

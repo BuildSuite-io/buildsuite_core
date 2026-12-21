@@ -5921,8 +5921,8 @@ You can't log progress on this task yet — its Finish-to-Start predecessor '{0}
 Task {0} is already Completed — no further progress entries can be added.,المهمة {0} مكتملة بالفعل — لا يمكن إضافة قيود إنجاز أخرى.
 No changes made — there's nothing to save.,لم تُجرَ أي تغييرات — لا يوجد ما يُحفظ.
 Cumulative progress can't exceed 100%.,لا يمكن أن يتجاوز الإنجاز التراكمي 100%.
-No changes made — {0}% is already the task's current progress. ,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. 
-Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). 
+No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. يجب أن يزيد قيد الإنجاز منه.
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). قيود الإنجاز تراكمية ولا يمكنها إلا أن تزداد.
 Cumulative progress cannot exceed 100%,لا يمكن أن يتجاوز الإنجاز التراكمي 100%
 "{0} is for a different work order, so it can't be measured in this book.",{0} يخص أمر عمل آخر، لذا لا يمكن قياسه في هذا السجل.
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,قالب الضريبة {0} يتبع شركة أخرى — اختر قالبًا لـ {1} (شركة هذا المشروع).
