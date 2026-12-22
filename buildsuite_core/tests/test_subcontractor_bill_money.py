@@ -193,7 +193,8 @@ class TestSubcontractorBillMoney(_ScopeBase):
 						self.assertIn(key, payload)
 						if not sees:
 							self.assertIsNone(payload[key], key)
-				self.assertEqual(wo["lines"][0]["billed_qty"], 4)  # quantities stay
+				# The draft's 4 are not billed yet; the line's quantity is still sent, not hidden.
+				self.assertEqual(wo["lines"][0]["billed_qty"], 0)
 				self.assertEqual(bill["payments"], [])
 				if sees:
 					self.assertEqual((bill["gross"], wo["in_draft"]), (4000, 4000))

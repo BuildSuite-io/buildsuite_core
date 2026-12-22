@@ -37,7 +37,13 @@ BILL = "Subcontractor Bill"
 BILLING_BASES = ("Measured Quantity", "Man-day", "Lump Sum")
 DEFAULT_BILLING_BASIS = "Measured Quantity"
 MAN_DAY = "Man-day"
-SHIFTS = ("Day", "Night")
+
+
+def shift_names() -> list[str]:
+	"""The shifts an entry can run on: the Shift Type records, by name. The names are config, not a
+	person's data, so every user gets the same list."""
+	return frappe.get_all("Shift Type", pluck="name", order_by="name asc")
+
 
 # A bill whose claimed man-days differ from the recorded ones by more than this is flagged. A
 # warning, never a block: the QS decides.
@@ -171,8 +177,30 @@ def manpower_log(
 	return rows
 
 
+def value_issues(doc, today=None) -> list[str]:
+	"""What is wrong with the values an entry holds, checked on every save (a draft too): a date
+	after today, and overtime with nobody on the row or more than MAX_OT_HOURS_PER_PERSON per person.
+	Each message names the row as the screen does."""
+	issues = []
+	if doc.date and today and getdate(doc.date) > getdate(today):
+		issues.append(_("The date can't be in the future."))
+	for i, r in enumerate(doc.get("rows") or [], start=1):
+		people = flt(r.headcount)
+		overtime = flt(r.overtime_hours)
+		if overtime <= 0:
+			continue
+		if people <= 0:
+			issues.append(_("Row {0}: overtime with nobody on site.").format(i))
+		elif overtime > people * MAX_OT_HOURS_PER_PERSON:
+			issues.append(
+				_("Row {0}: more than {1} overtime hours per person.").format(i, MAX_OT_HOURS_PER_PERSON)
+			)
+	return issues
+
+
 def entry_issues(doc, wo=None, today=None) -> list[str]:
-	"""What stops an entry being submitted. Each message names the row as the screen does."""
+	"""What stops an entry being submitted. Each message names the row as the screen does. The
+	values (date, overtime) are value_issues', checked on every save."""
 	issues = []
 	if not doc.project:
 		issues.append(_("Pick a project."))
@@ -180,11 +208,9 @@ def entry_issues(doc, wo=None, today=None) -> list[str]:
 		issues.append(_("Pick a subcontractor."))
 	if not doc.date:
 		issues.append(_("Pick the date the people were on site."))
-	elif today and getdate(doc.date) > getdate(today):
-		issues.append(_("The date can't be in the future."))
-	if not wo:
-		issues.append(_("Pick the work order the people are working under."))
-	else:
+	if not doc.shift:
+		issues.append(_("Pick the shift."))
+	if wo:
 		if wo.docstatus != 1:
 			issues.append(_("Work order {0} is not submitted.").format(wo.name))
 		if doc.project and wo.project != doc.project:
@@ -201,12 +227,6 @@ def entry_issues(doc, wo=None, today=None) -> list[str]:
 			continue  # an empty row is dropped on submit
 		if not (r.trade or "").strip():
 			issues.append(_("Row {0}: enter a trade.").format(i))
-		if flt(r.overtime_hours) > 0 and people <= 0:
-			issues.append(_("Row {0}: overtime with nobody on site.").format(i))
-		if flt(r.overtime_hours) > people * MAX_OT_HOURS_PER_PERSON:
-			issues.append(
-				_("Row {0}: more than {1} overtime hours per person.").format(i, MAX_OT_HOURS_PER_PERSON)
-			)
 		if r.billable:
 			if not r.work_order_line:
 				issues.append(
@@ -218,7 +238,8 @@ def entry_issues(doc, wo=None, today=None) -> list[str]:
 
 
 def duplicate_entry(doc):
-	"""Another submitted entry for the same project, subcontractor, day and shift."""
+	"""Another submitted entry for the same work order, day and shift. A subcontractor's crew can
+	work two of its work orders on one day, so the work order is part of the key."""
 	return frappe.db.get_value(
 		ENTRY,
 		{
@@ -226,8 +247,9 @@ def duplicate_entry(doc):
 			"docstatus": 1,
 			"project": doc.project,
 			"subcontractor": doc.subcontractor,
+			"work_order": doc.work_order,
 			"date": doc.date,
-			"shift": doc.shift or "Day",
+			"shift": doc.shift,
 		},
 		"name",
 	)
