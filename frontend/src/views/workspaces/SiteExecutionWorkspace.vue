@@ -69,26 +69,6 @@ const showProjectDashboard = computed(
 			<!-- Extension SDK slots: workspaces.top, workspace.site-execution.top -->
 			<WorkspaceSlot workspace="site-execution" position="top" />
 
-			<!-- Admin hint banner — hidden by default; only an admin / System Manager (who can
-			     reconfigure) sees it. Configure opens the Workspace Setting page. -->
-			<div
-				v-if="store.isAdmin"
-				class="mb-5 px-3 py-2 bg-brand-50 border border-brand-100 text-[11px] text-brand-700 flex items-center justify-between"
-				style="border-radius: 6px"
-			>
-				<span>{{
-					__(
-						"Customize shortcuts shown on this workspace — reorder, hide per role, or add new ones."
-					)
-				}}</span>
-				<RouterLink
-					to="/settings/workspaces"
-					class="font-medium hover:underline whitespace-nowrap ms-3"
-				>
-					{{ __("Configure") }} <span class="bidi-arrow">→</span>
-				</RouterLink>
-			</div>
-
 			<!-- Session 35 additive — Project Dashboard tile (owner-gated, hardcoded) -->
 			<RouterLink
 				v-if="showProjectDashboard"
