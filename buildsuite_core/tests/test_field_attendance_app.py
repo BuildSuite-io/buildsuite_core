@@ -412,15 +412,18 @@ class TestFieldSubcontractorDay(_FieldBase):
 	def test_todays_entries_and_free_shifts_come_with_each_subcontractor(self):
 		sub = self._sub()
 		wo = self._work_order(sub)
+		from buildsuite_core.utils.subcon_manpower import shift_names
+
+		all_shifts = shift_names()  # the site's Shift Type records
 		frappe.set_user(self._engineer())
 		row = get_subcontractor_day(self.project)["rows"][0]
-		self.assertEqual((row["entries"], row["free_shifts"]), ([], ["Day", "Night"]))
+		self.assertEqual((row["entries"], row["free_shifts"]), ([], all_shifts))
 
 		draft = self._entry(wo)
 		row = get_subcontractor_day(self.project)["rows"][0]
 		self.assertEqual([e["name"] for e in row["entries"]], [draft])
 		self.assertEqual((row["entries"][0]["docstatus"], row["done"]), (0, False))
-		self.assertEqual(row["free_shifts"], ["Night"])  # Day has an entry: not offered again
+		self.assertEqual(row["free_shifts"], [s for s in all_shifts if s != "Day"])  # Day has an entry
 
 		run_record_action(ENTRY, draft, "submit")
 		night = self._entry(wo, shift="Night", submit=True)
@@ -428,7 +431,8 @@ class TestFieldSubcontractorDay(_FieldBase):
 		row = day["rows"][0]
 		self.assertEqual({e["name"] for e in row["entries"]}, {draft, night})
 		self.assertEqual(
-			(row["done"], row["headcount"], row["free_shifts"], day["recorded"]), (True, 8, [], 1)
+			(row["done"], row["headcount"], row["free_shifts"], day["recorded"]),
+			(True, 8, [s for s in all_shifts if s not in ("Day", "Night")], 1),
 		)
 
 	def test_recording_makes_a_draft_that_the_action_bar_submits(self):

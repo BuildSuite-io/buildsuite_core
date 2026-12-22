@@ -31,3 +31,52 @@ class TestEntryValuesAreCheckedOnSave(_ManpowerBase):
 		rows = [{"trade": "Mason", "headcount": 0, "overtime_hours": 2, "billable": 0}]
 		with self.assertRaises(frappe.ValidationError):
 			self._entry(wo, nowdate(), rows, submit=False)
+
+
+class TestWorkOrderAndShift(_ManpowerBase):
+	"""The work order is optional on an entry (a billable row still needs one), and the shift is a
+	Shift Type record."""
+
+	def _no_order_entry(self, rows, shift="Day", submit=False):
+		from buildsuite_core.utils.subcon_manpower import ENTRY
+
+		doc = frappe.get_doc(
+			{
+				"doctype": ENTRY,
+				"project": self.project,
+				"subcontractor": self.sub.name,
+				"date": nowdate(),
+				"shift": shift,
+				"rows": rows,
+			}
+		).insert()
+		if submit:
+			doc.submit()
+		return doc.reload()
+
+	def test_an_entry_without_a_work_order_can_be_submitted(self):
+		rows = [{"trade": "Mason", "headcount": 3, "billable": 0}]
+		entry = self._no_order_entry(rows, submit=True)
+		self.assertEqual(entry.docstatus, 1)
+		self.assertFalse(entry.work_order)
+
+	def test_a_billable_row_still_needs_a_work_order(self):
+		rows = [{"trade": "Mason", "headcount": 3, "billable": 1}]
+		entry = self._no_order_entry(rows, submit=False)
+		with self.assertRaises(frappe.ValidationError):
+			entry.submit()
+
+	def test_the_shift_must_be_a_shift_type_record(self):
+		rows = [{"trade": "Mason", "headcount": 3, "billable": 0}]
+		with self.assertRaises(frappe.ValidationError):
+			self._no_order_entry(rows, shift="Morning")
+
+	def test_the_shift_list_is_the_shift_type_records(self):
+		from buildsuite_core.utils.subcon_manpower import shift_names
+
+		frappe.get_doc(
+			{"doctype": "Shift Type", "name": "Morning", "start_time": "06:00:00", "end_time": "12:00:00"}
+		).insert(ignore_permissions=True)
+		names = shift_names()
+		self.assertIn("Morning", names)
+		self.assertEqual(set(names) & {"Day", "Night"}, {"Day", "Night"})

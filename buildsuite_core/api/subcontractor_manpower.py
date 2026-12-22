@@ -39,6 +39,7 @@ from buildsuite_core.utils.subcon_manpower import (
 	manpower_log,
 	project_scope,
 	r2,
+	shift_names,
 )
 
 LABOUR_COUNT_ROUTE = "/subcontract/report/labour-count"
@@ -158,7 +159,13 @@ def form_context():
 	(permissions/project_scope)."""
 	_require(ENTRY, "create")
 	if not frappe.has_permission(WORK_ORDER, "read"):
-		return {"projects": [], "work_orders": [], "trades": manpower_trade_suggestions(), "today": nowdate()}
+		return {
+			"projects": [],
+			"work_orders": [],
+			"trades": manpower_trade_suggestions(),
+			"shifts": shift_names(),
+			"today": nowdate(),
+		}
 	wos = frappe.get_list(
 		WORK_ORDER,
 		filters={"docstatus": 1},
@@ -206,6 +213,7 @@ def form_context():
 		],
 		"work_orders": wos,
 		"trades": manpower_trade_suggestions(),
+		"shifts": shift_names(),
 		"today": nowdate(),
 	}
 

@@ -37,7 +37,13 @@ BILL = "Subcontractor Bill"
 BILLING_BASES = ("Measured Quantity", "Man-day", "Lump Sum")
 DEFAULT_BILLING_BASIS = "Measured Quantity"
 MAN_DAY = "Man-day"
-SHIFTS = ("Day", "Night")
+
+
+def shift_names() -> list[str]:
+	"""The shifts an entry can run on: the Shift Type records, by name. The names are config, not a
+	person's data, so every user gets the same list."""
+	return frappe.get_all("Shift Type", pluck="name", order_by="name asc")
+
 
 # A bill whose claimed man-days differ from the recorded ones by more than this is flagged. A
 # warning, never a block: the QS decides.
@@ -202,9 +208,9 @@ def entry_issues(doc, wo=None, today=None) -> list[str]:
 		issues.append(_("Pick a subcontractor."))
 	if not doc.date:
 		issues.append(_("Pick the date the people were on site."))
-	if not wo:
-		issues.append(_("Pick the work order the people are working under."))
-	else:
+	if not doc.shift:
+		issues.append(_("Pick the shift."))
+	if wo:
 		if wo.docstatus != 1:
 			issues.append(_("Work order {0} is not submitted.").format(wo.name))
 		if doc.project and wo.project != doc.project:
@@ -241,7 +247,7 @@ def duplicate_entry(doc):
 			"project": doc.project,
 			"subcontractor": doc.subcontractor,
 			"date": doc.date,
-			"shift": doc.shift or "Day",
+			"shift": doc.shift,
 		},
 		"name",
 	)

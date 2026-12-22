@@ -17,7 +17,6 @@ from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.project import anchor_company_to_project
 from buildsuite_core.utils.subcon_manpower import (
 	ENTRY,
-	SHIFTS,
 	WORK_ORDER,
 	duplicate_entry,
 	entry_issues,
@@ -36,8 +35,8 @@ class SubcontractorManpowerEntry(Document):
 	def validate(self):
 		self._require_own_or_manager()
 		self._default_from_work_order()
-		if self.shift not in SHIFTS:
-			self.shift = "Day"
+		if self.shift and not frappe.db.exists("Shift Type", self.shift):
+			frappe.throw(_("{0} is not a Shift Type.").format(self.shift))
 		anchor_company_to_project(self)
 		self._validate_work_order_matches()
 		self._normalise_rows()
