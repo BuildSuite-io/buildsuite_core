@@ -399,6 +399,7 @@ def work_order_manpower(work_order: str, from_date: str | None = None, to_date: 
 	what "Measure from manpower log" would put in a book for the range."""
 	wo = frappe.get_doc(WORK_ORDER, work_order)
 	wo.check_permission("read")
+	_check_period(from_date, to_date)
 	lines = _wo_lines(work_order)
 	by_name = {line.name: line for line in lines}
 	summary = {}
@@ -791,6 +792,12 @@ def _bills_and_payments(work_orders, to_date=None, money=True):
 	return out
 
 
+def _check_period(from_date, to_date):
+	"""A period runs from its From date to its To date: From after To is an empty period, so refuse it."""
+	if from_date and to_date and str(from_date) > str(to_date):
+		frappe.throw(_("The From date ({0}) is after the To date ({1}).").format(from_date, to_date))
+
+
 @frappe.whitelist()
 def labour_count(
 	project: str | None = None,
@@ -804,6 +811,7 @@ def labour_count(
 	_require_report()
 	from_date = from_date or None
 	to_date = to_date or None
+	_check_period(from_date, to_date)
 	wos = _work_orders_in_scope(project or None, subcontractor or None)
 	per_wo = _count_for_work_orders(wos, from_date, to_date)
 	# What the man-days are worth is the work order's rates: null for the site team (the keys stay).
