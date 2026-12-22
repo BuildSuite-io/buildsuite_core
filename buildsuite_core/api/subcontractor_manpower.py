@@ -18,9 +18,11 @@ from buildsuite_core.buildsuite_core.doctype.subcontractor_bill.subcontractor_bi
 from buildsuite_core.buildsuite_core.doctype.subcontractor_manpower_entry.subcontractor_manpower_entry import (
 	is_manpower_manager,
 )
+from buildsuite_core.permissions.subcontractor_bill import can_read_bill_money
 from buildsuite_core.permissions.work_order import WORK_ORDER_LINE, blank_rates, can_read_rates
 from buildsuite_core.report_access import is_route_permitted
 from buildsuite_core.utils import cost_code
+from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.full_day import get_full_day_hours
 from buildsuite_core.utils.subcon_manpower import (
 	BILL,
@@ -336,8 +338,7 @@ def amend_entry(name: str):
 	src.check_permission("amend")
 	if src.docstatus != 2:
 		frappe.throw(_("Only a cancelled entry can be amended."))
-	copy = frappe.copy_doc(src)
-	copy.amended_from = src.name
+	copy = amended_copy(src)
 	copy.insert()
 	return _serialize(copy)
 
@@ -710,7 +711,14 @@ def _work_orders_in_scope(project=None, subcontractor=None, work_order=None):
 	return [w for w in wos if w.name in with_log or is_man_day(w)]
 
 
-def _bills_and_payments(work_orders, to_date=None):
+# A bill's money in the count's payload (permissions/subcontractor_bill): null, keys kept, for a reader
+# without the bill's level-1 read (the Site Engineer), per work order, per line and per bill.
+# Not yet billed is worth less billed, so it goes too.
+_WO_BILL_MONEY = ("billed", "not_billed", "in_draft", "net_payable", "paid", "outstanding", "retention")
+_BILL_MONEY = ("gross", "retention", "net", "paid", "outstanding")
+
+
+def _bills_and_payments(work_orders, to_date=None, money=True):
 	if not work_orders:
 		return []
 	filters = {"work_order": ["in", work_orders], "docstatus": ["<", 2]}
@@ -740,6 +748,24 @@ def _bills_and_payments(work_orders, to_date=None):
 
 	out = []
 	for b in bills:
+		if not money:
+			out.append(
+				{
+					"name": b.name,
+					"ra_no": b.ra_no,
+					"date": str(b.date) if b.date else None,
+					"work_order": b.work_order,
+					"subcontractor": b.subcontractor,
+					"project": b.project,
+					"status": _state(b.docstatus),
+					**dict.fromkeys(_BILL_MONEY),
+					"payments": [],
+					"period": {"from": str(b.manpower_from), "to": str(b.manpower_to)}
+					if b.manpower_from and b.manpower_to
+					else None,
+				}
+			)
+			continue
 		payable = b.docstatus == 1
 		p = _bill_payment(b.name, b.purchase_invoice) if payable else {"paid": 0, "outstanding": 0}
 		out.append(
@@ -786,8 +812,16 @@ def labour_count(
 		for w in per_wo:
 			w.update({"value": None, "not_billed": None})
 			for line in w["lines"]:
-				line.update({"rate": None, "value": None})
-	bills = _bills_and_payments([w.name for w in wos], to_date)
+				# A line's billed is its billed man-days at the rate, so it goes with the rate.
+				line.update({"rate": None, "value": None, "billed": None})
+	# What is billed, paid and still payable is the bills' money: null for the Site Engineer.
+	money = can_read_bill_money()
+	if not money:
+		for w in per_wo:
+			w.update(dict.fromkeys(_WO_BILL_MONEY))
+			for line in w["lines"]:
+				line["billed"] = None
+	bills = _bills_and_payments([w.name for w in wos], to_date, money)
 	by_sub = {}
 	for w in per_wo:
 		by_sub.setdefault(w["subcontractor"], []).append(w)
@@ -817,12 +851,13 @@ def labour_count(
 				"period_man_days": r2(sum(w["period_man_days"] for w in ws)),
 				"days": len({d for w in ws for d in w["dates"]}),
 				"value": r2(sum(w["value"] for w in md)) if md and rates_visible else None,
-				"not_billed": r2(sum(w["not_billed"] for w in md)) if md and rates_visible else None,
-				"billed": r2(sum(w["billed"] for w in ws)),
-				"paid": r2(sum(w["paid"] for w in ws)),
-				"outstanding": r2(sum(w["outstanding"] for w in ws)),
-				"retention": r2(sum(w["retention"] for w in ws)),
-				"in_draft": r2(sum(w["in_draft"] for w in ws)),
+				"not_billed": r2(sum(w["not_billed"] for w in md))
+				if md and rates_visible and money
+				else None,
+				**{
+					key: r2(sum(w[key] for w in ws)) if money else None
+					for key in ("billed", "paid", "outstanding", "retention", "in_draft")
+				},
 				"unbilled_days": sum(len(w["unbilled_entries"]) for w in ws),
 				"has_man_day": bool(md),
 			}

@@ -7,6 +7,7 @@ import { usePermissions } from "@/composables/usePermissions";
 import { showToast } from "@/utils/appToast";
 import { useUserNames } from "@/composables/useUserNames";
 import { __ } from "@/utils/translate";
+import { taskMeasure, fmtQty, qtyOfTotal } from "@/utils/progressMeasure";
 import { parseFrappeError, isPermissionDenied } from "@/utils/frappeError";
 import AccessDenied from "@/components/AccessDenied.vue";
 import { toDateInputValue } from "@/utils/dateInput";
@@ -58,6 +59,7 @@ function loadEntryResource() {
 			"task",
 			"entry_date",
 			"cumulative_progress",
+			"progress_qty",
 			"skilled",
 			"unskilled",
 			"weather",
@@ -74,6 +76,7 @@ function loadEntryResource() {
 				task: row?.task || "",
 				entryDate: row?.entry_date || null,
 				progressPct: Number(row?.cumulative_progress) || 0,
+				progressQty: Number(row?.progress_qty) || 0,
 				narrative: row?.narrative || "",
 				skilledLabour: Number(row?.skilled) || 0,
 				unskilledLabour: Number(row?.unskilled) || 0,
@@ -107,7 +110,16 @@ function loadTaskResource(taskId) {
 		return;
 	}
 	taskResource.value = adapter.read("Task", taskId, {
-		fields: ["name", "subject", "project", "work_package", "status", "progress"],
+		fields: [
+			"name",
+			"subject",
+			"project",
+			"work_package",
+			"status",
+			"progress",
+			"progress_uom",
+			"progress_total_qty",
+		],
 		transform(rows) {
 			return rows.map((row) => ({
 				id: row?.name || "",
@@ -116,6 +128,8 @@ function loadTaskResource(taskId) {
 				workPackageId: row?.work_package || "",
 				status: row?.status || "",
 				progress: Number(row?.progress) || 0,
+				progressUom: row?.progress_uom || "",
+				progressTotalQty: Number(row?.progress_total_qty) || 0,
 			}));
 		},
 	});
@@ -123,6 +137,8 @@ function loadTaskResource(taskId) {
 
 watch(() => entry.value?.task, loadTaskResource, { immediate: true });
 const task = computed(() => firstResourceRow(taskResource.value));
+// A task measured in a quantity shows and edits the entry in its unit (utils/progressMeasure).
+const measure = computed(() => taskMeasure(task.value));
 
 const projectResource = ref(null);
 
@@ -213,6 +229,7 @@ function buildEntryForm(source) {
 	return {
 		entryDate: toDateInputValue(source.entryDate),
 		progressPct: source.progressPct ?? 0,
+		progressQty: source.progressQty ?? 0,
 		narrative: source.narrative || "",
 		skilledLabour: source.skilledLabour ?? 0,
 		unskilledLabour: source.unskilledLabour ?? 0,
@@ -242,6 +259,7 @@ async function saveEdit() {
 	const unchanged =
 		o.entryDate === f.entryDate &&
 		Number(o.progressPct) === Number(f.progressPct) &&
+		Number(o.progressQty) === Number(f.progressQty) &&
 		(o.narrative || "") === (f.narrative || "") &&
 		Number(o.skilledLabour) === Number(f.skilledLabour) &&
 		Number(o.unskilledLabour) === Number(f.unskilledLabour) &&
@@ -255,8 +273,26 @@ async function saveEdit() {
 	}
 	// Monotonic — progress entries are cumulative; this entry can't be edited below
 	// its recorded value (decrementing is not supported; the backend also rejects it).
+	const byQty = measure.value.byQty;
+	const qtyFloor = Number(o.progressQty) || 0;
+	if (byQty && !(Number(f.progressQty) <= measure.value.total)) {
+		showToast(
+			__("Between 0 and {0} {1}", [fmtQty(measure.value.total), measure.value.uom]),
+			"error"
+		);
+		return;
+	}
+	if (byQty && Number(f.progressQty) < qtyFloor) {
+		showToast(
+			__("Progress can't go below the recorded {0}. Entries are cumulative.", [
+				`${fmtQty(qtyFloor)} ${measure.value.uom}`,
+			]),
+			"error"
+		);
+		return;
+	}
 	const floor = Number(o.progressPct) || 0;
-	if (Number(f.progressPct) < floor) {
+	if (!byQty && Number(f.progressPct) < floor) {
 		showToast(
 			__("Progress can't go below the recorded {0}%. Entries are cumulative.", [floor]),
 			"error"
@@ -268,6 +304,8 @@ async function saveEdit() {
 		await adapter.update("Task Progress Entry", props.id, {
 			entry_date: form.value.entryDate,
 			cumulative_progress: Number(form.value.progressPct),
+			// the quantity done, on a task measured in one: the server works the % out from it
+			...(byQty ? { progress_qty: Number(form.value.progressQty) } : {}),
 			narrative: form.value.narrative,
 			skilled: Number(form.value.skilledLabour) || 0,
 			unskilled: Number(form.value.unskilledLabour) || 0,
@@ -448,7 +486,13 @@ const breadcrumbs = computed(() => {
 
 const titleStatuses = computed(() => {
 	if (!entry.value) return [];
-	const out = [__("{0}% cumulative", [entry.value.progressPct])];
+	const out = [
+		measure.value.byQty
+			? `${fmtQty(entry.value.progressQty)} ${measure.value.uom} (${
+					entry.value.progressPct
+			  }%)`
+			: __("{0}% cumulative", [entry.value.progressPct]),
+	];
 	if (entry.value.blockerFlag) out.push(__("Blocker"));
 	if (isLatestOnTask.value) out.push(__("Latest on task"));
 	return out;
@@ -540,6 +584,13 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 									>{{ entry.progressPct }}%</span
 								>
 							</div>
+							<div
+								v-if="measure.byQty"
+								data-test="tpe-detail-qty"
+								class="text-sm text-ink-700 tabular-nums"
+							>
+								{{ qtyOfTotal(entry.progressQty, measure) }}
+							</div>
 						</DeskField>
 						<DeskField :label="__('Narrative')">
 							<div class="text-sm text-ink-700 py-1 whitespace-pre-wrap">
@@ -554,6 +605,26 @@ usePageTitle(() => task.value?.name || entry.value?.id);
 							<DeskInput v-model="form.entryDate" type="date" />
 						</DeskField>
 						<DeskField
+							v-if="measure.byQty"
+							:label="__('Cumulative quantity done ({0})', [measure.uom])"
+							required
+							:hint="
+								__('Out of {0} {1}. The percent follows from it.', [
+									fmtQty(measure.total),
+									measure.uom,
+								])
+							"
+						>
+							<DeskInput
+								v-model="form.progressQty"
+								type="number"
+								min="0"
+								:max="measure.total"
+								step="any"
+							/>
+						</DeskField>
+						<DeskField
+							v-else
 							:label="__('Cumulative progress (%)')"
 							required
 							:hint="

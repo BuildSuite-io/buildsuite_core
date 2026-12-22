@@ -49,7 +49,7 @@ async function savePay() {
 	if (!pay.value.pay_from) return showToast(__("Pick the account to pay from."), "error");
 	pay.value.saving = true;
 	try {
-		await recordSupplierBillPayment({
+		const res = await recordSupplierBillPayment({
 			name: props.bill.name,
 			amount: amt,
 			date: pay.value.date,
@@ -57,7 +57,7 @@ async function savePay() {
 			pay_from: pay.value.pay_from,
 			reference_no: pay.value.reference_no || undefined,
 		});
-		emit("paid");
+		emit("paid", res);
 	} catch (err) {
 		showToast(err.message || __("Payment failed"), "error");
 	} finally {

@@ -15,6 +15,8 @@ import {
 	listAssignableRoles,
 	PROJECT_VISIBILITY_OPTIONS,
 	DEFAULT_PROJECT_VISIBILITY,
+	DOCUMENT_VISIBILITY_OPTIONS,
+	DEFAULT_DOCUMENT_VISIBILITY,
 } from "@/data/personaApi";
 import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
@@ -38,12 +40,15 @@ const form = reactive({
 	description: "",
 	roles: [],
 	projectVisibility: DEFAULT_PROJECT_VISIBILITY,
+	documentVisibility: DEFAULT_DOCUMENT_VISIBILITY,
 	// On for a persona scoped to its teams' projects (the seed default), off for "All projects".
 	teamScopedNotifications: true,
 });
 const errors = ref({});
 const visibilityHint = () =>
 	__(PROJECT_VISIBILITY_OPTIONS.find((o) => o.value === form.projectVisibility)?.hint || "");
+const documentVisibilityHint = () =>
+	__(DOCUMENT_VISIBILITY_OPTIONS.find((o) => o.value === form.documentVisibility)?.hint || "");
 const isDefault = ref(false);
 const saving = ref(false);
 const loading = ref(true);
@@ -62,6 +67,7 @@ async function load() {
 		form.description = data.description || "";
 		form.roles = data.roles || [];
 		form.projectVisibility = data.project_visibility || DEFAULT_PROJECT_VISIBILITY;
+		form.documentVisibility = data.document_visibility || DEFAULT_DOCUMENT_VISIBILITY;
 		form.teamScopedNotifications = !!data.team_scoped_notifications;
 		isDefault.value = !!data.is_default;
 	} catch (err) {
@@ -88,6 +94,7 @@ async function save() {
 			sort_order: Number(form.sortOrder) || 0,
 			roles: form.roles,
 			project_visibility: form.projectVisibility,
+			document_visibility: form.documentVisibility,
 			team_scoped_notifications: form.teamScopedNotifications ? 1 : 0,
 		});
 		showToast(__("Persona saved"));
@@ -213,6 +220,29 @@ onMounted(() => {
 						>
 							<option
 								v-for="o in PROJECT_VISIBILITY_OPTIONS"
+								:key="o.value"
+								:value="o.value"
+							>
+								{{ __(o.label) }}
+							</option>
+						</DeskSelect>
+					</DeskField>
+					<DeskField
+						:label="__('Document visibility')"
+						:hint="
+							documentVisibilityHint() +
+							' ' +
+							__(
+								'Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.'
+							)
+						"
+					>
+						<DeskSelect
+							v-model="form.documentVisibility"
+							data-test="document-visibility"
+						>
+							<option
+								v-for="o in DOCUMENT_VISIBILITY_OPTIONS"
 								:key="o.value"
 								:value="o.value"
 							>

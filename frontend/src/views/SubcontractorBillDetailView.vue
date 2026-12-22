@@ -45,13 +45,17 @@ import { usePermissions } from "@/composables/usePermissions";
 import { fmtINR } from "@/utils/format";
 import { localToday } from "@/utils/pettyCash";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 
 const props = defineProps({ id: String });
 const router = useRouter();
 const confirmDialog = useConfirm();
 // Gate the lifecycle actions by the persona's capability, not just docstatus — otherwise a
 // read-only viewer (e.g. Director) sees Edit/Submit/Delete that the backend then 403s.
-const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
+const { canEdit, canDelete, canSubmit, canCreate, canReadLevel } = usePermissions();
+// A bill's money (rates, amounts, taxes, the totals and its payments) is permission level 1: the Site
+// Engineer reads the bill's quantities, dates and status only (the server sends the money as null).
+const canReadMoney = computed(() => canReadLevel("subcontractorBill", 1));
 
 // Defer to an active Frappe Workflow on Subcontractor Bill when configured; the
 // transition's submit still runs on_submit (which generates the Purchase Invoice),
@@ -263,7 +267,7 @@ const payModes = ref([]);
 const payments = ref([]);
 
 async function loadPayments() {
-	if (!isSubmitted.value) {
+	if (!isSubmitted.value || !canReadMoney.value) {
 		payments.value = [];
 		return;
 	}
@@ -320,7 +324,7 @@ async function savePayment() {
 	if (!pay.value.account) return showToast(__("Pick the account to pay from."), "error");
 	pay.value.saving = true;
 	try {
-		await recordBillPayment({
+		const res = await recordBillPayment({
 			name: bill.value.name,
 			amount: amt,
 			date: pay.value.date,
@@ -331,7 +335,7 @@ async function savePayment() {
 		pay.value.open = false;
 		await load();
 		await loadPayments();
-		showToast(__("Payment recorded."));
+		showToast(paymentNotice(res, __("Payment recorded.")));
 	} catch (err) {
 		showToast(err.message || __("Payment failed"), "error");
 	} finally {
@@ -349,11 +353,11 @@ const unlinkedTotal = computed(() =>
 );
 // Linking / unlinking posts against the bill's Purchase Invoice: offered, like Make Payment, to
 // whoever may record advances (the Supplier Bill page gates it the same way).
-const canLinkAdv = computed(() => isSubmitted.value && canCreate("advance"));
+const canLinkAdv = computed(() => isSubmitted.value && canReadMoney.value && canCreate("advance"));
 const advAlloc = reactive({});
 const adv = ref({ open: false, msg: "", error: "", saving: "" });
 async function loadAdvances() {
-	if (!isSubmitted.value) {
+	if (!isSubmitted.value || !canReadMoney.value) {
 		availableAdvances.value = [];
 		return;
 	}
@@ -530,7 +534,12 @@ const breadcrumbs = computed(() => [
 				{{ __("Submit") }}
 			</button>
 			<button
-				v-if="isSubmitted && payment.status !== 'Paid' && canCreate('advance')"
+				v-if="
+					isSubmitted &&
+					canReadMoney &&
+					payment.status !== 'Paid' &&
+					canCreate('advance')
+				"
 				type="button"
 				class="text-xs px-2.5 py-1 border border-brand-300 bg-brand-50 hover:bg-brand-100 text-brand-700 font-medium"
 				style="border-radius: 6px"
@@ -593,16 +602,17 @@ const breadcrumbs = computed(() => [
 			:can-link-adv="canLinkAdv"
 			:available-advances="availableAdvances"
 			:unlinked-total="unlinkedTotal"
+			:money="canReadMoney"
 			@link-advance="openLinkAdvance"
 		/>
 
-		<BillPaymentsTable :is-submitted="isSubmitted" :payments="payments" />
+		<BillPaymentsTable v-if="canReadMoney" :is-submitted="isSubmitted" :payments="payments" />
 
-		<BillSummaryStrip :bill="bill" :wf="wf" :ret-pct="retPct" />
+		<BillSummaryStrip :bill="bill" :wf="wf" :ret-pct="retPct" :money="canReadMoney" />
 
 		<BillInvoiceReference v-model:show-refs="showRefs" :bill="bill" :editable="editable" />
 
-		<BillLinesTable :bill="bill" :wf="wf" />
+		<BillLinesTable :bill="bill" :wf="wf" :money="canReadMoney" />
 
 		<!-- Claimed against the daily manpower log -->
 		<BillManpowerCheck
@@ -611,10 +621,10 @@ const breadcrumbs = computed(() => [
 			:version="checkVersion"
 		/>
 
-		<BillTaxesTable :bill="bill" :editable="editable" :wf="wf" />
+		<BillTaxesTable v-if="canReadMoney" :bill="bill" :editable="editable" :wf="wf" />
 
 		<!-- Retention/TDS/discount + waterfall -->
-		<section class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+		<section v-if="canReadMoney" class="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
 			<BillBillingPanel
 				v-model:disc-type="discType"
 				v-model:disc-value="discValue"
@@ -635,6 +645,7 @@ const breadcrumbs = computed(() => [
 		</section>
 
 		<BillAdvancesTable
+			v-if="canReadMoney"
 			:bill="bill"
 			:is-submitted="isSubmitted"
 			:linked-advances="linkedAdvances"

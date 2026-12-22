@@ -220,6 +220,70 @@ Suppliers,Fournisseurs
 Invoices,Factures
 Bills,Factures fournisseurs
 Payments,Paiements
+In review,En revue
+In Review,En revue
+Payment,Paiement
+Invoice receipt,Encaissement de facture
+Customer advance,Avance client
+Bill payment,Paiement de facture
+Supplier advance,Avance fournisseur
+Subcontractor advance,Avance sous-traitant
+Subcontractor payment,Paiement sous-traitant
+Preview this payment,Aperçu de ce paiement
+Submit 1 payment?,Valider 1 paiement ?
+Submit {0} payments?,Valider {0} paiements ?
+"In {0}, out {1}.","Entrées {0}, sorties {1}."
+Each is posted: balances and outstandings move. Any that cannot be posted are listed and left in review.,Chacun est comptabilisé : les soldes et les restes dus changent. Ceux qui ne peuvent pas l'être sont listés et restent en revue.
+Submit {0},Valider {0}
+Give a reason for rejecting the payments.,Indiquez pourquoi vous rejetez les paiements.
+Give a reason for rejecting the payment.,Indiquez pourquoi vous rejetez le paiement.
+{0} rejected.,{0} rejeté(s).
+Not submitted:,Non validés :
+Not rejected:,Non rejetés :
+Submitted by,Validé par
+In review & rejected,En revue et rejetés
+Not posted yet. Submitting posts the payment and moves balances. Submitted by: {0}.,Pas encore comptabilisé. La validation comptabilise le paiement et change les soldes. Validé par : {0}.
+"Reject {0} ({1}, {2}):","Rejeter {0} ({1}, {2}) :"
+Why? (required),Pourquoi ? (obligatoire)
+Reject selected,Rejeter la sélection
+Submit selected,Valider la sélection
+One reason for all (required),Un motif pour tous (obligatoire)
+1 day in review,1 jour en revue
+{0} days in review,{0} jours en revue
+Waiting,En attente
+No payments match the filters.,Aucun paiement ne correspond aux filtres.
+Nothing waiting in review.,Rien en attente de revue.
+Received into,Reçu sur
+Reference no,N° de référence
+To be submitted by,À valider par
+Received from,Reçu de
+Paid to,Payé à
+their no. {0},leur n° {0}
+Outstanding now,Reste dû actuel
+After this payment,Après ce paiement
+Set against invoices,Imputé sur des factures
+Set against bills,Imputé sur des factures fournisseurs
+Still unused,Encore disponible
+Review history,Historique de revue
+{0} payment,{0} paiement
+{0} payments,{0} paiements
+{0} is in review. It is posted when {1} submits it (Payments › In review).,{0} est en revue. Il sera comptabilisé quand {1} le validera (Paiements › En revue).
+the approver,l'approbateur
+"{0} of {1} — {2}, {3}.","{0} de {1} — {2}, {3}."
+Submitting posts it: balances and outstandings move.,La validation le comptabilise : les soldes et les restes dus changent.
+Withdraw {0}?,Retirer {0} ?
+It is taken out of review and deleted. Nothing was posted.,Il est retiré de la revue et supprimé. Rien n'a été comptabilisé.
+No payment approval flow is set.,Aucun circuit d'approbation des paiements n'est défini.
+{0} is not waiting in review.,{0} n'est pas en attente de revue.
+You can't submit {0}.,Vous ne pouvez pas valider {0}.
+You can't reject {0}.,Vous ne pouvez pas rejeter {0}.
+Payments need approval. {0} is posted when it is submitted from Payments > In review.,Les paiements doivent être approuvés. {0} est comptabilisé quand il est validé depuis Paiements > En revue.
+This payment,Ce paiement
+Payment approval,Approbation des paiements
+"{0} is already waiting in review against {1}, so at most {2} can be raised now.","{0} est déjà en revue sur {1}, donc au plus {2} peut être saisi maintenant."
+It could not be taken.,L'action n'a pas pu être effectuée.
+Only the person who raised {0} can withdraw it.,Seule la personne qui a saisi {0} peut le retirer.
+Self approval is not allowed,L'auto-approbation n'est pas autorisée
 Petty Cash,Petite caisse
 Expenses,Dépenses
 Financial Overview,Aperçu financier
@@ -420,6 +484,32 @@ Project ID,ID du projet
 Project Manager,Chef de projet
 Project Name,Nom du projet
 Project Settings,Paramètres du projet
+Project Scope Settings,Paramètres de périmètre des projets
+Project Scope Rule,Règle de périmètre des projets
+Scoped document types,Types de documents limités aux projets
+Built in (always scoped),Intégrés (toujours limités)
+Records Without a Project,Enregistrements sans projet
+Document Type,Type de document
+Rules,Règles
+Visible,Visible
+Why it is built in,Pourquoi il est intégré
+These document types are scoped in code and can't be changed here.,Ces types de documents sont limités dans le code et ne peuvent pas être modifiés ici.
+Row {0}: {1} is already in the list.,Ligne {0} : {1} est déjà dans la liste.
+Row {0}: {1},Ligne {0} : {1}
+{0} is a standard rule: disable it instead of removing it.,{0} est une règle standard : désactivez-la au lieu de la supprimer.
+A standard rule's document type cannot be changed.,Le type de document d’une règle standard ne peut pas être modifié.
+{0} is not a document type.,{0} n’est pas un type de document.
+"{0} is a child table, single or virtual document type.",{0} est une table enfant ou un type de document unique ou virtuel.
+{0} is already scoped by BuildSuite (built in).,{0} est déjà limité par BuildSuite (intégré).
+{0} already has its own permission rules.,{0} a déjà ses propres règles d’autorisation.
+{0} has no Project field linking to Project.,{0} n’a pas de champ Projet lié à Projet.
+Only an administrator can change project scope settings.,Seul un administrateur peut modifier les paramètres de périmètre des projets.
+its item rows carry a project too,ses lignes d’articles portent aussi un projet
+it is reached through other documents,il est atteint via d’autres documents
+other scoping passes through it,d’autres limitations passent par lui
+scoped in code,limité dans le code
+{0}: {1} now see only their projects' records.,{0} : {1} ne voient désormais que les enregistrements de leurs projets.
+Who is narrowed,Qui est restreint
 Project Type,Type de projet
 Project budget (₹),Budget du projet (₹)
 Project category,Catégorie de projet
@@ -1104,6 +1194,20 @@ Party or document…,Tiers ou document…
 Pay,Payer
 Pay bill,Payer la facture fournisseur
 Pay from,Payer depuis
+Amount paid,Montant payé
+Amount Paid,Montant payé
+Amount paid must be greater than zero.,Le montant payé doit être supérieur à zéro.
+Enter the amount paid.,Saisissez le montant payé.
+The amount requested unless you pay a different one.,"Le montant demandé, sauf si vous payez un montant différent."
+Reason for changing the amount,Motif de modification du montant
+Reason for Changing the Amount,Motif de modification du montant
+Give a reason for changing the amount.,Indiquez le motif de modification du montant.
+Give a reason for paying a different amount than the {0} requested.,Indiquez pourquoi vous payez un montant différent des {0} demandés.
+Less than the {0} requested. The reason is kept on the request.,Inférieur aux {0} demandés. Le motif est conservé sur la demande.
+More than the {0} requested. The reason is kept on the request.,Supérieur aux {0} demandés. Le motif est conservé sur la demande.
+"e.g. Only ₹3,000 in the site cash box; balance next week",ex. Seulement 3 000 ₹ dans la caisse du chantier ; le solde la semaine prochaine
+The amount actually paid out. Equals Amount unless the payer changed it at disbursement; the disbursement Journal Entry posts this amount.,Le montant réellement versé. Égal au Montant sauf si le payeur l’a modifié au décaissement ; l’écriture de journal du décaissement comptabilise ce montant.
+Why the amount paid differs from the amount requested.,Pourquoi le montant payé diffère du montant demandé.
 Payable,À payer
 Payables,Dettes fournisseurs
 Payables (aged),Dettes fournisseurs (âgées)
@@ -1574,6 +1678,11 @@ Total advance recovered,Total des avances récupérées
 Total taxes,Total des taxes
 Total value,Valeur totale
 Trade,Corps de métier
+Trades,Corps de métier
++ Add a trade…,+ Ajouter un corps de métier…
+Trade {0} does not exist.,Le corps de métier {0} n’existe pas.
+Supplier Trade,Corps de métier du fournisseur
+What this supplier sells. Used to filter suppliers when picking one on an order.,Ce que vend ce fournisseur. Sert à filtrer les fournisseurs lors du choix sur une commande.
 Trade is required.,Le corps de métier est obligatoire.
 WO,OT
 WO ID,ID de l’OT
@@ -1746,6 +1855,7 @@ Workers,Ouvriers
 You don't have access to this attendance sheet,Vous n’avez pas accès à cette feuille de présence
 You don't have access to this crew,Vous n’avez pas accès à cette équipe
 You don't have access to this field employee,Vous n’avez pas accès à cet employé de chantier
+You don't have access to this bill's payments.,Vous n’avez pas accès aux paiements de cette facture.
 You don't have permission to create a crew.,Vous n’avez pas la permission de créer une équipe.
 You don't have permission to create a field attendance sheet.,Vous n’avez pas la permission de créer une feuille de présence chantier.
 You don't have permission to create a field employee.,Vous n’avez pas la permission de créer un employé de chantier.
@@ -1839,6 +1949,31 @@ Creating this dependency would close a cycle.,Créer cette dépendance fermerait
 Ctrl + scroll to zoom,Ctrl + molette pour zoomer
 Cumulative progress,Avancement cumulé
 Cumulative progress (%),Avancement cumulé (%)
+Pick the unit,Choisissez l’unité
+Give the total quantity,Indiquez la quantité totale
+Measure progress in,Mesurer l’avancement en
+Fixed: progress is already recorded in it.,Fixé : l’avancement y est déjà enregistré.
+"Pick a percentage or a unit, such as m³ or nos. It can change until the first progress is recorded. Lists and reports still show %.","Choisissez un pourcentage ou une unité, comme m³ ou nos. Le choix peut changer jusqu’au premier avancement enregistré. Les listes et les rapports affichent toujours le %."
+Percentage (%),Pourcentage (%)
+A quantity,Une quantité
+Total quantity,Quantité totale
+"The whole task, in {0}.","La tâche entière, en {0}."
+"The whole task, in the unit.","La tâche entière, dans l’unité."
+Progress done,Avancement réalisé
+"The total done so far, not today's alone.","Le total réalisé à ce jour, pas seulement celui d’aujourd’hui."
+of {0},sur {0}
+Change unit or total on the task,Modifier l’unité ou le total sur la tâche
+Progress measure,Mesure de l’avancement
+{0} of {1} {2} done,{0} sur {1} {2} réalisés
+Between 0 and {0} {1},Entre 0 et {0} {1}
+A blocked day can't lower progress — enter the current {0} or more.,Un jour bloqué ne peut pas faire baisser l’avancement — saisissez les {0} actuels ou plus.
+A progress entry can't be zero — record the quantity actually done.,Une saisie d’avancement ne peut pas être nulle — enregistrez la quantité réellement réalisée.
+Progress must increase — enter more than the current {0}. Entries are cumulative.,L’avancement doit augmenter — saisissez plus que les {0} actuels. Les saisies sont cumulatives.
+"{0} {1} is already done, so the total can't be less.","{0} {1} sont déjà réalisés, le total ne peut donc pas être inférieur."
+Cumulative quantity done ({0}),Quantité cumulée réalisée ({0})
+Out of {0} {1}. The percent follows from it.,Sur {0} {1}. Le pourcentage en découle.
+Progress Unit,Unité d’avancement
+Total Quantity,Quantité totale
 Currently,Actuellement
 Dashboard,Tableau de bord
 Delay reasons,Motifs de retard
@@ -2021,6 +2156,7 @@ Predecessors,Prédécesseurs
 Progress %,Avancement %
 Progress (actual / planned),Avancement (réel / planifié)
 Progress can't go below the recorded {0}%. Entries are cumulative.,L’avancement ne peut pas descendre sous les {0} % enregistrés. Les saisies sont cumulatives.
+Progress can't go below the recorded {0}. Entries are cumulative.,L’avancement ne peut pas descendre sous les {0} enregistrés. Les saisies sont cumulatives.
 Progress entry deleted,Saisie d’avancement supprimée
 Progress entry filed,Saisie d’avancement enregistrée
 Progress entry not found.,Saisie d’avancement introuvable.
@@ -2234,6 +2370,9 @@ Actual for {0} — click to see the source documents,Réel pour {0} — cliquez 
 Actuals recalculated,Réels recalculés
 Add Group,Ajouter un groupe
 Add at least one item.,Ajoutez au moins un article.
+Add at least one line to the quotation.,Ajoutez au moins une ligne au devis.
+Choose the lead this quotation is for.,Choisissez le prospect concerné par ce devis.
+Choose who this quotation is for.,Choisissez le destinataire de ce devis.
 Add at least one line with a description.,Ajoutez au moins une ligne avec une description.
 Add group,Ajouter un groupe
 Add item to {0} — {1},Ajouter un article à {0} — {1}
@@ -3113,7 +3252,7 @@ Owner view,Vue propriétaire
 No Site Execution shortcuts available.,Aucun raccourci d'exécution de chantier disponible.
 Configure shortcuts,Configurer les raccourcis
 Added by the {0} app; removed when the app is uninstalled.,Ajouté par l’application {0} ; supprimé lors de sa désinstallation.
-Shipped with BuildSuite. Once removed, it is not added back.,Fourni avec BuildSuite. Une fois supprimé, il n’est pas rajouté.
+"Shipped with BuildSuite. Once removed, it is not added back.","Fourni avec BuildSuite. Une fois supprimé, il n’est pas rajouté."
 Turn it off instead: it comes with an app.,Désactivez-le plutôt : il vient d’une application.
 No shortcuts on {0} yet.,Aucun raccourci sur {0} pour l’instant.
 Every shortcut needs a label and a route or URL.,Chaque raccourci nécessite un libellé et un chemin ou une URL.
@@ -4363,6 +4502,7 @@ Remove section,Retirer la section
 Pull in a different clause…,Insérer une autre clause…
 Create new trade,Créer un corps de métier
 Trade name,Nom du corps de métier
+Trade {0} is disabled.,Le corps de métier {0} est désactivé.
 Pick a trade…,Choisir un corps de métier…
 Create a new trade,Créer un nouveau corps de métier
 No rows yet.,Aucune ligne pour l’instant.
@@ -4461,6 +4601,7 @@ Items consumed,Articles consommés
 Selected task,Tâche sélectionnée
 is currently at,est actuellement à
 . The Cumulative progress % you enter below will become the task's new state on save.,. Le % d’avancement cumulé saisi ci-dessous deviendra le nouvel état de la tâche à l’enregistrement.
+. The cumulative progress you enter below will become the task's new state on save.,. L’avancement cumulé saisi ci-dessous deviendra le nouvel état de la tâche à l’enregistrement.
 404 · Not Found,404 · Introuvable
 We couldn't find that page,Nous n’avons pas trouvé cette page
 "The page or record doesn't exist, may have been deleted, or you don't have access to it.","La page ou l’enregistrement n’existe pas, a peut-être été supprimé, ou vous n’y avez pas accès."
@@ -4506,6 +4647,7 @@ Unlinked advances paid to,Avances non liées versées à
 — the suggested allocation settles as much of it as each advance allows.,— la répartition suggérée en règle autant que chaque avance le permet.
 Latest:,Dernière :
 {0}% on {1},{0} % le {1}
+{0} on {1},{0} le {1}
 · {0} entry total,· {0} saisie au total
 · {0} entries total,· {0} saisies au total
 ⚠ Older entry — task's current progress is,⚠ Saisie plus ancienne — l’avancement actuel de la tâche est
@@ -5336,6 +5478,12 @@ No clauses for {0} yet.,Aucune clause pour {0} pour l’instant.
 Project access,Accès aux projets
 Project visibility,Visibilité des projets
 "Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.","S’applique aux projets et à leurs tâches, lots de travaux, saisies d’avancement et plans d’étapes. Le System Manager voit toujours tous les projets."
+Document visibility,Visibilité des documents
+Follow project visibility,Suivre la visibilité des projets
+All projects' documents,Documents de tous les projets
+The documents of the projects they see.,Les documents des projets qu’ils voient.
+"Every project's documents, even when they see only their team's projects.","Les documents de tous les projets, même s’ils ne voient que les projets de leur équipe."
+"Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.","S’applique aux bons de commande, réceptions, demandes de matériel, ordres de travaux, factures fournisseurs et factures. Les autorisations des rôles décident toujours de ce qu’ils peuvent ouvrir et faire."
 Workflow notifications follow the project team,Les notifications de workflow suivent l’équipe projet
 "For workflows marked ""Team-scoped notifications"": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected.","Pour les workflows marqués ""Team-scoped notifications"" : les utilisateurs de ce persona ne sont informés de l’étape suivante d’un document que s’ils font partie de l’équipe de son projet (si le projet a une équipe). Désactivez cette option pour un persona qui supervise tous les projets. Les autres workflows ne sont pas concernés."
 Set up app data?,Configurer les données de l’application ?
@@ -5872,8 +6020,16 @@ You can't log progress on this task yet — its Finish-to-Start predecessor '{0}
 Task {0} is already Completed — no further progress entries can be added.,La tâche {0} est déjà terminée — aucune autre saisie d’avancement ne peut être ajoutée.
 No changes made — there's nothing to save.,Aucune modification — il n’y a rien à enregistrer.
 Cumulative progress can't exceed 100%.,L’avancement cumulé ne peut pas dépasser 100 %.
-No changes made — {0}% is already the task's current progress. ,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. 
-Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). 
+No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,Aucune modification — {0} % est déjà l’avancement actuel de la tâche. Une saisie d’avancement doit l’augmenter.
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,L’avancement ne peut pas reculer — {0} % est inférieur à l’avancement actuel de la tâche ({1} %). Les saisies d’avancement sont cumulatives et ne peuvent qu’augmenter.
+Quantity done,Quantité réalisée
+"Give the total quantity of the task, in {0}.","Indiquez la quantité totale de la tâche, en {0}."
+Pick the unit the task's progress is measured in.,Choisissez l’unité dans laquelle l’avancement de la tâche est mesuré.
+"Progress is already recorded in {0}, so it can't change to {1}.","L’avancement est déjà enregistré en {0}, il ne peut donc pas passer en {1}."
+percent,pourcentage
+The quantity done must be between 0 and {0} {1}.,La quantité réalisée doit être comprise entre 0 et {0} {1}.
+No changes made — {0} {1} is already the task's current progress. A progress entry has to increase it.,Aucune modification — {0} {1} est déjà l’avancement actuel de la tâche. Une saisie d’avancement doit l’augmenter.
+Progress can't go backwards — {0} {1} is below the task's current progress ({2} {1}). Progress entries are cumulative and can only increase.,L’avancement ne peut pas reculer — {0} {1} est inférieur à l’avancement actuel de la tâche ({2} {1}). Les saisies d’avancement sont cumulatives et ne peuvent qu’augmenter.
 Cumulative progress cannot exceed 100%,L’avancement cumulé ne peut pas dépasser 100 %
 "{0} is for a different work order, so it can't be measured in this book.","{0} concerne un autre ordre de travaux, il ne peut donc pas être mesuré dans ce carnet."
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,Le modèle de taxe {0} appartient à une autre société — choisissez-en un pour {1} (la société de ce projet).
@@ -6222,6 +6378,9 @@ Procurement Officer,Responsable des achats
 Store Keeper,Magasinier
 "Receives, issues, and reconciles stock at site stores.","Réceptionne, distribue et rapproche le stock des magasins de chantier."
 Accountant,Comptable
+Director,Directeur
+an admin,un administrateur
+{0} or an admin,{0} ou un administrateur
 "Books vendor and subcontractor payments, petty cash, journals.","Enregistre les paiements fournisseurs et sous-traitants, la petite caisse et les écritures."
 "Office-staff HR — employees, leave, salary, appraisal (site labour lives in Workforce).","RH du personnel de bureau — employés, congés, salaires, évaluations (la main-d'œuvre de chantier relève de Main-d'œuvre)."
 "Full access — Frappe-platform admin: sites, apps, backups, integrations, troubleshooting.","Accès complet — administration de la plateforme Frappe : sites, applications, sauvegardes, intégrations, dépannage."

@@ -8,12 +8,17 @@ import frappe
 from frappe.utils import flt
 
 from buildsuite_core.api.subcontract import get_wo_billed_by_line, revert_measurement_book
+from buildsuite_core.permissions.setup import grant_subcontractor_bill_money_permissions
 from buildsuite_core.tests.base import BuildSuiteTestCase
 
 
 class TestSubcontractBatch(BuildSuiteTestCase):
 	def setUp(self):
+		# Registered first so it runs last, after the rollback: the grant below changes the cached meta.
+		self.addCleanup(frappe.clear_cache)
 		super().setUp()
+		# A bill's amounts are permission level 1: the level-1 rules (install / patch), in this test.
+		grant_subcontractor_bill_money_permissions()
 		self.company = frappe.db.get_single_value("Global Defaults", "default_company") or self.company
 		self.project = self._make_project(company=self.company).name
 		self.addCleanup(frappe.set_user, "Administrator")

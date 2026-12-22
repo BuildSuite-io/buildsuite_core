@@ -5,7 +5,7 @@
 // lines are linked back to the request. Saved via save_purchase_order.
 // Taxes and Charges: a new order starts with the quotation's taxes, else the company's default
 // Purchase Taxes and Charges Template; pick another template or edit the rows, as on a supplier bill.
-import { computed, defineAsyncComponent, ref, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { showToast } from "@/utils/appToast";
@@ -27,6 +27,8 @@ import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { useSupplierTrades } from "@/composables/useSupplierTrades";
+import DeskSelect from "@/components/desk/DeskSelect.vue";
 import { workingCompanyFilter } from "@/composables/useActiveCompany";
 import {
 	EDITABLE_CHARGE_TYPES,
@@ -42,6 +44,9 @@ const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextE
 const route = useRoute();
 const router = useRouter();
 const { canEdit, canCreate } = usePermissions();
+// Picking a trade narrows the supplier picker to the suppliers that sell it.
+const supplierTrades = useSupplierTrades();
+onMounted(() => supplierTrades.load().catch(() => {}));
 
 const editingId = computed(() => route.params.id || null);
 const isEdit = computed(() => !!editingId.value);
@@ -452,6 +457,21 @@ const saveLabel = computed(() =>
 			</div>
 
 			<DeskSection id="order" :title="__('Order')" :cols="4">
+				<DeskField :label="__('Trade')">
+					<DeskSelect
+						v-model="supplierTrades.selectedTrade.value"
+						data-test="po-trade-filter"
+					>
+						<option value="">{{ __("All trades") }}</option>
+						<option
+							v-for="o in supplierTrades.tradeOptions.value"
+							:key="o.trade"
+							:value="o.trade"
+						>
+							{{ o.trade }} ({{ o.count }})
+						</option>
+					</DeskSelect>
+				</DeskField>
 				<DeskField :label="__('Supplier')" required :error="errors.supplier">
 					<DeskLinkPicker
 						v-model="form.supplier"
@@ -459,6 +479,7 @@ const saveLabel = computed(() =>
 						label-field="supplier_name"
 						value-field="name"
 						:search-fields="['supplier_name', 'name']"
+						:filters="supplierTrades.supplierFilter.value"
 						:placeholder="__('— Select supplier —')"
 					/>
 				</DeskField>

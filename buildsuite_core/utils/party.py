@@ -112,6 +112,11 @@ def _point_party_at(doctype, name, contact):
 		frappe.db.set_value(doctype, name, values)
 
 
+def can_read_advances(user=None):
+	"""Whether the user may see a party's open advance: it is read from Payment Entries."""
+	return bool(frappe.has_permission(PE, "read", user=user))
+
+
 def unallocated_advance(party_type, party, company=None):
 	"""Sum of submitted Payment Entry `unallocated_amount` for the party (its open advance)."""
 	from frappe.query_builder.functions import Sum

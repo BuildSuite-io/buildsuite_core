@@ -74,11 +74,13 @@ while).
   "resource_permissions": {
     "materialRequest": {
       "c": true, "r": true, "e": true, "d": false, "x": false,
-      "readScope": "all", "writeScope": "all", "deleteScope": "none"
+      "readScope": "all", "writeScope": "all", "deleteScope": "none",
+      "readLevels": [0]
     },
     "expense": {
       "c": true, "r": true, "e": true, "d": true, "x": false,
-      "readScope": "own", "writeScope": "own", "deleteScope": "own"
+      "readScope": "own", "writeScope": "own", "deleteScope": "own",
+      "readLevels": [0]
     }
   },
   "report_routes": ["/procurement/report/requests-to-order"],
@@ -86,6 +88,7 @@ while).
     "create": ["Material Issue"],
     "read": ["Material Issue"]
   },
+  "finance_overview": false,
   "reason": "ok",
   "developer_mode": false
 }
@@ -95,9 +98,13 @@ while).
 |-----|---------|
 | `allowed` | May open BuildSuite at all (has a BuildSuite role or an enabled persona). `reason` is `ok`, `missing_role` or `guest`. |
 | `persona`, `persona_slug` | The user's persona (display name and stable id). |
-| `resource_permissions` | One entry per resource key (about 45 keys; the example shows two). `c` create, `r` read, `e` edit, `d` delete, `x` submit. `readScope` / `writeScope` / `deleteScope`: `"all"` (any record), `"own"` (only records the person owns) or `"none"`. With `"own"`, offer Edit / Delete only on records whose `owner` is the person. |
+| `resource_permissions` | One entry per resource key (about 40 keys; the example shows two). `c` create, `r` read, `e` edit, `d` delete, `x` submit. `readScope` / `writeScope` / `deleteScope`: `"all"` (any record), `"own"` (only records the person owns) or `"none"`. With `"own"`, offer Edit / Delete only on records whose `owner` is the person. `readLevels`: the permission levels whose fields the person reads (`0` is the ordinary fields); a field at a higher level is left out of replies for someone without it. Empty when `allowed` is false. |
 | `stock_entry_purposes` | Which Stock Entry purposes the person may create and read. Material consumption needs `"Material Issue"` in `create`. |
 | `report_routes` | Desktop report routes; not used by Field. |
+| `finance_overview` | Whether the desktop's Finance Overview shows company-wide money; not used by Field. |
+| `developer_mode` | The site runs in developer mode; not used by Field. |
+
+A Guest's reply has only `allowed`, `user`, `roles` (empty), `reason` and `developer_mode`.
 
 The keys Field uses are listed in
 [Permissions for the UI](01-auth-and-conventions.md#permissions-for-the-ui). These flags only
@@ -153,7 +160,7 @@ may not read is left out or empty instead of failing. A Guest gets HTTP 403.
 | Key | Meaning |
 |-----|---------|
 | `me` | The person: `image` is a site-relative URL or `null` (see [Download](01-auth-and-conventions.md#download)). This is what the top bar and the greeting show. |
-| `review.count`, `review.kinds` | Decisions waiting on the person, by kind (`mr`, `stage`, `sco`, `boq`, `mb`, `expense`, `petty`), with a ready-made, translated label. See [Review](12-review.md). |
+| `review.count`, `review.kinds` | Decisions waiting on the person, by kind (`mr`, `stage`, `sco`, `boq`, `mb`, `expense`, `petty`, plus any kind an installed app adds), with a ready-made, translated label. Only kinds with at least one item are listed. See [Review](12-review.md). |
 | `projects.count` | Active projects (status Ongoing or Delayed) the person can see. |
 | `projects.only` | The project ID when there is exactly one, else `null`. The web app opens that project straight away. |
 | `projects.signal` | A short live line for the first project (by name): up to two of "N tasks due", "N deliveries open", "attendance pending". |
@@ -247,7 +254,7 @@ One project's home: its name and each tile's live count.
 
 | Tile | Present when | Value |
 |------|--------------|-------|
-| `tasks` | the person reads tasks | My open tasks on the project. |
+| `tasks` | the person reads tasks | The project's open tasks, assigned to the person or not. |
 | `attendance_done` | the person reads attendance | `true` when a sheet (draft or submitted) exists for today. |
 | `material_requests` | the person reads material requests | Requests on the project not approved yet (draft, waiting for approval or sent back) that the person may read: the list's "open" chip. |
 | `deliveries` | the person reads purchase orders | Open orders awaiting delivery (same rule as [get_deliveries](07-deliveries.md#get_deliveries)). |
@@ -275,7 +282,7 @@ A tile key that is missing means "no tile": hide it.
 `GET /api/method/frappe.client.get_value`
 
 Frappe's generic read of one field. Field uses it only to show a project's name in a screen
-title when it only has the ID (`frontend/src/field/useProjectName.js`).
+title when it only has the ID.
 
 **Who:** whoever may read the project. Errors are ignored by the web app (it shows the ID).
 

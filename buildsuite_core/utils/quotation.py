@@ -1,3 +1,6 @@
+import frappe
+from frappe import _
+
 from buildsuite_core.utils.payment_terms import clear_unused_timing
 from buildsuite_core.utils.project import anchor_company_to_project
 
@@ -5,6 +8,17 @@ from buildsuite_core.utils.project import anchor_company_to_project
 def set_company(doc, method=None):
 	doc.company = None
 	anchor_company_to_project(doc)
+
+
+def require_party_and_lines(doc, method=None):
+	"""Before ERPNext's own validate: a quotation names who it is for and has a line. ERPNext
+	accepts a blank party, and an empty quotation crashes its totals with a TypeError."""
+	if not doc.get("party_name"):
+		if doc.get("quotation_to") == "Lead":
+			frappe.throw(_("Choose the lead this quotation is for."))
+		frappe.throw(_("Choose who this quotation is for."))
+	if not doc.get("items"):
+		frappe.throw(_("Add at least one line to the quotation."))
 
 
 def clear_milestone_timing(doc, method=None):

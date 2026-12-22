@@ -89,6 +89,18 @@ CUSTOM_FIELD = {
 			"no_copy": 1,
 			"module": "BuildSuite Core",
 		},
+		{
+			# Why a payment in review was rejected (utils.payment_review), set by the reviewer.
+			"fieldname": "payment_reject_reason",
+			"fieldtype": "Small Text",
+			"label": "Reason for Rejection",
+			"insert_after": "custom_is_bs_advance",
+			"read_only": 1,
+			"depends_on": "eval:doc.payment_reject_reason",
+			"print_hide": 1,
+			"no_copy": 1,
+			"module": "BuildSuite Core",
+		},
 	],
 	"Project": [
 		{
@@ -342,6 +354,28 @@ CUSTOM_FIELD = {
 			"unique": 0,
 			"in_list_view": 1,
 			"insert_after": "work_package",
+			"module": "BuildSuite Core",
+		},
+		{
+			# How the task's progress is measured (utils/progress_measure.py): empty for a
+			# percentage, or a unit with the whole task in it. Activity tasks only.
+			"fieldname": "progress_uom",
+			"fieldtype": "Link",
+			"label": "Progress Unit",
+			"options": "UOM",
+			"insert_after": "progress",
+			"depends_on": "eval:doc.type=='Activity'",
+			"description": "Leave empty to measure progress in percent. Fixed once progress is recorded.",
+			"module": "BuildSuite Core",
+		},
+		{
+			"fieldname": "progress_total_qty",
+			"fieldtype": "Float",
+			"label": "Total Quantity",
+			"insert_after": "progress_uom",
+			"depends_on": "eval:doc.type=='Activity' && doc.progress_uom",
+			"non_negative": 1,
+			"description": "The whole task, in the progress unit. It can't go below the quantity already done.",
 			"module": "BuildSuite Core",
 		},
 		{
@@ -765,6 +799,19 @@ CUSTOM_FIELD = {
 		},
 	],
 	"Supplier": [
+		{
+			# What a regular supplier sells (several trades). Drives the trade filter when picking a
+			# supplier on an RFQ or a Purchase Order.
+			"fieldname": "custom_trades",
+			"fieldtype": "Table MultiSelect",
+			"label": "Trades",
+			"options": "Supplier Trade",
+			"insert_after": "supplier_type",
+			# A subcontractor has its own single Trade (custom_trade below), so hide this for them.
+			"depends_on": "eval:doc.supplier_type!='Subcontractor'",
+			"description": "What this supplier sells. Used to filter suppliers when picking one on an order.",
+			"module": "BuildSuite Core",
+		},
 		{
 			# Subcontractors are Suppliers of type "Subcontractor" (set via property setter).
 			# Their construction trade lives here; shown only for that type.

@@ -167,7 +167,7 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | Name | Label | Core requires it | Screen |
 | --- | --- | --- | --- |
 | `title` | For | yes | NewQuotationView |
-| `party_name` | Customer | yes | NewQuotationView |
+| `party_name` | Quotation to | yes | NewQuotationView |
 | `customer_type` | Customer type |  | NewQuotationView |
 | `project` | Project |  | NewQuotationView |
 | `transaction_date` | Date issued | yes | NewQuotationView |
@@ -225,6 +225,7 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | `project` | Project | yes | NewSubcontractorWorkOrderView |
 | `date` | Date | yes | NewSubcontractorWorkOrderView |
 | `delivery_type` | Delivery type |  | NewSubcontractorWorkOrderView |
+| `billing_basis` | Billing basis | yes | NewSubcontractorWorkOrderView |
 | `retention_percent` | Retention % |  | NewSubcontractorWorkOrderView |
 | `terms_template` | Import from template |  | NewSubcontractorWorkOrderView |
 | `terms` | Terms |  | NewSubcontractorWorkOrderView |
@@ -245,6 +246,9 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 
 | Name | Label | Core requires it | Screen |
 | --- | --- | --- | --- |
+| `progress_measure` | Measure progress in |  | ProgressMeasureFields |
+| `progress_uom` | Unit | yes | ProgressMeasureFields |
+| `progress_total_qty` | Total quantity | yes | ProgressMeasureFields |
 | `name` | Task name | yes | NewTaskView |
 | `task_type` | Task Type |  | NewTaskView |
 | `description` | Description |  | NewTaskView |
@@ -278,10 +282,10 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 
 | Name | Label | Core requires it | Screen |
 | --- | --- | --- | --- |
+| `progress_pct` | Progress done | yes | ProgressDoneField |
 | `project_id` | Project | yes | NewTaskProgressEntryView |
 | `task_id` | Task | yes | NewTaskProgressEntryView |
 | `entry_date` | Entry date |  | NewTaskProgressEntryView |
-| `progress_pct` | Cumulative progress (%) | yes | NewTaskProgressEntryView |
 | `narrative` | Narrative |  | NewTaskProgressEntryView |
 | `skilled_labour` | Skilled labour |  | NewTaskProgressEntryView |
 | `unskilled_labour` | Unskilled labour |  | NewTaskProgressEntryView |
@@ -289,7 +293,6 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | `blocker_flag` | Blocker |  | NewTaskProgressEntryView |
 | `blocker_note` | Blocker detail | yes | NewTaskProgressEntryView |
 | `files` | Files |  | NewTaskProgressEntryView |
-| `progress_pct` | Cumulative progress (%) | yes | TaskDetailView |
 | `entry_date` | Entry date |  | TaskDetailView |
 | `entered_by` | Entered by |  | TaskDetailView |
 | `narrative` | Narrative |  | TaskDetailView |

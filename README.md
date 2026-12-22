@@ -47,10 +47,10 @@ It is built on the principle that construction software should not re-implement 
 
 These are the decisions that shape the codebase. They're worth reading before contributing.
 
-- **Thin instrument over canonical document.** BuildSuite documents capture construction reality — free-text subcontract lines, site measurement, daily musters. On submit they generate the standard ERPNext document that does the accounting. A subcontractor bill generates a Purchase Invoice; a petty cash disbursement generates a Payment Entry; an expense generates a Journal Entry. We never re-implement the ledger, which is why a customer can grow from the Vue app into full Desk accounting with no migration.
+- **Thin instrument over canonical document.** BuildSuite documents capture construction reality — free-text subcontract lines, site measurement, daily musters. On submit they generate the standard ERPNext document that does the accounting. A subcontractor bill generates a Purchase Invoice; a petty cash disbursement generates a Journal Entry; an expense generates a Journal Entry. We never re-implement the ledger, which is why a customer can grow from the Vue app into full Desk accounting with no migration.
 - **Cost codes, not per-item tracking.** Every cost-bearing line carries a cost code — either a BOQ group or a BOQ item. Costs roll up, never down. `cost_type` is derived from the document and the code, never stored on a transaction line, so it cannot drift.
-- **HR-free core.** The Workforce module installs and runs on a site with no `hrms` present. It owns its own worker identity, crew and worker-type model, and does not link to Employee or Employment Type.
-- **Company is asked once.** A user picks a company on the project. Every document below derives it, hidden and read-only. Single-company customers never meet the field; multi-company customers get record-level scoping through Frappe's own user permissions. Shared masters — rate master, task types — carry no company at all.
+- **HR-free core.** The Workforce module installs and runs on a site with no `hrms` present. A field worker is ERPNext's own Employee (with the Labour employment type, created on first use); crews, trades and the attendance registers are BuildSuite's own.
+- **Company is asked once.** A user picks a company on the project. Every document below derives it, hidden and read-only. Single-company customers never meet the field; multi-company is a switch in BuildSuite Core Settings that scopes lists and pickers to the working company. Shared masters — items, suppliers, customers, rate master, task types — carry no company at all.
 - **Advances settle, they don't deduct.** Linking an advance to a bill or invoice reduces outstanding, like a payment. It never changes a posted total. That is what makes linking a submitted document legitimate.
 - **Derived records are never edited.** Labour attendance and overtime registers are written by submitting a muster. Corrections go through cancel and amend on the source, so the registers can never disagree with what produced them.
 
@@ -58,13 +58,13 @@ These are the decisions that shape the codebase. They're worth reading before co
 
 - Frappe Framework v16
 - ERPNext v16
-- MariaDB 10.6+, Redis, Node 18+, Python 3.11+ (per Frappe v16's own requirements)
+- MariaDB, Redis, Node 24+, Python 3.14+ (per Frappe v16's own requirements)
 
 For Indian GST, install [India Compliance](https://github.com/resilient-tech/india-compliance) alongside. BuildSuite generates standard Purchase Invoices, so they reconcile against GSTR-2B in the normal way.
 
 ## Getting started
 
-Install BuildSuite Core from the Frappe Cloud Marketplace, or on your own bench as described in [docs/installation.md](docs/installation.md). Then open your site and follow the setup wizard. It seeds the construction chart of accounts, the finance accounts, GST tax templates and cost heads — you should not need to configure accounts by hand.
+Install BuildSuite Core from the Frappe Cloud Marketplace, or on your own bench as described in [docs/installation.md](docs/installation.md). Then open your site and follow the setup wizard. BuildSuite adds the ledger accounts it posts to (the petty cash float, material consumed at site, retention payable and the other finance accounts) to the chart ERPNext creates, so you should not need to configure accounts by hand.
 
 ## First project in five minutes
 
@@ -81,7 +81,6 @@ Being explicit about the edges:
 - Client-facing RA / progress billing and client-side retention — separate track
 - Credit and debit notes, payment reminders — fast-follow
 - GST returns, bank reconciliation, fixed assets and depreciation — use Desk; these are ERPNext's own, and we don't wrap them
-- Timesheet — lives in the private Workforce app, not core
 - Journal entry UI — deliberately never. A manual JV is a Desk moment.
 
 ## Reporting issues

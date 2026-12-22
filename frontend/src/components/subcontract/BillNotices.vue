@@ -16,6 +16,8 @@ defineProps({
 	canLinkAdv: { type: Boolean, required: true },
 	availableAdvances: { type: Array, required: true },
 	unlinkedTotal: { type: Number, required: true },
+	// False for someone without the bill's level-1 read (the Site Engineer): no amounts shown.
+	money: { type: Boolean, default: true },
 });
 const emit = defineEmits(["link-advance"]);
 const openLinkAdvance = () => emit("link-advance");
@@ -56,7 +58,10 @@ const openLinkAdvance = () => emit("link-advance");
 			>{{ bill.purchase_invoice }}</DeskLink
 		>
 	</div>
-	<div v-if="isSubmitted && payment.status !== 'Paid'" class="mb-4 text-xs text-ink-600">
+	<div
+		v-if="money && isSubmitted && payment.status !== 'Paid'"
+		class="mb-4 text-xs text-ink-600"
+	>
 		{{ __("Outstanding") }}
 		<span class="font-semibold text-ink-900 tabular-nums">{{
 			fmtINR(payment.outstanding)
@@ -67,7 +72,7 @@ const openLinkAdvance = () => emit("link-advance");
 		>
 	</div>
 	<div
-		v-else-if="isSubmitted && payment.status === 'Paid'"
+		v-else-if="money && isSubmitted && payment.status === 'Paid'"
 		class="mb-4 text-xs text-success-700"
 	>
 		{{ __("Fully paid — {0} of {1}", [fmtINR(payment.paid), fmtINR(payment.invoiced)]) }}

@@ -99,7 +99,8 @@
    "in_standard_filter": 1,
    "label": "Project",
    "options": "Project",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "column_break_hdr",
@@ -235,12 +236,14 @@
    "description": "Flat discount amount (overrides the % when set).",
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
-   "label": "Discount Amount"
+   "label": "Discount Amount",
+   "permlevel": 1
   },
   {
    "fieldname": "advance_recovery",
    "fieldtype": "Currency",
-   "label": "Advance Recovery"
+   "label": "Advance Recovery",
+   "permlevel": 1
   },
   {
    "description": "Expense account the generated Purchase Invoice posts the cost to. Defaults from BuildSuite Core Settings.",
@@ -259,24 +262,28 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Gross",
+   "permlevel": 1,
    "read_only": 1
   },
   {
    "fieldname": "taxable_value",
    "fieldtype": "Currency",
    "label": "Taxable Value",
+   "permlevel": 1,
    "read_only": 1
   },
   {
    "fieldname": "total_taxes",
    "fieldtype": "Currency",
    "label": "Total Taxes",
+   "permlevel": 1,
    "read_only": 1
   },
   {
    "fieldname": "grand_total",
    "fieldtype": "Currency",
    "label": "Grand Total",
+   "permlevel": 1,
    "read_only": 1
   },
   {
@@ -287,18 +294,21 @@
    "fieldname": "tds_amount",
    "fieldtype": "Currency",
    "label": "TDS Withheld",
+   "permlevel": 1,
    "read_only": 1
   },
   {
    "fieldname": "retention_amount",
    "fieldtype": "Currency",
    "label": "Retention",
+   "permlevel": 1,
    "read_only": 1
   },
   {
    "fieldname": "invoice_value",
    "fieldtype": "Currency",
    "label": "Invoice Value",
+   "permlevel": 1,
    "read_only": 1
   },
   {
@@ -306,6 +316,7 @@
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Net Payable",
+   "permlevel": 1,
    "read_only": 1
   },
   {
@@ -358,7 +369,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-29 00:00:00.000000",
+ "modified": "2026-12-18 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Subcontractor Bill",
@@ -378,6 +389,12 @@
    "role": "System Manager",
    "share": 1,
    "submit": 1,
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
    "write": 1
   }
  ],

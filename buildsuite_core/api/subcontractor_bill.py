@@ -12,10 +12,17 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.subcontractor_bill import (
+	BILL_LINE,
+	BILL_TAX,
+	blank_bill_money,
+	can_read_bill_money,
+)
 from buildsuite_core.permissions.work_order import can_read_rates
 from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_values
 from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
+from buildsuite_core.utils.payment_review import post_or_review, review_response
 
 BILL = "Subcontractor Bill"
 WORK_ORDER = "Subcontractor Work Order"
@@ -45,14 +52,19 @@ def _linked_advances_for_bill(doc):
 
 
 def _serialize(doc):
-	advances = _linked_advances_for_bill(doc)
-	adjusted = sum(a["allocated"] for a in advances)
+	money = can_read_bill_money()
+	advances = _linked_advances_for_bill(doc) if money else []
+	adjusted = sum(a["allocated"] for a in advances) if money else None
 	pay = _payment_summary(doc)
 	# Advance adjustment settles the payable but is not a cash payment — split it out of "Paid".
 	pay["advance_adjusted"] = adjusted
-	if doc.docstatus == 1:
+	if doc.docstatus == 1 and money:
 		pay["paid"] = max(flt(pay["paid"]) - adjusted, 0)
-	return {
+	if not money:
+		# The bill's money is level 1 (permissions/subcontractor_bill): the Site Engineer gets the
+		# payment state, not the amounts. Every key stays, null.
+		pay.update({"invoiced": None, "paid": None, "outstanding": None})
+	out = {
 		**custom_field_values(doc),
 		"name": doc.name,
 		"is_direct": doc.is_direct,
@@ -128,6 +140,12 @@ def _serialize(doc):
 		"payment": pay,
 		"actions": _available_actions(doc),
 	}
+	blank_bill_money(out, BILL, money)
+	for line in out["lines"]:
+		blank_bill_money(line, BILL_LINE, money)
+	for tax in out["taxes"]:
+		blank_bill_money(tax, BILL_TAX, money)
+	return out
 
 
 def _available_actions(doc):
@@ -164,6 +182,13 @@ def _payment_summary(doc):
 	return {"invoiced": invoiced, "paid": paid, "outstanding": outstanding, "status": status}
 
 
+def _require_bill_money():
+	"""Refuse a reader without the bill's level-1 read (the Site Engineer): a bill's payments and
+	advances are its money (permissions/subcontractor_bill)."""
+	if not can_read_bill_money():
+		frappe.throw(_("You don't have access to this bill's payments."), frappe.PermissionError)
+
+
 # --------------------------------------------------------------------------- #
 # Reads
 # --------------------------------------------------------------------------- #
@@ -183,13 +208,16 @@ def list_bills(project: str | None = None):
 
 	PI = "Purchase Invoice"
 	# Scope to the switcher's working company only when company awareness is enabled (else all).
+	money = can_read_bill_money()
 	filters = {}
 	scope = company_scope()
 	if scope:
 		filters["company"] = scope
 	if project:
 		filters["project"] = project
-	bills = frappe.get_all(
+	# Read as the user (frappe.get_list): a role with no bill read is refused, and the project scope
+	# keeps the rest to the bills they may open.
+	bills = frappe.get_list(
 		BILL,
 		filters=filters,
 		fields=[
@@ -199,9 +227,8 @@ def list_bills(project: str | None = None):
 			"subcontractor_name",
 			"project",
 			"date",
-			"gross",
-			"retention_amount",
-			"net_payable",
+			# The amounts are level 1: asked for only by someone who reads them (else refused).
+			*(("gross", "retention_amount", "net_payable") if money else ()),
 			"docstatus",
 			"purchase_invoice",
 		],
@@ -234,9 +261,9 @@ def list_bills(project: str | None = None):
 				"subcontractor_name": b.subcontractor_name,
 				"project": b.project,
 				"date": str(b.date) if b.date else None,
-				"gross": flt(b.gross),
-				"retention_amount": flt(b.retention_amount),
-				"net_payable": flt(b.net_payable),
+				"gross": flt(b.gross) if money else None,
+				"retention_amount": flt(b.retention_amount) if money else None,
+				"net_payable": flt(b.net_payable) if money else None,
 				"status": {0: "Draft", 1: "Submitted", 2: "Cancelled"}.get(b.docstatus, "Draft"),
 				"payment_status": pay,
 			}
@@ -517,7 +544,8 @@ def record_payment(
 	paid_from: str | None = None,
 	reference_no: str | None = None,
 ):
-	"""Create + submit a Payment Entry against the bill's Purchase Invoice (used by tests / API)."""
+	"""Create + submit a Payment Entry against the bill's Purchase Invoice. While the payment
+	approval flow is on it waits in review instead (utils.payment_review)."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	bill = frappe.get_doc(BILL, name)
@@ -545,9 +573,12 @@ def record_payment(
 		pe.reference_no = reference_no
 		pe.reference_date = date or bill.date
 	pe.flags.ignore_permissions = True
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name, "payment": _payment_summary(frappe.get_doc(BILL, name))}
+	in_review = post_or_review(pe)
+	return {
+		"payment_entry": pe.name,
+		"payment": _payment_summary(frappe.get_doc(BILL, name)),
+		**review_response(in_review),
+	}
 
 
 @frappe.whitelist()
@@ -582,6 +613,7 @@ def list_payments(name: str):
 
 	bill = frappe.get_doc(BILL, name)
 	bill.check_permission("read")
+	_require_bill_money()
 	if not bill.purchase_invoice:
 		return []
 	return _sb.list_payments(bill.purchase_invoice)
@@ -599,6 +631,7 @@ def available_advances(name: str):
 
 	bill = frappe.get_doc(BILL, name)
 	bill.check_permission("read")
+	_require_bill_money()
 	if not bill.purchase_invoice or not frappe.db.exists("Purchase Invoice", bill.purchase_invoice):
 		return []
 	return _sb.available_advances(bill.purchase_invoice)

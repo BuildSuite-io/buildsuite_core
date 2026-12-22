@@ -41,7 +41,7 @@ BuildSuite Core is a Frappe/ERPNext v16 app with a Vue SPA served at `/core`
 
 - [ ] A document's company **follows its project** (`_company_for(project)`), not the user's default.
 - [ ] Lists use `company_scope()` server-side / `activeCompanyFilter()` client-side (all companies while multi-company is off, the working company while on). Defaults use `default_company()`. Don't hard-code a company.
-- [ ] Project-team scoping follows the persona's **Project visibility**.
+- [ ] Project-team scoping follows the persona's **Project visibility**; which projects' orders, receipts, requests, work orders, bills and invoices a user sees follows its **Document visibility** (`permissions/project.document_visibility`).
 
 ## 5. Backend API
 

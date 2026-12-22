@@ -29,6 +29,7 @@ import { useWorkflow } from "@/composables/useWorkflow";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 import { usePageTitle } from "@/composables/usePageTitle";
 // Heavy (TipTap) — loaded only when the invoice has terms to show.
 const RichTextEditor = defineAsyncComponent(() => import("@/components/RichTextEditor.vue"));
@@ -232,7 +233,7 @@ async function saveReceive() {
 	if (!rec.value.deposit_to) return showToast(__("Pick the account to deposit into."), "error");
 	rec.value.saving = true;
 	try {
-		await recordInvoiceReceipt({
+		const res = await recordInvoiceReceipt({
 			name: inv.value.name,
 			amount: amt,
 			date: rec.value.date,
@@ -242,7 +243,7 @@ async function saveReceive() {
 		});
 		rec.value.open = false;
 		await load();
-		showToast(__("Payment received."));
+		showToast(paymentNotice(res, __("Payment received.")));
 	} catch (err) {
 		showToast(err.message || __("Receipt failed"), "error");
 	} finally {

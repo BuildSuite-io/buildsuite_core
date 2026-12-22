@@ -21,12 +21,22 @@ export const savePettyCash = (payload) =>
 	call("save_request", { payload: JSON.stringify(payload) });
 // `disbursementDate` (YYYY-MM-DD): the day the cash was paid, which the Journal Entry posts on;
 // `reference` (optional): the cheque or transfer number, the Journal Entry's reference.
-export const disbursePettyCash = (name, paidFrom, disbursementDate, reference) =>
+// `paidAmount` (optional): what was actually paid; a different amount needs `amountChangeReason`.
+export const disbursePettyCash = (
+	name,
+	paidFrom,
+	disbursementDate,
+	reference,
+	paidAmount,
+	amountChangeReason
+) =>
 	call("disburse", {
 		name,
 		paid_from: paidFrom,
 		disbursement_date: disbursementDate,
 		...(reference ? { reference } : {}),
+		...(paidAmount != null ? { paid_amount: paidAmount } : {}),
+		...(amountChangeReason ? { amount_change_reason: amountChangeReason } : {}),
 	});
 export const issueDirectPettyCash = (payload) =>
 	call("issue_direct", { payload: JSON.stringify(payload) });

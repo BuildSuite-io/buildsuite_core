@@ -31,10 +31,14 @@ class PettyCashRequest(Document):
 			frappe.throw(_("A disbursed request can't be deleted — cancel the disbursement first."))
 
 	# --- actions ----------------------------------------------------------
-	def disburse(self, paid_from, disbursement_date=None, reference=None):
+	def disburse(
+		self, paid_from, disbursement_date=None, reference=None, paid_amount=None, amount_change_reason=None
+	):
 		"""Record the cash going out to the holder and post the Journal Entry, on the day it was
 		paid (`disbursement_date`, today unless given — utils.petty_cash.disbursement_date_for).
-		`reference` (optional: a cheque or transfer number) is the Journal Entry's reference."""
+		`reference` (optional: a cheque or transfer number) is the Journal Entry's reference.
+		`paid_amount` is what was actually paid (the requested amount when not given). When it
+		differs from the requested amount, `amount_change_reason` is required and kept on the request."""
 		from buildsuite_core.utils.petty_cash import disbursement_date_for, post_disbursement_journal_entry
 
 		if self.status != "Requested":
@@ -43,6 +47,17 @@ class PettyCashRequest(Document):
 			)
 		if not paid_from:
 			frappe.throw(_("Select the cash/bank account to pay from."))
+		requested = flt(self.amount)
+		paid = requested if paid_amount is None else flt(paid_amount)
+		if paid <= 0:
+			frappe.throw(_("Amount paid must be greater than zero."))
+		reason = (amount_change_reason or "").strip()
+		if paid != requested and not reason:
+			frappe.throw(
+				_("Give a reason for paying a different amount than the {0} requested.").format(
+					frappe.format(requested, {"fieldtype": "Currency"})
+				)
+			)
 		acc = frappe.db.get_value("Account", paid_from, ["company", "account_type", "is_group"], as_dict=True)
 		if not acc or acc.is_group:
 			frappe.throw(_("Pick a valid ledger account."))
@@ -58,6 +73,8 @@ class PettyCashRequest(Document):
 			frappe.throw(_("Pay from a bank/cash source, not the Petty Cash account itself."))
 
 		self.paid_from = paid_from
+		self.paid_amount = paid
+		self.amount_change_reason = reason[:1000] if paid != requested else None
 		self.disbursement_date = disbursement_date_for(disbursement_date, self.request_date)
 		self.disbursed_by = frappe.session.user
 		self.disbursed_on = now_datetime()  # when it was recorded; the money moved on disbursement_date
@@ -81,6 +98,8 @@ class PettyCashRequest(Document):
 		cancel_disbursement_journal_entry(self)
 		self.status = "Requested"
 		self.paid_from = None
+		self.paid_amount = None
+		self.amount_change_reason = None
 		self.disbursed_by = None
 		self.disbursed_on = None
 		self.disbursement_date = None

@@ -79,10 +79,13 @@ Nothing arrived against an order? `GET ...search_delivery_masters` (Supplier, th
 
 1. `GET buildsuite_core.api.field_tasks.get_project_tasks?project=PROJ-0042`.
 2. `GET buildsuite_core.api.field_tasks.get_task?task=TASK-2026-00117`. Allow a new value only
-   above `progress` and only when `can_file`.
+   above `progress` and only when `can_file`. When `progress_uom` is set, the task is measured in
+   that unit: ask for the total done so far, above `progress_qty` and at most
+   `progress_total_qty`, and show the unit and total as text.
 3. `POST frappe.client.insert` with `doc` =
    `{"doctype": "Task Progress Entry", "task": ..., "entry_date": ..., "cumulative_progress": 55, "narrative": ...}`
-   (JSON string). Reply: the entry's `name`.
+   (JSON string), or with `"progress_qty": 330` in place of `cumulative_progress` on a task
+   measured in a quantity. Reply: the entry's `name`.
 4. For each photo: `POST upload_file` (`doctype=Task Progress Entry`, `docname=<entry>`,
    `is_private=1`). The photos then show in the task's Documents folder.
 
@@ -103,7 +106,9 @@ Nothing arrived against an order? `GET ...search_delivery_masters` (Supplier, th
    `GET buildsuite_core.api.petty_cash.list_cash_bank_accounts?company=<request.company>`.
 4. Finance: `POST buildsuite_core.api.petty_cash.disburse` with `name`, `paid_from`,
    `disbursement_date` (today or earlier, not before the request date) and optional
-   `reference`. The request is now `Disbursed`; the holder's balance goes up.
+   `reference`. To pay a different amount than requested, add `paid_amount` and an
+   `amount_change_reason`. The request is now `Disbursed`; the holder's balance goes up by the
+   amount paid.
 
 ## Log an expense, then verify it
 

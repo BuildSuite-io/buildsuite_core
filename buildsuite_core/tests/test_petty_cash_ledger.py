@@ -24,30 +24,38 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 
 	# --- fixtures --------------------------------------------------------
 	def _make_user(self):
-		return frappe.get_doc(
-			{
-				"doctype": "User",
-				"email": f"pc-{self._n}@example.com",
-				"first_name": "PC Holder",
-				"send_welcome_email": 0,
-			}
-		).insert(ignore_permissions=True).name
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "User",
+					"email": f"pc-{self._n}@example.com",
+					"first_name": "PC Holder",
+					"send_welcome_email": 0,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	def _make_employee(self, user_id):
 		try:
-			return frappe.get_doc(
-				{
-					"doctype": "Employee",
-					"first_name": f"PC Holder {self._n}",
-					"employee_name": f"PC Holder {self._n}",
-					"company": self.company,
-					"status": "Active",
-					"date_of_joining": "2020-01-01",
-					"date_of_birth": "1990-01-01",
-					"gender": frappe.db.get_value("Gender", {}, "name") or "Male",
-					"user_id": user_id,
-				}
-			).insert(ignore_permissions=True).name
+			return (
+				frappe.get_doc(
+					{
+						"doctype": "Employee",
+						"first_name": f"PC Holder {self._n}",
+						"employee_name": f"PC Holder {self._n}",
+						"company": self.company,
+						"status": "Active",
+						"date_of_joining": "2020-01-01",
+						"date_of_birth": "1990-01-01",
+						"gender": frappe.db.get_value("Gender", {}, "name") or "Male",
+						"user_id": user_id,
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
 		except Exception as e:  # HR not configured on the site — skip the suite cleanly
 			self.skipTest(f"cannot create Employee: {e}")
 
@@ -94,7 +102,9 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 			"description": "Diesel",
 		}
 		if cost_code_label:
-			line.update({"cost_code_type": "Group", "cost_code_group": "G1", "cost_code_label": cost_code_label})
+			line.update(
+				{"cost_code_type": "Group", "cost_code_group": "G1", "cost_code_label": cost_code_label}
+			)
 		doc = frappe.get_doc(
 			{
 				"doctype": "Expense Entry",
@@ -123,7 +133,7 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		self._expense_entry(3000, submit=False)
 		self.assertEqual(flt(pc.get_pending_approval_balance(self.employee)), 3000)
 		self.assertEqual(flt(pc.get_balance_amount_approved(self.employee)), 10000)
-		# include-review nets drafts out: 10000 posted − 3000 pending.
+		# include-review nets drafts out: 10000 posted - 3000 pending.
 		self.assertEqual(flt(pc.get_total_balance_include_review(self.employee)), 7000)
 
 	def test_submitted_expense_reduces_approved_balance(self):
@@ -168,7 +178,14 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 	def test_cross_company_account_rejected(self):
 		# Single-company guard: an account from another company can't ride on the entry
 		# (would otherwise fail at JE posting as a cryptic multi-currency error).
-		other = next((c for c in ("_Test Company 4", "_Test Company 6", "_Test Company 3") if frappe.db.exists("Company", c) and c != self.company), None)
+		other = next(
+			(
+				c
+				for c in ("_Test Company 4", "_Test Company 6", "_Test Company 3")
+				if frappe.db.exists("Company", c) and c != self.company
+			),
+			None,
+		)
 		if not other:
 			self.skipTest("no second company to test cross-company rejection")
 		doc = frappe.get_doc(
@@ -221,7 +238,7 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		# petty balance is untouched and the credit leg carries no employee.
 		ee = self._expense_entry(2000, submit=True, paid_from="Company")
 		self.assertEqual(flt(pc.get_balance_amount_approved(self.employee)), 10000)
-		mine = [r for r in pc.reconciled_holder_balances(self.company) if r["employee"] == self.employee][0]
+		mine = next(r for r in pc.reconciled_holder_balances(self.company) if r["employee"] == self.employee)
 		self.assertEqual(flt(mine["spent"]), 0)
 		# The submitted expense forced the holder off entirely (Company mode).
 		self.assertFalse(ee.employee)
@@ -250,7 +267,7 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		# balance negative — the amount owed back to them ("owed to holder").
 		self._expense_entry(2000, submit=True, paid_from="Petty Cash")
 		self.assertEqual(flt(pc.get_balance_amount_approved(self.employee)), -2000)
-		mine = [r for r in pc.reconciled_holder_balances(self.company) if r["employee"] == self.employee][0]
+		mine = next(r for r in pc.reconciled_holder_balances(self.company) if r["employee"] == self.employee)
 		self.assertEqual(flt(mine["balance"]), -2000)
 		# A later disbursement settles the negative balance.
 		self._disburse(5000)
@@ -276,6 +293,79 @@ class TestPettyCashLedger(BuildSuiteTestCase):
 		# Both rows share self.project in this fixture, so filtering by it keeps both.
 		by_project = pc.get_transaction_list(self.employee, project=self.project)
 		self.assertEqual(len(by_project), 2)
+
+	# --- amount paid can differ from the amount requested ---------------
+	def _request(self, amount):
+		return frappe.get_doc(
+			{
+				"doctype": "Petty Cash Request",
+				"project": self.project,
+				"request_date": "2026-07-20",
+				"amount": amount,
+				"purpose": "Float",
+				"requested_by": self.user,
+			}
+		).insert(ignore_permissions=True)
+
+	def test_partial_payment_posts_amount_paid_with_reason(self):
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=1500, amount_change_reason="Only 1,500 in the cash box")
+		req.reload()
+		self.assertEqual(req.status, "Disbursed")
+		self.assertEqual(flt(req.amount), 15000)  # the request keeps what was asked for
+		self.assertEqual(flt(req.paid_amount), 1500)
+		self.assertEqual(req.amount_change_reason, "Only 1,500 in the cash box")
+		# The Journal Entry moves what was actually paid, not what was requested.
+		je = frappe.get_doc("Journal Entry", req.journal_entry)
+		self.assertEqual(flt(je.accounts[0].debit_in_account_currency), 1500)
+		self.assertEqual(flt(je.accounts[1].credit_in_account_currency), 1500)
+		# So the holder's balance moves by 1,500.
+		self.assertEqual(flt(pc.get_balance_amount_approved(self.employee)), 1500)
+
+	def test_different_amount_without_reason_is_refused(self):
+		req = self._request(15000)
+		with self.assertRaises(frappe.ValidationError):
+			req.disburse(self._bank(), paid_amount=1500)
+		req.reload()
+		self.assertEqual(req.status, "Requested")  # nothing was posted
+
+	def test_same_amount_needs_no_reason(self):
+		req = self._request(4000)
+		req.disburse(self._bank(), paid_amount=4000)
+		req.reload()
+		self.assertEqual(req.status, "Disbursed")
+		self.assertFalse(req.amount_change_reason)  # reason is only kept when the amount changed
+
+	def test_reversal_clears_amount_paid(self):
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=12000, amount_change_reason="Short cash")
+		req.reload()
+		req.cancel_disbursement()
+		req.reload()
+		self.assertEqual(req.status, "Requested")
+		self.assertFalse(req.paid_amount)
+		self.assertFalse(req.amount_change_reason)
+
+	def test_statement_shows_the_amount_paid_not_the_amount_requested(self):
+		from buildsuite_core.api.petty_cash import holder_balances, statement
+
+		req = self._request(15000)
+		req.disburse(self._bank(), paid_amount=1500, amount_change_reason="Only 1,500 in the cash box")
+		row = next(r for r in statement(self.employee) if r["ref"] == req.name)
+		self.assertEqual(flt(row["in"]), 1500)
+		# The statement agrees with the ledger-based balance.
+		mine = next(r for r in holder_balances() if r["employee"] == self.employee)
+		self.assertEqual(flt(mine["disbursed"]), 1500)
+
+	def test_statement_falls_back_to_the_amount_for_an_older_disbursement(self):
+		from buildsuite_core.api.petty_cash import statement
+
+		req = self._request(4000)
+		req.disburse(self._bank())
+		# A request disbursed before Amount Paid existed has 0 there (the column's default).
+		frappe.db.set_value("Petty Cash Request", req.name, "paid_amount", 0)
+		row = next(r for r in statement(self.employee) if r["ref"] == req.name)
+		self.assertEqual(flt(row["in"]), 4000)
 
 
 class TestPettyCashGroupAccount(BuildSuiteTestCase):
@@ -352,7 +442,9 @@ class TestPettyCashGroupAccount(BuildSuiteTestCase):
 
 		parent = frappe.db.get_value(
 			"Account", {"account_name": "Cash In Hand", "company": self.company, "is_group": 1}, "name"
-		) or frappe.db.get_value("Account", {"company": self.company, "is_group": 1, "root_type": "Asset"}, "name")
+		) or frappe.db.get_value(
+			"Account", {"company": self.company, "is_group": 1, "root_type": "Asset"}, "name"
+		)
 		name = f"Test Pool {self._n}"
 		group = self._account(name, parent, 1)  # a chart that ships this name as a group
 		got = _ensure_account(self.company, name, "Asset", "Cash", "Current Assets")

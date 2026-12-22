@@ -4,12 +4,14 @@
 import UserAvatar from "@/components/UserAvatar.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import { fmtDate } from "@/utils/format";
+import { fmtQty } from "@/utils/progressMeasure";
 import { __ } from "@/utils/translate";
 
 defineProps({
 	task: { type: Object, required: true },
 	recentEntries: { type: Array, default: () => [] },
 	entryCount: { type: Number, default: 0 },
+	measure: { type: Object, default: () => ({ byQty: false }) }, // taskMeasure(task)
 });
 </script>
 
@@ -32,9 +34,9 @@ defineProps({
 				:key="e.id"
 				class="flex items-center justify-between gap-2 text-xs"
 			>
-				<DeskLink :to="`/progress-entries/${e.id}`" class="font-medium tabular-nums"
-					>{{ e.progressPct }}%</DeskLink
-				>
+				<DeskLink :to="`/progress-entries/${e.id}`" class="font-medium tabular-nums">{{
+					measure.byQty ? `${fmtQty(e.progressQty)} ${measure.uom}` : `${e.progressPct}%`
+				}}</DeskLink>
 				<span class="text-ink-500 flex-1 truncate">{{ fmtDate(e.entryDate) }}</span>
 				<span
 					v-if="e.blockerFlag"

@@ -38,6 +38,8 @@ const classes = computed(() => {
 		Paid: "bg-success-50 text-success-700",
 		Overdue: "bg-danger-50 text-danger-700",
 		"Pending Approval": "bg-warning-50 text-warning-700",
+		// A payment waiting for the payment approval flow (Project Finance › Payments › In review).
+		"In Review": "bg-warning-50 text-warning-700",
 		Approved: "bg-success-50 text-success-700",
 		Rejected: "bg-danger-50 text-danger-700",
 		// Quotation offer labels (data/offerStatus.js).

@@ -116,8 +116,8 @@ export function createSdk(extension, router) {
 		},
 
 		slots: {
-			/** Add a component to a named slot. Every page built on DeskPage (most of them) has page.<route-name>.top and
-			 *  page.<route-name>.bottom (DeskPage). `opts.when(context)` shows it conditionally;
+			/** Add a component to a named slot. Every page in the app shell has page.<route-name>.top and
+			 *  page.<route-name>.bottom (DeskShell). `opts.when(context)` shows it conditionally;
 			 *  `opts.order` sorts several extensions.
 			 *  shell.overlay (1.7) is mounted once by the app shell, outside every page, for app-wide
 			 *  components such as a floating button or a side panel; it stays mounted across

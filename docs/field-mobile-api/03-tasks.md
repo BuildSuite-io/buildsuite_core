@@ -1,12 +1,12 @@
-# My tasks and Update progress
+# Project tasks and Update progress
 
 [Back to the index](README.md)
 
-The project's **My tasks** list (tasks assigned to me), and **Update progress** on one task: a
-new cumulative percentage, a note and photos.
+The project's **task list** and **Update progress** on one task: a new cumulative percentage, a
+note and photos.
 
-"Assigned to me" means the task's Frappe assignment (`_assign`) includes the signed-in user. Only
-tasks on a project and not templates are listed.
+The list is every task on the project, assigned to the signed-in user or not: the project's team
+sees all its tasks and may file progress on any of them. Templates are not listed.
 
 ---
 
@@ -14,11 +14,13 @@ tasks on a project and not templates are listed.
 
 `GET /api/method/buildsuite_core.api.field_tasks.get_project_tasks`
 
-My tasks on one project, a page at a time, grouped by work package (in the order the packages
-were created), then by due date.
+The tasks on one project, a page at a time, grouped by work package (in the order the packages
+were created), then by due date. Every task on the project is listed, not only those assigned to
+the person.
 
-**Who:** whoever may read the project. Without Task read the list is empty. Typically the site
-team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
+**Who:** whoever may read the project; a person scoped to their teams sees the tasks of the
+projects they are on the team of. Without Task read the list is empty. Filing progress needs
+Task Progress Entry create (Site Engineer, Foreman, PM, Director, admins), on any task listed.
 
 **Parameters:**
 
@@ -53,7 +55,7 @@ team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
 }
 ```
 
-- Completed tasks assigned to me are listed too (`task_status: "Completed"`, `progress: 100`).
+- Completed tasks are listed too (`task_status: "Completed"`, `progress: 100`).
 - `work_package_order` is the package's position on the project (0-based): group rows under
   `work_package_name` in that order. A task with no package has `work_package`,
   `work_package_name` and `work_package_order` all `null`.
@@ -63,7 +65,7 @@ team (Site Engineer, Foreman), the PM and the Director have tasks assigned.
 
 **Side effects:** none.
 
-**Field screen:** My tasks (`/p/:projectId/tasks`).
+**Field screen:** Tasks (`/p/:projectId/tasks`).
 
 ---
 
@@ -93,7 +95,23 @@ progress on it.
   "task_status": "In Progress",
   "progress": 40.0,
   "completed": false,
-  "can_file": true
+  "can_file": true,
+  "progress_uom": null,
+  "progress_total_qty": null,
+  "progress_qty": null,
+  "measure_locked": 1
+}
+```
+
+A task measured in a quantity (here 315 of 420 m³ done, 75%):
+
+```json
+{
+  "progress": 75.0,
+  "progress_uom": "m³",
+  "progress_total_qty": 420.0,
+  "progress_qty": 315.0,
+  "measure_locked": 1
 }
 ```
 
@@ -101,6 +119,10 @@ progress on it.
 |-----|---------|
 | `completed` | Status Completed or progress at 100: no more progress can be filed. |
 | `can_file` | The person may create a Task Progress Entry and the task is not completed. The entry's own rules still decide on save (see below). |
+| `progress_uom` | The unit the task's progress is measured in (`m³`, `m`…), or `null` for a percentage. Only an Activity task takes a unit. The unit and the total are set on the task in the full app; the app only shows them. |
+| `progress_total_qty` | The whole task in that unit, or `null`. |
+| `progress_qty` | The quantity done so far, in that unit, or `null`. A new entry must be above it. |
+| `measure_locked` | `1` once progress above zero is recorded: the percentage or unit can no longer change (the total still can). |
 
 **Errors:** 404 when the task does not exist; 403 when the person may not read it.
 
@@ -131,11 +153,12 @@ The `doc` object:
 | `doctype` | string | yes | `"Task Progress Entry"` |
 | `task` | string | yes | Task ID. |
 | `entry_date` | string | yes | `YYYY-MM-DD`. Field sends the phone's today. |
-| `cumulative_progress` | number | yes | The task's new **total** progress in percent, above the current progress, at most 100. Field steps it by 5. |
+| `cumulative_progress` | number | yes | The task's new **total** progress in percent, above the current progress, at most 100. Field steps it by 5. On a task measured in a quantity, send `progress_qty`: the percentage is then worked out from it. |
+| `progress_qty` | number | on a quantity task | The task's new **total** quantity done, in `progress_uom`, above `progress_qty` and at most `progress_total_qty`. Ignored on a task in percent. A client that sends only `cumulative_progress` still files: the quantity is worked out from the percentage. |
 | `narrative` | string | no | The note ("What moved today?"). |
 | `skilled`, `unskilled` | int | no | Headcounts. Not sent by Field. |
 | `weather` | string | no | `Clear`, `Rainy`, `Hot`, `Cold` or `Storm`. Not sent by Field. |
-| `blocker` | 0/1 | no | Not sent by Field. With `1`, `blocker_detail` is required. |
+| `blocker` | 0/1 | no | Not sent by Field. With `1`, `blocker_detail` is required, and the entry may repeat the current progress (even 0%) to log a day lost to a blocker; it still cannot go below it. |
 | `blocker_detail` | string | no | |
 
 Example body:
@@ -163,8 +186,10 @@ Example body:
 }
 ```
 
-**Side effects:** the entry is saved (it is not a submittable document). The task's progress
-becomes the highest cumulative value filed; at 100 its status becomes Completed, otherwise a
+**Side effects:** the entry is saved (it is not a submittable document). On a task measured in a
+quantity, the entry's `cumulative_progress` is the quantity's share of the total (2 decimals,
+100 only when the whole total is done) and it carries `progress_qty` and `progress_uom`. The
+task's progress becomes the highest cumulative value filed; at 100 its status becomes Completed, otherwise a
 task not started becomes In Progress; the project's progress is rolled up.
 
 **Errors (HTTP 417 unless noted):**
@@ -178,6 +203,7 @@ task not started becomes In Progress; the project's progress is rolled up.
 | `Task TASK-2026-00117 is already Completed — no further progress entries can be added.` |
 | `You can't log progress on this task yet — its Finish-to-Start predecessor '...' isn't Completed.` |
 | `A blocker note is required when the blocker flag is set.` |
+| On a task measured in a quantity: `The quantity done must be between 0 and 420 m³.`, `A progress entry can't be zero — record the quantity actually done.`, `No changes made — 315 m³ is already the task's current progress. A progress entry has to increase it.`, `Progress can't go backwards — 300 m³ is below the task's current progress (315 m³). Progress entries are cumulative and can only increase.` |
 | 403 `PermissionError`: the person may not create progress entries. |
 
 Then upload each photo with [`upload_file`](01-auth-and-conventions.md#upload), `doctype` =

@@ -220,6 +220,70 @@ Suppliers,الموردون
 Invoices,الفواتير
 Bills,الفواتير المستحقة
 Payments,المدفوعات
+In review,قيد المراجعة
+In Review,قيد المراجعة
+Payment,دفعة
+Invoice receipt,تحصيل فاتورة
+Customer advance,دفعة مقدمة من عميل
+Bill payment,سداد فاتورة
+Supplier advance,دفعة مقدمة لمورد
+Subcontractor advance,دفعة مقدمة لمقاول باطن
+Subcontractor payment,سداد لمقاول باطن
+Preview this payment,معاينة هذه الدفعة
+Submit 1 payment?,اعتماد دفعة واحدة؟
+Submit {0} payments?,اعتماد {0} دفعات؟
+"In {0}, out {1}.",الوارد {0}، الصادر {1}.
+Each is posted: balances and outstandings move. Any that cannot be posted are listed and left in review.,تُرحَّل كل دفعة: تتغير الأرصدة والمبالغ المستحقة. ما لا يمكن ترحيله يُدرج ويبقى قيد المراجعة.
+Submit {0},اعتماد {0}
+Give a reason for rejecting the payments.,اذكر سبب رفض الدفعات.
+Give a reason for rejecting the payment.,اذكر سبب رفض الدفعة.
+{0} rejected.,تم رفض {0}.
+Not submitted:,لم تُعتمد:
+Not rejected:,لم تُرفض:
+Submitted by,اعتمدها
+In review & rejected,قيد المراجعة والمرفوضة
+Not posted yet. Submitting posts the payment and moves balances. Submitted by: {0}.,لم تُرحَّل بعد. الاعتماد يرحّل الدفعة ويغيّر الأرصدة. يعتمدها: {0}.
+"Reject {0} ({1}, {2}):",رفض {0} ({1}، {2}):
+Why? (required),لماذا؟ (مطلوب)
+Reject selected,رفض المحدد
+Submit selected,اعتماد المحدد
+One reason for all (required),سبب واحد للجميع (مطلوب)
+1 day in review,يوم واحد قيد المراجعة
+{0} days in review,{0} أيام قيد المراجعة
+Waiting,بانتظار
+No payments match the filters.,لا توجد دفعات مطابقة للمرشحات.
+Nothing waiting in review.,لا شيء بانتظار المراجعة.
+Received into,استُلمت في
+Reference no,رقم المرجع
+To be submitted by,يعتمدها
+Received from,مستلمة من
+Paid to,مدفوعة إلى
+their no. {0},رقمهم {0}
+Outstanding now,المستحق الآن
+After this payment,بعد هذه الدفعة
+Set against invoices,مخصومة من الفواتير
+Set against bills,مخصومة من فواتير الموردين
+Still unused,غير مستخدمة بعد
+Review history,سجل المراجعة
+{0} payment,{0} دفعة
+{0} payments,{0} دفعات
+{0} is in review. It is posted when {1} submits it (Payments › In review).,{0} قيد المراجعة. تُرحَّل عندما يعتمدها {1} (المدفوعات › قيد المراجعة).
+the approver,المعتمِد
+"{0} of {1} — {2}, {3}.",{0} بقيمة {1} — {2}، {3}.
+Submitting posts it: balances and outstandings move.,الاعتماد يرحّلها: تتغير الأرصدة والمبالغ المستحقة.
+Withdraw {0}?,سحب {0}؟
+It is taken out of review and deleted. Nothing was posted.,تُسحب من المراجعة وتُحذف. لم يُرحَّل شيء.
+No payment approval flow is set.,لم يُحدَّد مسار لاعتماد الدفعات.
+{0} is not waiting in review.,{0} ليست بانتظار المراجعة.
+You can't submit {0}.,لا يمكنك اعتماد {0}.
+You can't reject {0}.,لا يمكنك رفض {0}.
+Payments need approval. {0} is posted when it is submitted from Payments > In review.,الدفعات تحتاج إلى اعتماد. تُرحَّل {0} عند اعتمادها من المدفوعات > قيد المراجعة.
+This payment,هذه الدفعة
+Payment approval,اعتماد الدفعات
+"{0} is already waiting in review against {1}, so at most {2} can be raised now.",{0} بانتظار المراجعة بالفعل على {1}، لذا يمكن تسجيل {2} كحد أقصى الآن.
+It could not be taken.,تعذّر تنفيذ الإجراء.
+Only the person who raised {0} can withdraw it.,يمكن فقط لمن سجّل {0} سحبها.
+Self approval is not allowed,لا يُسمح بالاعتماد الذاتي
 Petty Cash,النثرية
 Expenses,المصروفات
 Financial Overview,النظرة المالية العامة
@@ -420,6 +484,32 @@ Project ID,معرّف المشروع
 Project Manager,مدير المشروع
 Project Name,اسم المشروع
 Project Settings,إعدادات المشروع
+Project Scope Settings,إعدادات نطاق المشاريع
+Project Scope Rule,قاعدة نطاق المشاريع
+Scoped document types,أنواع المستندات المقيدة بالمشاريع
+Built in (always scoped),مدمجة (مقيدة دائمًا)
+Records Without a Project,السجلات بدون مشروع
+Document Type,نوع المستند
+Rules,القواعد
+Visible,ظاهر
+Why it is built in,سبب كونه مدمجًا
+These document types are scoped in code and can't be changed here.,أنواع المستندات هذه مقيدة في الشيفرة ولا يمكن تغييرها هنا.
+Row {0}: {1} is already in the list.,الصف {0}: {1} موجود بالفعل في القائمة.
+Row {0}: {1},الصف {0}: {1}
+{0} is a standard rule: disable it instead of removing it.,{0} قاعدة قياسية: عطّلها بدلًا من حذفها.
+A standard rule's document type cannot be changed.,لا يمكن تغيير نوع المستند لقاعدة قياسية.
+{0} is not a document type.,{0} ليس نوع مستند.
+"{0} is a child table, single or virtual document type.",{0} جدول فرعي أو نوع مستند مفرد أو افتراضي.
+{0} is already scoped by BuildSuite (built in).,{0} مقيد بالفعل بواسطة BuildSuite (مدمج).
+{0} already has its own permission rules.,{0} لديه بالفعل قواعد صلاحيات خاصة به.
+{0} has no Project field linking to Project.,{0} لا يحتوي على حقل مشروع مرتبط بالمشروع.
+Only an administrator can change project scope settings.,يمكن للمسؤول فقط تغيير إعدادات نطاق المشاريع.
+its item rows carry a project too,صفوف بنوده تحمل مشروعًا أيضًا
+it is reached through other documents,يُوصل إليه عبر مستندات أخرى
+other scoping passes through it,يمر عبره تقييد آخر
+scoped in code,مقيد في الشيفرة
+{0}: {1} now see only their projects' records.,{0}: أصبح {1} يرون سجلات مشاريعهم فقط.
+Who is narrowed,من تم تقييده
 Project Type,نوع المشروع
 Project budget (₹),ميزانية المشروع (₹)
 Project category,فئة المشروع
@@ -1104,6 +1194,20 @@ Party or document…,الطرف أو المستند…
 Pay,دفع
 Pay bill,دفع الفاتورة
 Pay from,الدفع من
+Amount paid,المبلغ المدفوع
+Amount Paid,المبلغ المدفوع
+Amount paid must be greater than zero.,يجب أن يكون المبلغ المدفوع أكبر من صفر.
+Enter the amount paid.,أدخل المبلغ المدفوع.
+The amount requested unless you pay a different one.,المبلغ المطلوب ما لم تدفع مبلغًا مختلفًا.
+Reason for changing the amount,سبب تغيير المبلغ
+Reason for Changing the Amount,سبب تغيير المبلغ
+Give a reason for changing the amount.,اذكر سبب تغيير المبلغ.
+Give a reason for paying a different amount than the {0} requested.,اذكر سبب دفع مبلغ مختلف عن المبلغ المطلوب {0}.
+Less than the {0} requested. The reason is kept on the request.,أقل من المبلغ المطلوب {0}. يُحفظ السبب في الطلب.
+More than the {0} requested. The reason is kept on the request.,أكثر من المبلغ المطلوب {0}. يُحفظ السبب في الطلب.
+"e.g. Only ₹3,000 in the site cash box; balance next week","مثال: 3,000 ₹ فقط في صندوق نقد الموقع؛ والباقي الأسبوع القادم"
+The amount actually paid out. Equals Amount unless the payer changed it at disbursement; the disbursement Journal Entry posts this amount.,المبلغ المدفوع فعليًا. يساوي المبلغ ما لم يغيّره الدافع عند الصرف؛ ويُرحّل قيد اليومية للصرف هذا المبلغ.
+Why the amount paid differs from the amount requested.,سبب اختلاف المبلغ المدفوع عن المبلغ المطلوب.
 Payable,مستحق الدفع
 Payables,مستحقات الدفع
 Payables (aged),مستحقات الدفع (حسب الأعمار)
@@ -1574,6 +1678,11 @@ Total advance recovered,إجمالي الدفعات المقدّمة المست�
 Total taxes,إجمالي الضرائب
 Total value,القيمة الإجمالية
 Trade,الحرفة
+Trades,الحِرف
++ Add a trade…,+ إضافة حرفة…
+Trade {0} does not exist.,الحرفة {0} غير موجودة.
+Supplier Trade,حرفة المورد
+What this supplier sells. Used to filter suppliers when picking one on an order.,ما يبيعه هذا المورد. يُستخدم لتصفية الموردين عند اختيار أحدهم في طلب.
 Trade is required.,الحرفة مطلوبة.
 WO,أمر العمل
 WO ID,معرّف أمر العمل
@@ -1746,6 +1855,7 @@ Workers,العمال
 You don't have access to this attendance sheet,ليست لديك صلاحية الوصول إلى كشف الحضور هذا
 You don't have access to this crew,ليست لديك صلاحية الوصول إلى هذا الطاقم
 You don't have access to this field employee,ليست لديك صلاحية الوصول إلى موظف الموقع هذا
+You don't have access to this bill's payments.,ليست لديك صلاحية الوصول إلى مدفوعات هذه الفاتورة.
 You don't have permission to create a crew.,ليست لديك صلاحية لإنشاء طاقم.
 You don't have permission to create a field attendance sheet.,ليست لديك صلاحية لإنشاء كشف حضور موقع.
 You don't have permission to create a field employee.,ليست لديك صلاحية لإنشاء موظف موقع.
@@ -1839,6 +1949,31 @@ Creating this dependency would close a cycle.,إنشاء هذا الارتباط
 Ctrl + scroll to zoom,Ctrl + التمرير للتكبير
 Cumulative progress,الإنجاز التراكمي
 Cumulative progress (%),الإنجاز التراكمي (%)
+Pick the unit,اختر الوحدة
+Give the total quantity,أدخل الكمية الإجمالية
+Measure progress in,قياس الإنجاز بـ
+Fixed: progress is already recorded in it.,ثابت: الإنجاز مسجّل به بالفعل.
+"Pick a percentage or a unit, such as m³ or nos. It can change until the first progress is recorded. Lists and reports still show %.",اختر نسبة مئوية أو وحدة، مثل m³ أو nos. يمكن تغييرها حتى تسجيل أول إنجاز. تبقى القوائم والتقارير بالنسبة %.
+Percentage (%),نسبة مئوية (%)
+A quantity,كمية
+Total quantity,الكمية الإجمالية
+"The whole task, in {0}.",المهمة كاملة، بـ{0}.
+"The whole task, in the unit.",المهمة كاملة، بالوحدة.
+Progress done,الإنجاز المحقق
+"The total done so far, not today's alone.",الإجمالي المنجز حتى الآن، وليس ما أُنجز اليوم فقط.
+of {0},من {0}
+Change unit or total on the task,غيّر الوحدة أو الإجمالي في المهمة
+Progress measure,مقياس الإنجاز
+{0} of {1} {2} done,أُنجز {0} من {1} {2}
+Between 0 and {0} {1},بين 0 و{0} {1}
+A blocked day can't lower progress — enter the current {0} or more.,لا يمكن ليوم فيه عائق أن يخفّض الإنجاز — أدخل {0} الحالية أو أكثر.
+A progress entry can't be zero — record the quantity actually done.,لا يمكن أن يكون قيد الإنجاز صفرًا — سجّل الكمية المنجزة فعليًا.
+Progress must increase — enter more than the current {0}. Entries are cumulative.,يجب أن يزداد الإنجاز — أدخل أكثر من {0} الحالية. القيود تراكمية.
+"{0} {1} is already done, so the total can't be less.",تم إنجاز {0} {1} بالفعل، لذا لا يمكن أن يكون الإجمالي أقل.
+Cumulative quantity done ({0}),الكمية التراكمية المنجزة ({0})
+Out of {0} {1}. The percent follows from it.,من أصل {0} {1}. تُحسب النسبة المئوية منها.
+Progress Unit,وحدة الإنجاز
+Total Quantity,الكمية الإجمالية
 Currently,حاليًا
 Dashboard,لوحة المعلومات
 Delay reasons,أسباب التأخير
@@ -2021,6 +2156,7 @@ Predecessors,المهام السابقة
 Progress %,الإنجاز %
 Progress (actual / planned),الإنجاز (الفعلي / المخطط)
 Progress can't go below the recorded {0}%. Entries are cumulative.,لا يمكن أن يقل الإنجاز عن {0}% المسجّل. القيود تراكمية.
+Progress can't go below the recorded {0}. Entries are cumulative.,لا يمكن أن يقل الإنجاز عن {0} المسجّل. القيود تراكمية.
 Progress entry deleted,تم حذف قيد الإنجاز
 Progress entry filed,تم تسجيل قيد الإنجاز
 Progress entry not found.,لم يُعثر على قيد الإنجاز.
@@ -2234,6 +2370,9 @@ Actual for {0} — click to see the source documents,الفعلي لـ {0} — �
 Actuals recalculated,تمت إعادة احتساب القيم الفعلية
 Add Group,إضافة مجموعة
 Add at least one item.,أضف بندًا واحدًا على الأقل.
+Add at least one line to the quotation.,أضف سطرًا واحدًا على الأقل إلى عرض السعر.
+Choose the lead this quotation is for.,اختر العميل المحتمل الذي يخصه عرض السعر هذا.
+Choose who this quotation is for.,اختر الجهة التي يخصها عرض السعر هذا.
 Add at least one line with a description.,أضف سطرًا واحدًا على الأقل يتضمن وصفًا.
 Add group,إضافة مجموعة
 Add item to {0} — {1},إضافة بند إلى {0} — {1}
@@ -3113,7 +3252,7 @@ Owner view,عرض المالك
 No Site Execution shortcuts available.,لا تتوفر اختصارات لتنفيذ المواقع.
 Configure shortcuts,ضبط الاختصارات
 Added by the {0} app; removed when the app is uninstalled.,أضافه التطبيق {0}؛ يُحذف عند إلغاء تثبيت التطبيق.
-Shipped with BuildSuite. Once removed, it is not added back.,مرفق مع BuildSuite. بعد حذفه لا تتم إعادته.
+"Shipped with BuildSuite. Once removed, it is not added back.","مرفق مع BuildSuite. بعد حذفه لا تتم إعادته."
 Turn it off instead: it comes with an app.,عطّله بدلًا من ذلك: إنه يأتي مع تطبيق.
 No shortcuts on {0} yet.,لا توجد اختصارات في {0} بعد.
 Every shortcut needs a label and a route or URL.,يحتاج كل اختصار إلى تسمية ومسار أو عنوان URL.
@@ -4359,6 +4498,7 @@ Remove section,إزالة القسم
 Pull in a different clause…,جلب بند تعاقدي مختلف…
 Create new trade,إنشاء حرفة جديدة
 Trade name,اسم الحرفة
+Trade {0} is disabled.,الحرفة {0} معطلة.
 Pick a trade…,اختر حرفة…
 Create a new trade,إنشاء حرفة جديدة
 No rows yet.,لا توجد صفوف بعد.
@@ -4457,6 +4597,7 @@ Items consumed,الأصناف المستهلكة
 Selected task,المهمة المحددة
 is currently at,وصلت حاليًا إلى
 . The Cumulative progress % you enter below will become the task's new state on save.,. نسبة الإنجاز التراكمية % التي تُدخلها أدناه ستصبح الحالة الجديدة للمهمة عند الحفظ.
+. The cumulative progress you enter below will become the task's new state on save.,. الإنجاز التراكمي الذي تُدخله أدناه سيصبح الحالة الجديدة للمهمة عند الحفظ.
 404 · Not Found,404 · غير موجود
 We couldn't find that page,تعذّر العثور على تلك الصفحة
 "The page or record doesn't exist, may have been deleted, or you don't have access to it.",الصفحة أو السجل غير موجود، أو ربما حُذف، أو ليست لديك صلاحية الوصول إليه.
@@ -4502,6 +4643,7 @@ Unlinked advances paid to,الدفعات المقدّمة غير المربوط�
 — the suggested allocation settles as much of it as each advance allows.,— التخصيص المقترح يسوّي أكبر قدر منه تسمح به كل دفعة مقدّمة.
 Latest:,الأحدث:
 {0}% on {1},{0}% في {1}
+{0} on {1},{0} في {1}
 · {0} entry total,· إجمالي القيود: {0}
 · {0} entries total,· إجمالي القيود: {0}
 ⚠ Older entry — task's current progress is,⚠ قيد أقدم — الإنجاز الحالي للمهمة هو
@@ -5332,6 +5474,12 @@ No clauses for {0} yet.,لا توجد بنود لـ {0} بعد.
 Project access,الوصول إلى المشاريع
 Project visibility,ظهور المشاريع
 "Applies to projects and their tasks, work packages, progress entries and stage plans. System Manager always sees all projects.",ينطبق على المشاريع ومهامها وحزم العمل وقيود الإنجاز وخطط المراحل. يرى دور System Manager جميع المشاريع دائمًا.
+Document visibility,ظهور المستندات
+Follow project visibility,اتباع ظهور المشاريع
+All projects' documents,مستندات جميع المشاريع
+The documents of the projects they see.,مستندات المشاريع التي يرونها.
+"Every project's documents, even when they see only their team's projects.",مستندات كل مشروع، حتى عندما لا يرون سوى مشاريع فريقهم.
+"Applies to purchase orders, receipts, material requests, work orders, bills and invoices. Role permissions still decide what they may open and do.",ينطبق على أوامر الشراء والاستلامات وطلبات المواد وأوامر العمل وفواتير الموردين والفواتير. تبقى صلاحيات الأدوار هي التي تحدد ما يمكنهم فتحه وفعله.
 Workflow notifications follow the project team,إشعارات سير العمل تتبع فريق المشروع
 "For workflows marked ""Team-scoped notifications"": users of this persona are told about a document's next workflow step only when they are on its project's team (if the project has a team). Turn this off for a persona that oversees every project. Other workflows are unaffected.","لسير العمل المعلَّم بـ ""Team-scoped notifications"": يُبلَّغ مستخدمو هذا الملف الوظيفي بالخطوة التالية لسير عمل المستند فقط عندما يكونون ضمن فريق مشروعه (إذا كان للمشروع فريق). أوقف هذا الخيار للملف الوظيفي الذي يشرف على جميع المشاريع. لا يتأثر سير العمل الآخر."
 Set up app data?,إعداد بيانات التطبيق؟
@@ -5868,8 +6016,16 @@ You can't log progress on this task yet — its Finish-to-Start predecessor '{0}
 Task {0} is already Completed — no further progress entries can be added.,المهمة {0} مكتملة بالفعل — لا يمكن إضافة قيود إنجاز أخرى.
 No changes made — there's nothing to save.,لم تُجرَ أي تغييرات — لا يوجد ما يُحفظ.
 Cumulative progress can't exceed 100%.,لا يمكن أن يتجاوز الإنجاز التراكمي 100%.
-No changes made — {0}% is already the task's current progress. ,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. 
-Progress can't go backwards — {0}% is below the task's current progress ({1}%). ,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). 
+No changes made — {0}% is already the task's current progress. A progress entry has to increase it.,لم تُجرَ أي تغييرات — {0}% هو الإنجاز الحالي للمهمة بالفعل. يجب أن يزيد قيد الإنجاز منه.
+Progress can't go backwards — {0}% is below the task's current progress ({1}%). Progress entries are cumulative and can only increase.,لا يمكن أن يتراجع الإنجاز — {0}% أقل من الإنجاز الحالي للمهمة ({1}%). قيود الإنجاز تراكمية ولا يمكنها إلا أن تزداد.
+Quantity done,الكمية المنجزة
+"Give the total quantity of the task, in {0}.",أدخل الكمية الإجمالية للمهمة، بـ{0}.
+Pick the unit the task's progress is measured in.,اختر الوحدة التي يُقاس بها إنجاز المهمة.
+"Progress is already recorded in {0}, so it can't change to {1}.",الإنجاز مسجّل بالفعل بـ{0}، لذا لا يمكن تغييره إلى {1}.
+percent,نسبة مئوية
+The quantity done must be between 0 and {0} {1}.,يجب أن تكون الكمية المنجزة بين 0 و{0} {1}.
+No changes made — {0} {1} is already the task's current progress. A progress entry has to increase it.,لم تُجرَ أي تغييرات — {0} {1} هو الإنجاز الحالي للمهمة بالفعل. يجب أن يزيد قيد الإنجاز منه.
+Progress can't go backwards — {0} {1} is below the task's current progress ({2} {1}). Progress entries are cumulative and can only increase.,لا يمكن أن يتراجع الإنجاز — {0} {1} أقل من الإنجاز الحالي للمهمة ({2} {1}). قيود الإنجاز تراكمية ولا يمكنها إلا أن تزداد.
 Cumulative progress cannot exceed 100%,لا يمكن أن يتجاوز الإنجاز التراكمي 100%
 "{0} is for a different work order, so it can't be measured in this book.",{0} يخص أمر عمل آخر، لذا لا يمكن قياسه في هذا السجل.
 Tax template {0} belongs to a different company — pick one for {1} (this project's company).,قالب الضريبة {0} يتبع شركة أخرى — اختر قالبًا لـ {1} (شركة هذا المشروع).
@@ -6218,6 +6374,9 @@ Procurement Officer,مسؤول المشتريات
 Store Keeper,أمين المخزن
 "Receives, issues, and reconciles stock at site stores.",يستلم المخزون ويصرفه ويطابقه في مخازن الموقع.
 Accountant,المحاسب
+Director,المدير
+an admin,مسؤول
+{0} or an admin,{0} أو مسؤول
 "Books vendor and subcontractor payments, petty cash, journals.",يسجّل مدفوعات المورّدين ومقاولي الباطن والنثرية والقيود اليومية.
 "Office-staff HR — employees, leave, salary, appraisal (site labour lives in Workforce).",الموارد البشرية لموظفي المكتب — الموظفون والإجازات والرواتب والتقييم (عمالة الموقع ضمن القوى العاملة).
 "Full access — Frappe-platform admin: sites, apps, backups, integrations, troubleshooting.",وصول كامل — مسؤول منصة Frappe: المواقع والتطبيقات والنسخ الاحتياطية والتكاملات واستكشاف الأخطاء.

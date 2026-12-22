@@ -33,6 +33,34 @@
    "parenttype": "Sidebar",
    "show_arrow": 0,
    "type": "Link"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "doctype": "Sidebar Item",
+   "idx": 3,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Settings",
+   "parentfield": "items",
+   "parenttype": "Sidebar",
+   "show_arrow": 0,
+   "type": "Section Break"
+  },
+  {
+   "child": 0,
+   "collapsible": 1,
+   "doctype": "Sidebar Item",
+   "idx": 4,
+   "indent": 0,
+   "keep_closed": 0,
+   "label": "Project Scope Settings",
+   "link_to": "Project Scope Settings",
+   "link_type": "DocType",
+   "parentfield": "items",
+   "parenttype": "Sidebar",
+   "show_arrow": 0,
+   "type": "Link"
   }
  ],
  "module": "BuildSuite Core",

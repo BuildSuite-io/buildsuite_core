@@ -249,11 +249,12 @@ PURCHASE_INVOICE_ROLE_PERMS = {
 STOCK_ENTRY_ROLE_PERMS = {
 	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	DIRECTOR: _FULL_SUB,
-	# Issues and transfers, and cancels a wrong one (ISS-474): the one role outside the stores that
-	# reverses stock. No delete or amend.
+	# Issues and transfers, and cancels a wrong one (ISS-474). No delete or amend.
 	PM: {**_CRWS, "cancel": 1},
-	SITE_ENGINEER: _CRWS,  # posts Material Issue for consumption
-	FOREMAN: _CRWS,  # posts Material Issue from site
+	# Post Material Issues from site. setup_mobile_permissions raises both to the full lifecycle,
+	# so they also cancel a wrong issue.
+	SITE_ENGINEER: _CRWS,
+	FOREMAN: _CRWS,
 	PROCUREMENT_OFFICER: _FULL_SUB,
 	STORE_KEEPER: _FULL_SUB,
 	ACCOUNTANT: _READ,
@@ -1060,10 +1061,10 @@ MEASUREMENT_BOOK_ROLE_PERMS = {
 	ESTIMATOR: _READ,  # read-only (per the Estimator ruling)
 	ACCOUNTANT: _READ,
 }
-# Subcontractor Bill (RA Bill) — submittable. The QS + subcontract full roles raise and
-# submit progress bills; the Accountant + Site Engineer + Estimator read them. Every role that
-# can read a Work Order reads Bills too — the WO list shows a "% billed" column sourced from
-# them, so a WO reader without Bill read would 403 the whole list.
+# Subcontractor Bill (RA Bill) — submittable. The QS + subcontract full roles and the Accountant
+# raise and submit progress bills; the PM and Procurement Officer prepare them; the Director and
+# Site Engineer read them. The Estimator reads Work Orders but has no Bill access; the Work Order
+# page loads bills only for bill readers.
 # NOTE: `_BILL_FULL_ROLES` is shared with the Work Order matrix (where the Director stays
 # full CRWDSX). On the Bill, the Director is oversight-only — the explicit `_READ` below wins
 # over the `_FULL_SUB` spread, so the Director reads bills but never raises/submits them.
@@ -1146,14 +1147,50 @@ def grant_work_order_rate_permissions():
 	"""The level-1 rules on Subcontractor Work Order (WORK_ORDER_RATE_ROLE_PERMS), turned on where
 	missing. Add-only and idempotent: a rule a site already has is raised, never lowered, and no
 	rule is removed, so it serves install, Restore Default Permissions and the patch alike."""
+	_grant_level_rules(
+		"Subcontractor Work Order",
+		WORK_ORDER_RATE_ROLE_PERMS,
+		WORK_ORDER_RATE_PERMLEVEL,
+		WORK_ORDER_RATE_PTYPES,
+	)
+
+
+# A subcontractor bill's money is permission level 1 the same way (client decision, 2026-12-18): the
+# line Rate and This Period Amount, each tax row's Amount and the totals waterfall
+# (permissions/subcontractor_bill.MONEY_FIELDS). Every bill reader but the Site Engineer keeps it:
+# whoever writes bills reads and writes it, the Director reads it. The Site Engineer reads a bill's
+# quantities, dates and status only.
+SUBCONTRACT_BILL_MONEY_PERMLEVEL = 1
+SUBCONTRACT_BILL_MONEY_ROLE_PERMS = {
+	**{
+		role: _RATE_WRITE if perms.get("write") else _RATE_READ
+		for role, perms in SUBCONTRACT_BILL_ROLE_PERMS.items()
+		if role != SITE_ENGINEER
+	},
+	SYSTEM_MANAGER: _RATE_WRITE,
+}
+
+
+def grant_subcontractor_bill_money_permissions():
+	"""The level-1 rules on Subcontractor Bill (SUBCONTRACT_BILL_MONEY_ROLE_PERMS), turned on where
+	missing. Add-only and idempotent, as grant_work_order_rate_permissions."""
+	_grant_level_rules(
+		"Subcontractor Bill",
+		SUBCONTRACT_BILL_MONEY_ROLE_PERMS,
+		SUBCONTRACT_BILL_MONEY_PERMLEVEL,
+		WORK_ORDER_RATE_PTYPES,
+	)
+
+
+def _grant_level_rules(doctype, role_perms, level, ptypes):
+	"""Each role's rule at permission `level` on `doctype`, added where missing and each permission
+	in `role_perms` turned on where off. Nothing is turned off and no rule is removed."""
 	from frappe.permissions import add_permission, setup_custom_perms, update_permission_property
 
-	doctype = "Subcontractor Work Order"
 	if not frappe.db.exists("DocType", doctype):
 		return
 	setup_custom_perms(doctype)
-	level = WORK_ORDER_RATE_PERMLEVEL
-	for role, perms in WORK_ORDER_RATE_ROLE_PERMS.items():
+	for role, perms in role_perms.items():
 		if not frappe.db.exists("Role", role):
 			continue
 		if not _level_rule(doctype, role, level):
@@ -1161,10 +1198,10 @@ def grant_work_order_rate_permissions():
 		rule = frappe.db.get_value(
 			"Custom DocPerm",
 			{"parent": doctype, "role": role, "permlevel": level, "if_owner": 0},
-			list(WORK_ORDER_RATE_PTYPES),
+			list(ptypes),
 			as_dict=True,
 		)
-		for ptype in WORK_ORDER_RATE_PTYPES:
+		for ptype in ptypes:
 			if perms.get(ptype) and not rule.get(ptype):
 				update_permission_property(doctype, role, level, ptype, 1, validate=False)
 	frappe.clear_cache(doctype=doctype)
@@ -1327,6 +1364,7 @@ def setup_subcontract_permissions():
 	grant_work_order_rate_permissions()  # the money fields (level 1): not the site team
 	_apply_role_perms("Measurement Book", MEASUREMENT_BOOK_ROLE_PERMS)
 	_apply_role_perms("Subcontractor Bill", SUBCONTRACT_BILL_ROLE_PERMS, _SUBMIT_PTYPES)
+	grant_subcontractor_bill_money_permissions()  # the money fields (level 1): not the Site Engineer
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
@@ -1624,6 +1662,11 @@ _SALES_MASTER_PERMS = {
 SALES_PERMS = {
 	"Lead": (LEAD_ROLE_PERMS, _PTYPES),
 	"Quotation": (QUOTATION_ROLE_PERMS, _SUBMIT_PTYPES),
+	# Tenders and the payment term templates they take follow quotations: the sales managers keep
+	# them (and move and award tenders), the PM reads them. Neither is submittable (a tender's status
+	# is a field), so they take the plain ptypes.
+	"BuildSuite Tenders": (QUOTATION_ROLE_PERMS, _PTYPES),
+	"BuildSuite Payment Term Template": (QUOTATION_ROLE_PERMS, _PTYPES),
 	"UTM Source": ({role: _READ for role in LEAD_ROLE_PERMS}, _PTYPES),
 	"Quotation Lost Reason": (_SALES_MASTER_PERMS, _PTYPES),
 	"Competitor": (_SALES_MASTER_PERMS, _PTYPES),

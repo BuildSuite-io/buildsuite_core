@@ -3,8 +3,7 @@
 Charge a **Journal Entry (JV)** expense line to a **BOQ cost code**, so direct GL spend posted by a
 Journal Voucher lands in **BOQ actual** — with a hyperlink from the BOQ drill-down back to the JV.
 
-Before this, only three rails produced BOQ actual (Material Consumption, Subcontractor Bill,
-Expense Entry). The Journal Entry is the fourth.
+The Journal Entry is one of several rails that feed BOQ actual (listed below).
 
 ---
 
@@ -40,17 +39,18 @@ drill-down.
 
 | Source document | Amount used | Cost type | Feeds actual? |
 |---|---|---|---|
-| **Material Consumption** — Stock Entry / *Material Issue* | outgoing value | Material | ✅ |
-| **Subcontractor Bill** | this-period certified amount | Subcontract | ✅ |
+| **Material Consumption**: Stock Entry, *Material Issue* | outgoing value | Material | ✅ |
+| **Subcontractor Bill** | this-period amount per line | Subcontract | ✅ |
 | **Expense Entry** | line amount | Overhead | ✅ |
-| **Journal Entry** *(this feature)* | line **debit** | Overhead | ✅ |
+| **Journal Entry** *(this page)* | line **debit** | Overhead | ✅ |
+| **Machinery Usage** | quantity × rate + fuel | Plant | ✅ |
+| **Labour**: the attendance and overtime registers a submitted Field Attendance or Timesheet writes | the row's cost (`utils/labour_cost.cost_of`) | Labour | ✅ |
 | **Material Request (MR)** | — | — | ❌ a request is not spend |
 | **Purchase Order / Purchase Receipt** | — | — | ❌ cost recognised at consumption, not receipt |
-| **Subcontractor Work Order** | commitment | — | ❌ *Committed*, a separate column — not actual |
+| **Subcontractor Work Order** | commitment | — | ❌ *Committed*, a separate column, not actual |
 
-So **Expense Entry and Subcontractor Bill already populate actual**, as does **Material
-Consumption** (the *Material Issue*, not the Material Request). This change adds **Journal Entry**.
-An **MR does not** feed actual, by design.
+Each rail is one function in `api/boq_actuals.py`; `_actual_entries` joins them. An MR
+does not feed actual, by design.
 
 ---
 
@@ -61,6 +61,8 @@ drill-down (`frontend/src/components/boq/BoqActualsDrill.vue`, `openActualSource
 link to the source document:
 
 - Subcontractor Bill → in-app `/subcontractor-bills/<name>`
+- Machinery Usage → in-app `/machinery-usage/<name>`
+- Labour → the Field Attendance sheet or Timesheet in the app
 - Stock Entry / Expense Entry / **Journal Entry** → Desk form in a new tab
   (`/app/journal-entry/<name>`)
 
@@ -71,8 +73,8 @@ link to the source document:
 - **Submit** posts the contribution; **Cancel** removes it — the getter reads only submitted docs,
   so reversal is automatic (no stored ledger to unwind).
 - Only the **debit** on a line contributes (a credit leg has debit = 0 and self-excludes).
-- JV expense is classed as **Overhead** (matching Expense Entry). If a JV should count as
-  Material/Labour/Plant, that would be a follow-up (derive from the expense account, or add a field).
+- JV expense is classed as **Overhead** (matching Expense Entry). There is no way yet to class a JV
+  line as Material, Labour or Plant.
 
 ---
 

@@ -22,6 +22,8 @@
   "disbursed_by",
   "column_break_disb",
   "disbursement_date",
+  "paid_amount",
+  "amount_change_reason",
   "disbursed_on",
   "journal_entry"
  ],
@@ -135,6 +137,23 @@
    "read_only": 1,
    "no_copy": 1,
    "description": "The day the cash left the paying account. The disbursement Journal Entry is posted on this date."
+  },
+  {
+   "fieldname": "paid_amount",
+   "fieldtype": "Currency",
+   "label": "Amount Paid",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The amount actually paid out. Equals Amount unless the payer changed it at disbursement; the disbursement Journal Entry posts this amount."
+  },
+  {
+   "fieldname": "amount_change_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Changing the Amount",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.paid_amount && doc.paid_amount != doc.amount",
+   "description": "Why the amount paid differs from the amount requested."
   },
   {
    "fieldname": "disbursed_on",

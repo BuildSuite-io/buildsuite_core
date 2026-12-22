@@ -42,6 +42,9 @@ def _serialize(doc):
 		"requested_by": doc.requested_by,
 		"request_date": str(doc.request_date) if doc.request_date else None,
 		"amount": doc.amount,
+		# What was actually paid, and why it differs from the request (set on disburse).
+		"paid_amount": doc.get("paid_amount"),
+		"amount_change_reason": doc.get("amount_change_reason"),
 		"purpose": doc.purpose,
 		"status": doc.status,
 		"is_direct": bool(doc.is_direct),
@@ -110,15 +113,24 @@ def save_request(payload: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def disburse(name: str, paid_from: str, disbursement_date: str | None = None, reference: str | None = None):
+def disburse(
+	name: str,
+	paid_from: str,
+	disbursement_date: str | None = None,
+	reference: str | None = None,
+	paid_amount: float | None = None,
+	amount_change_reason: str | None = None,
+):
 	"""Pay out a request from a cash/bank account, posted on the day the cash was paid
 	(`disbursement_date`, today when not given), with an optional cheque or transfer number
-	(`reference`, the Journal Entry's reference). The desktop and BuildSuite Field both pay here."""
+	(`reference`, the Journal Entry's reference). `paid_amount` is what was actually paid (the
+	requested amount when not given); a different amount needs an `amount_change_reason`.
+	The desktop and BuildSuite Field both pay here."""
 	doc = frappe.get_doc(DOCTYPE, name)
 	doc.check_permission("read")
 	if not _can_disburse():
 		frappe.throw(_("You are not authorised to disburse petty cash."), frappe.PermissionError)
-	doc.disburse(paid_from, disbursement_date, reference)
+	doc.disburse(paid_from, disbursement_date, reference, paid_amount, amount_change_reason)
 	return _serialize(doc)
 
 
@@ -303,6 +315,7 @@ def statement(employee: str):
 				"disbursement_date",
 				"disbursed_on",
 				"amount",
+				"paid_amount",
 				"purpose",
 			],
 		):
@@ -321,7 +334,9 @@ def statement(employee: str):
 					"project": d.project,
 					"account": None,
 					"status": "Disbursed",
-					"in": flt(d.amount),
+					# What was actually paid (the disbursement Journal Entry's amount), which can differ
+					# from the amount requested; older requests have no paid_amount.
+					"in": flt(d.paid_amount or d.amount),
 					"out": 0.0,
 					"ref": d.name,
 				}

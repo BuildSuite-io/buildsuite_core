@@ -10,6 +10,7 @@ import frappe
 from frappe import _
 
 from buildsuite_core.utils.party import (
+	can_read_advances,
 	primary_contact,
 	unallocated_advance,
 	upsert_primary_contact,
@@ -34,12 +35,18 @@ def _default_group_and_territory(doc):
 @frappe.whitelist()
 def list_customers():
 	"""All customers with type, tax id, primary contact and advance held, most-recently-updated
-	first. `updated`/`created` are returned so the list can be re-sorted by either client-side."""
-	rows = frappe.get_all(
+	first. `updated`/`created` are returned so the list can be re-sorted by either client-side.
+	Read as the user (Customer read, and their User Permissions); the advance is a Payment Entry
+	figure, so it is None for someone who can't read Payment Entries (the Site Engineer reads
+	customers for the project's client picker, not their money)."""
+	if not frappe.has_permission("Customer", "read"):
+		frappe.throw(_("You are not permitted to read customers."), frappe.PermissionError)
+	rows = frappe.get_list(
 		"Customer",
 		fields=["name", "customer_name", "customer_type", "tax_id", "modified", "creation"],
 		order_by="modified desc",
 	)
+	sees_advances = can_read_advances()
 	out = []
 	for c in rows:
 		contact = primary_contact("Customer", c.name)
@@ -52,7 +59,7 @@ def list_customers():
 				"contactPerson": contact["contact_person"],
 				"phone": contact["phone"],
 				"email": contact["email"],
-				"advance": unallocated_advance("Customer", c.name),
+				"advance": unallocated_advance("Customer", c.name) if sees_advances else None,
 				"updated": str(c.modified or ""),
 				"created": str(c.creation or ""),
 			}

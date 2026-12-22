@@ -79,7 +79,7 @@ returns the current session's token and user:
 Call it after login, keep the token, and send it on every write. When a write fails with
 `CSRFTokenError` (the session was renewed or changed), call it again and retry the request
 once. If `user` is not the person the app thinks is signed in (or is `Guest`), sign in again.
-This is what the Field web app does (`frontend/src/utils/frappeRequest.js`).
+This is what the Field web app does.
 
 ### Signing out
 
@@ -113,15 +113,15 @@ from [`get_access_context`](02-home.md#get_access_context).
 - **Reads: use GET.** **Writes: use POST.**
 - Some endpoints accept only one method (`@frappe.whitelist(methods=["POST"])` or `["GET"]`).
   Calling them with another method returns HTTP 403 `PermissionError` (message `"Not
-  permitted"`). Each endpoint's section says "POST only" or "GET only" when that applies.
+  permitted"`). Each endpoint's section says "POST only" or "GET only" when that applies. Every
+  BuildSuite endpoint these pages list that creates, changes or deletes data is POST only.
 - Endpoints without a restriction accept GET and POST. **But Frappe commits database changes
   only for POST, PUT, PATCH and DELETE: after a GET it rolls them back.** So a write endpoint
   called with GET can reply with success while nothing is saved. Always use POST for anything
   that creates, changes or deletes.
 
-The Field web app itself sends most calls through `frappeRequest`, which defaults to POST; its
-read-only clients (`fieldApi`, `fieldTasksApi`, `fieldTodoApi`, `fieldMoneyApi`,
-`fieldDocumentsApi`, `fieldDeliveriesApi` reads, `reviewApi` reads) use GET.
+A mobile app should send every read as GET and every write as POST, whatever a given endpoint
+would accept.
 
 ### Parameters
 
@@ -309,7 +309,7 @@ Reply: the new File record.
 
 (The real reply has more File fields; these are the ones Field uses.)
 
-What Field does with photos (`frontend/src/field/photos.js`): it resizes each site photo on the
+What Field does with photos: it resizes each site photo on the
 phone to a JPEG of at most 1400 px on the longest side, quality 0.8, refuses files over 20 MB or
 that are not images, keeps them until the record is saved, then uploads each one to that record
 (one request per photo). A record is always saved first; a photo upload failure does not undo

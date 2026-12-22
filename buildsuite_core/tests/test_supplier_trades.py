@@ -1,0 +1,79 @@
+# Copyright (c) 2026, Infraholic Innovations Pvt. Ltd and contributors
+# For license information, please see license.txt
+
+"""Supplier Trades: a regular supplier can sell several trades. The RFQ and Purchase Order
+supplier pickers filter on them, so the trades must save, load back and map to suppliers."""
+
+import frappe
+
+from buildsuite_core.api import suppliers as api
+from buildsuite_core.tests.base import BuildSuiteTestCase
+
+
+class TestSupplierTrades(BuildSuiteTestCase):
+	def setUp(self):
+		super().setUp()
+		self.trade_a = self._trade("Aggregate")
+		self.trade_b = self._trade("Cement")
+
+	def _trade(self, label):
+		name = f"{label} {self._n}"
+		return (
+			frappe.get_doc({"doctype": "Construction Trade", "trade_name": name, "enabled": 1})
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _supplier(self, label, trades=None):
+		return api.create_supplier(f"{label} {self._n}", trades=trades)["name"]
+
+	def _row(self, name):
+		return next(r for r in api.list_suppliers() if r["id"] == name)
+
+	def test_supplier_saves_several_trades(self):
+		name = self._supplier("Sand Co", [self.trade_a, self.trade_b])
+		self.assertEqual(self._row(name)["trades"], [self.trade_a, self.trade_b])
+
+	def test_update_replaces_the_trades(self):
+		name = self._supplier("Sand Co", [self.trade_a, self.trade_b])
+		api.update_supplier(name, trades=[self.trade_b])
+		self.assertEqual(self._row(name)["trades"], [self.trade_b])
+		api.update_supplier(name, trades=[])
+		self.assertEqual(self._row(name)["trades"], [])
+
+	def test_update_without_trades_keeps_them(self):
+		name = self._supplier("Sand Co", [self.trade_a])
+		api.update_supplier(name, new_name=f"Sand Renamed {self._n}")
+		self.assertEqual(self._row(name)["trades"], [self.trade_a])
+
+	def test_unknown_trade_is_refused(self):
+		with self.assertRaises(frappe.ValidationError):
+			self._supplier("Bad Trade Co", ["No Such Trade " + self._n])
+
+	def test_disabled_trade_is_refused(self):
+		off = self._trade("Retired")
+		frappe.db.set_value("Construction Trade", off, "enabled", 0)
+		with self.assertRaises(frappe.ValidationError):
+			self._supplier("Retired Co", [off])
+
+	def test_a_trade_disabled_later_is_kept_on_save(self):
+		name = self._supplier("Sand Co", [self.trade_a, self.trade_b])
+		frappe.db.set_value("Construction Trade", self.trade_b, "enabled", 0)
+		api.update_supplier(name, trades=[self.trade_a, self.trade_b])
+		self.assertEqual(self._row(name)["trades"], [self.trade_a, self.trade_b])
+
+	def test_trade_map_lists_each_supplier_with_its_trades(self):
+		a = self._supplier("Sand Co", [self.trade_a])
+		b = self._supplier("Cement Co", [self.trade_a, self.trade_b])
+		c = self._supplier("No Trade Co")
+		by_name = {r["name"]: r["trades"] for r in api.supplier_trade_map()}
+		self.assertEqual(by_name[a], [self.trade_a])
+		self.assertEqual(by_name[b], [self.trade_a, self.trade_b])
+		self.assertEqual(by_name[c], [])
+
+	def test_list_offers_only_enabled_trades(self):
+		off = self._trade("Retired")
+		frappe.db.set_value("Construction Trade", off, "enabled", 0)
+		names = api.list_construction_trades()
+		self.assertIn(self.trade_a, names)
+		self.assertNotIn(off, names)

@@ -11,6 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from buildsuite_core.permissions.subcontractor_bill import can_read_bill_money
 from buildsuite_core.permissions.work_order import (
 	WORK_ORDER,
 	WORK_ORDER_LINE,
@@ -364,7 +365,11 @@ def subcontract_actual_by_cost_code(project: str):
 	to (never replaces) the task-progress actuals. Only submitted (docstatus 1) bills count."""
 	if not project:
 		return {}
-	bills = frappe.get_all(
+	# As committed_by_cost_code: the project's reader; and only the bills they may read.
+	frappe.has_permission("Project", "read", doc=project, throw=True)
+	if not frappe.has_permission("Subcontractor Bill", "read") or not can_read_bill_money():
+		return {}  # a bill's amounts are level 1 (permissions/subcontractor_bill)
+	bills = frappe.get_list(
 		"Subcontractor Bill",
 		filters={"project": project, "docstatus": 1},
 		pluck="name",
@@ -678,6 +683,8 @@ def get_wo_billed_by_line(work_order: str):
 	frappe.get_doc(WORK_ORDER, work_order).check_permission("read")
 	if not frappe.has_permission("Subcontractor Bill", "read"):
 		return {}  # e.g. the Estimator reads work orders but no bills: nothing billed to show
+	if not can_read_bill_money():
+		return {}  # the Site Engineer reads bills without their amounts (permissions/subcontractor_bill)
 	bills = frappe.get_list(
 		"Subcontractor Bill",
 		filters={"work_order": work_order, "docstatus": 1},
@@ -728,13 +735,15 @@ def _serialize_subcontractor(sup):
 @frappe.whitelist()
 def list_subcontractors():
 	"""All subcontractor Suppliers with their trade, tax id and primary-contact details.
-	Suppliers are global parties (no company field), so the list is never company-scoped."""
-	rows = frappe.get_all(
+	Suppliers are global parties (no company field), so the list is never company-scoped. Read as
+	the user (Supplier read, and their User Permissions)."""
+	if not frappe.has_permission("Supplier", "read"):
+		frappe.throw(_("You are not permitted to read subcontractors."), frappe.PermissionError)
+	rows = frappe.get_list(
 		"Supplier",
 		filters={"supplier_type": SUBCONTRACTOR_TYPE},
 		fields=["name", "supplier_name", "custom_trade", "tax_id", "disabled"],
 		order_by="supplier_name asc",
-		limit_page_length=0,
 	)
 	return [_serialize_subcontractor(frappe._dict(r)) for r in rows]
 

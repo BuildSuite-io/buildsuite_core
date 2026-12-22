@@ -103,6 +103,7 @@ class TestFieldPettyCash(_MoneyData):
 		self.assertEqual((page["total"], page["has_more"]), (1, False))
 		self.assertEqual(page["rows"][0]["status"], "Requested")
 		self.assertIsNone(page["rows"][0]["paid_on"])
+		self.assertIsNone(page["rows"][0]["paid_amount"])
 
 	def test_my_requests_page_without_overlap(self):
 		me = self._holder()
@@ -201,6 +202,28 @@ class TestFieldPettyCash(_MoneyData):
 			"Journal Entry", done["journal_entry"], ["cheque_no", "docstatus"], as_dict=True
 		)
 		self.assertEqual((je.cheque_no, je.docstatus), ("CHQ-" + self._n, 1))
+
+	def test_my_list_shows_what_was_paid_beside_what_was_requested(self):
+		from buildsuite_core.api.petty_cash import disburse
+
+		holder = self._holder()
+		frappe.set_user(holder)
+		short = save_request(json.dumps({"amount": 5000, "purpose": "Cement"}))["name"]
+		older = save_request(json.dumps({"amount": 800, "purpose": "Nails"}))["name"]
+
+		frappe.set_user(self._make_user("Accountant"))
+		bank = self._bank()
+		disburse(short, bank, paid_amount=1200, amount_change_reason="Only 1,200 in the box")
+		disburse(older, bank)
+		# Disbursed before Amount Paid existed: the column's default, 0.
+		frappe.db.set_value(PETTY, older, "paid_amount", 0)
+
+		frappe.set_user(holder)
+		currency = field_money._currency()
+		rows = {r["name"]: r for r in field_money.list_petty_cash_requests()["rows"]}
+		self.assertEqual(rows[short]["amount"], field_money._money(5000, currency))
+		self.assertEqual(rows[short]["paid_amount"], field_money._money(1200, currency))
+		self.assertEqual(rows[older]["paid_amount"], field_money._money(800, currency))
 
 	def test_someone_with_no_employee_may_not_request(self):
 		frappe.set_user(self._make_user("Site Engineer"))

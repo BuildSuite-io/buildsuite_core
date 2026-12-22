@@ -26,6 +26,7 @@ import { useActiveCompany, activeCompanyFilter } from "@/composables/useActiveCo
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
+import { paymentNotice } from "@/composables/usePaymentReview";
 
 const breadcrumbs = [
 	{ label: __("Project Finance"), to: "/project-finance" },
@@ -183,7 +184,7 @@ async function saveReceive() {
 	if (!rec.deposit_to) return showToast(__("Pick the account to deposit into."), "error");
 	rec.saving = true;
 	try {
-		await recordInvoiceReceipt({
+		const res = await recordInvoiceReceipt({
 			name: rec.inv.name,
 			amount: amt,
 			date: rec.date,
@@ -193,7 +194,7 @@ async function saveReceive() {
 		});
 		rec.open = false;
 		refreshList();
-		showToast(__("Payment received."));
+		showToast(paymentNotice(res, __("Payment received.")));
 	} catch (err) {
 		showToast(err.message || __("Receipt failed"), "error");
 	} finally {
@@ -235,7 +236,7 @@ async function saveAdvance() {
 	if (!adv.deposit_to) return showToast(__("Pick the account to deposit into."), "error");
 	adv.saving = true;
 	try {
-		await recordCustomerAdvance({
+		const res = await recordCustomerAdvance({
 			customer: adv.customer,
 			amount: Number(adv.amount),
 			date: adv.date,
@@ -245,7 +246,7 @@ async function saveAdvance() {
 		});
 		adv.open = false;
 		refreshList();
-		showToast(__("Advance recorded."));
+		showToast(paymentNotice(res, __("Advance recorded.")));
 	} catch (err) {
 		showToast(err.message || __("Failed to record advance"), "error");
 	} finally {

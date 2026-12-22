@@ -3,10 +3,11 @@
 
 """BuildSuite Field (/field): the person's tasks on the phone (prototype S231/S493).
 
-	get_project_tasks     a project's My tasks: tasks assigned to me there, by work package, then
-	                      due date; paged and searched on the server (subject, work package)
+	get_project_tasks     a project's tasks: every task on a project the person is on the team of,
+	                      assigned to them or not, by work package, then due date; paged and
+	                      searched on the server (subject, work package)
 	get_task              one task for the Update progress screen, with whether I may file
-	                      progress on it
+	                      progress on it, and its unit and total when it is measured in a quantity
 
 Filing progress itself goes through Frappe's insert of a Task Progress Entry, as the full app
 does, so the entry's rules (cumulative, no going back, no entry on a completed task, blocked
@@ -25,8 +26,8 @@ import frappe
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from buildsuite_core.api.field import ACTIVE_PROJECT
-from buildsuite_core.api.my_work import _my_task_filters
 from buildsuite_core.utils.field_paging import count, page_args, page_of, search_term
+from buildsuite_core.utils.progress_measure import entry_measure_fields
 
 TASK_FIELDS = [
 	"name",
@@ -38,16 +39,6 @@ TASK_FIELDS = [
 	"exp_end_date",
 	"work_package",
 ]
-# My tasks today starts from the tasks assigned to me that are on today: a person's own list, so
-# small, but never read without a bound.
-TODAY_LIMIT = 1000
-
-
-def _assigned_to(user):
-	"""Tasks assigned to the user, open or completed (the open-only filter is _my_task_filters)."""
-	filters = dict(_my_task_filters(user))
-	filters.pop("task_status")
-	return filters
 
 
 def _work_packages(filters):
@@ -97,15 +88,17 @@ def _empty():
 
 @frappe.whitelist()
 def get_project_tasks(project: str, start: int = 0, page_length: int = 20, search: str | None = None) -> dict:
-	"""My tasks on one project, a page at a time: by work package, then due date. The search
-	matches the task's subject or its work package's name. {rows, has_more, total}."""
+	"""The tasks on one project, a page at a time: by work package, then due date. Every task on
+	the project, assigned to the person or not: the team sees them all (Task's own scoping keeps
+	them to the projects the person is on the team of), and may file progress on any of them. The
+	search matches the task's subject or its work package's name. {rows, has_more, total}."""
 	_require_user()
 	doc = frappe.get_doc("Project", project)
 	doc.check_permission("read")
 	if not frappe.has_permission("Task", "read"):
 		return _empty()
 	start, page_length = page_args(start, page_length)
-	filters = {**_assigned_to(frappe.session.user), "project": project}
+	filters = {"project": project, "is_template": 0}
 	# The project's packages: bounded by the project, and needed to name and order the groups.
 	wps = _work_packages({"project": project})
 	or_filters = None
@@ -153,4 +146,7 @@ def get_task(task: str) -> dict:
 		"progress": flt(doc.progress),
 		"completed": completed,
 		"can_file": bool(frappe.has_permission("Task Progress Entry", "create")) and not completed,
+		# A task measured in a quantity: its unit, total and the quantity done so far (all None on
+		# a task in percent). File progress_qty, the total done so far, and the percentage follows.
+		**entry_measure_fields(doc.name),
 	}

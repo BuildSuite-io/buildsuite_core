@@ -150,6 +150,30 @@ def ensure_cypress_bills():
 
 
 @frappe.whitelist()
+def ensure_cypress_site_engineer_bill():
+	"""A bill raised against a work order, with the Cypress Site Engineer on the work order's project
+	team so they read both (subcontractor_bill_money.cy.js: the bill page, list and work order page
+	show them no money). Reuses an existing bill. Returns {bill, work_order}, None each when the site
+	has no such bill (the spec skips). Dev/test only."""
+	_dev_only("ensure_cypress_site_engineer_bill")
+	bill = frappe.db.get_value(
+		"Subcontractor Bill",
+		{"work_order": ["is", "set"], "docstatus": ["<", 2]},
+		["name", "work_order"],
+		as_dict=True,
+	)
+	if not bill:
+		return {"bill": None, "work_order": None}
+	from buildsuite_core.utils.project import _ensure_team_member
+
+	project = frappe.db.get_value("Subcontractor Work Order", bill.work_order, "project")
+	if project:
+		_ensure_team_member(project, CYPRESS_USERS["site-engineer"][0])
+		frappe.db.commit()  # nosemgrep
+	return {"bill": bill.name, "work_order": bill.work_order}
+
+
+@frappe.whitelist()
 def ensure_cypress_material_request():
 	"""Return a DRAFT Material Request name for the MR workflow e2e. With the seeded
 	"Material Request Approval" workflow active, its detail should show the workflow's

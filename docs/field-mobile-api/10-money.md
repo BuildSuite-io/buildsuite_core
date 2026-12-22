@@ -6,7 +6,8 @@ Money follows the person, not the site: these screens are not per project.
 
 - **Petty cash:** a person asks for a float (**Petty Cash Request**, status `Requested`);
   finance pays it (**Disbursed**: a Journal Entry from a bank or cash account to the Petty Cash
-  account, stamped with the holder). The request is not a submittable document; its `status`
+  account, stamped with the holder, for the amount actually paid, which may differ from the
+  amount requested). The request is not a submittable document; its `status`
   says where it is: `Requested`, `Disbursed` or `Cancelled`.
 - **Expenses:** the holder spends from the float and logs an **Expense Entry** as a draft
   ("awaiting verification"); finance verifies it (submits it, which posts the Journal Entry).
@@ -86,6 +87,7 @@ My petty cash requests (I am the requester), newest first.
     {
       "name": "PCR-2026-00027",
       "amount": "$ 500.00",
+      "paid_amount": "$ 300.00",
       "purpose": "Diesel for the site generator",
       "status": "Disbursed",
       "request_date": "2026-12-10",
@@ -97,6 +99,9 @@ My petty cash requests (I am the requester), newest first.
 }
 ```
 
+`amount`: the amount requested.
+`paid_amount`: the amount actually paid, which can differ from the amount requested; `null` until
+the request is Disbursed. Show this one for a paid request.
 `paid_on`: the day the cash was paid, only when Disbursed.
 
 ---
@@ -122,6 +127,8 @@ One request in full, for its record screen.
   "request_date": "2026-12-14",
   "amount": "$ 300.00",
   "amount_value": 300.0,
+  "paid_amount": 0.0,
+  "amount_change_reason": null,
   "purpose": "Tie wire and nails",
   "status": "Requested",
   "is_direct": false,
@@ -151,6 +158,9 @@ One request in full, for its record screen.
 
 | Key | Meaning |
 |-----|---------|
+| `amount`, `amount_value` | The amount requested: formatted, and as a number. |
+| `paid_amount` | The amount actually paid, as a **number** (not formatted). `0` until the request is disbursed. A request disbursed before this field existed also has `0`: it was paid the amount requested. |
+| `amount_change_reason` | Why the amount paid differs from the amount requested, or `null` when it does not. |
 | `can_disburse` | The person may pay petty cash (Accountant, Director, Administrator). With `status` `Requested`, offer **Pay**. |
 | `raised_for_me` | Someone else entered it for me. |
 | `sent_back` | The latest "sent back" reason, or `null`. |
@@ -163,10 +173,9 @@ One request in full, for its record screen.
 
 ## save_request
 
-`POST /api/method/buildsuite_core.api.petty_cash.save_request`
+`POST /api/method/buildsuite_core.api.petty_cash.save_request` (POST only)
 
-Create a petty cash request, or edit one still `Requested`. The desktop's endpoint. Not
-restricted to POST on the server, but it writes: always use POST.
+Create a petty cash request, or edit one still `Requested`. The desktop's endpoint.
 
 **Who:** a new request needs Petty Cash Request create; an edit needs write on it (own requests
 for the site roles). The requester must be linked to an active Employee.
@@ -241,8 +250,8 @@ When there is only one, Field picks it.
 
 `POST /api/method/buildsuite_core.api.petty_cash.disburse` (POST only)
 
-Pay out a request: posts a Journal Entry (debit Petty Cash, credit the chosen account) on the
-day the cash was paid, and the request becomes `Disbursed`.
+Pay out a request: posts a Journal Entry (debit Petty Cash, credit the chosen account) for the
+amount paid, on the day the cash was paid, and the request becomes `Disbursed`.
 
 **Who:** whoever may read the request **and** holds a disburse role (Accountant, Director,
 Administrator, System Manager); else 403 `You are not authorised to disburse petty cash.`
@@ -255,9 +264,12 @@ Administrator, System Manager); else 403 `You are not authorised to disburse pet
 | `paid_from` | string | yes | An account from `list_cash_bank_accounts`. |
 | `disbursement_date` | string | no | `YYYY-MM-DD`, the day the cash was paid; default today. Not in the future, not before the request date. |
 | `reference` | string | no | A cheque or transfer number (up to 140 characters); kept as the Journal Entry's reference. |
+| `paid_amount` | number | no | The amount actually paid, above 0. Default: the amount requested. It may be less or more than the amount requested. |
+| `amount_change_reason` | string | when `paid_amount` differs | Why a different amount was paid (up to 1000 characters kept). Required when `paid_amount` is not the amount requested; ignored otherwise. |
 
 **Reply:** the request in the desktop's shape, now `"status": "Disbursed"`, with `paid_from`,
-`disbursed_by`, `disbursed_on`, `disbursement_date` and `journal_entry` set.
+`paid_amount`, `disbursed_by`, `disbursed_on`, `disbursement_date` and `journal_entry` set, and
+`amount_change_reason` when the amount differs.
 
 **Errors (417 unless noted):**
 
@@ -265,6 +277,8 @@ Administrator, System Manager); else 403 `You are not authorised to disburse pet
 |---------|
 | `Only a Requested petty cash request can be disbursed (this is Disbursed).` |
 | `Select the cash/bank account to pay from.` / `Pick a valid ledger account.` / `Pay from a Bank or Cash account.` |
+| `Amount paid must be greater than zero.` |
+| `Give a reason for paying a different amount than the $ 300.00 requested.` |
 | `Account Cash - XY does not belong to company Harbour Build Ltd.` |
 | `Pay from a bank/cash source, not the Petty Cash account itself.` |
 | `The date the cash was paid cannot be in the future.` / `The cash cannot be paid before it was requested, on 12-12-2026.` |
@@ -449,10 +463,9 @@ The company's expense (P&L) ledger accounts, for a line's account.
 
 ## save_expense
 
-`POST /api/method/buildsuite_core.api.expense_entry.save_expense`
+`POST /api/method/buildsuite_core.api.expense_entry.save_expense` (POST only)
 
-Create or edit a **draft** Expense Entry. The desktop's endpoint. Not restricted to POST on the
-server, but it writes: always use POST.
+Create or edit a **draft** Expense Entry. The desktop's endpoint.
 
 **Who:** anyone with a linked active Employee logs against their own float. An edit needs write
 on the expense (the owner, while a draft, or finance). Paying from a company account and logging
@@ -497,6 +510,7 @@ Then upload each receipt photo with [`upload_file`](01-auth-and-conventions.md#u
 |---------|
 | `A project is required.` / `Add at least one expense line.` |
 | `No active Employee is linked to your user account.` |
+| `Choose the company Bank/Cash account to pay from.` / `The selected account does not belong to Harbour Build Ltd.` (paid from the company) |
 | `Petty Cash account not found for Harbour Build Ltd.` |
 | `Only a draft expense entry can be edited.` |
 | `Row #1: Amount must be greater than zero.` / `Row #1: Both Expense Account and Payment Account are required.` |

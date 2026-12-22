@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 13:00:00",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "document_type",
+  "records_without_project",
+  "enabled",
+  "is_standard"
+ ],
+ "fields": [
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Document Type",
+   "options": "DocType",
+   "reqd": 1,
+   "description": "A document type whose own Project field links to Project."
+  },
+  {
+   "default": "Hidden",
+   "fieldname": "records_without_project",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Records Without a Project",
+   "options": "Hidden\nVisible",
+   "description": "What a user who sees only their projects' documents sees when a record has no project."
+  },
+  {
+   "default": "1",
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enabled"
+  },
+  {
+   "default": "0",
+   "fieldname": "is_standard",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Standard",
+   "read_only": 1,
+   "description": "Shipped with BuildSuite: it can be disabled but not removed."
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-18 13:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "BuildSuite Core",
+ "name": "Project Scope Rule",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

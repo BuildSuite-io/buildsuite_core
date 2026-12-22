@@ -19,6 +19,10 @@ COMPONENTS = {
 	"components/CrewFormFields.vue": "Crew",
 	"components/AttendanceFormFields.vue": "Field Attendance",
 	"components/FieldEmployeeFormFields.vue": "Employee",
+	# How a task's progress is measured, on the task forms (TaskDetailView's Edit, NewTaskView,
+	# TaskFormModal); and the one-line progress done, on the progress entry forms.
+	"components/task/ProgressMeasureFields.vue": "Task",
+	"components/task/ProgressDoneField.vue": "Task Progress Entry",
 }
 # Components that are part of one view's screen (a dialog or card split out of it): their fields are read
 # right after the view's own, as that view's (same DocType, same Screen), so a split leaves the list as it was.

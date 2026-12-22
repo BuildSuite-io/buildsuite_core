@@ -13,7 +13,8 @@ Who typically: Site Engineer, Foreman and HR Manager mark and submit attendance;
 Director and Accountant read it.
 
 Submitting, cancelling and deleting a sheet go through the
-[record action bar](13-record-actions.md) (`doctype` = `Field Attendance`).
+[record action bar](13-record-actions.md) (`doctype` = `Field Attendance`). The desktop's own
+submit, cancel and amend endpoints are listed too, at the end of this page.
 
 ---
 
@@ -368,7 +369,131 @@ when the site has an approval workflow for attendance).
 On submit the server builds the Labour and Overtime registers. For a sheet with more than 25
 workers this runs in the background, and the reply carries a `_server_messages` note:
 "Attendance registers are being created in the background." Cancelling a submitted sheet
-reverses its registers the same way. A cancelled sheet can be corrected on the desktop
-(amend).
+reverses its registers the same way. A cancelled sheet is corrected with
+[amend_field_attendance](#amend_field_attendance): the record action bar has no amend.
 
 The register-clash checks above run again on submit.
+
+---
+
+## submit_field_attendance
+
+`POST /api/method/buildsuite_core.api.field_attendance.submit_field_attendance` (POST only)
+
+Submit a draft sheet. The desktop's endpoint; Field submits through the
+[record action bar](13-record-actions.md) instead. Both run the same document submit.
+
+**Who:** whoever may submit the sheet (Frappe checks it).
+
+**Parameters:** `name` (string, required).
+
+**Reply:** the sheet, as [get_field_attendance](#get_field_attendance).
+
+**Side effects:** as [Submitting a sheet](#submitting-a-sheet).
+
+**Errors:** `Field Attendance is governed by a workflow — use a workflow action.` (417) on a site
+with an approval workflow for attendance; the register clashes above; 403 without submit
+permission.
+
+---
+
+## cancel_field_attendance
+
+`POST /api/method/buildsuite_core.api.field_attendance.cancel_field_attendance` (POST only)
+
+Cancel a submitted sheet. Its register entries are cancelled with it. The desktop's endpoint;
+Field cancels through the record action bar.
+
+**Who:** whoever may cancel the sheet (Frappe checks it).
+
+**Parameters:** `name` (string, required).
+
+**Reply:** the sheet, as [get_field_attendance](#get_field_attendance), with `docstatus` 2.
+
+**Errors:** the same workflow message as `submit_field_attendance` (417); 403 without cancel
+permission.
+
+---
+
+## amend_field_attendance
+
+`POST /api/method/buildsuite_core.api.field_attendance.amend_field_attendance` (POST only)
+
+Make a draft copy of a cancelled sheet, linked to it by `amended_from`. The original stays
+cancelled. Edit the copy with `save_field_attendance`, then submit it.
+
+**Who:** whoever may amend the sheet.
+
+**Parameters:** `name` (string, required): the cancelled sheet.
+
+**Reply:** the new draft, as [get_field_attendance](#get_field_attendance).
+
+**Errors (417 unless noted):** `Only a cancelled sheet can be amended.`, `This sheet is already
+amended.`; 403 without amend permission.
+
+---
+
+## register_total
+
+`GET /api/method/buildsuite_core.api.field_attendance.register_total`
+
+The total of one column over every register row that matches the filters, read with the
+person's permissions. The desktop's register lists use it for their subtitle. Not used by Field.
+
+**Parameters:**
+
+| Name | Type | Required | Notes |
+|------|------|----------|-------|
+| `doctype` | string | yes | `Labour Attendance Register` or `Overtime Attendance Register`. |
+| `field` | string | yes | `daily_wage_calculated` (labour), or `overtime_hours` / `overtime_wage_calculated` (overtime). |
+| `filters` | JSON string | no | A list of Frappe filters, e.g. `"[[\"project\", \"=\", \"PROJ-0042\"]]"`. |
+| `or_filters` | JSON string | no | A list of Frappe filters, any of which may match. |
+
+**Reply:** a number, e.g. `{"message": 1240.5}` (shown here with the envelope).
+
+**Errors:** `Unsupported register total for Labour Attendance Register.overtime_hours` (417) for
+any other doctype or field.
+
+---
+
+## save_field_employee
+
+`POST /api/method/buildsuite_core.api.field_employee.save_field_employee` (POST only)
+
+Create or edit a **field employee**: an Employee marked as a labour worker, the people attendance
+sheets list. The desktop's Field Employee screen uses it. Not used by Field.
+
+**Who:** whoever may create Employees (new) or write them (edit); else 403 `You do not have
+permission to manage field employees.`
+
+**Parameters:**
+
+| Name | Type | Required | Notes |
+|------|------|----------|-------|
+| `name` | string | no | Omit for a new employee. With a name, that field employee is updated. |
+| `employee` | string | no | The employee code, used only when creating. |
+| `first_name` | string | yes | |
+| `last_name` | string | no | |
+| `gender` | string | no | |
+| `date_of_birth` | string | no | `YYYY-MM-DD`. |
+| `date_of_joining` | string | no | `YYYY-MM-DD`. |
+| `status` | string | no | Default `Active` for a new employee; left out on an edit, the saved value stays. |
+| `company` | string | no | Default the default company. |
+| `custom_trade` | string | no | The worker's trade. |
+| `custom_contractor` | string | no | The labour contractor; empty means engaged directly. |
+| `cell_number` | string | no | |
+| `custom_wage` | number | no | The day wage. Left out, the saved value stays. |
+| `custom_wage_for_overtime` | number | no | The overtime rate. Left out, the saved value stays. |
+| `allocated_projects` | JSON string | no | `[{"project": "PROJ-0042"}]`: the projects the worker is on (their roster). Replaces the list; left out, it stays. |
+| `custom_fields` | JSON string | no | `{fieldname: value}` for custom fields an installed app adds. |
+
+Fields other than `status`, the two wages and `allocated_projects` are set from what is sent, so
+on an edit send back the saved values.
+
+**Reply:** `{"name": "HR-EMP-00021"}`
+
+**Side effects:** creates or updates the Employee as a labour worker. A new one gets the
+Employment Type `Labour` (created if missing), so the attendance roster offers it.
+
+**Errors (417 unless noted):** `First name is required.`, `Field employee HR-EMP-00021 no longer
+exists.`, `HR-EMP-00012 is not a field employee.`; 403 as above.

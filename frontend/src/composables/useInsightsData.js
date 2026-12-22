@@ -4,9 +4,9 @@
 // canRead), so the surface never asks for data the role can't see. Browser-side
 // crunching: the engine runs over these arrays in memory (pageLength 0 = all rows).
 //
-// LINE-level datasets (receipts / consumption / expenses / attendance) fetch the
-// child DocType directly (child rows carry `parent`) plus their header, then join
-// by parent name in `ctx` so the engine sees one flat row per line.
+// LINE-level datasets (receipts / consumption / expenses / attendance) come from
+// buildsuite_core.api.insights.line_dataset, which reads the header and its child
+// rows on the server under the user's read permission and returns one flat row per line.
 import { computed, ref } from "vue";
 
 import { frappeRequest } from "frappe-ui-frappe-request";
@@ -100,7 +100,8 @@ export function useInsightsData() {
 			"subcontractor_name",
 			"date",
 			"status",
-			"gross",
+			// A bill's Gross is permission level 1 (not the Site Engineer's), as a work order's value.
+			...(canReadLevel("subcontractorBill", 1) ? ["gross"] : []),
 		],
 		filters: { docstatus: ["<", 2] },
 		pageLength: 0,

@@ -12,6 +12,7 @@ from frappe import _
 from frappe.utils import flt, nowdate
 
 from buildsuite_core.utils.payment import check_can_adjust_advance, check_can_record_advance
+from buildsuite_core.utils.payment_review import post_or_review, review_response
 from buildsuite_core.utils.project import default_company
 
 PI = "Purchase Invoice"
@@ -362,7 +363,8 @@ def get_bill(name: str):
 def list_payables(company: str | None = None):
 	"""Unified Bills list: direct supplier Purchase Invoices + submitted Subcontractor Bills.
 	A subcontractor bill's own generated PI (which carries `subcontractor_bill`) is excluded so
-	it isn't counted twice."""
+	it isn't counted twice. Read as the user (frappe.get_list): each kind only when they may read
+	it, and only the records their projects' scope shows them."""
 	from buildsuite_core.utils.project import company_scope
 
 	company = company or company_scope()  # None when awareness off → all companies
@@ -375,7 +377,7 @@ def list_payables(company: str | None = None):
 		pi_filters["company"] = company
 	if has_link:
 		pi_filters["subcontractor_bill"] = ["in", ["", None]]
-	for pi in frappe.get_all(
+	for pi in _read_as_user(
 		PI,
 		filters=pi_filters,
 		fields=[
@@ -420,7 +422,7 @@ def list_payables(company: str | None = None):
 	sb_filters = {"docstatus": 1}
 	if company:
 		sb_filters["company"] = company
-	for sb in frappe.get_all(
+	for sb in _read_as_user(
 		"Subcontractor Bill",
 		filters=sb_filters,
 		fields=[
@@ -429,6 +431,7 @@ def list_payables(company: str | None = None):
 			"company",
 			"project",
 			"date",
+			"bill_type",
 			"net_payable",
 			"retention_amount",
 			"purchase_invoice",
@@ -467,6 +470,7 @@ def list_payables(company: str | None = None):
 				"outstanding": outstanding,
 				"base_outstanding": _base_outstanding(grand, outstanding, base_grand),
 				"retention": flt(sb.retention_amount),
+				"bill_type": sb.bill_type,
 				"docstatus": 1,
 				"status": _pay_status(1, grand, outstanding),
 			}
@@ -474,6 +478,13 @@ def list_payables(company: str | None = None):
 
 	rows.sort(key=lambda r: (r["date"] or ""), reverse=True)
 	return rows
+
+
+def _read_as_user(doctype, **kwargs):
+	"""frappe.get_list for every matching row, or nothing when the user may not read `doctype`."""
+	if not frappe.has_permission(doctype, "read"):
+		return []
+	return frappe.get_list(doctype, limit_page_length=0, **kwargs)
 
 
 def _pay_status(docstatus, grand, outstanding):
@@ -492,28 +503,22 @@ def _pay_status(docstatus, grand, outstanding):
 def payables_summary(company: str | None = None):
 	"""Header totals for the Bills panel (matches the prototype): outstanding Payable,
 	Retention held (withheld on non-final subcontractor bills), and supplier Advances paid."""
-	from frappe.query_builder.functions import Coalesce, Sum
-
 	from buildsuite_core.api.invoice import _unallocated_advances
 	from buildsuite_core.utils.project import company_scope
 
 	company = company or company_scope()  # None when awareness off → all companies
 	# Sum in COMPANY currency (base_outstanding) — bills may be in different currencies, so the
 	# raw outstanding figures can't be added directly.
-	total = sum(flt(r["base_outstanding"]) for r in list_payables(company))
-	sb = frappe.qb.DocType("Subcontractor Bill")
-	query = (
-		frappe.qb.from_(sb)
-		.select(Coalesce(Sum(sb.retention_amount), 0))
-		.where((sb.docstatus == 1) & (sb.bill_type != "Final"))
+	rows = list_payables(company)
+	total = sum(flt(r["base_outstanding"]) for r in rows)
+	# Retention held on the non-final subcontractor bills the user may see (the same rows).
+	retention = sum(
+		flt(r["retention"]) for r in rows if r["kind"] == "subcontractor" and r.get("bill_type") != "Final"
 	)
-	if company:
-		query = query.where(sb.company == company)
-	retention = query.run()
 	advances = _unallocated_advances("Pay", "Supplier", company)
 	return {
 		"outstanding": total,
-		"retention": flt(retention[0][0]) if retention else 0,
+		"retention": retention,
 		"advances": advances,
 	}
 
@@ -885,7 +890,8 @@ def record_payment(
 	pay_from: str | None = None,
 	reference_no: str | None = None,
 ):
-	"""Create + submit a Payment Entry paying the bill FROM a Bank/Cash account."""
+	"""Create + submit a Payment Entry paying the bill FROM a Bank/Cash account.
+	While the payment approval flow is on it waits in review instead (utils.payment_review)."""
 	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 
 	pi = frappe.get_doc(PI, name)
@@ -913,9 +919,8 @@ def record_payment(
 	pe.reference_no = reference_no or "Payment"
 	pe.reference_date = date or nowdate()
 	pe.flags.ignore_permissions = True
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name, "payment": _payment_summary(name)}
+	in_review = post_or_review(pe)
+	return {"payment_entry": pe.name, "payment": _payment_summary(name), **review_response(in_review)}
 
 
 @frappe.whitelist()
@@ -961,7 +966,8 @@ def record_advance(
 	reference_no: str | None = None,
 ):
 	"""Pay a supplier an advance BEFORE (or without) a bill — a submitted on-account Payment
-	Entry whose full amount stays unallocated until a later bill draws it down."""
+	Entry whose full amount stays unallocated until a later bill draws it down. While the payment
+	approval flow is on it waits in review first (utils.payment_review)."""
 	from erpnext.accounts.party import get_party_account
 
 	if not supplier:
@@ -998,9 +1004,8 @@ def record_advance(
 		pe.reference_date = date or nowdate()
 	pe.custom_is_bs_advance = 1  # durable marker — a fully-consumed advance must never read as a payment
 	pe.set_missing_values()
-	pe.insert()
-	pe.submit()
-	return {"payment_entry": pe.name}
+	in_review = post_or_review(pe)
+	return {"payment_entry": pe.name, **review_response(in_review)}
 
 
 # --------------------------------------------------------------------------- #

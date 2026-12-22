@@ -119,10 +119,12 @@ received, still-to-come and still-receivable quantity. Delivery facts only, no p
 ### The over-receipt rule
 
 A line may receive at most `qty × (100 + allowance) / 100 − received_qty`, where the allowance
-(percent) is the Item's own "Over Receipt/Delivery Allowance", else Stock Settings'. A person who
-holds the role Stock Settings names in "Role Allowed to Over Deliver/Receive" has no limit
-(`receivable: null`). A line already fully received cannot be received again (ERPNext leaves it
-out of a new receipt).
+(percent) is the Item's own "Over Receipt/Delivery Allowance", else Stock Settings'. This is
+ERPNext's own rule, so it limits only a stock item ordered with a quantity: a non-stock item, or
+a line with no ordered quantity, has no limit (`receivable: null`). A person who holds the role
+Stock Settings names in "Role Allowed to Over Deliver/Receive" has no limit either. A line
+already fully received cannot be received again (`receivable: 0`; ERPNext leaves it out of a new
+receipt).
 
 **Errors (417 unless noted):** `PUR-ORD-2026-00045 is not an order awaiting delivery.` (not
 submitted); 403 `Not permitted to receive against PUR-ORD-2026-00045` (no read on its project);
@@ -134,13 +136,12 @@ submitted); 403 `Not permitted to receive against PUR-ORD-2026-00045` (no read o
 
 ## confirm_delivery
 
-`POST /api/method/buildsuite_core.api.field_deliveries.confirm_delivery`
+`POST /api/method/buildsuite_core.api.field_deliveries.confirm_delivery` (POST only)
 
 Create a **draft** Purchase Receipt against the order with the quantities received, built the
 same way as the desktop's receipt (ERPNext's order-to-receipt mapping, then the received
 quantities, the project's store as warehouse). Posting it is a separate call, so photos can be
-attached first and a failed posting keeps the draft. Not restricted to POST on the server, but
-it writes: always use POST.
+attached first and a failed posting keeps the draft.
 
 **Who:** whoever may create Purchase Receipts and read the order and its project.
 
@@ -199,10 +200,10 @@ Then:
 
 ## submit_purchase_receipt
 
-`POST /api/method/buildsuite_core.api.procurement_docs.submit_purchase_receipt`
+`POST /api/method/buildsuite_core.api.procurement_docs.submit_purchase_receipt` (POST only)
 
 Post (submit) a draft Purchase Receipt: the stock moves into the store and the order's received
-quantities update. Not restricted to POST on the server, but it writes: always use POST.
+quantities update.
 
 **Who:** whoever may submit the receipt. Refused when a site has an approval workflow for
 Purchase Receipt (`Purchase Receipt is governed by a workflow — use a workflow action.`): then
@@ -270,7 +271,7 @@ Not paged: at most 10 rows.
 
 | Name | Type | Required | Notes |
 |------|------|----------|-------|
-| `doctype` | string | yes | `Supplier` or `Item`. Anything else: 403 "Not allowed." |
+| `doctype` | string | yes | `Supplier` or `Item`. Anything else: 403 "Not allowed." Without select or read on it: 403 `Not permitted to read Supplier`. |
 | `txt` | string | no | Matches the ID or name (supplier name / item name). Empty: the first 10 A to Z. |
 
 Only enabled records; for items, not templates (items with variants).
@@ -297,12 +298,11 @@ For `doctype=Item`, each row also has `uom` (the item's stock unit) and `whole_n
 
 ## capture_unmatched_delivery
 
-`POST /api/method/buildsuite_core.api.field_deliveries.capture_unmatched_delivery`
+`POST /api/method/buildsuite_core.api.field_deliveries.capture_unmatched_delivery` (POST only)
 
 Something arrived on site with no purchase order: create a **draft** Purchase Receipt on the
 project (company from the project, the project's store as warehouse), with a remark for the
 office, who link or raise the paperwork and post it. Nothing is posted to stock from the phone.
-Not restricted to POST on the server, but it writes: always use POST.
 
 **Who:** whoever may create Purchase Receipts and read the project.
 

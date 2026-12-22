@@ -209,6 +209,14 @@ for _doctype in _project_scope.SCOPED_DOCTYPES:
 	)
 	has_permission[_doctype] = _with_hook(has_permission.get(_doctype), _project_scope.HAS_PERMISSION_HOOK)
 
+# Site rules (Project Scope Settings, Desk): any other doctype with its own `project` field, scoped
+# by an admin without a code change. One wildcard hook each, returning at once for a doctype with no
+# rule (project_scope.site_rule_query_conditions / site_rule_has_permission).
+permission_query_conditions["*"] = _with_hook(
+	permission_query_conditions.get("*"), _project_scope.SITE_RULE_QUERY_HOOK
+)
+has_permission["*"] = _with_hook(has_permission.get("*"), _project_scope.SITE_RULE_HAS_PERMISSION_HOOK)
+
 # Extend (not replace) three controllers, Frappe v16's extend_doctype_class: the class is mixed in
 # ahead of the doctype's controller, so ERPNext's and other apps' (hrms overrides Project and
 # Employee) still apply and upstream fixes keep reaching them. Project: its record name honours the
@@ -290,12 +298,19 @@ doc_events = {
 	"Report": {"validate": "buildsuite_core.report_access.validate_report_roles"},
 	# Reference No is optional in BuildSuite (SPA + mobile); default it for a bank Payment
 	# Entry so no path (advance / receipt / bill payment) hits ERPNext's mandatory check.
-	"Payment Entry": {"before_validate": "buildsuite_core.utils.payment.default_bank_reference"},
+	# While the payment approval flow is on (an active Workflow on Payment Entry), a payment is
+	# posted only by its workflow step, and money in review is held back (utils.payment_review).
+	"Payment Entry": {
+		"before_validate": "buildsuite_core.utils.payment.default_bank_reference",
+		"validate": "buildsuite_core.utils.payment_review.hold_back_in_review",
+		"before_submit": "buildsuite_core.utils.payment_review.guard_submit",
+	},
 	# ERPNext stamps the global default company; BuildSuite resolves the working one (which
 	# follows the topbar switcher), and the print's letter head is picked from it.
 	# A lead's status follows its quotations — drafts included (see utils.lead).
 	"Quotation": {
 		"before_insert": "buildsuite_core.utils.quotation.set_company",
+		"before_validate": "buildsuite_core.utils.quotation.require_party_and_lines",
 		"validate": "buildsuite_core.utils.quotation.clear_milestone_timing",
 		"after_insert": "buildsuite_core.utils.lead.sync_quotation_leads",
 		"on_update": "buildsuite_core.utils.lead.sync_quotation_leads",
@@ -357,6 +372,8 @@ doc_events = {
 			"buildsuite_core.api.schedule.validate_task_dependencies",
 			"buildsuite_core.api.schedule.normalize_milestone_task",
 			"buildsuite_core.utils.date_bounds.validate_task_dates",
+			# Before the status sync: a corrected total can move the task's progress and status.
+			"buildsuite_core.utils.progress_measure.validate_task_measure",
 			"buildsuite_core.utils.task.update_task_status",
 			# Last: a task can't start while a Finish-to-Start predecessor is open.
 			"buildsuite_core.utils.task.enforce_predecessor_gate",
