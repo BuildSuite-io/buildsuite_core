@@ -23,6 +23,7 @@ from buildsuite_core.utils.subcon_manpower import (
 	entry_issues,
 	r2,
 	row_man_days,
+	value_issues,
 )
 
 
@@ -41,6 +42,9 @@ class SubcontractorManpowerEntry(Document):
 		self._validate_work_order_matches()
 		self._normalise_rows()
 		self._compute()
+		values = value_issues(self, today=nowdate())
+		if values:
+			frappe.throw("<br>".join(values), title=_("This entry can't be saved yet"))
 
 	def before_submit(self):
 		self._require_own_or_manager()
