@@ -375,7 +375,6 @@ SHORTCUTS = {
 	],
 	"estimation": [
 		{"label": "BOQ", "icon": "chart-bar", "route": "/boq", "sort": 1},
-		{"label": "Leads", "icon": "users", "route": "/leads", "sort": 2},
 		{
 			"label": "Rate Master",
 			"icon": "tag",
