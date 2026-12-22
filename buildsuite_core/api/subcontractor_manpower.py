@@ -623,19 +623,27 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 	names = [w.name for w in wos]
 	period_log = manpower_log(work_orders=names, from_date=from_date, to_date=to_date)
 	to_date_log = manpower_log(work_orders=names, to_date=to_date)
-	bills = frappe.get_all(
-		BILL,
-		filters={"work_order": ["in", names or [""]], "docstatus": ["<", 2], "date": ["<=", up_to]},
-		fields=[
-			"name",
-			"work_order",
-			"docstatus",
-			"gross",
-			"net_payable",
-			"retention_amount",
-			"purchase_invoice",
-		],
-	)
+	# A bill counts toward the period by the days it covers (manpower_to), not its bill date; a bill
+	# with no covered days (raised by hand) counts by its date.
+	bills = [
+		b
+		for b in frappe.get_all(
+			BILL,
+			filters={"work_order": ["in", names or [""]], "docstatus": ["<", 2]},
+			fields=[
+				"name",
+				"work_order",
+				"docstatus",
+				"gross",
+				"net_payable",
+				"retention_amount",
+				"purchase_invoice",
+				"date",
+				"manpower_to",
+			],
+		)
+		if str(b.manpower_to or b.date) <= up_to
+	]
 	bill_lines = frappe.get_all(
 		"Subcontractor Bill Line",
 		filters={"parent": ["in", [b.name for b in bills] or [""]], "parenttype": BILL},
@@ -743,7 +751,15 @@ def _work_orders_in_scope(project=None, subcontractor=None, work_order=None):
 	wos = frappe.get_all(
 		WORK_ORDER,
 		filters=filters,
-		fields=["name", "subcontractor", "subcontractor_name", "project", "billing_basis", "docstatus"],
+		fields=[
+			"name",
+			"subcontractor",
+			"subcontractor_name",
+			"project",
+			"billing_basis",
+			"delivery_type",
+			"docstatus",
+		],
 	)
 	return [w for w in wos if w.name in with_log or is_man_day(w)]
 
@@ -1019,6 +1035,7 @@ def bill_dialog_context(project: str | None = None, subcontractor: str | None = 
 				"subcontractor_name": w.subcontractor_name,
 				"project": w.project,
 				"basis": billing_basis(w),
+				"delivery_type": w.delivery_type,
 			}
 			for w in wos
 		],

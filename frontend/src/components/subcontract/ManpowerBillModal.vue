@@ -68,7 +68,11 @@ const notManDay = computed(() => !!d.wo && ctx.value.basis && ctx.value.basis !=
 
 async function loadWos() {
 	try {
-		wos.value = (await getBillDialogContext(d.project, null)).work_orders;
+		// A bill from manpower is for Man-day work orders of the Labour-only type; the rest are billed from
+		// measurement.
+		wos.value = (await getBillDialogContext(d.project, null)).work_orders.filter(
+			(w) => w.basis === "Man-day" && w.delivery_type === "Labour-only"
+		);
 	} catch (err) {
 		wos.value = [];
 		error.value = err.message;
