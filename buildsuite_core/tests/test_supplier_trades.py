@@ -71,6 +71,35 @@ class TestSupplierTrades(BuildSuiteTestCase):
 		self.assertEqual(by_name[b], [self.trade_a, self.trade_b])
 		self.assertEqual(by_name[c], [])
 
+	def test_trade_map_carries_primary_contact(self):
+		name = api.create_supplier(
+			f"Contact Co {self._n}",
+			contact_person="Iqbal Ahmed",
+			email="iqbal@sand.example",
+			trades=[self.trade_a],
+		)["name"]
+		row = next(r for r in api.supplier_trade_map() if r["name"] == name)
+		self.assertEqual(row["contact_person"], "Iqbal Ahmed")
+		self.assertEqual(row["email_id"], "iqbal@sand.example")
+
+	def test_create_trade_adds_an_enabled_trade(self):
+		name = f"Glazing {self._n}"
+		self.assertEqual(api.create_construction_trade(name), {"name": name})
+		self.assertIn(name, api.list_construction_trades())
+
+	def test_create_trade_returns_an_existing_trade(self):
+		self.assertEqual(api.create_construction_trade(self.trade_a), {"name": self.trade_a})
+
+	def test_create_trade_refuses_a_blank_name(self):
+		with self.assertRaises(frappe.ValidationError):
+			api.create_construction_trade("   ")
+
+	def test_create_trade_refuses_a_switched_off_trade(self):
+		off = self._trade("Retired")
+		frappe.db.set_value("Construction Trade", off, "enabled", 0)
+		with self.assertRaises(frappe.ValidationError):
+			api.create_construction_trade(off)
+
 	def test_list_offers_only_enabled_trades(self):
 		off = self._trade("Retired")
 		frappe.db.set_value("Construction Trade", off, "enabled", 0)
