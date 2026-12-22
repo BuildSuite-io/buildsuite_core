@@ -97,21 +97,29 @@ class TestSubcontractorManpower(BuildSuiteTestCase):
 
 	def test_submit_refuses_a_bad_count(self):
 		wo = self._work_order()
-		future = self._entry(wo, add_days(nowdate(), 2), self._masons(wo, 3), submit=False)
-		self.assertRaises(frappe.ValidationError, future.submit)
+		# The date and overtime rules are checked on every save, so a draft is refused too.
+		self.assertRaises(
+			frappe.ValidationError,
+			self._entry,
+			wo,
+			add_days(nowdate(), 2),
+			self._masons(wo, 3),
+			submit=False,
+		)
 
 		no_line = self._entry(
 			wo, add_days(nowdate(), -1), [{"trade": "Mason", "headcount": 2, "billable": 1}], submit=False
 		)
 		self.assertRaises(frappe.ValidationError, no_line.submit)
 
-		too_much_ot = self._entry(
+		self.assertRaises(
+			frappe.ValidationError,
+			self._entry,
 			wo,
 			add_days(nowdate(), -1),
 			[{"trade": "Mason", "headcount": 1, "overtime_hours": 13}],
 			submit=False,
 		)
-		self.assertRaises(frappe.ValidationError, too_much_ot.submit)
 
 	def test_one_submitted_entry_per_subcontractor_day_and_shift(self):
 		wo = self._work_order()

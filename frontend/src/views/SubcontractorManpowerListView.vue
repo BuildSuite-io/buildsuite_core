@@ -139,6 +139,9 @@ const STATUS = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
 						v-model="projectFilter"
 						class="!w-52"
 						doctype="Project"
+						label-field="project_name"
+						value-field="name"
+						:search-fields="['project_name', 'name']"
 						:placeholder="__('All projects')"
 						allow-clear
 					/>

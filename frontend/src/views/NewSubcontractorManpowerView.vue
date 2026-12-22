@@ -29,7 +29,6 @@ import {
 	submitManpowerEntry,
 } from "@/data/subcontractorManpowerApi";
 import {
-	SHIFTS,
 	blankRow,
 	costCodeFromRow,
 	costCodeToRow,
@@ -48,7 +47,7 @@ const router = useRouter();
 const { canCreate } = usePermissions();
 
 const isEdit = computed(() => !!props.id);
-const ctx = ref({ projects: [], work_orders: [], trades: [], today: "" });
+const ctx = ref({ projects: [], work_orders: [], trades: [], shifts: [], today: "" });
 const loading = ref(true);
 const saving = ref(false);
 const errors = ref([]);
@@ -58,7 +57,7 @@ const form = ref({
 	subcontractor: "",
 	work_order: "",
 	date: "",
-	shift: "Day",
+	shift: "",
 	remarks: "",
 	rows: [],
 });
@@ -249,6 +248,7 @@ onMounted(async () => {
 			form.value.project = start?.project || q.project || "";
 			form.value.subcontractor = start?.subcontractor || "";
 			form.value.work_order = start?.name || "";
+			form.value.shift = ctx.value.shifts?.[0] || "";
 			form.value.rows = defaultRowsForWorkOrder(start);
 		}
 	} catch (err) {
@@ -336,7 +336,7 @@ const breadcrumbs = computed(() => [
 						:search-placeholder="__('Search…')"
 					/>
 				</DeskField>
-				<DeskField :label="__('Work order')" required>
+				<DeskField :label="__('Work order')">
 					<DeskSearchableSelect
 						v-model="form.work_order"
 						:options="woOptions"
@@ -349,7 +349,7 @@ const breadcrumbs = computed(() => [
 				</DeskField>
 				<DeskField :label="__('Shift')">
 					<DeskSelect v-model="form.shift">
-						<option v-for="s in SHIFTS" :key="s" :value="s">{{ __(s) }}</option>
+						<option v-for="s in ctx.shifts || []" :key="s" :value="s">{{ s }}</option>
 					</DeskSelect>
 				</DeskField>
 				<DeskField
@@ -376,6 +376,7 @@ const breadcrumbs = computed(() => [
 							{{ __("Same as {0}", [fmtDate(last.date)]) }}
 						</button>
 						<button
+							v-if="form.project"
 							type="button"
 							class="text-xs text-brand-700 hover:underline"
 							@click="addRow"
@@ -485,12 +486,18 @@ const breadcrumbs = computed(() => [
 									<span v-else class="text-ink-300">{{ __("info only") }}</span>
 								</td>
 								<td class="px-3 py-1">
-									<CostCodePicker
-										:model-value="costCodeFromRow(r)"
-										:project-id="form.project"
-										:placeholder="__('Pick code…')"
-										@update:model-value="(cc) => setCostCode(r, cc)"
-									/>
+									<!-- Cost code is set only on a billable row: until Billable is ticked it is read-only. -->
+									<div
+										:class="r.billable ? '' : 'opacity-50 pointer-events-none'"
+										:aria-disabled="!r.billable"
+									>
+										<CostCodePicker
+											:model-value="costCodeFromRow(r)"
+											:project-id="form.project"
+											:placeholder="__('Pick code…')"
+											@update:model-value="(cc) => setCostCode(r, cc)"
+										/>
+									</div>
 								</td>
 								<td class="px-3 py-1 text-end tabular-nums text-ink-900">
 									{{ fmtQty(rowManDays(r, fullDay)) }}

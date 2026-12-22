@@ -385,7 +385,7 @@ def get_subcontractor_day(
 	orders, so it is worked out whole and paged in Python; lines are read only for the page's rows."""
 	from buildsuite_core.api.subcontractor_manpower import manpower_trade_suggestions, wo_lines_for_user
 	from buildsuite_core.permissions.work_order import can_read_rates
-	from buildsuite_core.utils.subcon_manpower import ENTRY, SHIFTS, WORK_ORDER, billing_basis
+	from buildsuite_core.utils.subcon_manpower import ENTRY, WORK_ORDER, billing_basis, shift_names
 
 	# Readers who may not record (the office) see the day read-only (can_record false).
 	_require(ENTRY, "read")
@@ -427,6 +427,7 @@ def get_subcontractor_day(
 
 	# Which shifts are taken today is the rule's, whoever filed them; which entries are listed
 	# is what the person may read.
+	shifts = shift_names()
 	taken = {}
 	for e in frappe.get_all(
 		ENTRY,
@@ -499,7 +500,7 @@ def get_subcontractor_day(
 			"done": s in done,
 			"headcount": headcount.get(s, 0),
 			"entries": entries.get(s, []),
-			"free_shifts": [sh for sh in SHIFTS if sh not in taken.get(s, set())],
+			"free_shifts": [sh for sh in shifts if sh not in taken.get(s, set())],
 			"work_orders": by_sub.get(s, []),
 		}
 		for s in on_page
