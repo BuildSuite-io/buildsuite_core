@@ -27,7 +27,6 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
-import DeskSelect from "@/components/desk/DeskSelect.vue";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import ItemFormModal from "@/components/ItemFormModal.vue";
 import PartyFormModal from "@/views/finance/PartyFormModal.vue";
@@ -79,19 +78,64 @@ const saving = ref(false);
 // initialises with that body rather than reporting it as an edit and dropping the template link.
 const editorKey = ref(0);
 
-// ---- suppliers: picked from the master; contact + email are copied in and stay editable ----
-const supplierPick = ref("");
-// Picking a trade narrows the supplier picker to the suppliers that sell it.
+// ---- suppliers: ticked from the master list; contact + email are copied in and stay editable ----
 const supplierTrades = useSupplierTrades();
 onMounted(() => supplierTrades.load().catch(() => {}));
-const supplierFilters = computed(() => [
-	...(form.value.suppliers.length
-		? [["name", "not in", form.value.suppliers.map((s) => s.supplier)]]
-		: []),
-	...supplierTrades.supplierFilter.value,
-]);
+// The checkbox list: filter by one or more trades and by a search over name and trade.
+const pickTrades = ref([]);
+const pickSearch = ref("");
+const tradesOpen = ref(false);
+const shownSuppliers = computed(() => {
+	const q = pickSearch.value.trim().toLowerCase();
+	return supplierTrades.suppliers.value.filter(
+		(r) =>
+			(!pickTrades.value.length || r.trades.some((t) => pickTrades.value.includes(t))) &&
+			(!q || [r.supplier_name, r.name, ...r.trades].join(" ").toLowerCase().includes(q))
+	);
+});
+const tradeLabel = computed(() => {
+	const n = pickTrades.value.length;
+	if (!n) return __("All trades");
+	return n === 1 ? pickTrades.value[0] : __("{0} trades", [n]);
+});
+function toggleTrade(trade) {
+	pickTrades.value = pickTrades.value.includes(trade)
+		? pickTrades.value.filter((t) => t !== trade)
+		: [...pickTrades.value, trade];
+}
+function isAdded(name) {
+	return form.value.suppliers.some((s) => s.supplier === name);
+}
+function addSupplierFromRow(r) {
+	if (isAdded(r.name)) return;
+	form.value.suppliers.push({
+		supplier: r.name,
+		supplier_name: r.supplier_name || r.name,
+		contact_person: r.contact_person || "",
+		email_id: r.email_id || "",
+	});
+	delete errors.value.suppliers;
+}
+function toggleSupplier(r) {
+	if (isAdded(r.name)) {
+		form.value.suppliers = form.value.suppliers.filter((s) => s.supplier !== r.name);
+	} else {
+		addSupplierFromRow(r);
+	}
+}
+// "Select all" ticks every supplier shown; once they all are, it clears them.
+const allShownAdded = computed(
+	() => shownSuppliers.value.length > 0 && shownSuppliers.value.every((r) => isAdded(r.name))
+);
+function selectAllShown() {
+	if (allShownAdded.value) {
+		const hide = new Set(shownSuppliers.value.map((r) => r.name));
+		form.value.suppliers = form.value.suppliers.filter((s) => !hide.has(s.supplier));
+		return;
+	}
+	shownSuppliers.value.forEach(addSupplierFromRow);
+}
 async function addSupplierRow(supplier) {
-	supplierPick.value = "";
 	if (!supplier || form.value.suppliers.some((s) => s.supplier === supplier)) return;
 	try {
 		const c = await getSupplierContact(supplier);
@@ -124,7 +168,7 @@ async function onSupplierSave(payload) {
 	try {
 		const res = await addSupplier(payload);
 		supplierModalOpen.value = false;
-		supplierTrades.load().catch(() => {});
+		await supplierTrades.load().catch(() => {});
 		await addSupplierRow(res.name);
 	} catch (err) {
 		supplierModalError.value = err.message || __("Could not create the supplier.");
@@ -481,36 +525,126 @@ const saveLabel = computed(() =>
 						</tbody>
 					</table>
 				</div>
-				<div class="mt-2 flex flex-wrap items-center gap-2">
-					<DeskSelect
-						v-model="supplierTrades.selectedTrade.value"
-						class="w-56"
-						data-test="rfq-trade-filter"
-					>
-						<option value="">{{ __("All trades") }}</option>
-						<option
-							v-for="o in supplierTrades.tradeOptions.value"
-							:key="o.trade"
-							:value="o.trade"
-						>
-							{{ o.trade }} ({{ o.count }})
-						</option>
-					</DeskSelect>
-					<div class="max-w-sm flex-1 min-w-[14rem]">
-						<DeskLinkPicker
-							:model-value="supplierPick"
-							doctype="Supplier"
-							label-field="supplier_name"
-							value-field="name"
-							:search-fields="['supplier_name', 'name']"
-							:filters="supplierFilters"
-							:placeholder="__('+ Add supplier…')"
-							:allow-create="canCreate('supplier')"
-							:create-label="__('supplier')"
-							data-test="rfq-add-supplier"
-							@update:model-value="addSupplierRow"
-							@create="openSupplierCreate"
+				<p class="text-[11px] text-ink-500 mt-3 mb-2">
+					{{
+						__(
+							"Pick a trade and tick the suppliers to ask. Select all asks every supplier shown."
+						)
+					}}
+				</p>
+				<div
+					class="bg-white border border-ink-200 rounded-lg"
+					data-test="rfq-supplier-picker"
+				>
+					<div class="flex flex-wrap items-center gap-2 p-2 border-b border-ink-100">
+						<div class="relative w-56">
+							<button
+								type="button"
+								class="w-full flex items-center justify-between gap-2 bg-white border border-ink-200 rounded px-2.5 py-1.5 text-xs text-ink-800 hover:border-ink-300"
+								data-test="rfq-trade-filter"
+								@click="tradesOpen = !tradesOpen"
+							>
+								<span class="truncate">{{ tradeLabel }}</span>
+								<span class="text-ink-400">▾</span>
+							</button>
+							<template v-if="tradesOpen">
+								<div class="fixed inset-0 z-10" @click="tradesOpen = false"></div>
+								<div
+									class="absolute z-20 mt-1 w-64 max-h-72 overflow-auto bg-white border border-ink-200 rounded-md shadow-lg p-1"
+								>
+									<button
+										v-if="pickTrades.length"
+										type="button"
+										class="w-full text-start px-2 py-1.5 text-xs text-brand-700 hover:bg-ink-50 rounded"
+										@click="pickTrades = []"
+									>
+										{{ __("Clear trades") }}
+									</button>
+									<label
+										v-for="o in supplierTrades.tradeOptions.value"
+										:key="o.trade"
+										class="flex items-center gap-2 px-2 py-1.5 text-xs hover:bg-ink-50 rounded cursor-pointer"
+									>
+										<input
+											type="checkbox"
+											class="rounded border-ink-300"
+											:checked="pickTrades.includes(o.trade)"
+											@change="toggleTrade(o.trade)"
+										/>
+										<span class="flex-1 text-ink-800">{{ o.trade }}</span>
+										<span class="text-ink-400 tabular-nums">{{
+											o.count
+										}}</span>
+									</label>
+								</div>
+							</template>
+						</div>
+						<input
+							v-model="pickSearch"
+							class="flex-1 min-w-[14rem] bg-white border border-ink-200 rounded px-2.5 py-1.5 text-xs focus:outline-none focus:border-brand-500"
+							:placeholder="__('Search supplier name or trade…')"
 						/>
+						<button
+							v-if="shownSuppliers.length"
+							type="button"
+							class="text-xs font-medium text-brand-700 hover:underline whitespace-nowrap"
+							data-test="rfq-select-all"
+							@click="selectAllShown"
+						>
+							{{
+								allShownAdded
+									? __("Clear {0} shown", [shownSuppliers.length])
+									: __("Select all {0}", [shownSuppliers.length])
+							}}
+						</button>
+						<button
+							v-if="canCreate('supplier')"
+							type="button"
+							class="text-xs text-brand-700 hover:underline whitespace-nowrap"
+							data-test="rfq-new-supplier"
+							@click="openSupplierCreate('')"
+						>
+							+ {{ __("New supplier") }}
+						</button>
+					</div>
+					<ul class="max-h-72 overflow-auto divide-y divide-ink-100">
+						<li
+							v-for="r in shownSuppliers"
+							:key="r.name"
+							class="flex items-center gap-3 px-3 py-2 hover:bg-ink-50 cursor-pointer"
+							data-test="rfq-supplier-option"
+							@click="toggleSupplier(r)"
+						>
+							<input
+								type="checkbox"
+								class="rounded border-ink-300 pointer-events-none"
+								:checked="isAdded(r.name)"
+								tabindex="-1"
+							/>
+							<div class="flex-1 min-w-0">
+								<div class="text-xs font-medium text-ink-900 truncate">
+									{{ r.supplier_name || r.name }}
+								</div>
+								<div
+									v-if="r.trades.length"
+									class="text-[11px] text-ink-500 truncate"
+								>
+									{{ r.trades.join(" · ") }}
+								</div>
+							</div>
+							<div class="text-[11px] text-ink-500 truncate max-w-[14rem]">
+								{{ r.email_id }}
+							</div>
+						</li>
+						<li
+							v-if="!shownSuppliers.length"
+							class="px-3 py-4 text-xs text-ink-400 italic text-center"
+						>
+							{{ __("No suppliers match.") }}
+						</li>
+					</ul>
+					<div class="px-3 py-2 border-t border-ink-100 text-[11px] text-ink-500">
+						{{ __("{0} supplier(s) on this request", [form.suppliers.length]) }}
 					</div>
 				</div>
 				<p v-if="errors.suppliers" class="text-xs text-danger-700 mt-1">

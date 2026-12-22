@@ -71,6 +71,17 @@ class TestSupplierTrades(BuildSuiteTestCase):
 		self.assertEqual(by_name[b], [self.trade_a, self.trade_b])
 		self.assertEqual(by_name[c], [])
 
+	def test_trade_map_carries_primary_contact(self):
+		name = api.create_supplier(
+			f"Contact Co {self._n}",
+			contact_person="Iqbal Ahmed",
+			email="iqbal@sand.example",
+			trades=[self.trade_a],
+		)["name"]
+		row = next(r for r in api.supplier_trade_map() if r["name"] == name)
+		self.assertEqual(row["contact_person"], "Iqbal Ahmed")
+		self.assertEqual(row["email_id"], "iqbal@sand.example")
+
 	def test_list_offers_only_enabled_trades(self):
 		off = self._trade("Retired")
 		frappe.db.set_value("Construction Trade", off, "enabled", 0)

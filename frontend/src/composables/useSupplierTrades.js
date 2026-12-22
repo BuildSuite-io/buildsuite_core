@@ -10,10 +10,13 @@ export function useSupplierTrades() {
 	const tradeOptions = ref([]);
 	const selectedTrade = ref("");
 	const suppliersByTrade = ref({});
+	// Every supplier with its trades and primary contact: [{ name, supplier_name, trades, contact_person, email_id }].
+	const suppliers = ref([]);
 
 	async function load() {
 		const [trades, rows] = await Promise.all([listConstructionTrades(), supplierTradeMap()]);
 		allTrades.value = trades || [];
+		suppliers.value = rows || [];
 		const byTrade = {};
 		for (const r of rows || []) {
 			for (const t of r.trades || []) (byTrade[t] ||= []).push(r.name);
@@ -32,5 +35,5 @@ export function useSupplierTrades() {
 		return [["name", "in", suppliersByTrade.value[selectedTrade.value] || ["__none__"]]];
 	});
 
-	return { load, allTrades, tradeOptions, selectedTrade, supplierFilter };
+	return { load, allTrades, tradeOptions, selectedTrade, supplierFilter, suppliers };
 }

@@ -189,10 +189,20 @@ def list_construction_trades():
 
 @frappe.whitelist()
 def supplier_trade_map():
-	"""Every supplier with its trades, for the trade filter on the RFQ and Purchase Order
-	supplier pickers: [{"name", "supplier_name", "trades": [...]}], by supplier name."""
+	"""Every supplier with its trades and primary contact, for the supplier pickers on the RFQ
+	and Purchase Order (the trade filter, and the RFQ's checkbox list):
+	[{"name", "supplier_name", "trades": [...], "contact_person", "email_id"}], by supplier name."""
 	trades = _trades_by_supplier()
-	return [
-		{"name": s.name, "supplier_name": s.supplier_name, "trades": trades.get(s.name, [])}
-		for s in frappe.get_list("Supplier", fields=["name", "supplier_name"], order_by="supplier_name asc")
-	]
+	out = []
+	for s in frappe.get_list("Supplier", fields=["name", "supplier_name"], order_by="supplier_name asc"):
+		contact = primary_contact("Supplier", s.name)
+		out.append(
+			{
+				"name": s.name,
+				"supplier_name": s.supplier_name,
+				"trades": trades.get(s.name, []),
+				"contact_person": contact["contact_person"],
+				"email_id": contact["email"],
+			}
+		)
+	return out
