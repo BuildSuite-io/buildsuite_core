@@ -472,12 +472,11 @@ const saveLabel = computed(() =>
 					</h3>
 				</div>
 				<div class="bg-white border border-ink-200 rounded-lg overflow-x-auto">
-					<table class="w-full text-xs" style="min-width: 640px">
+					<table class="w-full text-xs" style="min-width: 420px">
 						<thead class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]">
 							<tr>
 								<th class="text-start px-3 py-2">{{ __("Supplier") }}</th>
 								<th class="text-start px-3 py-2">{{ __("Contact person") }}</th>
-								<th class="text-start px-3 py-2">{{ __("Email") }}</th>
 								<th class="text-center px-2 py-2 w-8"></th>
 							</tr>
 						</thead>
@@ -498,14 +497,6 @@ const saveLabel = computed(() =>
 										:placeholder="__('Contact person')"
 									/>
 								</td>
-								<td class="px-3 py-2">
-									<input
-										v-model="s.email_id"
-										type="email"
-										class="w-full bg-transparent text-xs py-1.5 focus:outline-none"
-										:placeholder="__('name@supplier.com')"
-									/>
-								</td>
 								<td class="px-2 py-2 text-center">
 									<button
 										type="button"
@@ -518,7 +509,7 @@ const saveLabel = computed(() =>
 								</td>
 							</tr>
 							<tr v-if="!form.suppliers.length" class="border-t border-ink-100">
-								<td colspan="4" class="px-3 py-3 text-center text-ink-400 italic">
+								<td colspan="3" class="px-3 py-3 text-center text-ink-400 italic">
 									{{ __("No suppliers yet. Add the ones to ask below.") }}
 								</td>
 							</tr>
