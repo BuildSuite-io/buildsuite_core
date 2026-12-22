@@ -228,27 +228,24 @@ def get_projects(start: int = 0, page_length: int = 20, search: str | None = Non
 
 
 def _subcontractors_to_record(project, today):
-	"""Subcontractors with a submitted work order on the project, and how many have no submitted
-	headcount for today. None when the person may not read headcounts; someone who reads but may
-	not record them (the office: director, accountant, procurement) gets a read-only tile
-	(can_record false), the day and its entries without the record buttons."""
+	"""The work orders on the project that take a headcount, and how many have no submitted entry
+	for today. One entry is due per work order and day (a crew can work two work orders on one
+	day), so the count is by work order. None when the person may not read headcounts; someone who
+	reads but may not record them (the office: director, accountant, procurement) gets a read-only
+	tile (can_record false), the day and its entries without the record buttons."""
 	from buildsuite_core.utils.subcon_manpower import ENTRY, WORK_ORDER
 
 	if not _can_read(ENTRY):
 		return None
-	subs = set(
-		frappe.get_all(WORK_ORDER, filters={"project": project, "docstatus": 1}, pluck="subcontractor")
-	)
-	if not subs:
+	orders = set(frappe.get_all(WORK_ORDER, filters={"project": project, "docstatus": 1}, pluck="name"))
+	if not orders:
 		return None
 	done = set(
-		frappe.get_all(
-			ENTRY, filters={"project": project, "date": today, "docstatus": 1}, pluck="subcontractor"
-		)
+		frappe.get_all(ENTRY, filters={"project": project, "date": today, "docstatus": 1}, pluck="work_order")
 	)
 	return {
-		"total": len(subs),
-		"left": len(subs - done),
+		"total": len(orders),
+		"left": len(orders - done),
 		"can_record": bool(frappe.has_permission(ENTRY, "create")),
 	}
 

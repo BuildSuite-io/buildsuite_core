@@ -409,14 +409,21 @@ def get_subcontractor_day(
 	subs = list(dict.fromkeys(w.subcontractor for w in wos if w.subcontractor))
 	names = {w.subcontractor: w.subcontractor_name or w.subcontractor for w in wos}
 
-	# The same "done" as the tile: a submitted entry for the subcontractor on this project today.
-	done = {}
+	# The same "done" as the tile: a submitted entry for the work order today. A subcontractor is
+	# done when every one of its work orders is.
+	done_orders = set()
+	headcount = {}
 	for e in frappe.get_all(
 		ENTRY,
 		filters={"project": project, "date": today, "docstatus": 1, "subcontractor": ["in", subs or [""]]},
-		fields=["subcontractor", "total_headcount"],
+		fields=["subcontractor", "work_order", "total_headcount"],
 	):
-		done[e.subcontractor] = done.get(e.subcontractor, 0) + cint(e.total_headcount)
+		done_orders.add(e.work_order)
+		headcount[e.subcontractor] = headcount.get(e.subcontractor, 0) + cint(e.total_headcount)
+	orders_of = {}
+	for w in wos:
+		orders_of.setdefault(w.subcontractor, []).append(w.name)
+	done = {s for s, names_ in orders_of.items() if names_ and all(n in done_orders for n in names_)}
 
 	# Which shifts are taken today is the rule's, whoever filed them; which entries are listed
 	# is what the person may read.
@@ -481,6 +488,7 @@ def get_subcontractor_day(
 		# The site team get the lines' quantities, not their rates (the `rate` key stays, null).
 		w["lines"] = wo_lines_for_user(w.name, rates_visible)
 		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
+		w["done"] = w.name in done_orders
 		by_sub.setdefault(w.subcontractor, []).append(w)
 
 	page["rows"] = [
@@ -489,7 +497,7 @@ def get_subcontractor_day(
 			"subcontractor_name": names.get(s) or s,
 			"trade": trades.get(s) or "",
 			"done": s in done,
-			"headcount": done.get(s, 0),
+			"headcount": headcount.get(s, 0),
 			"entries": entries.get(s, []),
 			"free_shifts": [sh for sh in SHIFTS if sh not in taken.get(s, set())],
 			"work_orders": by_sub.get(s, []),
@@ -500,8 +508,9 @@ def get_subcontractor_day(
 		{
 			"today": today,
 			"project_name": frappe.db.get_value("Project", project, "project_name") or project,
-			"count": len(subs),
-			"recorded": sum(1 for s in subs if s in done),
+			# Work orders, not subcontractors: each takes its own entry per day.
+			"count": len(wos),
+			"recorded": sum(1 for w in wos if w.name in done_orders),
 			"can_record": can_record,
 			"trades": manpower_trade_suggestions(),
 		}

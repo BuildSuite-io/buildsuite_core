@@ -262,10 +262,12 @@ class TestSubcontractorManpower(BuildSuiteTestCase):
 		out = api.labour_count(project=self.project)
 		row = next(r for r in out["rows"] if r["subcontractor"] == self.sub.name)
 		self.assertEqual(row["period_man_days"], 6)
-		# Worth: 5 mason-days x 1,000 + 1 helper-day x 600. Billed so far: 2 mason-days.
+		# Worth: 5 mason-days x 1,000 + 1 helper-day x 600. The bill is still a draft, so nothing is
+		# billed yet: its 2,000 shows as in draft.
 		self.assertEqual(row["value"], 5600)
-		self.assertEqual(row["billed"], 2000)
-		self.assertEqual(row["not_billed"], 3600)
+		self.assertEqual(row["billed"], 0)
+		self.assertEqual(row["in_draft"], 2000)
+		self.assertEqual(row["not_billed"], 5600)
 		self.assertEqual(row["unbilled_days"], 1)
 		self.assertEqual(len(row["bills"]), 1)
 		self.assertEqual(row["bills"][0]["status"], "Draft")
