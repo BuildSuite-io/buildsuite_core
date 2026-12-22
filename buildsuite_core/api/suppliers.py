@@ -187,6 +187,23 @@ def list_construction_trades():
 	)
 
 
+@frappe.whitelist(methods=["POST"])
+def create_construction_trade(trade_name: str):
+	"""Add a trade to the Construction Trade master, enabled, from the supplier form's "Create new
+	trade". An existing trade is returned as it is; a switched-off one is refused. Needs create
+	on Construction Trade."""
+	name = (trade_name or "").strip()
+	if not name:
+		frappe.throw(_("Trade name is required."))
+	if frappe.db.exists("Construction Trade", name):
+		if not frappe.db.get_value("Construction Trade", name, "enabled"):
+			frappe.throw(_("The trade {0} is switched off in Construction Trade.").format(name))
+		return {"name": name}
+	doc = frappe.get_doc({"doctype": "Construction Trade", "trade_name": name, "enabled": 1})
+	doc.insert()
+	return {"name": doc.name}
+
+
 @frappe.whitelist()
 def supplier_trade_map():
 	"""Every supplier with its trades and primary contact, for the supplier pickers on the RFQ

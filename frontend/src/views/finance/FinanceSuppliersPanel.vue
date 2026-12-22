@@ -254,6 +254,7 @@ const breadcrumbs = [
 				:type-options="MODAL_TYPES"
 				show-trades
 				:trade-options="supplierTrades.allTrades.value"
+				:create-trade="supplierTrades.createTrade"
 				:initial="editing"
 				:server-error="modalError"
 				:can-delete="canDelete('subcontractor')"

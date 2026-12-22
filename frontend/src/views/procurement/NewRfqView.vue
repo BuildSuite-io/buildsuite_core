@@ -826,6 +826,7 @@ const saveLabel = computed(() =>
 			:type-options="SUPPLIER_TYPES"
 			show-trades
 			:trade-options="supplierTrades.allTrades.value"
+			:create-trade="supplierTrades.createTrade"
 			:initial="supplierModalInitial"
 			:server-error="supplierModalError"
 			@save="onSupplierSave"

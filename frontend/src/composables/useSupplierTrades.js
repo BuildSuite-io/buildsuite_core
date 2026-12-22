@@ -1,7 +1,11 @@
 // Supplier trades for the procurement pickers (RFQ and Purchase Order). A trade is picked
 // first; the supplier picker then shows only the suppliers that sell it.
 import { computed, ref } from "vue";
-import { listConstructionTrades, supplierTradeMap } from "@/data/suppliersApi";
+import {
+	createConstructionTrade,
+	listConstructionTrades,
+	supplierTradeMap,
+} from "@/data/suppliersApi";
 
 export function useSupplierTrades() {
 	// Every enabled trade, for the supplier form's "Add a trade" list.
@@ -35,5 +39,20 @@ export function useSupplierTrades() {
 		return [["name", "in", suppliersByTrade.value[selectedTrade.value] || ["__none__"]]];
 	});
 
-	return { load, allTrades, tradeOptions, selectedTrade, supplierFilter, suppliers };
+	// Adds a trade to the master from the supplier form and reloads the lists; resolves to its name.
+	async function createTrade(name) {
+		const res = await createConstructionTrade(name);
+		await load();
+		return res.name;
+	}
+
+	return {
+		load,
+		createTrade,
+		allTrades,
+		tradeOptions,
+		selectedTrade,
+		supplierFilter,
+		suppliers,
+	};
 }
