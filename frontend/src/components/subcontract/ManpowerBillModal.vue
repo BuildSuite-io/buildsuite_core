@@ -42,9 +42,11 @@ const ctx = ref({ blocker: { reason: "" }, days: [], preview: null, basis: "" })
 const error = ref("");
 const busy = ref(false);
 
+// A bill from manpower is for Man-day work orders only: the others are billed from measurement.
+const manDayWos = computed(() => wos.value.filter((w) => w.basis === "Man-day"));
 const subOptions = computed(() => {
 	const seen = new Map();
-	for (const w of wos.value)
+	for (const w of manDayWos.value)
 		if (!seen.has(w.subcontractor))
 			seen.set(w.subcontractor, {
 				value: w.subcontractor,
@@ -53,7 +55,7 @@ const subOptions = computed(() => {
 	return [...seen.values()];
 });
 const shownWos = computed(() =>
-	wos.value.filter((w) => !d.subcontractor || w.subcontractor === d.subcontractor)
+	manDayWos.value.filter((w) => !d.subcontractor || w.subcontractor === d.subcontractor)
 );
 const woOptions = computed(() =>
 	shownWos.value.map((w) => ({
