@@ -158,9 +158,28 @@ def form_context():
 	as the person (frappe.get_list): the site team read work orders on their own projects only
 	(permissions/project_scope)."""
 	_require(ENTRY, "create")
+	# The projects and subcontractors the person can read: an entry needs neither a work order.
+	masters = {
+		"projects": [
+			{"value": p.name, "label": p.project_name or p.name, "full_day_hours": get_full_day_hours(p.name)}
+			for p in frappe.get_list(
+				"Project", fields=["name", "project_name"], order_by="project_name asc", limit_page_length=0
+			)
+		],
+		"subcontractors": [
+			{"value": s.name, "label": s.supplier_name or s.name}
+			for s in frappe.get_list(
+				"Supplier",
+				filters={"supplier_type": "Subcontractor"},
+				fields=["name", "supplier_name"],
+				order_by="supplier_name asc",
+				limit_page_length=0,
+			)
+		],
+	}
 	if not frappe.has_permission(WORK_ORDER, "read"):
 		return {
-			"projects": [],
+			**masters,
 			"work_orders": [],
 			"trades": manpower_trade_suggestions(),
 			"shifts": shift_names(),
@@ -206,11 +225,17 @@ def form_context():
 	)
 	for w in wos:
 		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
+	listed = {p["value"] for p in masters["projects"]}
 	return {
-		"projects": [
+		**masters,
+		# A project with a work order that the person cannot list by name still shows.
+		"projects": masters["projects"]
+		+ [
 			{"value": p, "label": names.get(p) or p, "full_day_hours": get_full_day_hours(p)}
 			for p in projects
+			if p not in listed
 		],
+		"subcontractors": masters["subcontractors"],
 		"work_orders": wos,
 		"trades": manpower_trade_suggestions(),
 		"shifts": shift_names(),

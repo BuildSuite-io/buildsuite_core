@@ -47,7 +47,14 @@ const router = useRouter();
 const { canCreate } = usePermissions();
 
 const isEdit = computed(() => !!props.id);
-const ctx = ref({ projects: [], work_orders: [], trades: [], shifts: [], today: "" });
+const ctx = ref({
+	projects: [],
+	subcontractors: [],
+	work_orders: [],
+	trades: [],
+	shifts: [],
+	today: "",
+});
 const loading = ref(true);
 const saving = ref(false);
 const errors = ref([]);
@@ -68,18 +75,7 @@ const projectOptions = computed(() => ctx.value.projects);
 const projectWos = computed(() =>
 	ctx.value.work_orders.filter((w) => w.project === form.value.project)
 );
-const subOptions = computed(() => {
-	const seen = new Map();
-	for (const w of projectWos.value) {
-		if (!seen.has(w.subcontractor)) {
-			seen.set(w.subcontractor, {
-				value: w.subcontractor,
-				label: w.subcontractor_name || w.subcontractor,
-			});
-		}
-	}
-	return [...seen.values()];
-});
+const subOptions = computed(() => ctx.value.subcontractors || []);
 const woOptions = computed(() =>
 	projectWos.value
 		.filter((w) => w.subcontractor === form.value.subcontractor)
@@ -327,7 +323,11 @@ const breadcrumbs = computed(() => [
 				<DeskField
 					:label="__('Subcontractor')"
 					required
-					:hint="__('Only subcontractors with a submitted work order on the project.')"
+					:hint="
+						__(
+							'The subcontractor who did the work. Pick its work order below if there is one.'
+						)
+					"
 				>
 					<DeskSearchableSelect
 						v-model="form.subcontractor"

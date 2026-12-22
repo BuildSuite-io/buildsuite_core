@@ -80,3 +80,12 @@ class TestWorkOrderAndShift(_ManpowerBase):
 		names = shift_names()
 		self.assertIn("Morning", names)
 		self.assertEqual(set(names) & {"Day", "Night"}, {"Day", "Night"})
+
+
+class TestFormListsWithoutAWorkOrder(_ManpowerBase):
+	def test_a_project_and_subcontractor_are_listed_with_no_work_order(self):
+		from buildsuite_core.api.subcontractor_manpower import form_context
+
+		ctx = form_context()
+		self.assertIn(self.project, {p["value"] for p in ctx["projects"]})
+		self.assertIn(self.sub.name, {s["value"] for s in ctx["subcontractors"]})
