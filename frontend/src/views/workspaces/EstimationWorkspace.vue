@@ -1,5 +1,5 @@
 <script setup>
-// Estimation workspace — date + title, then its shortcuts (BOQ, Leads, and the "Setup" group:
+// Estimation workspace — date + title, then its shortcuts (BOQ, and the "Setup" group:
 // Rate Master, Assembly, Estimate Template) from the shortcut records.
 
 import { computed } from "vue";

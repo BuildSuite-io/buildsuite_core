@@ -41,7 +41,6 @@ OLD_TILE_CAPS = {
 	},
 	"estimation": {
 		"/boq": "boq",
-		"/leads": "lead",
 		"/rate-master": "rateMaster",
 		"/assembly": "assembly",
 		"/estimate-template": "estimateTemplate",
@@ -361,6 +360,32 @@ class TestShortcutSeed(_Base):
 		self.assertEqual(_row("stock", "Warehouse").is_standard, 1)
 		seed_workspaces()
 		self.assertNotIn("BuildSuite Accountant", _ws_roles("stock"))
+
+	def test_estimation_ships_no_leads_tile(self):
+		self.assertNotIn("/leads", {t["route"] for t in SHORTCUTS["estimation"]})
+		self.assertIn("/leads", {t["route"] for t in SHORTCUTS["sales"]})
+
+	def test_the_patch_hides_the_shipped_estimation_leads_tile(self):
+		from buildsuite_core.patches import hide_estimation_leads_shortcut
+
+		frappe.db.delete(SHORTCUT, {"workspace": "estimation", "route": "/leads"})
+		tile = frappe.get_doc(
+			{
+				"doctype": SHORTCUT,
+				"workspace": "estimation",
+				"label": "Leads",
+				"link_type": "Route",
+				"icon": "users",
+				"route": "/leads",
+				"sort_order": 2,
+				"enabled": 1,
+				"is_standard": 1,
+			}
+		).insert(ignore_permissions=True)
+		hide_estimation_leads_shortcut.execute()
+		self.assertEqual(frappe.db.get_value(SHORTCUT, tile.name, "enabled"), 0)
+		self.assertNotIn("/leads", {s["route"] for s in ws_api.get_workspace_shortcuts("estimation")})
+		self.assertEqual(_row("sales", "Leads").enabled, 1, "Sales keeps its Leads tile")
 
 
 class TestShortcutPermissions(_Base):
