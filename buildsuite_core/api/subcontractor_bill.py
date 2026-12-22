@@ -160,6 +160,13 @@ def _available_actions(doc):
 	return ["amend", "delete"]  # cancelled
 
 
+def _invoiced_total(pi):
+	"""What the invoice is owed. ERPNext measures its outstanding from the rounded total when the
+	invoice rounds, so Paid must be measured from the same figure, not from the grand total (a
+	bill of 4,987.50 invoiced as 4,988 would otherwise show Paid -0.50 before any payment)."""
+	return flt(pi.rounded_total) or flt(pi.grand_total)
+
+
 def _payment_summary(doc):
 	"""Read payment state THROUGH the generated PI (the bill stores none of its own)."""
 	if not doc.purchase_invoice or not frappe.db.exists("Purchase Invoice", doc.purchase_invoice):
@@ -167,12 +174,12 @@ def _payment_summary(doc):
 	pi = frappe.db.get_value(
 		"Purchase Invoice",
 		doc.purchase_invoice,
-		["grand_total", "outstanding_amount", "status"],
+		["grand_total", "rounded_total", "outstanding_amount", "status"],
 		as_dict=True,
 	)
-	invoiced = flt(pi.grand_total)
+	invoiced = _invoiced_total(pi)
 	outstanding = flt(pi.outstanding_amount)
-	paid = invoiced - outstanding
+	paid = max(invoiced - outstanding, 0)
 	if outstanding <= 0.01 and invoiced > 0:
 		status = "Paid"
 	elif paid > 0.01:
@@ -238,7 +245,9 @@ def list_bills(project: str | None = None):
 	pis = {}
 	if pi_names:
 		for pi in frappe.get_all(
-			PI, filters={"name": ["in", pi_names]}, fields=["name", "grand_total", "outstanding_amount"]
+			PI,
+			filters={"name": ["in", pi_names]},
+			fields=["name", "grand_total", "rounded_total", "outstanding_amount"],
 		):
 			pis[pi.name] = pi
 	out = []
@@ -246,7 +255,7 @@ def list_bills(project: str | None = None):
 		pay = None
 		if b.docstatus == 1 and b.purchase_invoice in pis:
 			pi = pis[b.purchase_invoice]
-			grand, outstanding = flt(pi.grand_total), flt(pi.outstanding_amount)
+			grand, outstanding = _invoiced_total(pi), flt(pi.outstanding_amount)
 			if outstanding <= 0.01 and grand > 0:
 				pay = "Paid"
 			elif grand - outstanding > 0.01:

@@ -218,7 +218,8 @@ def entry_issues(doc, wo=None, today=None) -> list[str]:
 
 
 def duplicate_entry(doc):
-	"""Another submitted entry for the same project, subcontractor, day and shift."""
+	"""Another submitted entry for the same work order, day and shift. A subcontractor's crew can
+	work two of its work orders on one day, so the work order is part of the key."""
 	return frappe.db.get_value(
 		ENTRY,
 		{
@@ -226,6 +227,7 @@ def duplicate_entry(doc):
 			"docstatus": 1,
 			"project": doc.project,
 			"subcontractor": doc.subcontractor,
+			"work_order": doc.work_order,
 			"date": doc.date,
 			"shift": doc.shift or "Day",
 		},

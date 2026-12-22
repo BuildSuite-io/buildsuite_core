@@ -623,6 +623,10 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 		upto = [r for r in to_date_log if r.work_order == wo.name]
 		wbills = [b for b in bills if b.work_order == wo.name]
 		wbill_names = {b.name for b in wbills}
+		# Billed means submitted: a draft bill is not billed until it is submitted (its gross is shown
+		# as in_draft, and its lines stay pending).
+		submitted = [b for b in wbills if b.docstatus == 1]
+		submitted_names = {b.name for b in submitted}
 		lines = []
 		if man_day:
 			for line in _wo_lines(wo.name):
@@ -631,7 +635,7 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 				billed_qty = sum(
 					flt(bl.this_period_qty)
 					for bl in bill_lines
-					if bl.parent in wbill_names and bl.work_order_line == line.name
+					if bl.parent in submitted_names and bl.work_order_line == line.name
 				)
 				rate = flt(line.rate)
 				lines.append(
@@ -651,9 +655,8 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 						"not_in_mb": r2(sum(r.man_days for r in rows if not r.mb)),
 					}
 				)
-		submitted = [b for b in wbills if b.docstatus == 1]
 		pay = [_bill_payment(b.name, b.purchase_invoice) for b in submitted]
-		billed = r2(sum(flt(b.gross) for b in wbills))
+		billed = r2(sum(flt(b.gross) for b in submitted))
 		value = r2(sum(line["value"] for line in lines)) if man_day else None
 		trades = {}
 		for r in period:
