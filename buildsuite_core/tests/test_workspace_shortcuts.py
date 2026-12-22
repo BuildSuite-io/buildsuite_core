@@ -387,6 +387,35 @@ class TestShortcutSeed(_Base):
 		self.assertNotIn("/leads", {s["route"] for s in ws_api.get_workspace_shortcuts("estimation")})
 		self.assertEqual(_row("sales", "Leads").enabled, 1, "Sales keeps its Leads tile")
 
+	def test_estimation_ships_one_grid(self):
+		self.assertFalse([t["label"] for t in SHORTCUTS["estimation"] if t.get("section")])
+
+	def test_the_patch_puts_estimation_in_one_grid_without_leads(self):
+		from buildsuite_core.patches import estimation_shortcuts_one_grid
+
+		frappe.db.delete(SHORTCUT, {"workspace": "estimation", "route": "/leads"})
+		rate = _row("estimation", "Rate Master")
+		frappe.db.set_value(SHORTCUT, rate.name, "section", "Setup")
+		leads = frappe.get_doc(
+			{
+				"doctype": SHORTCUT,
+				"workspace": "estimation",
+				"label": "Leads",
+				"link_type": "Route",
+				"icon": "users",
+				"route": "/leads",
+				"sort_order": 2,
+				"enabled": 1,
+				"is_standard": 0,  # a site's own tile is hidden too
+			}
+		).insert(ignore_permissions=True)
+		estimation_shortcuts_one_grid.execute()
+		tiles = ws_api.get_workspace_shortcuts("estimation")
+		self.assertNotIn("/leads", {s["route"] for s in tiles})
+		self.assertEqual({s["section"] for s in tiles}, {""})
+		self.assertEqual(frappe.db.get_value(SHORTCUT, leads.name, "enabled"), 0)
+		self.assertEqual(_row("sales", "Leads").enabled, 1, "Sales keeps its Leads tile")
+
 
 class TestShortcutPermissions(_Base):
 	def setUp(self):
