@@ -120,10 +120,10 @@ class TestLostReasonFigures(_WhyBase):
 		api.accept_quotation(quotation.name)
 		self.assertNotIn(reason, self._stats())
 
-	def test_a_rejection_with_no_reason_is_left_out_of_the_figures(self):
-		before = self._stats()
-		api.reject_quotation(self._sent().name, None, None, "Went elsewhere")
-		self.assertEqual(self._stats(), before)
+	def test_a_rejection_needs_a_reason(self):
+		# ERPNext's Set as Lost needs one, so every rejection is counted under its reasons.
+		with self.assertRaises(frappe.ValidationError):
+			api.reject_quotation(self._sent().name, None, None, "Went elsewhere")
 
 	def test_the_value_is_the_quotation_total_in_company_currency(self):
 		reason = self._reason()
@@ -161,16 +161,11 @@ class TestWhyWeLoseReport(_WhyBase):
 
 	def test_the_lost_quotations_report_groups_a_rejection_by_its_competitor(self):
 		competitor = self._competitor()
-		api.reject_quotation(self._sent().name, None, frappe.as_json([competitor]), "Lower bid")
+		api.reject_quotation(
+			self._sent().name, frappe.as_json([self._reason()]), frappe.as_json([competitor]), "Lower bid"
+		)
 		labels = self._labels({"group_by": "Competitor"})
 		self.assertIn(competitor, labels)
-
-	def test_the_report_shows_a_rejection_with_no_reason_as_not_specified(self):
-		# The report and the list's figures disagree on purpose or by accident: the report keeps a
-		# rejection with no reason under "Not Specified", while the list's figures leave it out.
-		api.reject_quotation(self._sent().name, None, None, "Went elsewhere")
-		labels = self._labels({"group_by": "Lost Reason"})
-		self.assertIn("Not Specified", labels)
 
 	def _labels(self, filters):
 		"""The first column of the report's rows: the reason or the competitor each row is for."""

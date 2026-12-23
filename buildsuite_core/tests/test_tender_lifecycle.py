@@ -137,7 +137,17 @@ class TestQuotationKpis(BuildSuiteTestCase):
 		won = self._sent_quotation()
 		quotation_api.accept_quotation(won.name)
 		lost = self._sent_quotation()
-		quotation_api.reject_quotation(lost.name, detailed_reason="Too dear")
+		reason = (
+			frappe.get_doc(
+				{
+					"doctype": "Quotation Lost Reason",
+					"order_lost_reason": f"UAT Lost {frappe.generate_hash(length=6)}",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+		quotation_api.reject_quotation(lost.name, frappe.as_json([reason]), detailed_reason="Too dear")
 
 		k = quotation_api.quotation_kpis()
 		self.assertAlmostEqual(k["awaiting_value"] - before["awaiting_value"], waiting.base_grand_total)
