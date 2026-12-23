@@ -24,6 +24,12 @@ def get_default_company():
 	return default_company() or frappe.db.get_value("Company", {}, "name")
 
 
+def drop_auto_employee(user):
+	"""Remove the Employee a new desk user gets (utils/user_employee), for a test that links its own
+	Employee to the user or needs a user with none. Rolled back with the test."""
+	frappe.db.delete("Employee", {"user_id": user})
+
+
 class BuildSuiteTestCase(UnitTestCase):
 	def setUp(self):
 		# set_user is session state, not DB — a prior test's leaked frappe.set_user()
