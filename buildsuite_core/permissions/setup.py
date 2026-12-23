@@ -1741,6 +1741,7 @@ def _add_report_roles(reports, roles):
 					"role": role,
 				}
 			).insert(ignore_permissions=True)
+			have.add(role)
 		frappe.clear_document_cache("Report", report)
 
 
