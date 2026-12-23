@@ -28,6 +28,21 @@ def require_boq_write(boq):
 		frappe.throw(_("You are not permitted to modify this BOQ."), frappe.PermissionError)
 
 
+def require_boq_lines_write(boq):
+	"""Throw PermissionError unless the session user may write ``boq`` AND change its lines (BOQ
+	Group / Item / Sub Item). A Director may write a BOQ but only reads its lines."""
+	require_boq_write(boq)
+	if not frappe.has_permission("BOQ Item", "write"):
+		frappe.throw(_("You are not permitted to change this BOQ's lines."), frappe.PermissionError)
+
+
+def require_boq_lines_create():
+	"""Throw PermissionError unless the session user may create a BOQ and its lines (a revision or
+	a clone copies them)."""
+	if not (frappe.has_permission("BOQ", "create") and frappe.has_permission("BOQ Item", "create")):
+		frappe.throw(_("You are not permitted to create a BOQ."), frappe.PermissionError)
+
+
 def require_boq_draft(doc):
 	"""Throw unless the BOQ ``doc`` is a Draft (the only status whose lines may change).
 	Public and stable, like require_boq_write."""
@@ -747,7 +762,7 @@ def explode_item(boq_item: str):
 	"""Replace a BOQ Item's sub-items with snapshot rows from its Assembly's
 	components (qty = coefficient x driving_qty). Idempotent. Draft only."""
 	item = frappe.get_doc("BOQ Item", boq_item)
-	require_boq_write(item.boq)
+	require_boq_lines_write(item.boq)
 	require_boq_draft(frappe.get_doc("BOQ", item.boq))
 	if not explosion_enabled():
 		frappe.throw(_("Assembly explosion is turned off in Project Settings."))
@@ -793,7 +808,7 @@ def refresh_rates(boq: str) -> dict:
 	"""Re-copy each Rate-Master-linked sub-item's rate and unit from its Rate Master's CURRENT rate,
 	then roll the items and the BOQ up again. Sub-item rates are a snapshot taken when the link is
 	made (a revision keeps its source's rates), so this is the explicit way to reprice. Draft only."""
-	require_boq_write(boq)
+	require_boq_lines_write(boq)
 	require_boq_draft(frappe.get_doc("BOQ", boq))
 	updated, items = 0, set()
 	frappe.flags.boq_skip_rollup = True
@@ -969,8 +984,7 @@ def _revision_peers(doc):
 @frappe.whitelist(methods=["POST"])
 def create_revision(boq: str, source_sco: str | None = None, title: str | None = None):
 	"""Clone a BOQ into a new Draft revision (revision = max+1, base_revision = src)."""
-	if not frappe.has_permission("BOQ", "create"):
-		frappe.throw(_("You are not permitted to create a BOQ."), frappe.PermissionError)
+	require_boq_lines_create()
 	src = frappe.get_doc("BOQ", boq)
 	peers = _revision_peers(src)
 	revs = frappe.get_all("BOQ", filters={"name": ("in", peers)}, pluck="revision") if peers else []
@@ -1007,8 +1021,7 @@ def clone_boq(
 ):
 	"""project->project: a new Draft BOQ on the target. wp->wp (same project):
 	retag the source WP's lines onto the project's latest BOQ."""
-	if not frappe.has_permission("BOQ", "create"):
-		frappe.throw(_("You are not permitted to create a BOQ."), frappe.PermissionError)
+	require_boq_lines_create()
 	src = frappe.get_all(
 		"BOQ", filters={"project": from_project}, order_by="revision desc", limit=1, pluck="name"
 	)
@@ -1057,7 +1070,7 @@ def clone_boq(
 def import_template(boq: str, estimate_template: str):
 	"""Seed groups + items from an Estimate Template into a Draft BOQ. Assembly rows
 	auto-explode; Resource rows get a single rate-analysis sub-item."""
-	require_boq_write(boq)
+	require_boq_lines_write(boq)
 	boq_doc = frappe.get_doc("BOQ", boq)
 	require_boq_draft(boq_doc)
 	tpl = frappe.get_doc("Estimate Template", estimate_template)
@@ -1172,7 +1185,7 @@ def import_rows(boq: str, payload: str | dict):
 	items: [{groupKey, code, description, unit, plannedQty, rate, costHead}]}``.
 	The planner has already classified rows, resolved/blanked duplicate codes and listed only the
 	units the user approved; this persists them. Draft only; missing UOMs are created."""
-	require_boq_write(boq)
+	require_boq_lines_write(boq)
 	boq_doc = frappe.get_doc("BOQ", boq)
 	require_boq_draft(boq_doc)
 	data = frappe.parse_json(payload) if isinstance(payload, str) else payload

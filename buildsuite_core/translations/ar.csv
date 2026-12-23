@@ -6160,6 +6160,7 @@ A company named {0} already exists.,توجد شركة باسم {0} بالفعل.
 You do not have access to project {0}.,ليس لديك صلاحية الوصول إلى المشروع {0}.
 Company {0} does not exist.,الشركة {0} غير موجودة.
 You are not permitted to modify this BOQ.,ليس مسموحًا لك تعديل جدول الكميات هذا.
+You are not permitted to change this BOQ's lines.,ليس مسموحًا لك تعديل بنود جدول الكميات هذا.
 Only a Draft BOQ can be edited — this one is {0}.,لا يمكن تحرير إلا جدول الكميات المسودة — وحالة هذا الجدول {0}.
 Only a Draft BOQ can be submitted for approval.,لا يمكن إرسال جدول الكميات للاعتماد إلا إذا كان مسودة.
 Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز تكلفة مكررة في جدول الكميات هذا: {0}. يجب أن يكون لكل بند رمز فريد.
