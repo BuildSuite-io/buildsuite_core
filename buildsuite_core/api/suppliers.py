@@ -37,7 +37,7 @@ def _trades_by_supplier():
 
 
 def _set_trades(doc, trades):
-	"""Replace the supplier's Trades with `trades` (names of enabled Construction Trades). A trade
+	"""Replace the supplier's Trades with `trades` (names of enabled Material Trades). A trade
 	the supplier already has is kept even if it has since been disabled, so saving the supplier
 	with its current list still works."""
 	current = {r.trade for r in doc.get("custom_trades") or []}
@@ -45,7 +45,7 @@ def _set_trades(doc, trades):
 	for t in trades or []:
 		t = (t or "").strip()
 		if t and t not in wanted:
-			enabled = frappe.db.get_value("Construction Trade", t, "enabled")
+			enabled = frappe.db.get_value("Material Trade", t, "enabled")
 			if enabled is None:
 				frappe.throw(_("Trade {0} does not exist.").format(t))
 			if not enabled and t not in current:
@@ -177,10 +177,10 @@ def update_supplier(
 
 
 @frappe.whitelist()
-def list_construction_trades():
-	"""The enabled trades a supplier can be given (the picker's "Add a trade" list)."""
+def list_material_trades():
+	"""The enabled material trades a supplier can sell (the trade filter and the form's list)."""
 	return frappe.get_list(
-		"Construction Trade",
+		"Material Trade",
 		filters={"enabled": 1},
 		pluck="name",
 		order_by="name asc",
@@ -188,18 +188,18 @@ def list_construction_trades():
 
 
 @frappe.whitelist(methods=["POST"])
-def create_construction_trade(trade_name: str):
-	"""Add a trade to the Construction Trade master, enabled, from the supplier form's "Create new
-	trade". An existing trade is returned as it is; a switched-off one is refused. Needs create
-	on Construction Trade."""
+def create_material_trade(trade_name: str):
+	"""Add a trade to the Material Trade master, enabled, from the supplier form's or the
+	supplier picker's "+ Create". An existing trade is returned as it is; a switched-off one is
+	refused. Needs create on Material Trade."""
 	name = (trade_name or "").strip()
 	if not name:
 		frappe.throw(_("Trade name is required."))
-	if frappe.db.exists("Construction Trade", name):
-		if not frappe.db.get_value("Construction Trade", name, "enabled"):
-			frappe.throw(_("The trade {0} is switched off in Construction Trade.").format(name))
+	if frappe.db.exists("Material Trade", name):
+		if not frappe.db.get_value("Material Trade", name, "enabled"):
+			frappe.throw(_("The trade {0} is switched off in Material Trade.").format(name))
 		return {"name": name}
-	doc = frappe.get_doc({"doctype": "Construction Trade", "trade_name": name, "enabled": 1})
+	doc = frappe.get_doc({"doctype": "Material Trade", "trade_name": name, "enabled": 1})
 	doc.insert()
 	return {"name": doc.name}
 

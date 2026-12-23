@@ -1,14 +1,10 @@
 // Supplier trades for the procurement pickers (RFQ and Purchase Order). A trade is picked
 // first; the supplier picker then shows only the suppliers that sell it.
-import { computed, ref } from "vue";
-import {
-	createConstructionTrade,
-	listConstructionTrades,
-	supplierTradeMap,
-} from "@/data/suppliersApi";
+import { ref } from "vue";
+import { createMaterialTrade, listMaterialTrades, supplierTradeMap } from "@/data/suppliersApi";
 
 export function useSupplierTrades() {
-	// Every enabled trade, for the supplier form's "Add a trade" list.
+	// Every enabled material trade, for the supplier form's trade list.
 	const allTrades = ref([]);
 	// [{ trade, count }] for the trades that at least one supplier sells, A to Z.
 	const tradeOptions = ref([]);
@@ -18,7 +14,7 @@ export function useSupplierTrades() {
 	const suppliers = ref([]);
 
 	async function load() {
-		const [trades, rows] = await Promise.all([listConstructionTrades(), supplierTradeMap()]);
+		const [trades, rows] = await Promise.all([listMaterialTrades(), supplierTradeMap()]);
 		allTrades.value = trades || [];
 		suppliers.value = rows || [];
 		const byTrade = {};
@@ -33,15 +29,9 @@ export function useSupplierTrades() {
 		if (selectedTrade.value && !byTrade[selectedTrade.value]) selectedTrade.value = "";
 	}
 
-	// Filter for a supplier picker: none when "All trades", otherwise only that trade's suppliers.
-	const supplierFilter = computed(() => {
-		if (!selectedTrade.value) return [];
-		return [["name", "in", suppliersByTrade.value[selectedTrade.value] || ["__none__"]]];
-	});
-
 	// Adds a trade to the master from the supplier form and reloads the lists; resolves to its name.
 	async function createTrade(name) {
-		const res = await createConstructionTrade(name);
+		const res = await createMaterialTrade(name);
 		await load();
 		return res.name;
 	}
@@ -52,7 +42,6 @@ export function useSupplierTrades() {
 		allTrades,
 		tradeOptions,
 		selectedTrade,
-		supplierFilter,
 		suppliers,
 	};
 }

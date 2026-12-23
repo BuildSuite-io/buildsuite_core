@@ -7,6 +7,7 @@ buildsuite_core.patches.wo_submittable_from_status
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
 buildsuite_core.patches.recase_buildsuite_module
+buildsuite_core.patches.supplier_trades_to_material_trade # 2026-12-23 Supplier trades: the Supplier Trade link moves from Construction Trade to the new Material Trade master; missing material trades are created so existing supplier trades keep their values
 buildsuite_core.patches.remove_app_desktop_icon
 buildsuite_core.patches.migrate_task_type_to_native_type
 buildsuite_core.patches.backfill_stage_aggregates

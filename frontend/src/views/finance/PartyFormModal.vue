@@ -165,7 +165,7 @@ function onSave() {
 					<div v-if="showTrades">
 						<label
 							class="block text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1"
-							>{{ __("Trades") }}</label
+							>{{ __("Supplier trades") }}</label
 						>
 						<div v-if="form.trades.length" class="flex flex-wrap gap-1 mb-1.5">
 							<span

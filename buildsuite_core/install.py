@@ -154,6 +154,13 @@ def seed_master_data():
 
 	seed_subcontract_masters()
 
+	# Material Trades — what a supplier sells (kept apart from the subcontractor Construction Trades).
+	from buildsuite_core.buildsuite_core.doctype.material_trade.seed_material_trades import (
+		seed_material_trades,
+	)
+
+	seed_material_trades()
+
 	seed_employee_accounting_dimension()
 	seed_invoice_terms()
 	seed_rfq_terms()
