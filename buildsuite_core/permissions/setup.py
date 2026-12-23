@@ -131,6 +131,10 @@ _BOQ_FULL = {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "expo
 _BOQ_READ = {"read": 1, "report": 1, "export": 1, "print": 1}
 BOQ_ROLE_PERMS = {role: _BOQ_FULL for role in _ESTIMATION_ROLES}
 BOQ_DOCTYPES = ("BOQ", "BOQ Group", "BOQ Item", "BOQ Sub Item")
+# A BOQ's lines (groups, items, sub-items): the estimation roles edit them, but the Director only
+# reads them. The Director keeps the BOQ itself (raise, submit for approval, approve).
+BOQ_LINE_DOCTYPES = ("BOQ Group", "BOQ Item", "BOQ Sub Item")
+BOQ_LINE_ROLE_PERMS = {**BOQ_ROLE_PERMS, DIRECTOR: _BOQ_READ}
 
 # Only BOQ_APPROVE_ROLES (permissions/roles) may approve a BOQ (mirrors the prototype
 # BOQ_APPROVE_ROLES). The approve_boq API enforces this server-side.
@@ -682,8 +686,9 @@ def setup_stage_planning_permissions():
 
 
 def setup_boq_permissions():
-	for doctype in BOQ_DOCTYPES:
-		_apply_role_perms(doctype, BOQ_ROLE_PERMS)
+	_apply_role_perms("BOQ", BOQ_ROLE_PERMS)
+	for doctype in BOQ_LINE_DOCTYPES:
+		_apply_role_perms(doctype, BOQ_LINE_ROLE_PERMS)
 
 
 def setup_estimation_master_permissions():

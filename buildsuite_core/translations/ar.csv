@@ -4912,7 +4912,6 @@ days after the project starts,يومًا بعد بدء المشروع
 + Add milestone,+ إضافة معلم رئيسي
 Could not add the reason.,تعذّرت إضافة السبب.
 Could not add the competitor.,تعذّرت إضافة المنافس.
-"Pick a reason, or say in a few words why it was lost.",اختر سببًا، أو اذكر بكلمات قليلة سبب الخسارة.
 Why was it lost?,لماذا خُسر؟
 Reasons,الأسباب
 None yet. Add one below.,لا يوجد شيء بعد. أضف واحدًا في الأسفل.
@@ -6160,6 +6159,7 @@ A company named {0} already exists.,توجد شركة باسم {0} بالفعل.
 You do not have access to project {0}.,ليس لديك صلاحية الوصول إلى المشروع {0}.
 Company {0} does not exist.,الشركة {0} غير موجودة.
 You are not permitted to modify this BOQ.,ليس مسموحًا لك تعديل جدول الكميات هذا.
+You are not permitted to change this BOQ's lines.,ليس مسموحًا لك تعديل بنود جدول الكميات هذا.
 Only a Draft BOQ can be edited — this one is {0}.,لا يمكن تحرير إلا جدول الكميات المسودة — وحالة هذا الجدول {0}.
 Only a Draft BOQ can be submitted for approval.,لا يمكن إرسال جدول الكميات للاعتماد إلا إذا كان مسودة.
 Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز تكلفة مكررة في جدول الكميات هذا: {0}. يجب أن يكون لكل بند رمز فريد.
@@ -6207,7 +6207,7 @@ This quotation was already accepted.,تم قبول عرض السعر هذا با
 Accepted by the client.,قبله العميل.
 Only a sent quotation that is still open can be rejected.,لا يمكن رفض إلا عرض السعر المُرسل الذي لا يزال مفتوحًا.
 An accepted quotation cannot be rejected.,لا يمكن رفض عرض سعر مقبول.
-Say why the quotation was lost.,اذكر سبب خسارة عرض السعر.
+Pick at least one reason the quotation was lost.,اختر سببًا واحدًا على الأقل لخسارة عرض السعر.
 {0} is governed by a workflow — use a workflow action.,يخضع {0} لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
 Pick an active user as the site contact.,اختر مستخدمًا نشطًا كجهة اتصال للموقع.
 Tax template {0} does not exist.,قالب الضريبة {0} غير موجود.

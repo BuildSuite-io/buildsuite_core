@@ -204,3 +204,15 @@ class TestFieldRecordActions(_PersonaBase):
 			doc = frappe.get_doc(MR, draft)
 			doc.workflow_state = "Pending Approval"
 			self.assertFalse(frappe.has_permission(MR, "write", doc=doc))
+
+	def test_the_copy_before_the_step_passes_only_during_that_step(self):
+		# Frappe 16.6x checks submit on the copy from before the save too; it still holds the old state.
+		self._workflow()
+		pending = self._pending()
+		frappe.set_user(self._make_user("Director / Owner"))
+		with workflow_step(MR, pending, "Approve"):
+			before = frappe.get_doc(MR, pending)
+			self.assertTrue(frappe.has_permission(MR, "submit", doc=before))
+			before.workflow_state = "Draft"  # not where Approve leads
+			self.assertFalse(frappe.has_permission(MR, "submit", doc=before))
+		self.assertFalse(frappe.has_permission(MR, "submit", doc=frappe.get_doc(MR, pending)))
