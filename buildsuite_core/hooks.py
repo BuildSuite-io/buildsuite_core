@@ -440,7 +440,11 @@ doc_events = {
 	"Stage Planning": {"validate": "buildsuite_core.utils.date_bounds.validate_stage_planning_dates"},
 	# Keep each user's BuildSuite role aligned with their persona. validate covers
 	# both create and edit; delete needs no handler (Has Role rows cascade).
-	"User": {"validate": "buildsuite_core.utils.user.sync_persona_roles"},
+	"User": {
+		"validate": "buildsuite_core.utils.user.sync_persona_roles",
+		# Every new desk user gets an Employee linked to them (utils/user_employee).
+		"after_insert": "buildsuite_core.utils.user_employee.create_employee_for_user",
+	},
 	# Guard the core scheduling Task Types (Activity/Milestone/Inspection) from
 	# deletion; admin-added types stay freely deletable.
 	"Task Type": {"on_trash": "buildsuite_core.utils.task_type.protect_core_task_types"},
