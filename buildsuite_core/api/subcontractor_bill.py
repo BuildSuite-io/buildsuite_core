@@ -26,6 +26,7 @@ from buildsuite_core.utils.payment_review import post_or_review, review_response
 
 BILL = "Subcontractor Bill"
 WORK_ORDER = "Subcontractor Work Order"
+WO_LINE = "Subcontractor Work Order Line"
 
 
 # --------------------------------------------------------------------------- #
@@ -56,6 +57,18 @@ def _serialize(doc):
 	advances = _linked_advances_for_bill(doc) if money else []
 	adjusted = sum(a["allocated"] for a in advances) if money else None
 	pay = _payment_summary(doc)
+	wo_labels = (
+		dict(
+			frappe.get_all(
+				WO_LINE,
+				filters={"parent": doc.work_order, "parenttype": WORK_ORDER},
+				fields=["name", "cost_code_label"],
+				as_list=True,
+			)
+		)
+		if doc.work_order and not doc.is_direct
+		else {}
+	)
 	# Advance adjustment settles the payable but is not a cash payment — split it out of "Paid".
 	pay["advance_adjusted"] = adjusted
 	if doc.docstatus == 1 and money:
@@ -117,6 +130,8 @@ def _serialize(doc):
 				"cost_code_group": r.cost_code_group,
 				"cost_code_item": r.cost_code_item,
 				"cost_code_label": r.cost_code_label,
+				# The Work Order line's own code (its Committed), shown when the bill's differs.
+				"work_order_cost_code_label": wo_labels.get(r.work_order_line),
 				"uom": r.uom,
 				"rate": r.rate,
 				"measured_qty_to_date": r.measured_qty_to_date,
@@ -307,6 +322,8 @@ def get_wo_bill_context(work_order: str):
 				"work_order_line": row.name,
 				"scope": row.scope,
 				"cost_code_label": row.cost_code_label,
+				# The picker object, where the bill's own code starts (it may be changed on the bill).
+				"cost_code": cost_code.from_fields(row),
 				"uom": row.uom,
 				"rate": row.rate,
 				"measured_qty_to_date": m,
@@ -432,6 +449,7 @@ def save_bill(payload: str):
 		if data.get("retention_percent") not in (None, ""):
 			doc.retention_percent = flt(data.get("retention_percent"))
 		doc.fetch_lines()  # re-derive lines from certified MBs
+		_set_line_cost_codes(doc, data.get("lines"))
 
 	# Billing block.
 	doc.taxes_and_charges = data.get("taxes_and_charges")
@@ -467,6 +485,33 @@ def save_bill(payload: str):
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return _serialize(doc)
+
+
+def _set_line_cost_codes(doc, rows):
+	"""A Work Order bill's own cost code per line, sent as {work_order_line, cost_code} where
+	cost_code is the picker object (None clears it). Lines not sent keep the code they have. Only
+	the code moves, never a quantity or an amount. A code other than the Work Order line's must be
+	on the project's approved estimate; the Work Order line itself is never changed."""
+	sent = {
+		r.get("work_order_line"): r.get("cost_code")
+		for r in rows or []
+		if isinstance(r, dict) and r.get("work_order_line") and "cost_code" in r
+	}
+	if not sent:
+		return
+	wo_codes = {
+		r.name: (r.cost_code_group or "", r.cost_code_item or "")
+		for r in frappe.get_doc(WORK_ORDER, doc.work_order).lines
+	}
+	for line in doc.lines:
+		if line.work_order_line not in sent:
+			continue
+		line.update(cost_code.to_fields(sent[line.work_order_line]))
+		if not (line.cost_code_group or line.cost_code_item):
+			line.update(dict.fromkeys(cost_code.FIELDS, ""))
+			continue
+		if (line.cost_code_group, line.cost_code_item) != wo_codes.get(line.work_order_line):
+			cost_code.validate(doc.project, line, _("Line {0}").format(line.idx))
 
 
 def _guard_workflow():

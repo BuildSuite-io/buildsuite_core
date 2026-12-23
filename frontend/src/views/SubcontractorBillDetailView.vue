@@ -198,9 +198,13 @@ async function saveBilling() {
 			})),
 		};
 		if (b.is_direct)
+			// The full code, not the label alone: the BOQ Actual joins on the group and item codes.
 			payload.lines = (b.lines || []).map((l) => ({
 				scope: l.scope,
-				cost_code: l.cost_code_label,
+				cost_code_type: l.cost_code_type,
+				cost_code_group: l.cost_code_group,
+				cost_code_item: l.cost_code_item,
+				cost_code_label: l.cost_code_label,
 				amount: l.this_period_amount,
 			}));
 		const saved = await saveBill(payload);

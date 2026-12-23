@@ -1694,6 +1694,7 @@ Withheld,المحتجز
 Withholding category,فئة الاستقطاع
 Work Order,أمر العمل
 Work order,أمر العمل
+Work order: {0},أمر العمل: {0}
 Work order cancelled.,تم إلغاء أمر العمل.
 Work order not found.,لم يُعثر على أمر العمل.
 Work order submitted.,تم تسجيل أمر العمل.
@@ -3913,6 +3914,8 @@ That file is not a photo.,هذا الملف ليس صورة.
 That photo is too large (over 20 MB).,هذه الصورة كبيرة جدًا (أكثر من 20 MB).
 That photo could not be read.,تعذّرت قراءة هذه الصورة.
 No cost code,بلا رمز تكلفة
+The cost code here is where this bill's cost goes (Actual). The work order's stays its Committed.,رمز التكلفة هنا هو حيث تذهب تكلفة هذه الفاتورة (الفعلي). ويبقى رمز أمر العمل لالتزامه.
+— No cost code —,— بدون رمز تكلفة —
 A group covers most cases. Open a group to code to one item.,المجموعة تغطي معظم الحالات. افتح مجموعة للترميز على بند واحد.
 "Search code or work, e.g. slab",ابحث بالرمز أو العمل، مثال: بلاطة
 "This project has no approved estimate yet, so there are no cost codes to pick.",لا يوجد لهذا المشروع تقدير معتمد بعد، لذا لا توجد رموز تكلفة للاختيار.
@@ -6221,6 +6224,7 @@ Only a cancelled work order can be amended.,لا يمكن تعديل إلا أم
 Only Draft measurement books can be edited. Revert to Draft first.,لا يمكن تحرير إلا سجلات القياسات المسودة. يجب إرجاعه إلى مسودة أولًا.
 Report {0} not found.,لم يُعثر على التقرير {0}.
 Report {0} is disabled.,التقرير {0} معطّل.
+Line {0},البند {0}
 Line {0} is not on purchase order {1}.,البند {0} غير موجود في أمر الشراء {1}.
 Only a submitted purchase order can be billed.,لا يمكن إصدار فاتورة إلا لأمر شراء مسجّل.
 Add at least one bill line.,أضف بندًا واحدًا على الأقل إلى الفاتورة.
