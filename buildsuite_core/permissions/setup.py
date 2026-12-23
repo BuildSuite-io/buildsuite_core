@@ -1746,6 +1746,7 @@ def _add_report_roles(reports, roles):
 					"role": role,
 				}
 			).insert(ignore_permissions=True)
+			have.add(role)
 		frappe.clear_document_cache("Report", report)
 
 
@@ -1771,28 +1772,24 @@ _PF_REPORT_ROLES = PF_REPORT_ROLES
 _ACCOUNTING_DIMENSION_READ_ROLES = ACCOUNTING_DIMENSION_READ_ROLES
 
 
-def setup_project_finance_report_access():
-	"""Let the BuildSuite finance personas run the ERPNext reports the Project Finance tiles use.
-	Re-applied every after_migrate: ERPNext's standard-report sync rewrites the report roles, so
-	this self-heals."""
-	# Report roles — standard reports can't be doc.save()d (developer-mode guard), so add the
-	# Has Role child rows directly.
+def add_pf_report_roles():
+	"""The finance personas on ERPNext's finance reports, where missing (never removes one)."""
+	from buildsuite_core.permissions.standard_report_roles import add_report_role, report_roles
+
 	for report in _PF_ERPNEXT_REPORTS:
 		if not frappe.db.exists("Report", report):
 			continue
+		have = report_roles(report)
 		for role in _PF_REPORT_ROLES:
-			if frappe.db.exists("Role", role) and not frappe.db.exists(
-				"Has Role", {"parenttype": "Report", "parent": report, "role": role}
-			):
-				frappe.get_doc(
-					{
-						"doctype": "Has Role",
-						"parenttype": "Report",
-						"parentfield": "roles",
-						"parent": report,
-						"role": role,
-					}
-				).insert(ignore_permissions=True)
+			if role not in have and frappe.db.exists("Role", role):
+				add_report_role(report, role)
+		frappe.clear_document_cache("Report", report)
+
+
+def setup_project_finance_report_access():
+	"""Let the BuildSuite finance personas run the ERPNext reports the Project Finance tiles use.
+	The report roles a migrate resets are put back by permissions/standard_report_roles."""
+	add_pf_report_roles()
 	# Read + report on GL Entry (the reports' ref doctype), layered on ERPNext's own perms.
 	_upgrade_role_perms("GL Entry", {role: _READ for role in _PF_REPORT_ROLES})
 	# ERPNext's report filter scripts read the dimension list with a permission-checked
