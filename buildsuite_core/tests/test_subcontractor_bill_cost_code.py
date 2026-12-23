@@ -96,3 +96,26 @@ class TestBillLineCostCode(BuildSuiteTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Subcontractor Bill Line", {"parent": bill["name"]}, "cost_code_group"), "B"
 		)
+
+
+class TestDirectBillKeepsItsCodes(BuildSuiteTestCase):
+	def test_saving_the_billing_block_keeps_a_direct_lines_code(self):
+		# The bill page re-sends a direct bill's lines with its billing save; their full code must
+		# survive it, as the BOQ Actual joins on the group and item codes, not the label.
+		sub = bill_tests.TestSubcontractorBill._subcontractor(self)
+		project = self._make_project().name
+		line = {"scope": "Clearing", "amount": 1000, "cost_code_type": "Group", "cost_code_group": "A"}
+		line["cost_code_label"] = "A · Civil"
+		payload = {"is_direct": 1, "subcontractor": sub.name, "project": project, "date": "2026-07-20"}
+		bill = api.save_bill(frappe.as_json({**payload, "lines": [line]}))
+		resent = [
+			{
+				k: v
+				for k, v in r.items()
+				if k in ("scope", "cost_code_type", "cost_code_group", "cost_code_item", "cost_code_label")
+			}
+			| {"amount": r["this_period_amount"]}
+			for r in bill["lines"]
+		]
+		again = api.save_bill(frappe.as_json({**payload, "name": bill["name"], "lines": resent}))
+		self.assertEqual(again["lines"][0]["cost_code_group"], "A")
