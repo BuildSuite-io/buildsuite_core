@@ -4916,7 +4916,6 @@ days after the project starts,jours après le début du projet
 + Add milestone,+ Ajouter un jalon
 Could not add the reason.,Impossible d’ajouter le motif.
 Could not add the competitor.,Impossible d’ajouter le concurrent.
-"Pick a reason, or say in a few words why it was lost.","Choisissez un motif, ou indiquez en quelques mots pourquoi il a été perdu."
 Why was it lost?,Pourquoi a-t-il été perdu ?
 Reasons,Motifs
 None yet. Add one below.,Aucun pour l’instant. Ajoutez-en un ci-dessous.
@@ -6211,7 +6210,7 @@ This quotation was already accepted.,Ce devis a déjà été accepté.
 Accepted by the client.,Accepté par le client.
 Only a sent quotation that is still open can be rejected.,Seul un devis envoyé et encore ouvert peut être rejeté.
 An accepted quotation cannot be rejected.,Un devis accepté ne peut pas être rejeté.
-Say why the quotation was lost.,Indiquez pourquoi le devis a été perdu.
+Pick at least one reason the quotation was lost.,Choisissez au moins un motif de perte du devis.
 {0} is governed by a workflow — use a workflow action.,{0} est régi par un flux de travail — utilisez une action de flux de travail.
 Pick an active user as the site contact.,Choisissez un utilisateur actif comme contact de chantier.
 Tax template {0} does not exist.,Le modèle de taxe {0} n’existe pas.
