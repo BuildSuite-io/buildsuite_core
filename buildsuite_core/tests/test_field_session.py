@@ -28,4 +28,5 @@ class TestSessionToken(_PersonaBase):
 		fn = session_api.get_csrf_token
 		self.assertIn(fn, frappe.whitelisted)
 		self.assertNotIn(fn, frappe.guest_methods)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
+		# Frappe 16.6x keeps a tuple and lets every GET method answer QUERY too.
+		self.assertEqual(set(frappe.allowed_http_methods_for_whitelisted_func[fn]) - {"QUERY"}, {"GET"})
