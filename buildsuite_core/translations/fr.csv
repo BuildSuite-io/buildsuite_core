@@ -6164,6 +6164,7 @@ A company named {0} already exists.,Une société nommée {0} existe déjà.
 You do not have access to project {0}.,Vous n’avez pas accès au projet {0}.
 Company {0} does not exist.,La société {0} n’existe pas.
 You are not permitted to modify this BOQ.,Vous n’êtes pas autorisé à modifier ce devis quantitatif.
+You are not permitted to change this BOQ's lines.,Vous n’êtes pas autorisé à modifier les lignes de ce devis quantitatif.
 Only a Draft BOQ can be edited — this one is {0}.,Seul un devis quantitatif en brouillon peut être modifié — celui-ci est {0}.
 Only a Draft BOQ can be submitted for approval.,Seul un devis quantitatif en brouillon peut être soumis pour approbation.
 Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,Codes de coût en double dans ce devis quantitatif : {0}. Chaque ligne doit avoir un code unique.
