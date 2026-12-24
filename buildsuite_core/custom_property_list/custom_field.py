@@ -1165,6 +1165,26 @@ CUSTOM_FIELD = {
 	],
 	# Quotation (native ERPNext) — the estimator's priced offer to a customer.
 	"Quotation": [
+		# Tax % on the subtotal plus margin (the quoted net total). Charged on the quotation
+		# itself: ERPNext's tax table is not used, so no tax account is posted to.
+		{
+			"fieldname": "custom_tax_percent",
+			"fieldtype": "Percent",
+			"label": "Tax %",
+			"default": "18",
+			"description": "Charged on subtotal plus margin.",
+			"insert_after": "valid_till",
+			"module": "BuildSuite Core",
+		},
+		{
+			"fieldname": "custom_tax_amount",
+			"fieldtype": "Currency",
+			"label": "Tax Amount",
+			"insert_after": "custom_tax_percent",
+			"read_only": 1,
+			"no_copy": 1,
+			"module": "BuildSuite Core",
+		},
 		# When the client accepted the offer. Kept apart from `status`: ERPNext only reaches
 		# "Ordered" through a Sales Order (BuildSuite raises projects and invoices, not Sales
 		# Orders), and its daily expiry job would turn an accepted offer past its validity into
@@ -1262,6 +1282,14 @@ CUSTOM_FIELD = {
 	# Where the line came from: typed on this quotation, or pulled from the assembly
 	# catalogue. Same three fields BuildSuite Tenders Items carries, under the same names.
 	"Quotation Item": [
+		# Optional picture of the line (shown in the Photo column; blank for most lines).
+		{
+			"fieldname": "custom_photo",
+			"fieldtype": "Attach Image",
+			"label": "Photo",
+			"insert_after": "source_ref",
+			"module": "BuildSuite Core",
+		},
 		{
 			"fieldname": "source",
 			"fieldtype": "Select",

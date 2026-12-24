@@ -1,5 +1,6 @@
 import frappe
 from frappe import _
+from frappe.utils import flt
 
 from buildsuite_core.utils.payment_terms import clear_unused_timing
 from buildsuite_core.utils.project import anchor_company_to_project
@@ -23,6 +24,15 @@ def require_party_and_lines(doc, method=None):
 
 def clear_milestone_timing(doc, method=None):
 	clear_unused_timing(doc.get("payment_milestones") or [])
+
+
+def compute_tax(doc, method=None):
+	"""Tax % is charged on the subtotal plus margin: the lines are already priced with the margin,
+	so the net total is that figure. Stored as Tax Amount, rounded to the cent."""
+	pct = flt(doc.get("custom_tax_percent"))
+	if pct < 0 or pct > 100:
+		frappe.throw(_("Tax % must be between 0 and 100."))
+	doc.custom_tax_amount = flt(flt(doc.get("net_total")) * pct / 100, 2)
 
 
 # What the SPA calls a quotation, derived from ERPNext's own fields. `status` is never

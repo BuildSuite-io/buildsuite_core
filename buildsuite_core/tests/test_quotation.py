@@ -179,3 +179,57 @@ class TestQuotation(BuildSuiteTestCase):
 
 		self.assertEqual(flt(doc.items[0].rate), 500)
 		self.assertEqual(flt(doc.net_total), 500)
+
+	def test_tax_is_charged_on_the_subtotal_plus_margin(self):
+		# 2 x 500 with a 10% margin is a line of 1,100; 18% of that is 198.
+		doc = self._save(
+			custom_tax_percent=18,
+			items=[
+				{
+					"item_code": self.item,
+					"item_name": "Site supervision",
+					"description": "Site supervision",
+					"uom": "Nos",
+					"qty": 2,
+					"price_list_rate": 500,
+					"margin_type": "Percentage",
+					"margin_rate_or_amount": 10,
+					"source": "Manual",
+				}
+			],
+		)
+
+		self.assertEqual(flt(doc.net_total), 1100)
+		self.assertEqual(flt(doc.custom_tax_amount), 198)
+
+	def test_tax_defaults_to_eighteen_percent(self):
+		doc = self._save()
+
+		self.assertEqual(flt(doc.custom_tax_percent), 18)
+		self.assertEqual(flt(doc.custom_tax_amount), flt(doc.net_total) * 0.18)
+
+	def test_tax_outside_zero_to_hundred_is_refused(self):
+		with self.assertRaises(frappe.ValidationError):
+			self._save(custom_tax_percent=-1)
+		with self.assertRaises(frappe.ValidationError):
+			self._save(custom_tax_percent=101)
+
+	def test_a_line_keeps_its_photo(self):
+		doc = self._save(
+			items=[
+				{
+					"item_code": self.item,
+					"item_name": "Tiling",
+					"description": "Tiling",
+					"uom": "Nos",
+					"qty": 1,
+					"price_list_rate": 100,
+					"margin_type": "Percentage",
+					"margin_rate_or_amount": 0,
+					"source": "Manual",
+					"custom_photo": "/private/files/tile-sample.jpg",
+				}
+			],
+		)
+
+		self.assertEqual(doc.items[0].custom_photo, "/private/files/tile-sample.jpg")

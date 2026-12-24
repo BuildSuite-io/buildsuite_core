@@ -21,6 +21,7 @@ import LeadFormModal from "@/components/LeadFormModal.vue";
 import QuotationLineModal from "@/components/QuotationLineModal.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { showToast } from "@/utils/appToast";
+import { uploadFile } from "@/data/fileUploadApi";
 // A terms template is the same record whoever pulls it in; invoice.py owns the reader.
 import { getInvoiceTerms } from "@/data/invoiceApi";
 import { daysBetween, fmtCurrency } from "@/utils/format";
@@ -57,7 +58,14 @@ function isoPlusDays(iso, days) {
 // A line is a scope of work, not a stock item. `source` records which button added it.
 // `price_list_rate` is the COST; ERPNext derives the rate from it plus the margin on save.
 function blankLine() {
-	return { description: "", uom: "Nos", qty: 1, price_list_rate: 0, source: "Manual" };
+	return {
+		description: "",
+		uom: "Nos",
+		qty: 1,
+		price_list_rate: 0,
+		source: "Manual",
+		photo: "",
+	};
 }
 
 // Field names match the doctype bar one: the offer is made in days ("this price holds 30
@@ -76,6 +84,7 @@ const form = reactive({
 	customer_type: "",
 	project: "",
 	margin_percent: 10,
+	tax_percent: 18,
 	items: [blankLine()],
 	tc_name: "",
 	terms: "",
@@ -129,12 +138,15 @@ watch(
 			source: l.source || "Manual",
 			code: l.code,
 			source_ref: l.source_ref,
+			photo: l.custom_photo || "",
 		}));
 		// The margin is stored per line, which is where ERPNext keeps it; the form shows one
 		// figure for the document, so read it back off the lines.
 		if (doc.items?.length)
 			form.margin_percent = Number(doc.items[0].margin_rate_or_amount) || 0;
 		if (!form.items.length) form.items = [blankLine()];
+		// A quotation saved before Tax % existed has none recorded, so it reads as 0.
+		form.tax_percent = doc.custom_tax_percent ?? 18;
 		editorKey.value += 1;
 		ext.load(doc);
 	},
@@ -190,6 +202,29 @@ function onUseMatch(match) {
 	leadModalOpen.value = false;
 }
 
+// Photos: one optional picture per line, uploaded privately and shown in the Photo column.
+const photoBusy = ref(-1);
+async function onPhoto(i, event) {
+	const file = event.target.files?.[0];
+	event.target.value = "";
+	if (!file) return;
+	if (!file.type.startsWith("image/")) {
+		showToast(__("Pick an image file."), "error");
+		return;
+	}
+	photoBusy.value = i;
+	try {
+		form.items[i].photo = await uploadFile(file);
+	} catch (err) {
+		showToast(err.message || __("Upload failed."), "error");
+	} finally {
+		photoBusy.value = -1;
+	}
+}
+function removePhoto(i) {
+	form.items[i].photo = "";
+}
+
 function addLine() {
 	form.items.push(blankLine());
 }
@@ -202,7 +237,7 @@ const marginPct = computed(() => Number(form.margin_percent) || 0);
 // A margin of nothing has no sell rate worth a column — the rate IS the rate.
 const hasMargin = computed(() => marginPct.value !== 0);
 // Source · Description · Unit · Qty · Rate [· Sell rate] · Amount · remove
-const cols = computed(() => 7 + (hasMargin.value ? 1 : 0));
+const cols = computed(() => 8 + (hasMargin.value ? 1 : 0));
 
 // Mirrors ERPNext's calculate_margin, so the grid shows what the save will store.
 function sellRate(l) {
@@ -214,6 +249,9 @@ function lineAmount(l) {
 }
 
 // Summed from the rounded line amounts, so the rows add up to the figure under them.
+const taxPct = computed(() => Number(form.tax_percent) || 0);
+// Tax on the subtotal plus margin (the lines already carry the margin), to the cent.
+const taxAmount = computed(() => Math.round(subtotal.value * taxPct.value) / 100);
 const subtotal = computed(() =>
 	form.items.reduce((a, l) => a + Math.round(lineAmount(l) * 100) / 100, 0)
 );
@@ -261,6 +299,8 @@ function validate() {
 		);
 	if (Number(form.margin_percent) < 0)
 		found.margin_percent = __("Cannot be negative — that would quote below cost.");
+	if (taxPct.value < 0 || taxPct.value > 100)
+		found.tax_percent = __("Enter a tax between 0 and 100.");
 	// Rows with no description are dropped on save, so only the ones that will be sent count.
 	const lines = form.items.filter((l) => l.description.trim());
 	if (!lines.length) {
@@ -295,6 +335,7 @@ async function onSave() {
 		tc_name: form.tc_name || null,
 		terms: form.terms || null,
 		internal_note: form.internal_note || null,
+		custom_tax_percent: taxPct.value,
 		items: form.items
 			.filter((l) => l.description.trim())
 			.map((l) => ({
@@ -311,6 +352,7 @@ async function onSave() {
 				source: l.source || "Manual",
 				code: l.code || null,
 				source_ref: l.source_ref || null,
+				custom_photo: l.photo || null,
 			})),
 		// An installed app's Custom Fields ride along with the document.
 		...ext.payload(),
@@ -450,7 +492,7 @@ const breadcrumbs = computed(() => [
 				</DeskField>
 			</DeskSection>
 
-			<DeskSection id="dates-and-pricing" :title="__('Dates and pricing')" :cols="3">
+			<DeskSection id="dates-and-pricing" :title="__('Dates and pricing')" :cols="4">
 				<DeskField
 					name="transaction_date"
 					:label="__('Date issued')"
@@ -477,6 +519,21 @@ const breadcrumbs = computed(() => [
 				>
 					<DeskInput v-model="form.margin_percent" type="number" min="0" step="any" />
 				</DeskField>
+
+				<DeskField
+					name="tax_percent"
+					:label="__('Tax %')"
+					:error="errors.tax_percent"
+					:hint="__('Charged on subtotal plus margin.')"
+				>
+					<DeskInput
+						v-model="form.tax_percent"
+						type="number"
+						min="0"
+						max="100"
+						step="any"
+					/>
+				</DeskField>
 			</DeskSection>
 
 			<DeskSection id="items" :title="__('Items')" :cols="1">
@@ -489,6 +546,14 @@ const breadcrumbs = computed(() => [
 								>
 									<th class="text-start font-medium px-3 py-2 w-24">
 										{{ __("Source") }}
+									</th>
+									<th class="text-start font-medium px-3 py-2 w-28">
+										{{ __("Photo") }}
+										<span
+											class="block normal-case tracking-normal text-[10px] text-ink-400 font-normal"
+										>
+											{{ __("optional") }}
+										</span>
 									</th>
 									<th class="text-start font-medium px-3 py-2">
 										{{ __("Description") }}
@@ -528,6 +593,38 @@ const breadcrumbs = computed(() => [
 								>
 									<td class="px-3 py-2">
 										<StatusBadge :status="l.source" size="xs" />
+									</td>
+									<td class="px-3 py-2">
+										<div v-if="l.photo" class="flex items-center gap-2">
+											<img
+												:src="l.photo"
+												alt=""
+												class="h-10 w-10 object-cover border border-ink-200"
+												style="border-radius: 4px"
+											/>
+											<button
+												type="button"
+												class="text-[11px] text-ink-500 hover:text-danger-700"
+												@click="removePhoto(i)"
+											>
+												{{ __("Remove") }}
+											</button>
+										</div>
+										<label
+											v-else
+											class="inline-flex cursor-pointer text-[11px] font-medium text-brand-700 hover:underline"
+										>
+											{{
+												photoBusy === i ? __("Uploading…") : __("+ Photo")
+											}}
+											<input
+												type="file"
+												accept="image/*"
+												class="hidden"
+												:disabled="photoBusy === i"
+												@change="onPhoto(i, $event)"
+											/>
+										</label>
 									</td>
 									<td class="px-3 py-2">
 										<input
@@ -626,6 +723,34 @@ const breadcrumbs = computed(() => [
 										class="px-3 py-2 text-end tabular-nums text-sm font-semibold text-ink-900"
 									>
 										{{ fmtCurrency(subtotal) }}
+									</td>
+									<td></td>
+								</tr>
+								<tr v-if="form.items.length" class="bg-ink-50">
+									<td
+										:colspan="cols - 2"
+										class="px-3 py-1 text-end text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
+									>
+										{{ __("Tax @ {0}%", [taxPct]) }}
+									</td>
+									<td
+										class="px-3 py-1 text-end tabular-nums text-sm text-ink-900"
+									>
+										{{ fmtCurrency(taxAmount) }}
+									</td>
+									<td></td>
+								</tr>
+								<tr v-if="form.items.length" class="bg-ink-50">
+									<td
+										:colspan="cols - 2"
+										class="px-3 py-1 text-end text-[11px] font-semibold text-ink-600 uppercase tracking-wider"
+									>
+										{{ __("Total incl. tax") }}
+									</td>
+									<td
+										class="px-3 py-1 text-end tabular-nums text-sm font-semibold text-ink-900"
+									>
+										{{ fmtCurrency(subtotal + taxAmount) }}
 									</td>
 									<td></td>
 								</tr>
