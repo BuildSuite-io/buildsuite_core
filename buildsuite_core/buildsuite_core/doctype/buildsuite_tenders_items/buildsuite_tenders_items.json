@@ -25,7 +25,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Source",
-   "options": "Manual\nBOQ\nAssembly",
+   "options": "Manual\nBOQ\nAssembly\nItem",
    "read_only": 1
   },
   {
@@ -91,7 +91,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-09-20 09:58:42.863012",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Tenders Items",

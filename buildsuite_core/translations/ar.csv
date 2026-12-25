@@ -2705,8 +2705,8 @@ Total actual,إجمالي الفعلي
 Total planned,إجمالي المخطط
 Total rates,إجمالي الأسعار
 Trend,الاتجاه
-"Type the items straight in, or pull them from an assembly or an estimate. Terms sections are added on the tender itself.",اكتب البنود مباشرةً، أو اسحبها من بند مركّب أو من تقدير. تُضاف أقسام الشروط في المناقصة نفسها.
-"Type the items straight in, or pull them from an assembly.",اكتب البنود مباشرةً، أو اسحبها من بند مركّب.
+"Type the items straight in, or pull them from the Item list or an assembly. Terms sections are added on the tender itself.",اكتب البنود مباشرةً، أو اسحبها من قائمة الأصناف أو من بند مركّب. تُضاف أقسام الشروط في المناقصة نفسها.
+"Type the items straight in, or pull them from the Item list or an assembly.",اكتب البنود مباشرةً، أو اسحبها من قائمة الأصناف أو من بند مركّب.
 "Type the terms, or load a standard set above.",اكتب الشروط، أو حمّل مجموعة قياسية من الأعلى.
 Typed for this quotation.,مكتوبة لعرض السعر هذا.
 UOM is required.,وحدة القياس مطلوبة.
@@ -6498,3 +6498,12 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
 This payment is not linked to {0}.,هذه الدفعة غير مرتبطة بـ {0}.
+Add items,إضافة أصناف
++ Add items,+ إضافة أصناف
+from the Item list,من قائمة الأصناف
+Tick the items to add. Each comes in with its unit and standard rate; set the quantity in the table.,حدّد الأصناف المراد إضافتها. يأتي كل صنف بوحدته وسعره القياسي؛ أدخل الكمية في الجدول.
+Select all {0} shown,تحديد الكل المعروض ({0})
+already added,مضاف بالفعل
+No rate,لا يوجد سعر
+No items found.,لم يتم العثور على أصناف.
+Could not load the items.,تعذّر تحميل الأصناف.

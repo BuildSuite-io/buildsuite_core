@@ -41,6 +41,26 @@ class TestTenderLifecycle(BuildSuiteTestCase):
 	def test_a_new_tender_is_a_draft(self):
 		self.assertEqual(self._tender().status, "Draft")
 
+	def test_a_line_can_come_from_the_item_master(self):
+		doc = self._tender()
+		doc.margin_percent = 10
+		doc.append(
+			"buildsuite_tenders_items",
+			{
+				"source": "Item",
+				"source_ref": "CEM-OPC53",
+				"code": "CEM-OPC53",
+				"description": "Cement OPC 53",
+				"unit": "Nos",
+				"qty": 4,
+				"rate": 425,
+			},
+		)
+		doc.save(ignore_permissions=True)
+		line = frappe.get_doc("BuildSuite Tenders", doc.name).buildsuite_tenders_items[1]
+		self.assertEqual((line.source, line.source_ref), ("Item", "CEM-OPC53"))
+		self.assertEqual(frappe.utils.flt(line.amount, 2), 1870)
+
 	def test_a_tender_moves_through_its_lifecycle(self):
 		doc = self._move(self._tender(), "Submitted", "Under Evaluation", "Awarded")
 		self.assertEqual(doc.status, "Awarded")

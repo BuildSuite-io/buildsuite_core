@@ -18,6 +18,7 @@ import { useFormErrors } from "@/composables/useFormErrors";
 import { usePermissions } from "@/composables/usePermissions";
 import { useProjectOptions } from "@/composables/useProjectOptions";
 import LeadFormModal from "@/components/LeadFormModal.vue";
+import ItemLinesModal from "@/components/ItemLinesModal.vue";
 import QuotationLineModal from "@/components/QuotationLineModal.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { showToast } from "@/utils/appToast";
@@ -36,7 +37,7 @@ const props = defineProps({ id: { type: String, default: "" } });
 const router = useRouter();
 const route = useRoute();
 const editing = computed(() => !!props.id);
-const { canCreate } = usePermissions();
+const { canCreate, canRead } = usePermissions();
 
 function isoDaysFromNow(days) {
 	const date = new Date();
@@ -240,6 +241,29 @@ function addFromLibrary(line) {
 	form.items.push(line);
 }
 
+const itemsOpen = ref(false);
+
+// Items from the Item master, copied in: a later change to the item must not move a price the
+// customer is holding. The standard rate is the cost, so the margin goes on top of it. The line
+// still hangs off the generic service item, like every other; `source_ref` names the item.
+function addItems(items) {
+	const typed = form.items.filter(
+		(l) => l.description.trim() || Number(l.price_list_rate) || l.source !== "Manual"
+	);
+	form.items = [
+		...typed,
+		...items.map((i) => ({
+			source: "Item",
+			source_ref: i.name,
+			code: i.name,
+			description: i.item_name || i.name,
+			uom: i.stock_uom,
+			qty: 1,
+			price_list_rate: Number(i.standard_rate) || 0,
+		})),
+	];
+}
+
 const { errors, applyServerErrors, setErrors } = useFormErrors({
 	party_name: "party_name",
 	title: "title",
@@ -342,7 +366,9 @@ const breadcrumbs = computed(() => [
 <template>
 	<DeskPage
 		:title="editing ? __('Edit {0}', [id]) : __('New Quotation')"
-		:subtitle="__('Type the items straight in, or pull them from an assembly.')"
+		:subtitle="
+			__('Type the items straight in, or pull them from the Item list or an assembly.')
+		"
 		:breadcrumbs="breadcrumbs"
 	>
 		<DeskForm>
@@ -590,7 +616,7 @@ const breadcrumbs = computed(() => [
 							<tfoot>
 								<tr class="border-t border-ink-100">
 									<td :colspan="cols" class="px-3 py-2">
-										<div class="flex items-center gap-3">
+										<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 											<button
 												type="button"
 												class="text-xs text-brand-700 hover:underline font-medium"
@@ -598,6 +624,20 @@ const breadcrumbs = computed(() => [
 											>
 												{{ __("+ Add row") }}
 											</button>
+											<template v-if="canRead('item')">
+												<span class="text-ink-300 text-xs">·</span>
+												<button
+													type="button"
+													class="text-xs text-brand-700 hover:underline font-medium"
+													data-test="add-items"
+													@click="itemsOpen = true"
+												>
+													{{ __("+ Add items") }}
+												</button>
+												<span class="text-[11px] text-ink-400">{{
+													__("from the Item list")
+												}}</span>
+											</template>
 											<span class="text-ink-300 text-xs">·</span>
 											<button
 												type="button"
@@ -694,6 +734,7 @@ const breadcrumbs = computed(() => [
 			:margin-percent="form.margin_percent"
 			@add="addFromLibrary"
 		/>
+		<ItemLinesModal v-model:open="itemsOpen" :lines="form.items" @add="addItems" />
 		<LeadFormModal
 			:open="leadModalOpen"
 			offer-use

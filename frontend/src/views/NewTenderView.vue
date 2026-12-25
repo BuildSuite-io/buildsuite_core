@@ -21,8 +21,10 @@ import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DocTypeChildTable from "@/components/doctype/DocTypeChildTable.vue";
+import ItemLinesModal from "@/components/ItemLinesModal.vue";
 import TenderLinePicker from "@/components/TenderLinePicker.vue";
 import { useDoctypeMeta } from "@/composables/useDoctypeMeta";
+import { usePermissions } from "@/composables/usePermissions";
 import { useProjectOptions } from "@/composables/useProjectOptions";
 import { toDateInputValue } from "@/utils/dateInput";
 import { currencySymbol } from "@/utils/format";
@@ -34,6 +36,7 @@ const router = useRouter();
 const adapter = createDataAdapter();
 const { projectOptions } = useProjectOptions();
 const editing = computed(() => !!props.id);
+const { canRead } = usePermissions();
 
 const { meta, selectOptions, fieldDefault } = useDoctypeMeta("BuildSuite Tenders");
 const issuedByOptions = computed(() => selectOptions("issued_by"));
@@ -113,6 +116,24 @@ const pickerOpen = ref(false);
 function addLibraryLine(row) {
 	// Replace, don't push — same as DocTypeChildTable's own add/remove.
 	form.buildsuite_tenders_items = [...form.buildsuite_tenders_items, row];
+}
+
+// Items from the Item master, copied in at their standard rate as the cost: the tender's margin
+// goes on top on save, and a later change to the item does not move the bid.
+const itemsOpen = ref(false);
+function addItems(picked) {
+	form.buildsuite_tenders_items = [
+		...form.buildsuite_tenders_items,
+		...picked.map((i) => ({
+			source: "Item",
+			source_ref: i.name,
+			code: i.name,
+			description: i.item_name || i.name,
+			unit: i.stock_uom,
+			qty: 1,
+			rate: Number(i.standard_rate) || 0,
+		})),
+	];
 }
 
 // Untouched rows are dropped. `source` is seeded on every new row, so it does not count.
@@ -211,7 +232,7 @@ async function onSave() {
 		:title="editing ? __('Edit {0}', [props.id]) : __('New Tender')"
 		:subtitle="
 			__(
-				'Type the items straight in, or pull them from an assembly or an estimate. Terms sections are added on the tender itself.'
+				'Type the items straight in, or pull them from the Item list or an assembly. Terms sections are added on the tender itself.'
 			)
 		"
 		:breadcrumbs="breadcrumbs"
@@ -411,7 +432,21 @@ async function onSave() {
 					v-model="form.buildsuite_tenders_items"
 					doctype="BuildSuite Tenders Items"
 				/>
-				<div class="mt-2">
+				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+					<template v-if="canRead('item')">
+						<button
+							type="button"
+							class="text-xs text-brand-700 hover:underline font-medium"
+							data-test="add-items"
+							@click="itemsOpen = true"
+						>
+							{{ __("+ Add items") }}
+						</button>
+						<span class="text-[11px] text-ink-400">{{
+							__("from the Item list")
+						}}</span>
+						<span class="text-ink-300 text-xs">·</span>
+					</template>
 					<button
 						type="button"
 						class="text-xs text-brand-700 hover:underline font-medium"
@@ -419,7 +454,7 @@ async function onSave() {
 					>
 						{{ __("+ Add from library") }}
 					</button>
-					<span class="text-[11px] text-ink-400 ms-2">{{
+					<span class="text-[11px] text-ink-400">{{
 						__("an assembly from the catalogue")
 					}}</span>
 				</div>
@@ -447,6 +482,11 @@ async function onSave() {
 			<ExtensionSlot :name="ext.slot('bottom')" :context="ext.context" />
 		</DeskForm>
 
+		<ItemLinesModal
+			v-model:open="itemsOpen"
+			:lines="form.buildsuite_tenders_items"
+			@add="addItems"
+		/>
 		<TenderLinePicker :open="pickerOpen" @close="pickerOpen = false" @add="addLibraryLine" />
 	</DeskPage>
 </template>

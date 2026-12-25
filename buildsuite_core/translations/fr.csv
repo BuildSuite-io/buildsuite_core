@@ -2705,8 +2705,8 @@ Total actual,Total réel
 Total planned,Total planifié
 Total rates,Total des tarifs
 Trend,Tendance
-"Type the items straight in, or pull them from an assembly or an estimate. Terms sections are added on the tender itself.","Saisissez les articles directement, ou importez-les depuis un assemblage ou une estimation. Les sections de conditions sont ajoutées sur la soumission elle-même."
-"Type the items straight in, or pull them from an assembly.","Saisissez les articles directement, ou importez-les depuis un assemblage."
+"Type the items straight in, or pull them from the Item list or an assembly. Terms sections are added on the tender itself.","Saisissez les articles directement, ou importez-les depuis la liste des articles ou un assemblage. Les sections de conditions sont ajoutées sur la soumission elle-même."
+"Type the items straight in, or pull them from the Item list or an assembly.","Saisissez les articles directement, ou importez-les depuis la liste des articles ou un assemblage."
 "Type the terms, or load a standard set above.","Saisissez les conditions, ou chargez un ensemble standard ci-dessus."
 Typed for this quotation.,Saisi pour ce devis.
 UOM is required.,L’unité est obligatoire.
@@ -6502,3 +6502,12 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
 This payment is not linked to {0}.,Ce paiement n’est pas lié à {0}.
+Add items,Ajouter des articles
++ Add items,+ Ajouter des articles
+from the Item list,depuis la liste des articles
+Tick the items to add. Each comes in with its unit and standard rate; set the quantity in the table.,Cochez les articles à ajouter. Chacun arrive avec son unité et son prix standard ; saisissez la quantité dans le tableau.
+Select all {0} shown,Sélectionner les {0} affichés
+already added,déjà ajouté
+No rate,Aucun prix
+No items found.,Aucun article trouvé.
+Could not load the items.,Impossible de charger les articles.

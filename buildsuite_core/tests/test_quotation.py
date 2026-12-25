@@ -92,6 +92,27 @@ class TestQuotation(BuildSuiteTestCase):
 		self.assertEqual(line.code, "MY-01")
 		self.assertEqual(line.source_ref, "ASM-PLASTER")
 
+	def test_a_line_can_come_from_the_item_master(self):
+		"""The picker copies the item in at its standard rate; the line still hangs off the
+		service item, and the margin is added to the rate like any other."""
+		doc = self._save(
+			items=[
+				{
+					**self._line(10, cost=425, qty=4),
+					"item_name": "Cement OPC 53",
+					"source": "Item",
+					"code": "CEM-OPC53",
+					"source_ref": "CEM-OPC53",
+				}
+			]
+		)
+
+		line = frappe.get_doc("Quotation", doc.name).items[0]
+		self.assertEqual((line.source, line.source_ref), ("Item", "CEM-OPC53"))
+		self.assertEqual(line.item_code, "Professional Services")
+		self.assertEqual(line.item_name, "Cement OPC 53")
+		self.assertEqual(flt(line.amount), 1870)
+
 	def test_source_ref_is_read_only_so_the_browser_cannot_set_it_by_hand(self):
 		"""It is the catalogue's word, not the estimator's — the picker fills it on the server
 		side of the link, and the form leaves it alone."""
