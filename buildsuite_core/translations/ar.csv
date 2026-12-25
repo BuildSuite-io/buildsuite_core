@@ -1694,6 +1694,7 @@ Withheld,المحتجز
 Withholding category,فئة الاستقطاع
 Work Order,أمر العمل
 Work order,أمر العمل
+Work order: {0},أمر العمل: {0}
 Work order cancelled.,تم إلغاء أمر العمل.
 Work order not found.,لم يُعثر على أمر العمل.
 Work order submitted.,تم تسجيل أمر العمل.
@@ -3245,7 +3246,6 @@ EMD amount,مبلغ تأمين العطاء
 Project budget,ميزانية المشروع
 Advance recovery,استرداد الدفعة المقدّمة
 Current rate,السعر الحالي
-"Customize shortcuts shown on this workspace — reorder, hide per role, or add new ones.",خصّص الاختصارات المعروضة في مساحة العمل هذه — أعد ترتيبها، أو أخفها حسب الدور، أو أضف اختصارات جديدة.
 Configure,ضبط
 Owner view,عرض المالك
 "Portfolio health, top risks, and high-value approvals at a glance.",صحة المحفظة، وأبرز المخاطر، والاعتمادات عالية القيمة في لمحة.
@@ -3914,6 +3914,8 @@ That file is not a photo.,هذا الملف ليس صورة.
 That photo is too large (over 20 MB).,هذه الصورة كبيرة جدًا (أكثر من 20 MB).
 That photo could not be read.,تعذّرت قراءة هذه الصورة.
 No cost code,بلا رمز تكلفة
+The cost code here is where this bill's cost goes (Actual). The work order's stays its Committed.,رمز التكلفة هنا هو حيث تذهب تكلفة هذه الفاتورة (الفعلي). ويبقى رمز أمر العمل لالتزامه.
+— No cost code —,— بدون رمز تكلفة —
 A group covers most cases. Open a group to code to one item.,المجموعة تغطي معظم الحالات. افتح مجموعة للترميز على بند واحد.
 "Search code or work, e.g. slab",ابحث بالرمز أو العمل، مثال: بلاطة
 "This project has no approved estimate yet, so there are no cost codes to pick.",لا يوجد لهذا المشروع تقدير معتمد بعد، لذا لا توجد رموز تكلفة للاختيار.
@@ -4913,7 +4915,6 @@ days after the project starts,يومًا بعد بدء المشروع
 + Add milestone,+ إضافة معلم رئيسي
 Could not add the reason.,تعذّرت إضافة السبب.
 Could not add the competitor.,تعذّرت إضافة المنافس.
-"Pick a reason, or say in a few words why it was lost.",اختر سببًا، أو اذكر بكلمات قليلة سبب الخسارة.
 Why was it lost?,لماذا خُسر؟
 Reasons,الأسباب
 None yet. Add one below.,لا يوجد شيء بعد. أضف واحدًا في الأسفل.
@@ -6161,6 +6162,7 @@ A company named {0} already exists.,توجد شركة باسم {0} بالفعل.
 You do not have access to project {0}.,ليس لديك صلاحية الوصول إلى المشروع {0}.
 Company {0} does not exist.,الشركة {0} غير موجودة.
 You are not permitted to modify this BOQ.,ليس مسموحًا لك تعديل جدول الكميات هذا.
+You are not permitted to change this BOQ's lines.,ليس مسموحًا لك تعديل بنود جدول الكميات هذا.
 Only a Draft BOQ can be edited — this one is {0}.,لا يمكن تحرير إلا جدول الكميات المسودة — وحالة هذا الجدول {0}.
 Only a Draft BOQ can be submitted for approval.,لا يمكن إرسال جدول الكميات للاعتماد إلا إذا كان مسودة.
 Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,رموز تكلفة مكررة في جدول الكميات هذا: {0}. يجب أن يكون لكل بند رمز فريد.
@@ -6208,7 +6210,7 @@ This quotation was already accepted.,تم قبول عرض السعر هذا با
 Accepted by the client.,قبله العميل.
 Only a sent quotation that is still open can be rejected.,لا يمكن رفض إلا عرض السعر المُرسل الذي لا يزال مفتوحًا.
 An accepted quotation cannot be rejected.,لا يمكن رفض عرض سعر مقبول.
-Say why the quotation was lost.,اذكر سبب خسارة عرض السعر.
+Pick at least one reason the quotation was lost.,اختر سببًا واحدًا على الأقل لخسارة عرض السعر.
 {0} is governed by a workflow — use a workflow action.,يخضع {0} لسير عمل — يُرجى استخدام أحد إجراءات سير العمل.
 Pick an active user as the site contact.,اختر مستخدمًا نشطًا كجهة اتصال للموقع.
 Tax template {0} does not exist.,قالب الضريبة {0} غير موجود.
@@ -6222,6 +6224,7 @@ Only a cancelled work order can be amended.,لا يمكن تعديل إلا أم
 Only Draft measurement books can be edited. Revert to Draft first.,لا يمكن تحرير إلا سجلات القياسات المسودة. يجب إرجاعه إلى مسودة أولًا.
 Report {0} not found.,لم يُعثر على التقرير {0}.
 Report {0} is disabled.,التقرير {0} معطّل.
+Line {0},البند {0}
 Line {0} is not on purchase order {1}.,البند {0} غير موجود في أمر الشراء {1}.
 Only a submitted purchase order can be billed.,لا يمكن إصدار فاتورة إلا لأمر شراء مسجّل.
 Add at least one bill line.,أضف بندًا واحدًا على الأقل إلى الفاتورة.

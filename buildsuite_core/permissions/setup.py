@@ -131,6 +131,10 @@ _BOQ_FULL = {"read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "expo
 _BOQ_READ = {"read": 1, "report": 1, "export": 1, "print": 1}
 BOQ_ROLE_PERMS = {role: _BOQ_FULL for role in _ESTIMATION_ROLES}
 BOQ_DOCTYPES = ("BOQ", "BOQ Group", "BOQ Item", "BOQ Sub Item")
+# A BOQ's lines (groups, items, sub-items): the estimation roles edit them, but the Director only
+# reads them. The Director keeps the BOQ itself (raise, submit for approval, approve).
+BOQ_LINE_DOCTYPES = ("BOQ Group", "BOQ Item", "BOQ Sub Item")
+BOQ_LINE_ROLE_PERMS = {**BOQ_ROLE_PERMS, DIRECTOR: _BOQ_READ}
 
 # Only BOQ_APPROVE_ROLES (permissions/roles) may approve a BOQ (mirrors the prototype
 # BOQ_APPROVE_ROLES). The approve_boq API enforces this server-side.
@@ -682,8 +686,9 @@ def setup_stage_planning_permissions():
 
 
 def setup_boq_permissions():
-	for doctype in BOQ_DOCTYPES:
-		_apply_role_perms(doctype, BOQ_ROLE_PERMS)
+	_apply_role_perms("BOQ", BOQ_ROLE_PERMS)
+	for doctype in BOQ_LINE_DOCTYPES:
+		_apply_role_perms(doctype, BOQ_LINE_ROLE_PERMS)
 
 
 def setup_estimation_master_permissions():
@@ -1367,6 +1372,7 @@ def setup_subcontract_permissions():
 	grant_subcontractor_bill_money_permissions()  # the money fields (level 1): not the Site Engineer
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Material Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	# The bill's billing pickers (expense account, tax template, withholding category) read
 	# ERPNext's accounting masters — grant the finance-facing BuildSuite roles read so the
@@ -1741,6 +1747,7 @@ def _add_report_roles(reports, roles):
 					"role": role,
 				}
 			).insert(ignore_permissions=True)
+			have.add(role)
 		frappe.clear_document_cache("Report", report)
 
 
@@ -1766,28 +1773,24 @@ _PF_REPORT_ROLES = PF_REPORT_ROLES
 _ACCOUNTING_DIMENSION_READ_ROLES = ACCOUNTING_DIMENSION_READ_ROLES
 
 
-def setup_project_finance_report_access():
-	"""Let the BuildSuite finance personas run the ERPNext reports the Project Finance tiles use.
-	Re-applied every after_migrate: ERPNext's standard-report sync rewrites the report roles, so
-	this self-heals."""
-	# Report roles — standard reports can't be doc.save()d (developer-mode guard), so add the
-	# Has Role child rows directly.
+def add_pf_report_roles():
+	"""The finance personas on ERPNext's finance reports, where missing (never removes one)."""
+	from buildsuite_core.permissions.standard_report_roles import add_report_role, report_roles
+
 	for report in _PF_ERPNEXT_REPORTS:
 		if not frappe.db.exists("Report", report):
 			continue
+		have = report_roles(report)
 		for role in _PF_REPORT_ROLES:
-			if frappe.db.exists("Role", role) and not frappe.db.exists(
-				"Has Role", {"parenttype": "Report", "parent": report, "role": role}
-			):
-				frappe.get_doc(
-					{
-						"doctype": "Has Role",
-						"parenttype": "Report",
-						"parentfield": "roles",
-						"parent": report,
-						"role": role,
-					}
-				).insert(ignore_permissions=True)
+			if role not in have and frappe.db.exists("Role", role):
+				add_report_role(report, role)
+		frappe.clear_document_cache("Report", report)
+
+
+def setup_project_finance_report_access():
+	"""Let the BuildSuite finance personas run the ERPNext reports the Project Finance tiles use.
+	The report roles a migrate resets are put back by permissions/standard_report_roles."""
+	add_pf_report_roles()
 	# Read + report on GL Entry (the reports' ref doctype), layered on ERPNext's own perms.
 	_upgrade_role_perms("GL Entry", {role: _READ for role in _PF_REPORT_ROLES})
 	# ERPNext's report filter scripts read the dimension list with a permission-checked

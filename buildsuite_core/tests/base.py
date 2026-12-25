@@ -24,6 +24,12 @@ def get_default_company():
 	return default_company() or frappe.db.get_value("Company", {}, "name")
 
 
+def drop_auto_employee(user):
+	"""Remove the Employee a new desk user gets (utils/user_employee), for a test that links its own
+	Employee to the user or needs a user with none. Rolled back with the test."""
+	frappe.db.delete("Employee", {"user_id": user})
+
+
 class BuildSuiteTestCase(UnitTestCase):
 	def setUp(self):
 		# set_user is session state, not DB — a prior test's leaked frappe.set_user()
@@ -33,6 +39,16 @@ class BuildSuiteTestCase(UnitTestCase):
 		self.addCleanup(frappe.db.rollback)
 		self.company = get_default_company()
 		self._n = frappe.generate_hash(length=6)
+		self._ensure_shift_types()
+
+	def _ensure_shift_types(self):
+		"""The manpower entry's shifts are Shift Type records. Day and Night are made here when the
+		site has none (rolled back with the test)."""
+		for name, start, end in (("Day", "08:00:00", "17:00:00"), ("Night", "20:00:00", "05:00:00")):
+			if not frappe.db.exists("Shift Type", name):
+				frappe.get_doc(
+					{"doctype": "Shift Type", "name": name, "start_time": start, "end_time": end}
+				).insert(ignore_permissions=True)
 
 	# --- record builders -------------------------------------------------
 	def _make_project(self, status="Ongoing", parent=None, company=None):
@@ -83,8 +99,7 @@ class BuildSuiteTestCase(UnitTestCase):
 				"customer_name": f"UAT Cust {frappe.generate_hash(length=5)}",
 				"customer_group": frappe.db.get_value("Customer Group", {"is_group": 0}, "name")
 				or "All Customer Groups",
-				"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name")
-				or "All Territories",
+				"territory": frappe.db.get_value("Territory", {"is_group": 0}, "name") or "All Territories",
 			}
 		)
 		doc.insert(ignore_permissions=True)

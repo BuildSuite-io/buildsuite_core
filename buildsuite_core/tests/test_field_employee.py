@@ -5,7 +5,7 @@
 import frappe
 
 from buildsuite_core.api.field_employee import save_field_employee
-from buildsuite_core.tests.base import BuildSuiteTestCase
+from buildsuite_core.tests.base import BuildSuiteTestCase, drop_auto_employee
 
 BASE = {
 	"gender": "Male",
@@ -171,6 +171,7 @@ class TestFieldEmployee(BuildSuiteTestCase):
 		for role in sorted(ROSTER_ROLES):
 			with self.subTest(role=role):
 				email = self._make_user(role)
+				drop_auto_employee(email)  # linked below through ERPNext's own save instead
 				# Linking the manager to their OWN Employee makes ERPNext auto-create the
 				# self-service User Permission — which the hook drops for a roster manager.
 				own = frappe.get_doc(
@@ -193,9 +194,7 @@ class TestFieldEmployee(BuildSuiteTestCase):
 				frappe.set_user(email)
 				try:
 					# READ another worker — 403'd before the fix.
-					self.assertTrue(
-						frappe.has_permission("Employee", "read", doc=other.name), f"{role} read"
-					)
+					self.assertTrue(frappe.has_permission("Employee", "read", doc=other.name), f"{role} read")
 					# LIST returns other workers, not just their own — empty before the fix.
 					names = {e.name for e in frappe.get_list("Employee", limit_page_length=0)}
 					self.assertIn(other.name, names, f"{role} should list other workers")

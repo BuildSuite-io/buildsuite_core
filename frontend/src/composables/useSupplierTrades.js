@@ -1,19 +1,22 @@
 // Supplier trades for the procurement pickers (RFQ and Purchase Order). A trade is picked
 // first; the supplier picker then shows only the suppliers that sell it.
-import { computed, ref } from "vue";
-import { listConstructionTrades, supplierTradeMap } from "@/data/suppliersApi";
+import { ref } from "vue";
+import { createMaterialTrade, listMaterialTrades, supplierTradeMap } from "@/data/suppliersApi";
 
 export function useSupplierTrades() {
-	// Every enabled trade, for the supplier form's "Add a trade" list.
+	// Every enabled material trade, for the supplier form's trade list.
 	const allTrades = ref([]);
 	// [{ trade, count }] for the trades that at least one supplier sells, A to Z.
 	const tradeOptions = ref([]);
 	const selectedTrade = ref("");
 	const suppliersByTrade = ref({});
+	// Every supplier with its trades and primary contact: [{ name, supplier_name, trades, contact_person, email_id }].
+	const suppliers = ref([]);
 
 	async function load() {
-		const [trades, rows] = await Promise.all([listConstructionTrades(), supplierTradeMap()]);
+		const [trades, rows] = await Promise.all([listMaterialTrades(), supplierTradeMap()]);
 		allTrades.value = trades || [];
+		suppliers.value = rows || [];
 		const byTrade = {};
 		for (const r of rows || []) {
 			for (const t of r.trades || []) (byTrade[t] ||= []).push(r.name);
@@ -26,11 +29,19 @@ export function useSupplierTrades() {
 		if (selectedTrade.value && !byTrade[selectedTrade.value]) selectedTrade.value = "";
 	}
 
-	// Filter for a supplier picker: none when "All trades", otherwise only that trade's suppliers.
-	const supplierFilter = computed(() => {
-		if (!selectedTrade.value) return [];
-		return [["name", "in", suppliersByTrade.value[selectedTrade.value] || ["__none__"]]];
-	});
+	// Adds a trade to the master from the supplier form and reloads the lists; resolves to its name.
+	async function createTrade(name) {
+		const res = await createMaterialTrade(name);
+		await load();
+		return res.name;
+	}
 
-	return { load, allTrades, tradeOptions, selectedTrade, supplierFilter };
+	return {
+		load,
+		createTrade,
+		allTrades,
+		tradeOptions,
+		selectedTrade,
+		suppliers,
+	};
 }

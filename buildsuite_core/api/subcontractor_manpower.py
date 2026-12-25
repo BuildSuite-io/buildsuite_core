@@ -39,6 +39,7 @@ from buildsuite_core.utils.subcon_manpower import (
 	manpower_log,
 	project_scope,
 	r2,
+	shift_names,
 )
 
 LABOUR_COUNT_ROUTE = "/subcontract/report/labour-count"
@@ -157,8 +158,33 @@ def form_context():
 	as the person (frappe.get_list): the site team read work orders on their own projects only
 	(permissions/project_scope)."""
 	_require(ENTRY, "create")
+	# The projects and subcontractors the person can read: an entry needs neither a work order.
+	masters = {
+		"projects": [
+			{"value": p.name, "label": p.project_name or p.name, "full_day_hours": get_full_day_hours(p.name)}
+			for p in frappe.get_list(
+				"Project", fields=["name", "project_name"], order_by="project_name asc", limit_page_length=0
+			)
+		],
+		"subcontractors": [
+			{"value": s.name, "label": s.supplier_name or s.name}
+			for s in frappe.get_list(
+				"Supplier",
+				filters={"supplier_type": "Subcontractor"},
+				fields=["name", "supplier_name"],
+				order_by="supplier_name asc",
+				limit_page_length=0,
+			)
+		],
+	}
 	if not frappe.has_permission(WORK_ORDER, "read"):
-		return {"projects": [], "work_orders": [], "trades": manpower_trade_suggestions(), "today": nowdate()}
+		return {
+			**masters,
+			"work_orders": [],
+			"trades": manpower_trade_suggestions(),
+			"shifts": shift_names(),
+			"today": nowdate(),
+		}
 	wos = frappe.get_list(
 		WORK_ORDER,
 		filters={"docstatus": 1},
@@ -199,13 +225,20 @@ def form_context():
 	)
 	for w in wos:
 		w["subcontractor_trade"] = trades.get(w.subcontractor) or ""
+	listed = {p["value"] for p in masters["projects"]}
 	return {
-		"projects": [
+		**masters,
+		# A project with a work order that the person cannot list by name still shows.
+		"projects": masters["projects"]
+		+ [
 			{"value": p, "label": names.get(p) or p, "full_day_hours": get_full_day_hours(p)}
 			for p in projects
+			if p not in listed
 		],
+		"subcontractors": masters["subcontractors"],
 		"work_orders": wos,
 		"trades": manpower_trade_suggestions(),
+		"shifts": shift_names(),
 		"today": nowdate(),
 	}
 
@@ -399,6 +432,7 @@ def work_order_manpower(work_order: str, from_date: str | None = None, to_date: 
 	what "Measure from manpower log" would put in a book for the range."""
 	wo = frappe.get_doc(WORK_ORDER, work_order)
 	wo.check_permission("read")
+	_check_period(from_date, to_date)
 	lines = _wo_lines(work_order)
 	by_name = {line.name: line for line in lines}
 	summary = {}
@@ -589,19 +623,27 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 	names = [w.name for w in wos]
 	period_log = manpower_log(work_orders=names, from_date=from_date, to_date=to_date)
 	to_date_log = manpower_log(work_orders=names, to_date=to_date)
-	bills = frappe.get_all(
-		BILL,
-		filters={"work_order": ["in", names or [""]], "docstatus": ["<", 2], "date": ["<=", up_to]},
-		fields=[
-			"name",
-			"work_order",
-			"docstatus",
-			"gross",
-			"net_payable",
-			"retention_amount",
-			"purchase_invoice",
-		],
-	)
+	# A bill counts toward the period by the days it covers (manpower_to), not its bill date; a bill
+	# with no covered days (raised by hand) counts by its date.
+	bills = [
+		b
+		for b in frappe.get_all(
+			BILL,
+			filters={"work_order": ["in", names or [""]], "docstatus": ["<", 2]},
+			fields=[
+				"name",
+				"work_order",
+				"docstatus",
+				"gross",
+				"net_payable",
+				"retention_amount",
+				"purchase_invoice",
+				"date",
+				"manpower_to",
+			],
+		)
+		if str(b.manpower_to or b.date) <= up_to
+	]
 	bill_lines = frappe.get_all(
 		"Subcontractor Bill Line",
 		filters={"parent": ["in", [b.name for b in bills] or [""]], "parenttype": BILL},
@@ -622,6 +664,10 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 		upto = [r for r in to_date_log if r.work_order == wo.name]
 		wbills = [b for b in bills if b.work_order == wo.name]
 		wbill_names = {b.name for b in wbills}
+		# Billed means submitted: a draft bill is not billed until it is submitted (its gross is shown
+		# as in_draft, and its lines stay pending).
+		submitted = [b for b in wbills if b.docstatus == 1]
+		submitted_names = {b.name for b in submitted}
 		lines = []
 		if man_day:
 			for line in _wo_lines(wo.name):
@@ -630,7 +676,7 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 				billed_qty = sum(
 					flt(bl.this_period_qty)
 					for bl in bill_lines
-					if bl.parent in wbill_names and bl.work_order_line == line.name
+					if bl.parent in submitted_names and bl.work_order_line == line.name
 				)
 				rate = flt(line.rate)
 				lines.append(
@@ -650,9 +696,8 @@ def _count_for_work_orders(wos, from_date=None, to_date=None):
 						"not_in_mb": r2(sum(r.man_days for r in rows if not r.mb)),
 					}
 				)
-		submitted = [b for b in wbills if b.docstatus == 1]
 		pay = [_bill_payment(b.name, b.purchase_invoice) for b in submitted]
-		billed = r2(sum(flt(b.gross) for b in wbills))
+		billed = r2(sum(flt(b.gross) for b in submitted))
 		value = r2(sum(line["value"] for line in lines)) if man_day else None
 		trades = {}
 		for r in period:
@@ -706,7 +751,15 @@ def _work_orders_in_scope(project=None, subcontractor=None, work_order=None):
 	wos = frappe.get_all(
 		WORK_ORDER,
 		filters=filters,
-		fields=["name", "subcontractor", "subcontractor_name", "project", "billing_basis", "docstatus"],
+		fields=[
+			"name",
+			"subcontractor",
+			"subcontractor_name",
+			"project",
+			"billing_basis",
+			"delivery_type",
+			"docstatus",
+		],
 	)
 	return [w for w in wos if w.name in with_log or is_man_day(w)]
 
@@ -791,6 +844,12 @@ def _bills_and_payments(work_orders, to_date=None, money=True):
 	return out
 
 
+def _check_period(from_date, to_date):
+	"""A period runs from its From date to its To date: From after To is an empty period, so refuse it."""
+	if from_date and to_date and str(from_date) > str(to_date):
+		frappe.throw(_("The From date ({0}) is after the To date ({1}).").format(from_date, to_date))
+
+
 @frappe.whitelist()
 def labour_count(
 	project: str | None = None,
@@ -804,6 +863,7 @@ def labour_count(
 	_require_report()
 	from_date = from_date or None
 	to_date = to_date or None
+	_check_period(from_date, to_date)
 	wos = _work_orders_in_scope(project or None, subcontractor or None)
 	per_wo = _count_for_work_orders(wos, from_date, to_date)
 	# What the man-days are worth is the work order's rates: null for the site team (the keys stay).
@@ -975,6 +1035,7 @@ def bill_dialog_context(project: str | None = None, subcontractor: str | None = 
 				"subcontractor_name": w.subcontractor_name,
 				"project": w.project,
 				"basis": billing_basis(w),
+				"delivery_type": w.delivery_type,
 			}
 			for w in wos
 		],

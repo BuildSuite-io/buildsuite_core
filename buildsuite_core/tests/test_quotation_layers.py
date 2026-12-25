@@ -184,19 +184,31 @@ class TestQuotationLifecycle(_QuotationBase):
 		with self.assertRaises(frappe.ValidationError):
 			api.accept_quotation(doc.name)
 
-	def test_reject_with_only_a_detailed_reason_is_recorded(self):
+	def test_reject_with_only_a_detailed_reason_is_refused(self):
 		doc = self._sent()
-		api.reject_quotation(doc.name, None, None, "Budget moved to next year")
+		with self.assertRaises(frappe.ValidationError):
+			api.reject_quotation(doc.name, None, None, "Budget moved to next year")
 		doc.reload()
-		self.assertEqual(offer_status(doc.docstatus, doc.status, doc.accepted_on), "Rejected")
-		self.assertEqual(doc.lost_reasons, [])
+		self.assertEqual(offer_status(doc.docstatus, doc.status, doc.accepted_on), "Sent")
 
 	def test_reject_keeps_the_competitor_that_won(self):
 		competitor = frappe.get_doc(
 			{"doctype": "Competitor", "competitor_name": f"UAT Rival {self._n}"}
 		).insert(ignore_permissions=True)
 		doc = self._sent()
-		api.reject_quotation(doc.name, None, frappe.as_json([competitor.name]), "Cheaper bid")
+		reason = (
+			frappe.get_doc(
+				{
+					"doctype": "Quotation Lost Reason",
+					"order_lost_reason": f"UAT Lost {frappe.generate_hash(length=6)}",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+		api.reject_quotation(
+			doc.name, frappe.as_json([reason]), frappe.as_json([competitor.name]), "Cheaper bid"
+		)
 		doc.reload()
 		self.assertEqual([c.competitor for c in doc.competitors], [competitor.name])
 
@@ -237,7 +249,17 @@ class TestQuotationAccess(_QuotationBase):
 	def test_a_quantity_surveyor_rejects_a_sent_quotation(self):
 		sent = self._sent()
 		user = self._user("BuildSuite QS")
-		self._as(user, api.reject_quotation, sent.name, None, None, "Lost on price")
+		reason = (
+			frappe.get_doc(
+				{
+					"doctype": "Quotation Lost Reason",
+					"order_lost_reason": f"UAT Lost {frappe.generate_hash(length=6)}",
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+		self._as(user, api.reject_quotation, sent.name, frappe.as_json([reason]), None, "Lost on price")
 		self.assertEqual(
 			offer_status(
 				*frappe.db.get_value("Quotation", sent.name, ["docstatus", "status", "accepted_on"])

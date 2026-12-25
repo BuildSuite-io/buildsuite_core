@@ -350,7 +350,7 @@ def seed_workspaces():
 # Records and Reports groups, in display order. Who sees each one is not set here: it follows
 # Frappe permissions on what it opens (read on the DocType behind the route,
 # permissions.resource_map.SHORTCUT_ROUTE_RESOURCES; api.workspace_setting.get_workspace_shortcuts).
-# `section` groups tiles under a heading after the main grid (e.g. Estimation's "Setup").
+# `section` groups tiles under a heading after the main grid (e.g. Sales' "Setup").
 SHORTCUTS = {
 	"site-execution": [
 		{"label": "Projects", "icon": "clipboard-list", "route": "/projects", "sort": 1},
@@ -375,29 +375,25 @@ SHORTCUTS = {
 	],
 	"estimation": [
 		{"label": "BOQ", "icon": "chart-bar", "route": "/boq", "sort": 1},
-		{"label": "Leads", "icon": "users", "route": "/leads", "sort": 2},
 		{
 			"label": "Rate Master",
 			"icon": "tag",
 			"route": "/rate-master",
-			"sort": 3,
-			"section": "Setup",
+			"sort": 2,
 			"description": "Price book for materials, labour, and equipment.",
 		},
 		{
 			"label": "Assembly",
 			"icon": "layout-grid",
 			"route": "/assembly",
-			"sort": 4,
-			"section": "Setup",
+			"sort": 3,
 			"description": "Rate-analysis recipes built from rate-master resources.",
 		},
 		{
 			"label": "Estimate Template",
 			"icon": "file-text",
 			"route": "/estimate-template",
-			"sort": 5,
-			"section": "Setup",
+			"sort": 4,
 			"description": "Reusable BOQ skeletons of assemblies and resources.",
 		},
 	],

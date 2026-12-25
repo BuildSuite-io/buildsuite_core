@@ -29,6 +29,10 @@ const subcontractorFilter = ref("");
 const statusFilter = ref("");
 const fromFilter = ref("");
 const toFilter = ref("");
+// A date range that starts after it ends matches nothing, so the screen says so.
+const periodInvalid = computed(
+	() => !!fromFilter.value && !!toFilter.value && fromFilter.value > toFilter.value
+);
 
 const filterValues = computed(() => ({
 	project: projectFilter.value,
@@ -135,6 +139,9 @@ const STATUS = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
 						v-model="projectFilter"
 						class="!w-52"
 						doctype="Project"
+						label-field="project_name"
+						value-field="name"
+						:search-fields="['project_name', 'name']"
 						:placeholder="__('All projects')"
 						allow-clear
 					/>
@@ -170,6 +177,14 @@ const STATUS = { 0: "Draft", 1: "Submitted", 2: "Cancelled" };
 					<DeskInput v-model="fromFilter" type="date" class="!w-36" />
 					<span class="text-[11px] text-ink-400">{{ __("to") }}</span>
 					<DeskInput v-model="toFilter" type="date" class="!w-36" />
+					<span
+						v-if="periodInvalid"
+						class="text-xs text-danger-700"
+						role="alert"
+						data-test="period-error"
+					>
+						{{ __("The From date is after the To date.") }}
+					</span>
 				</label>
 			</template>
 

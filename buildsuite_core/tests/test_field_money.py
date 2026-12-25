@@ -27,6 +27,7 @@ from buildsuite_core.api.expense_entry import save_expense, send_back_expense
 from buildsuite_core.api.field import get_home
 from buildsuite_core.api.field_records import get_record_actions, run_record_action
 from buildsuite_core.api.petty_cash import save_request
+from buildsuite_core.tests.base import drop_auto_employee
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 
 PETTY = "Petty Cash Request"
@@ -41,6 +42,7 @@ class _MoneyData(_PersonaBase):
 		resolve_petty_cash_account(self.company)
 
 	def _employee(self, user):
+		drop_auto_employee(user)  # this test's own Employee replaces the one the user got
 		return (
 			frappe.get_doc(
 				{
@@ -226,7 +228,9 @@ class TestFieldPettyCash(_MoneyData):
 		self.assertEqual(rows[older]["paid_amount"], field_money._money(800, currency))
 
 	def test_someone_with_no_employee_may_not_request(self):
-		frappe.set_user(self._make_user("Site Engineer"))
+		user = self._make_user("Site Engineer")
+		drop_auto_employee(user)  # e.g. a user made before users got an Employee
+		frappe.set_user(user)
 		data = field_money.get_petty_cash()
 		self.assertFalse(data["can_request"])
 		self.assertEqual(field_money.list_petty_cash_requests()["rows"], [])
@@ -397,7 +401,9 @@ class TestFieldExpenses(_MoneyData):
 		self.assertFalse(frappe.db.exists("File", receipt.name))
 
 	def test_someone_with_no_employee_may_not_log(self):
-		frappe.set_user(self._make_user("Site Engineer"))
+		user = self._make_user("Site Engineer")
+		drop_auto_employee(user)  # e.g. a user made before users got an Employee
+		frappe.set_user(user)
 		self.assertFalse(field_money.get_expenses()["can_log"])
 
 	def test_someone_who_may_not_read_expenses_is_refused(self):
