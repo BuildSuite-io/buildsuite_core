@@ -24,7 +24,7 @@ class BuildSuiteTendersItems(Document):
 		qty: DF.Float
 		rate: DF.Currency
 		sell_rate: DF.Currency
-		source: DF.Literal["Manual", "BOQ", "Assembly"]
+		source: DF.Literal["Manual", "BOQ", "Assembly", "Item"]
 		source_ref: DF.Data | None
 		unit: DF.Link | None
 	# end: auto-generated types

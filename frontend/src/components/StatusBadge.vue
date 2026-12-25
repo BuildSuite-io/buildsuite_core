@@ -68,6 +68,7 @@ const classes = computed(() => {
 		// library is tinted, because a copied rate is worth spotting in the column.
 		Manual: "bg-ink-100 text-ink-600",
 		Assembly: "bg-warning-50 text-warning-700",
+		Item: "bg-success-50 text-success-700",
 		BOQ: "bg-info-50 text-info-700",
 		Activity: "bg-ink-100 text-ink-700",
 		Milestone: "bg-warning-100 text-warning-700",
