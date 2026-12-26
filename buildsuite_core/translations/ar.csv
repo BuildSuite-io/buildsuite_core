@@ -6815,3 +6815,40 @@ Certified Before,مصادَق عليه سابقاً
 Measurement,القياس
 Partly Certified,مصادَق عليها جزئياً
 Invoice Drafted,مسودة فاتورة
+1 day,يوم واحد
+Accepted,مقبول
+BOQ line,بند جدول الكميات
+Billing,الفوترة
+Blank,فارغ
+Calendar,التقويم
+Claim,المطالبة
+Claimed,المطالَب به
+Contract,العقد
+Everything,الكل
+Fixed,ثابت
+Groups,المجموعات
+Late,متأخر
+Length,الطول
+Less retention,يُخصم المحتجز
+Measure,القياس
+On a date,في تاريخ محدد
+On signing,عند التوقيع
+People on site,الأشخاص في الموقع
+Photos,الصور
+Quotation {0},عرض السعر {0}
+See all,عرض الكل
+Up to {0},حتى {0}
+from subcontractors,من مقاولي الباطن
+Material used,المواد المستخدمة
+material used,مواد مستخدمة
+not started,لم يبدأ
+yesterday,أمس
+{0} days ago,قبل {0} يوم
+{0} line(s),{0} بند
+{0}% planned,{0}% مخطط
+Reason:,السبب:
+"Quotation {0} was raised for lead {1}, who is not a customer yet. Accept the quotation, or convert the lead, before creating the project.",صدر عرض السعر {0} للعميل المحتمل {1}، وهو ليس عميلاً بعد. اقبل عرض السعر أو حوّل العميل المحتمل قبل إنشاء المشروع.
+You are not permitted to read this project.,ليس لديك صلاحية لقراءة هذا المشروع.
+Progress Claim,مطالبة مرحلية
+Payment Application,طلب دفع
+RA Bill,فاتورة جارية

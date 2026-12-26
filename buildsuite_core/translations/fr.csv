@@ -6819,3 +6819,40 @@ Certified Before,Certifié auparavant
 Measurement,Mesure
 Partly Certified,Partiellement certifiée
 Invoice Drafted,Facture en brouillon
+1 day,1 jour
+Accepted,Accepté
+BOQ line,Ligne du devis quantitatif
+Billing,Facturation
+Blank,Vierge
+Calendar,Calendrier
+Claim,Demande
+Claimed,Demandé
+Contract,Contrat
+Everything,Tout
+Fixed,Fixe
+Groups,Groupes
+Late,En retard
+Length,Longueur
+Less retention,Moins retenue de garantie
+Measure,Mesurer
+On a date,À une date
+On signing,À la signature
+People on site,Personnes sur site
+Photos,Photos
+Quotation {0},Devis {0}
+See all,Tout voir
+Up to {0},Jusqu'au {0}
+from subcontractors,de sous-traitants
+Material used,Matériaux utilisés
+material used,matériaux utilisés
+not started,pas commencé
+yesterday,hier
+{0} days ago,il y a {0} jours
+{0} line(s),{0} ligne(s)
+{0}% planned,{0} % prévu
+Reason:,Motif :
+"Quotation {0} was raised for lead {1}, who is not a customer yet. Accept the quotation, or convert the lead, before creating the project.","Le devis {0} a été établi pour le prospect {1}, qui n'est pas encore client. Acceptez le devis ou convertissez le prospect avant de créer le projet."
+You are not permitted to read this project.,Vous n'êtes pas autorisé à consulter ce projet.
+Progress Claim,Situation de travaux
+Payment Application,Demande de paiement
+RA Bill,Facture d'avancement

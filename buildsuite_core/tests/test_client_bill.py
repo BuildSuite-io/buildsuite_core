@@ -60,6 +60,9 @@ class TestClientBill(offers.TestOfferProject):
 		doc = frappe.get_doc("Client Bill", name)
 		self.assertEqual((doc.gross, doc.retention_amount, doc.net_claimable), (6600, 660, 5940))
 		self.assertEqual([x["code"] for x in api.get_client_bill(name)["addable"]], ["A2", "B1"])
+		customer, customer_name = frappe.db.get_value("Client Bill", name, ["customer", "customer_name"])
+		self.assertTrue(customer_name)
+		self.assertEqual(customer_name, frappe.db.get_value("Customer", customer, "customer_name"))
 
 	def test_certified_measurement_comes_first_in_the_lines_own_unit(self):
 		self._progress("A1", 50)
