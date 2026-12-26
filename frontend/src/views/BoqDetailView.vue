@@ -111,10 +111,11 @@ function loadProjectResource(projectId) {
 		return;
 	}
 	projectResource.value = adapter.read("Project", projectId, {
-		fields: ["name", "project_name"],
+		fields: ["name", "project_name", "project_category"],
 		transform(rows) {
 			return rows.map((row) => ({
 				id: row?.name || "",
+				category: row?.project_category || "",
 				name: row?.project_name || row?.name || "",
 			}));
 		},
@@ -950,6 +951,7 @@ const breadcrumbs = computed(() => {
 			<BoqImportTemplateModal
 				v-if="importModal"
 				:boq-id="boq.id"
+				:project-category="project?.category || ''"
 				@close="importModal = false"
 				@imported="reloadTree"
 			/>
