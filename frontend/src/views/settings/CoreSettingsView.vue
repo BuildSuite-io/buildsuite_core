@@ -12,6 +12,7 @@ import {
 	setPettyCashAccount,
 	setMultiCompanyEnabled,
 	setReviewThresholds,
+	setClientClaimLabel,
 } from "@/data/coreSettingsApi";
 import { setCompanyAwareness } from "@/composables/useActiveCompany";
 import { useConfirm } from "@/composables/useConfirm";
@@ -127,6 +128,9 @@ const namingModes = ref([PROJECT_ID_MODE, "Name Series"]);
 // to/from (server-persisted on BuildSuite Core Settings). Loaded like project naming.
 const pettyCashAccount = ref("");
 const pettyCashOptions = ref([]);
+// The name on claims to the client and on their print.
+const claimLabel = ref("");
+const claimLabels = ref([]);
 
 // Company-awareness master switch (server-persisted). Off = single-company UX.
 const multiCompanyEnabled = ref(false);
@@ -164,6 +168,8 @@ onMounted(async () => {
 		namingModes.value = res.project_naming_modes || namingModes.value;
 		pettyCashAccount.value = res.petty_cash_account || "";
 		pettyCashOptions.value = res.petty_cash_options || [];
+		claimLabel.value = res.client_claim_label || "";
+		claimLabels.value = res.client_claim_labels || [];
 		multiCompanyEnabled.value = !!res.multi_company_enabled;
 		defaultCompany.value = res.default_company || "";
 		if (res.review_thresholds) {
@@ -179,6 +185,7 @@ function startEdit() {
 	form.value = {
 		naming_mode: projectNaming.value,
 		petty_cash_account: pettyCashAccount.value,
+		client_claim_label: claimLabel.value,
 		multi_company_enabled: multiCompanyEnabled.value,
 		review_thresholds: { ...reviewThresholds.value },
 	};
@@ -199,6 +206,10 @@ async function saveEdit() {
 		if (form.value.petty_cash_account !== pettyCashAccount.value) {
 			const res = await setPettyCashAccount(form.value.petty_cash_account || "");
 			pettyCashAccount.value = res.petty_cash_account || "";
+		}
+		if (form.value.client_claim_label !== claimLabel.value) {
+			await setClientClaimLabel(form.value.client_claim_label);
+			claimLabel.value = form.value.client_claim_label;
 		}
 		if (!!form.value.multi_company_enabled !== multiCompanyEnabled.value) {
 			const res = await setMultiCompanyEnabled(form.value.multi_company_enabled);
@@ -346,6 +357,27 @@ const breadcrumbs = [
 							<option value="">{{ __("— None —") }}</option>
 							<option v-for="a in pettyCashOptions" :key="a.name" :value="a.name">
 								{{ a.name }} ({{ a.account_type }})
+							</option>
+						</DeskSelect>
+					</DeskField>
+					<DeskField
+						:label="__('Claims to the client are called')"
+						:hint="
+							__(
+								'The name on a claim and on its print: RA Bill in India, Payment Application in the US.'
+							)
+						"
+					>
+						<div v-if="!editing" class="text-sm text-ink-900 py-1">
+							{{ claimLabel ? __(claimLabel) : "—" }}
+						</div>
+						<DeskSelect
+							v-else
+							v-model="form.client_claim_label"
+							data-test="claim-label"
+						>
+							<option v-for="l in claimLabels" :key="l" :value="l">
+								{{ __(l) }}
 							</option>
 						</DeskSelect>
 					</DeskField>

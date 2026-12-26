@@ -694,6 +694,24 @@ async function unlinkAdvance(row) {
 
 				<!-- totals waterfall -->
 				<section class="bg-ink-50 rounded-lg px-4 py-3 text-sm space-y-1 self-start">
+					<!-- What came off the lines. On an invoice raised from a claim it is the
+					     retention, spelled out in the terms. -->
+					<div
+						v-if="
+							Number(inv.discount_amount) > 0 &&
+							inv.additional_discount_on === 'Net Total'
+						"
+						class="flex justify-between text-ink-600"
+					>
+						<span
+							>{{ inv.client_bill ? __("Less retention") : __("Discount") }}
+							<DeskLink
+								v-if="inv.client_bill"
+								:to="`/client-bills/${inv.client_bill}`"
+								>{{ inv.client_bill }}</DeskLink
+							></span
+						><span class="tabular-nums">− {{ fmtINR(inv.discount_amount) }}</span>
+					</div>
 					<div class="flex justify-between text-ink-600">
 						<span>{{ __("Net total") }}</span
 						><span class="tabular-nums">{{ fmtINR(inv.net_total) }}</span>

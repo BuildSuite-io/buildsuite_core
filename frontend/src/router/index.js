@@ -230,6 +230,9 @@ const PAGE_TITLES = {
 	// The generic workspace page: the workspace's own label.
 	workspace: (to) => useDataStore().workspaceInfo(to.params.slug)?.name || "Workspace",
 	"finance-report": (to) => FINANCE_REPORT_TITLES[to.params.slug] || "Finance Report",
+	"client-bills": "Client Claims",
+	"client-bill": "Client Claim",
+	"client-bill-print": "Print Client Claim",
 	"finance-invoice-new": "New Invoice",
 	"finance-invoice-edit": "Edit Invoice",
 	"finance-invoice": "Invoice",
@@ -1073,6 +1076,24 @@ const routes = [
 				component: () => import("@/views/finance/FinancePettyCashPanel.vue"),
 			},
 			{
+				// Claims to the client (Progress Claim / RA Bill / Payment Application).
+				path: "client-bills",
+				name: "client-bills",
+				component: () => import("@/views/finance/ClientBillsListView.vue"),
+			},
+			{
+				path: "client-bills/:id",
+				name: "client-bill",
+				component: () => import("@/views/finance/ClientBillDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "client-bills/:id/print",
+				name: "client-bill-print",
+				component: () => import("@/views/finance/ClientBillPrintView.vue"),
+				props: true,
+			},
+			{
 				path: "project-finance/invoices/new",
 				name: "finance-invoice-new",
 				component: () => import("@/views/finance/FinanceInvoiceFormView.vue"),
@@ -1563,6 +1584,9 @@ const ROUTE_CAPS = {
 	leads: "lead",
 	"lead-detail": "lead",
 	// Project Finance (invoices → Sales Invoice, supplier bills → Purchase Invoice)
+	"client-bills": "clientBill",
+	"client-bill": "clientBill",
+	"client-bill-print": "clientBill",
 	"finance-invoice-new": "salesInvoice",
 	"finance-invoice-edit": "salesInvoice",
 	"finance-invoice": "salesInvoice",
