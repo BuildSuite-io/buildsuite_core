@@ -91,7 +91,9 @@ class TestSiteDiaryRules(_ScopeBase):
 		]
 		found = site_diary.attention_list(tasks, site_diary.entries_by_task(tasks, entries), TODAY)
 		self.assertEqual([a["task"] for a in found], ["blocked", "late", "quiet"])
-		self.assertEqual((found[0]["note"], found[1]["days_late"], found[2]["quiet_days"]), ("No slabs", 20, 14))
+		self.assertEqual(
+			(found[0]["note"], found[1]["days_late"], found[2]["quiet_days"]), ("No slabs", 20, 14)
+		)
 
 	def test_a_day_shows_what_moved_and_what_was_due(self):
 		days = self._diary(

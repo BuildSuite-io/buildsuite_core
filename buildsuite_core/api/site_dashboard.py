@@ -369,7 +369,7 @@ def get_site_calendar(project: str, part: str | None = None, month: str | None =
 	last = next((d.date for d in diary if d.recorded), diary[0].date if diary else today)
 	try:
 		first_day = get_first_day(getdate(f"{month}-01")) if month else get_first_day(last)
-	except (ValueError, frappe.ValidationError):
+	except ValueError, frappe.ValidationError:
 		frappe.throw(_("Give the month as YYYY-MM."))
 	last_day = get_last_day(first_day)
 	return {
