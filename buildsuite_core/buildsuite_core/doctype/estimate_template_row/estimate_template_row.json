@@ -13,6 +13,7 @@
   "resource",
   "description",
   "placeholder_qty",
+  "scales",
   "uom",
   "rate",
   "amount",
@@ -65,6 +66,13 @@
    "label": "Placeholder Qty"
   },
   {
+   "default": "1",
+   "description": "The quantity grows with the size. Off: it stays the same at any size, such as the main door.",
+   "fieldname": "scales",
+   "fieldtype": "Check",
+   "label": "Scales With Size"
+  },
+  {
    "fieldname": "uom",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -98,7 +106,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-06-24 23:18:01.764508",
+ "modified": "2026-12-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Buildsuite Core",
  "name": "Estimate Template Row",

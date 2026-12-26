@@ -19,6 +19,7 @@ from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_
 )
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
 from buildsuite_core.sdk.hooks import call_hooks, chain_hooks
+from buildsuite_core.utils.estimate_template import item_code_allocator, next_group_code, plan_import
 
 
 def require_boq_write(boq):
@@ -1066,114 +1067,136 @@ def clone_boq(
 # --- template import ------------------------------------------------------
 
 
-@frappe.whitelist(methods=["POST"])
-def import_template(boq: str, estimate_template: str):
-	"""Seed groups + items from an Estimate Template into a Draft BOQ. Assembly rows
-	auto-explode; Resource rows get a single rate-analysis sub-item."""
-	require_boq_lines_write(boq)
-	boq_doc = frappe.get_doc("BOQ", boq)
-	require_boq_draft(boq_doc)
+def _template_plan(estimate_template, options, boq=None):
+	"""(template, plan) for an import, for someone who may read the template."""
 	tpl = frappe.get_doc("Estimate Template", estimate_template)
+	if not tpl.has_permission("read"):
+		frappe.throw(_("You are not permitted to read estimate templates."), frappe.PermissionError)
+	options = frappe.parse_json(options) if options else {}
+	existing = frappe.get_all("BOQ Group", filters={"boq": boq}, pluck="group_name") if boq else []
+	return tpl, plan_import(tpl, options, existing)
 
-	# Reuse existing groups by name; create lazily otherwise.
-	groups = {
-		g.group_name: g.name
-		for g in frappe.get_all("BOQ Group", filters={"boq": boq}, fields=["name", "group_name"])
-	}
+
+@frappe.whitelist(methods=["POST"])
+def import_template(boq: str, estimate_template: str, options: str | dict | None = None):
+	"""Seed groups + items from an Estimate Template into a Draft BOQ: exactly what
+	``estimate_template_preview`` shows for the same ``options`` (utils/estimate_template). Assembly
+	rows auto-explode; Resource rows get a single rate-analysis sub-item."""
+	require_boq_lines_write(boq)
+	require_boq_draft(frappe.get_doc("BOQ", boq))
+	_tpl, plan = _template_plan(estimate_template, options, boq)
+	if plan.issue:
+		frappe.throw(plan.issue)
+	return {"boq": boq, "seeded": _write_template_plan(boq, plan), "groups": len(plan.groups)}
+
+
+@frappe.whitelist(methods=["POST"])
+def create_boq_from_template(
+	estimate_template: str,
+	options: str | dict | None = None,
+	project: str | None = None,
+	customer: str | None = None,
+	title: str | None = None,
+):
+	"""A new Draft BOQ that starts from an Estimate Template. One request, so a template that cannot
+	be imported leaves no empty BOQ behind."""
+	require_boq_lines_create()
+	_tpl, plan = _template_plan(estimate_template, options)
+	if plan.issue:
+		frappe.throw(plan.issue)
+	# As the user: their own create right on BOQ and access to the project decide.
+	doc = frappe.get_doc(
+		{
+			"doctype": "BOQ",
+			"project": project or None,
+			"customer": None if project else (customer or None),
+			"title": (title or "").strip(),
+		}
+	).insert()
+	return {"boq": doc.name, "seeded": _write_template_plan(doc.name, plan), "groups": len(plan.groups)}
+
+
+def _write_template_plan(boq, plan) -> int:
+	"""Write a plan's groups and lines onto a Draft BOQ (the caller has checked both)."""
+	existing = frappe.get_all("BOQ Group", filters={"boq": boq}, fields=["name", "group_name", "code"])
+	groups = {(g.group_name or "").strip().lower(): g.name for g in existing}
+	group_codes = [g.code for g in existing]
+	item_code = item_code_allocator(frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code"))
+	explode = explosion_enabled()
 	seeded = 0
+	prior_skip = frappe.flags.get("boq_skip_rollup")
 	frappe.flags.boq_skip_rollup = True
 	try:
-		for idx, row in enumerate(tpl.rows, start=1):
-			gname = row.group_name or "General"
-			if gname not in groups:
-				code = chr(ord("A") + len(groups)) if len(groups) < 26 else f"G{len(groups) + 1}"
-				ng = frappe.get_doc(
-					{
-						"doctype": "BOQ Group",
-						"boq": boq,
-						"code": code,
-						"group_name": gname,
-						"idx_order": len(groups) + 1,
-					}
-				).insert(ignore_permissions=True)
-				groups[gname] = ng.name
-			item = frappe.get_doc(
-				{
-					"doctype": "BOQ Item",
-					"boq": boq,
-					"boq_group": groups[gname],
-					"code": f"{idx}",
-					"description": row.description or (row.assembly or row.resource or "Item"),
-					"unit": row.uom or "Nos",
-					"planned_qty": row.placeholder_qty or 0,
-					"driving_qty": row.placeholder_qty or 0,
-					"rate": row.rate or 0,
-					"cost_head": row.cost_head or None,
-					"quantity_source": "Template",
-					"assembly": row.assembly if row.line_type == "Assembly" else None,
-				}
-			).insert(ignore_permissions=True)
-			seeded += 1
-			if row.line_type == "Assembly" and row.assembly and explosion_enabled():
-				explode_item(item.name)
-			elif row.line_type == "Resource" and row.resource:
-				frappe.get_doc(
-					{
-						"doctype": "BOQ Sub Item",
-						"boq": boq,
-						"boq_item": item.name,
-						"rate_master": row.resource,
-						"description": row.description or row.resource,
-						"qty_per_unit": 1,
-						"work_package": item.work_package,
-						"cost_head": item.cost_head,
-					}
-				).insert(ignore_permissions=True)
+		for group in plan.groups:
+			key = group["name"].lower()
+			if key not in groups:
+				group_codes.append(next_group_code(group_codes))
+				groups[key] = (
+					frappe.get_doc(
+						{
+							"doctype": "BOQ Group",
+							"boq": boq,
+							"code": group_codes[-1],
+							"group_name": group["name"],
+							"idx_order": len(groups) + 1,
+						}
+					)
+					.insert(ignore_permissions=True)
+					.name
+				)
+			for line in group["lines"]:
+				_write_template_line(boq, groups[key], line, item_code(), explode)
+				seeded += 1
 	finally:
-		frappe.flags.boq_skip_rollup = False
+		frappe.flags.boq_skip_rollup = prior_skip
 	recompute_boq(boq)
-	return {"boq": boq, "seeded": seeded}
+	return seeded
+
+
+def _write_template_line(boq, group, line, code, explode):
+	item = frappe.get_doc(
+		{
+			"doctype": "BOQ Item",
+			"boq": boq,
+			"boq_group": group,
+			"code": code,
+			"description": line.description or "Item",
+			"unit": line.unit,
+			"planned_qty": line.qty,
+			"driving_qty": line.qty,
+			"rate": line.rate,
+			"cost_head": line.cost_head or None,
+			"quantity_source": "Template",
+			"assembly": line.assembly,
+		}
+	).insert(ignore_permissions=True)
+	if line.assembly and explode:
+		explode_item(item.name)
+	elif line.resource:
+		frappe.get_doc(
+			{
+				"doctype": "BOQ Sub Item",
+				"boq": boq,
+				"boq_item": item.name,
+				"rate_master": line.resource,
+				"description": line.description,
+				"qty_per_unit": 1,
+				"cost_head": item.cost_head,
+			}
+		).insert(ignore_permissions=True)
 
 
 @frappe.whitelist()
-def estimate_template_preview(estimate_template: str):
-	"""What an Estimate Template would seed into a BOQ: the template's description, one entry per row
-	(its source + kind, group, unit, qty, rate, amount) and a total — so the import modal shows what
-	gets created before it does. Mirrors import_template's row resolution."""
-	if not frappe.has_permission("Estimate Template", "read"):
-		frappe.throw(_("You are not permitted to read estimate templates."), frappe.PermissionError)
-	tpl = frappe.get_doc("Estimate Template", estimate_template)
-	rows, total = [], 0.0
-	for row in tpl.rows:
-		qty = flt(row.placeholder_qty)
-		rate = flt(row.rate)
-		amount = flt(row.amount) or qty * rate
-		total += amount
-		if row.line_type == "Assembly":
-			kind, label = "Assembly", (row.description or row.assembly or "")
-		elif row.line_type == "Resource":
-			kind, label = "Rate Master", (row.description or row.resource or "")
-		else:
-			kind, label = "", (row.description or "")
-		rows.append(
-			{
-				"source_label": label,
-				"source_kind": kind,
-				"group_name": row.group_name or "",
-				"unit": row.uom or "",
-				"qty": qty,
-				"rate": rate,
-				"amount": amount,
-				"cost_head": row.cost_head or "",
-			}
-		)
-	return {
-		"template_name": tpl.template_name,
-		"description": tpl.description or "",
-		"row_count": len(rows),
-		"total": total,
-		"rows": rows,
-	}
+def estimate_template_preview(
+	estimate_template: str, options: str | dict | None = None, boq: str | None = None
+):
+	"""What importing an Estimate Template would add, at the size and with the copies in ``options``:
+	the plan ``import_template`` writes, with the template's name, description and measure. ``boq`` is
+	the BOQ it goes to, to say where names clash."""
+	if boq and not frappe.has_permission("BOQ", "read", boq):
+		frappe.throw(_("You are not permitted to read this BOQ."), frappe.PermissionError)
+	tpl, plan = _template_plan(estimate_template, options, boq)
+	return {"template_name": tpl.template_name, "description": tpl.description or "", **plan}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1227,20 +1250,8 @@ def import_rows(boq: str, payload: str | dict):
 		by_key[g["key"]] = ng.name
 		group_count += 1
 
-	# Allocate item codes: keep a provided (already-deduped) code, generate a free one otherwise.
-	used = {c.lower() for c in frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code") if c}
-	counter = [0]
-
-	def _alloc(code):
-		code = (code or "").strip()
-		if code and code.lower() not in used:
-			used.add(code.lower())
-			return code
-		counter[0] += 1
-		while str(counter[0]) in used:
-			counter[0] += 1
-		used.add(str(counter[0]))
-		return str(counter[0])
+	# Keep a provided (already-deduped) code, give a free one otherwise.
+	item_code = item_code_allocator(frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code"))
 
 	seeded = 0
 	frappe.flags.boq_skip_rollup = True
@@ -1255,7 +1266,7 @@ def import_rows(boq: str, payload: str | dict):
 					"doctype": "BOQ Item",
 					"boq": boq,
 					"boq_group": group,
-					"code": _alloc(it.get("code")),
+					"code": item_code(it.get("code")),
 					"description": it.get("description") or "Item",
 					"unit": it.get("unit") or "Nos",
 					"planned_qty": qty,

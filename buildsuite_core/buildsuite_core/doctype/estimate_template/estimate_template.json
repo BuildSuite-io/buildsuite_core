@@ -13,6 +13,12 @@
   "description",
   "project_category",
   "enabled",
+  "measure_section",
+  "measure_by",
+  "repeat_unit",
+  "measure_column",
+  "base_size",
+  "size_uom",
   "row_count",
   "estimated_total",
   "groups",
@@ -51,6 +57,45 @@
    "label": "Enabled"
   },
   {
+   "fieldname": "measure_section",
+   "fieldtype": "Section Break",
+   "label": "Measure"
+  },
+  {
+   "default": "Fixed",
+   "description": "Fixed: the same scope every time. Size: quantities grow with a size. Unit: one of something that repeats, such as a floor.",
+   "fieldname": "measure_by",
+   "fieldtype": "Select",
+   "label": "Measured By",
+   "options": "Fixed\nSize\nUnit"
+  },
+  {
+   "depends_on": "eval:doc.measure_by=='Unit'",
+   "description": "Names each copy, such as Floor",
+   "fieldname": "repeat_unit",
+   "fieldtype": "Data",
+   "label": "What Repeats"
+  },
+  {
+   "fieldname": "measure_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.measure_by && doc.measure_by!='Fixed'",
+   "description": "The quantities on the rows are for this size",
+   "fieldname": "base_size",
+   "fieldtype": "Float",
+   "label": "Base Size",
+   "non_negative": 1
+  },
+  {
+   "depends_on": "eval:doc.measure_by && doc.measure_by!='Fixed'",
+   "description": "Such as sq ft",
+   "fieldname": "size_uom",
+   "fieldtype": "Data",
+   "label": "Unit of Size"
+  },
+  {
    "fieldname": "row_count",
    "fieldtype": "Int",
    "hidden": 1,
@@ -79,7 +124,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-03 21:37:47.069752",
+ "modified": "2026-12-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Estimate Template",
