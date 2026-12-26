@@ -74,7 +74,18 @@ const labour = computed(() => kpis.value.labour || {});
 const materials = computed(() => report.value?.materials || {});
 const variations = computed(() => report.value?.variations || { items: [], value: 0 });
 const currentStages = computed(() => (report.value?.stages || []).filter((s) => s.is_current));
-const otherStages = computed(() => (report.value?.stages || []).filter((s) => !s.is_current));
+// One list in planned order (the server sorts it): a stage under way is a large card, and the
+// stages between two of those share a table.
+const stageBlocks = computed(() => {
+	const blocks = [];
+	for (const s of report.value?.stages || []) {
+		const last = blocks[blocks.length - 1];
+		if (s.is_current) blocks.push({ current: s });
+		else if (last?.rows) last.rows.push(s);
+		else blocks.push({ rows: [s] });
+	}
+	return blocks;
+});
 
 const periodLabel = computed(
 	() =>
@@ -756,16 +767,11 @@ function backToProject() {
 			<section class="report-section mb-6">
 				<h2 class="rpt-h2">{{ __("Stage progress") }}</h2>
 
-				<!-- Current stage(s) get the space; the rest is context underneath. -->
-				<div v-if="currentStages.length" class="mb-3">
-					<div
-						class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mb-1.5"
-					>
-						{{ __("Current stage") }}{{ currentStages.length === 1 ? "" : "s" }}
-					</div>
-					<div class="grid grid-cols-1 gap-3">
+				<!-- In planned order; a stage under way gets the space. -->
+				<div class="space-y-3">
+					<template v-for="(b, i) in stageBlocks" :key="i">
 						<div
-							v-for="s in currentStages"
+							v-for="s in b.current ? [b.current] : []"
 							:key="s.id"
 							class="card p-4 border border-brand-200 bg-brand-50/30 rounded-lg"
 						>
@@ -851,93 +857,85 @@ function backToProject() {
 								{{ s.description }}
 							</div>
 						</div>
-					</div>
-				</div>
-
-				<!-- Remaining stages that touch the period -->
-				<div v-if="otherStages.length">
-					<div
-						v-if="currentStages.length"
-						class="text-[10px] uppercase tracking-wider text-ink-500 font-medium mb-1.5"
-					>
-						{{ __("Other stages in this period") }}
-					</div>
-					<div class="card border border-ink-200 rounded-lg overflow-hidden">
-						<table class="w-full text-xs">
-							<thead
-								class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
-							>
-								<tr>
-									<th class="text-start px-3 py-2">{{ __("Stage") }}</th>
-									<th class="text-start px-3 py-2">{{ __("Planned") }}</th>
-									<th class="text-start px-3 py-2 w-32">
-										{{ __("Completion") }}
-									</th>
-									<th class="text-start px-3 py-2">{{ __("Status") }}</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr
-									v-for="s in otherStages"
-									:key="s.id"
-									class="border-t border-ink-100"
+						<div
+							v-if="b.rows"
+							class="card border border-ink-200 rounded-lg overflow-hidden"
+						>
+							<table class="w-full text-xs">
+								<thead
+									class="bg-ink-50 text-ink-500 uppercase tracking-wider text-[10px]"
 								>
-									<td class="px-3 py-2 text-ink-900">
-										{{ s.name }}
-										<span
-											v-if="
-												!isClient &&
-												s.workflow_state &&
-												s.workflow_state !== 'Approved'
-											"
-											class="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
-											>{{ __("plan") }}
-											{{ s.workflow_state.toLowerCase() }}</span
-										>
-									</td>
-									<td class="px-3 py-2 text-ink-500 whitespace-nowrap">
-										{{ fmtDate(s.planned_start) }}
-										<span class="bidi-arrow">→</span>
-										{{ fmtDate(s.planned_end) }}
-									</td>
-									<td class="px-3 py-2">
-										<div class="flex items-center gap-2">
-											<div
-												class="flex-1 h-1.5 bg-ink-100 rounded-full overflow-hidden"
+									<tr>
+										<th class="text-start px-3 py-2">{{ __("Stage") }}</th>
+										<th class="text-start px-3 py-2">{{ __("Planned") }}</th>
+										<th class="text-start px-3 py-2 w-32">
+											{{ __("Completion") }}
+										</th>
+										<th class="text-start px-3 py-2">{{ __("Status") }}</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr
+										v-for="s in b.rows"
+										:key="s.id"
+										class="border-t border-ink-100"
+									>
+										<td class="px-3 py-2 text-ink-900">
+											{{ s.name }}
+											<span
+												v-if="
+													!isClient &&
+													s.workflow_state &&
+													s.workflow_state !== 'Approved'
+												"
+												class="ms-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-warning-50 text-warning-700"
+												>{{ __("plan") }}
+												{{ s.workflow_state.toLowerCase() }}</span
 											>
+										</td>
+										<td class="px-3 py-2 text-ink-500 whitespace-nowrap">
+											{{ fmtDate(s.planned_start) }}
+											<span class="bidi-arrow">→</span>
+											{{ fmtDate(s.planned_end) }}
+										</td>
+										<td class="px-3 py-2">
+											<div class="flex items-center gap-2">
 												<div
-													class="h-full rounded-full"
-													:class="STAGE_BAR[s.state]"
-													:style="`width:${s.pct || 0}%`"
-												></div>
-											</div>
-											<span class="tabular-nums text-ink-700 w-9 text-end">
-												<template v-if="s.pct !== null"
-													>{{ s.pct }}%</template
+													class="flex-1 h-1.5 bg-ink-100 rounded-full overflow-hidden"
 												>
-												<template v-else>—</template>
-											</span>
-										</div>
-									</td>
-									<td class="px-3 py-2">
-										<span
-											:class="[
-												'text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap',
-												STAGE_TONE[s.state],
-											]"
-											>{{ __(s.state) }}</span
-										>
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
+													<div
+														class="h-full rounded-full"
+														:class="STAGE_BAR[s.state]"
+														:style="`width:${s.pct || 0}%`"
+													></div>
+												</div>
+												<span
+													class="tabular-nums text-ink-700 w-9 text-end"
+												>
+													<template v-if="s.pct !== null"
+														>{{ s.pct }}%</template
+													>
+													<template v-else>—</template>
+												</span>
+											</div>
+										</td>
+										<td class="px-3 py-2">
+											<span
+												:class="[
+													'text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap',
+													STAGE_TONE[s.state],
+												]"
+												>{{ __(s.state) }}</span
+											>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</template>
 				</div>
 
-				<div
-					v-if="![...currentStages, ...otherStages].length"
-					class="text-xs text-ink-500 italic"
-				>
+				<div v-if="!stageBlocks.length" class="text-xs text-ink-500 italic">
 					{{ __("No stages touch this period.") }}
 				</div>
 			</section>
