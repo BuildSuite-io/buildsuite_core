@@ -79,7 +79,7 @@ stockEntry · warehouse · itemGroup · stockLedger
 boq · assembly · estimateTemplate · rateMaster
 subcontractor · subcontractorWorkOrder · measurementBook · subcontractorBill
 fieldEmployee · crew · fieldAttendance · machinery · machineryUsage
-supplier · customer · supplierBill · salesInvoice · advance · pettyCash · expense
+supplier · customer · supplierBill · clientBill · salesInvoice · advance · pettyCash · expense
 ```
 
 An unknown key resolves to **no access** (safe default), so a typo hides the button rather
@@ -108,6 +108,14 @@ Gate a purpose's New button and filter chips on these, on top of `canCreate("sto
 Cancelling follows the same "records it" list, within the DocPerm: the PM, Site Engineer and
 Foreman cancel (the PM in the base matrix, the site team through the mobile layer); the QS only
 reads Material Issues, to reconcile them against the BOQ cost codes.
+
+### Client claims and a project's billing
+
+A claim to the client (`clientBill`) is what the client owes us, so the Director, PM, QS and the
+admins raise and certify it, the Accountant reads it (and invoices it, through `salesInvoice`), and
+nobody else sees it. The project page's Billing tab shows for the same people
+(`canRead("clientBill")`); its payment terms are changed by the Director and the admins only. The
+project dashboard (`/projects/:id/dashboard`) carries purchase values and is for `store.isLeadership`.
 
 ### Director: read only on quotations and schedule snapshots
 
@@ -223,6 +231,7 @@ reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate mas
 - **Sales workspace: + Estimator and QS.** They see the workspace (BuildSuite Workspace `sales`,
   Visible To) and its Lost Quotations report ("Why we lose"); the PM is not added
   (`permissions.setup.SALES_WORKSPACE_ROLES`, patch `sales_workspace_estimator_qs`).
+
 ### Project scope registry (records narrowed to the user's projects)
 
 `buildsuite_core/permissions/project_scope.py` narrows these doctypes, for a team-scoped user
@@ -264,7 +273,6 @@ What this means for a screen:
 - **Adding dependency access** for a feature = a registry path in `project_scope.REGISTRY` plus a
   row in `docs/permission-exceptions.md`, never an `as_administrator` block (removed) or a
   site-wide grant.
-
 
 ### Work order money: not the site team's
 
@@ -419,7 +427,7 @@ don't hardcode which state-transition buttons to show. Ask the workflow:
 import { useWorkflow } from "@/composables/useWorkflow";
 const { transitions, refresh } = useWorkflow("Scope Change Order");
 const wfActions = computed(
-  () => new Set((transitions.value || []).map((t) => t.action)),
+  () => new Set((transitions.value || []).map((t) => t.action))
 );
 // then in the detail view, after loading the doc: refresh(doc.name)
 ```

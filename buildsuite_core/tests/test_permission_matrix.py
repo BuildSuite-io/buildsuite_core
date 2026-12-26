@@ -321,6 +321,7 @@ _NONSUB_UNIVERSE = "crwd"
 #   Payment Entry backs the Supplier/Customer "advances" (there is no Advance doctype).
 PERSONA_CRUD_MATRIX = {
 	"Director / Owner": {
+		"Client Bill": "crwd",  # claims to the client
 		"Request for Quotation": "r",  # read only (ISS-473): Procurement raises and sends them
 		"Supplier Quotation": "r",
 		"Schedule Snapshot": "rd",  # read + Delete revision; capture/restore need neither (ISS-473)
@@ -358,6 +359,7 @@ PERSONA_CRUD_MATRIX = {
 		"Subcontractor Work Order": "r",  # files the daily headcount against it (own projects only)
 	},
 	"Project Manager": {
+		"Client Bill": "crwd",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "crw",  # Subcontractor — maintain, but no delete
@@ -394,6 +396,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # reads the order it receives against
 	},
 	"Procurement Officer": {
+		"Client Bill": "",  # claims to the client
 		"Request for Quotation": "crwdsx",
 		"Supplier Quotation": "crwdsx",
 		"Subcontractor Work Order": "crwdsx",  # full — Procurement owns the commitment doc
@@ -413,6 +416,7 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		"Client Bill": "crwd",  # claims to the client
 		# Manages leads but does not convert them (client decision, 2026-12-16): no create.
 		"Customer": "r",
 		"Stock Entry": "r",  # reads Material Issues to reconcile against the BOQ (ISS-474)
@@ -434,6 +438,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",
 	},
 	"Site Engineer": {
+		"Client Bill": "",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Measurement Book": "cr",  # raise only — create + read, no edit/delete/certify
@@ -454,6 +459,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Estimator": {
+		"Client Bill": "",  # claims to the client
 		# Converts won leads into customers (client decision, 2026-12-16); edits none.
 		"Customer": "cr",
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
@@ -490,6 +496,7 @@ PERSONA_CRUD_MATRIX = {
 		"Lead": "",  # Sales > Leads — no access
 	},
 	"Accountant": {
+		"Client Bill": "r",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "crwd",  # full — maintains subcontractors

@@ -806,6 +806,21 @@ CUSTOM_FIELD = {
 			"module": "BuildSuite Core",
 		},
 	],
+	"Sales Invoice": [
+		{
+			# The claim to the client this invoice was raised from; the claim reads its invoiced and
+			# paid state through it.
+			"fieldname": "custom_client_bill",
+			"fieldtype": "Link",
+			"label": "Client Bill",
+			"options": "Client Bill",
+			"insert_after": "project",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+	],
 	"Purchase Invoice": [
 		{
 			# Back-link to the Subcontractor Bill that generated this PI (idempotency +

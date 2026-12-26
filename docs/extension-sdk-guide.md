@@ -668,12 +668,12 @@ Add a tab to the Project page (budget, schedule, daily reports, billing, closure
     });
 
 - `id` names the tab and opens it from a link: `/core/projects/<project>#budget`. Core's own ids
-  (`overview`, `subprojects`, `work-packages`, `tasks`, `stage-planning`, `boq`, `scos`,
+  (`overview`, `subprojects`, `work-packages`, `tasks`, `stage-planning`, `boq`, `scos`, `billing`,
   `attachments`, `team`) are refused with a console warning, and so is an id another app took.
   The same id again from your app replaces the tab.
 - `label` is translated with `__()` when shown.
 - `order` places the tab among Core's: Overview 10, Subprojects 20, Work Packages 30, Tasks 40,
-  Stage Planning 50, BOQ 60, Scope Changes 70, Attachments 80, Team 90. An equal order goes after
+  Stage Planning 50, BOQ 60, Scope Changes 70, Billing 75, Attachments 80, Team 90. An equal order goes after
   Core's tab; no order puts the tab after all of them.
 - `count(ctx)` returns the number shown as "(N)" after the label, or null for none. It is read
   whenever the tab bar is drawn, so keep it cheap (read a value you loaded, don't fetch).

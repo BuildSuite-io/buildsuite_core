@@ -1,0 +1,245 @@
+{
+ "actions": [],
+ "autoname": "CB-.YYYY.-.#####",
+ "creation": "2026-12-27 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "claim_no",
+  "project",
+  "customer",
+  "customer_name",
+  "boq",
+  "company",
+  "col_period",
+  "status",
+  "period_from",
+  "period_to",
+  "retention_percent",
+  "margin_percent",
+  "sec_lines",
+  "lines",
+  "measurements",
+  "sec_totals",
+  "gross",
+  "retention_amount",
+  "net_claimable",
+  "col_certified",
+  "certified_gross",
+  "certified_retention",
+  "certified_net",
+  "sec_certificate",
+  "certificate_ref",
+  "certified_on",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "claim_no",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Claim No.",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Project",
+   "options": "Project",
+   "reqd": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Client",
+   "options": "Customer",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "customer.customer_name",
+   "fieldname": "customer_name",
+   "fieldtype": "Data",
+   "label": "Client Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "boq",
+   "fieldtype": "Link",
+   "label": "BOQ",
+   "options": "BOQ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_period",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Draft",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Draft\nSubmitted\nCertified",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "period_from",
+   "fieldtype": "Date",
+   "label": "Period From"
+  },
+  {
+   "fieldname": "period_to",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Work Done Up To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "retention_percent",
+   "fieldtype": "Percent",
+   "label": "Retention %"
+  },
+  {
+   "description": "Added to the estimate rate on lines no quotation or tender prices. The client does not see it.",
+   "fieldname": "margin_percent",
+   "fieldtype": "Float",
+   "label": "Overall Margin %",
+   "precision": "2"
+  },
+  {
+   "fieldname": "sec_lines",
+   "fieldtype": "Section Break",
+   "label": "Lines"
+  },
+  {
+   "fieldname": "lines",
+   "fieldtype": "Table",
+   "label": "Lines",
+   "options": "Client Bill Line"
+  },
+  {
+   "fieldname": "measurements",
+   "fieldtype": "Table",
+   "label": "Measurement Sheets",
+   "options": "Client Bill Measurement"
+  },
+  {
+   "fieldname": "sec_totals",
+   "fieldtype": "Section Break",
+   "label": "Totals"
+  },
+  {
+   "fieldname": "gross",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Claimed This Period",
+   "read_only": 1
+  },
+  {
+   "fieldname": "retention_amount",
+   "fieldtype": "Currency",
+   "label": "Retention",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_claimable",
+   "fieldtype": "Currency",
+   "label": "Payable if Certified in Full",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_certified",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "certified_gross",
+   "fieldtype": "Currency",
+   "label": "Certified This Period",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_retention",
+   "fieldtype": "Currency",
+   "label": "Certified Retention",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_net",
+   "fieldtype": "Currency",
+   "label": "To Invoice, Before Tax",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_certificate",
+   "fieldtype": "Section Break",
+   "label": "Certificate"
+  },
+  {
+   "fieldname": "certificate_ref",
+   "fieldtype": "Data",
+   "label": "Client's Certificate",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_on",
+   "fieldtype": "Date",
+   "label": "Certified On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-27 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "BuildSuite Core",
+ "name": "Client Bill",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "search_fields": "project,customer,status",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "project",
+ "track_changes": 1
+}

@@ -162,6 +162,7 @@ def _serialize(doc):
 		"customer": doc.customer,
 		"customer_name": doc.customer_name,
 		"customer_gstin": frappe.db.get_value("Customer", doc.customer, "tax_id") if doc.customer else None,
+		"client_bill": doc.get("custom_client_bill"),
 		"project": doc.project,
 		"project_name": frappe.db.get_value("Project", doc.project, "project_name") if doc.project else None,
 		"company": doc.company,

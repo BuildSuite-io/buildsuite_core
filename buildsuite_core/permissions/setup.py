@@ -1517,6 +1517,16 @@ def setup_equipment_permissions():
 # Sales Invoice (money in) — Director + Accountant raise and submit; PM + QS read
 # for billing context. Native ERPNext doctype: BuildSuite DocPerms overlay ERPNext's
 # own Accounts roles (which keep their native access).
+# Client Bill (claims to the client): what the client owes us, so it stays with the people who own
+# the commercial position. The PM and the QS raise and certify; the Accountant reads, and invoices
+# through the Sales Invoice rules.
+CLIENT_BILL_ROLE_PERMS = {
+	BUILDSUITE_ADMINISTRATOR: _FULL,
+	DIRECTOR: _FULL,
+	PM: _FULL,
+	QS: _FULL,
+	ACCOUNTANT: _READ,
+}
 SALES_INVOICE_ROLE_PERMS = {
 	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	DIRECTOR: _FULL_SUB,
@@ -1753,6 +1763,7 @@ def _add_report_roles(reports, roles):
 
 def setup_project_finance_permissions():
 	_apply_role_perms("Sales Invoice", SALES_INVOICE_ROLE_PERMS, _SUBMIT_PTYPES)
+	_apply_role_perms("Client Bill", CLIENT_BILL_ROLE_PERMS)
 	_apply_role_perms("Payment Entry", PAYMENT_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
 	# Customer was read-only for everyone via the picker mirror, so even admins couldn't
 	# delete it. Upgrade the commercial writers on top of that mirror.
@@ -1771,6 +1782,12 @@ _PF_REPORT_ROLES = PF_REPORT_ROLES
 # The PM and the QS keep it: it is the list of dimensions, not money, and removing it was not part of
 # the approved change.
 _ACCOUNTING_DIMENSION_READ_ROLES = ACCOUNTING_DIMENSION_READ_ROLES
+
+
+def grant_missing_client_bill_permissions():
+	"""Client Bill on an existing site: the matrix's rule for each role that has none."""
+	_grant_missing_role_perms("Client Bill", CLIENT_BILL_ROLE_PERMS)
+	setup_child_table_read_access()
 
 
 def add_pf_report_roles():

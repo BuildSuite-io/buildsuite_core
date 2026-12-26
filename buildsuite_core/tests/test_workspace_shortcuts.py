@@ -82,6 +82,7 @@ OLD_TILE_CAPS = {
 		"/project-finance/payments": "advance",
 		"/project-finance/customers": "customer",
 		"/project-finance/suppliers": "supplier",
+		"/client-bills": "clientBill",
 	},
 }
 

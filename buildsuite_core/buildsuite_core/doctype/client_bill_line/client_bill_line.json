@@ -1,0 +1,221 @@
+{
+ "actions": [],
+ "creation": "2026-12-27 09:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "boq_item",
+  "code",
+  "description",
+  "uom",
+  "contract_qty",
+  "valuation",
+  "col_progress",
+  "measured_qty_to_date",
+  "progress_source",
+  "previous_qty",
+  "claimed_qty_to_date",
+  "this_period_qty",
+  "this_period_amount",
+  "sec_certified",
+  "certified_qty_to_date",
+  "certified_qty",
+  "certified_amount",
+  "reason",
+  "sec_price",
+  "price_source",
+  "offer_type",
+  "offer",
+  "col_price",
+  "cost_rate",
+  "own_margin",
+  "margin_percent",
+  "rate"
+ ],
+ "fields": [
+  {
+   "fieldname": "boq_item",
+   "fieldtype": "Link",
+   "label": "BOQ Item",
+   "options": "BOQ Item",
+   "read_only": 1
+  },
+  {
+   "fieldname": "code",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "in_list_view": 1,
+   "label": "Description",
+   "read_only": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "contract_qty",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Contract Qty",
+   "read_only": 1
+  },
+  {
+   "default": "Quantity",
+   "fieldname": "valuation",
+   "fieldtype": "Select",
+   "label": "Claimed By",
+   "options": "Quantity\nPercent"
+  },
+  {
+   "fieldname": "col_progress",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "measured_qty_to_date",
+   "fieldtype": "Float",
+   "label": "Quantity Done",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "progress_source",
+   "fieldtype": "Data",
+   "label": "Quantity Done From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "previous_qty",
+   "fieldtype": "Float",
+   "label": "Certified Before",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "claimed_qty_to_date",
+   "fieldtype": "Float",
+   "in_list_view": 1,
+   "label": "Done to Date",
+   "precision": "6"
+  },
+  {
+   "fieldname": "this_period_qty",
+   "fieldtype": "Float",
+   "label": "This Period",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "this_period_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Claimed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_certified",
+   "fieldtype": "Section Break",
+   "label": "Certified"
+  },
+  {
+   "fieldname": "certified_qty_to_date",
+   "fieldtype": "Float",
+   "label": "Certified to Date",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_qty",
+   "fieldtype": "Float",
+   "label": "Certified This Period",
+   "precision": "6",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_amount",
+   "fieldtype": "Currency",
+   "label": "Certified Amount",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason if Less",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_price",
+   "fieldtype": "Section Break",
+   "label": "Price"
+  },
+  {
+   "fieldname": "price_source",
+   "fieldtype": "Select",
+   "label": "Price From",
+   "options": "Margin\nOffer\nCertified Before",
+   "read_only": 1
+  },
+  {
+   "fieldname": "offer_type",
+   "fieldtype": "Link",
+   "hidden": 1,
+   "label": "Offer Type",
+   "options": "DocType",
+   "read_only": 1
+  },
+  {
+   "fieldname": "offer",
+   "fieldtype": "Dynamic Link",
+   "label": "Offer",
+   "options": "offer_type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_price",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cost_rate",
+   "fieldtype": "Currency",
+   "label": "Estimate Rate",
+   "read_only": 1
+  },
+  {
+   "fieldname": "own_margin",
+   "fieldtype": "Check",
+   "label": "Own Margin"
+  },
+  {
+   "depends_on": "own_margin",
+   "fieldname": "margin_percent",
+   "fieldtype": "Float",
+   "label": "Margin %",
+   "precision": "6"
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Rate"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-27 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "BuildSuite Core",
+ "name": "Client Bill Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

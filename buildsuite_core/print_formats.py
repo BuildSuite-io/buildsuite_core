@@ -81,6 +81,7 @@ _SHARED_CSS = """
 _INVOICE_CSS = (
 	_SHARED_CSS
 	+ """
+.bs-print table.bs-lines td.nums { white-space: nowrap; }
 .bs-print .bs-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 20px; }
 .bs-print .bs-meta .bs-name { font-size: 10.5pt; font-weight: 600; }
 .bs-print table.bs-kv { width: 100%; font-size: 9pt; }
@@ -537,6 +538,78 @@ _RFQ_HTML = """
 </div>
 """
 
+_CLIENT_BILL_HTML = """
+<div class="bs-print"{% if is_rtl() %} dir="rtl"{% endif %}>
+  {% set done = doc.status == "Certified" %}
+  <div class="bs-title-row">
+    <div class="bs-lh">{% if letter_head and not no_letterhead %}{{ letter_head }}{% endif %}</div>
+    <div class="bs-doc-ref">
+      <div class="bs-doc-title">{{ _(frappe.db.get_single_value("BuildSuite Core Settings", "client_claim_label") or "Progress Claim") }} {{ doc.claim_no }}</div>
+      {% if doc.status == "Draft" %}<div class="bs-marker draft">{{ _("Draft") }}</div>{% endif %}
+      <div class="bold mono" style="margin-top:4px">{{ doc.name }}</div>
+    </div>
+  </div>
+
+  <div class="bs-meta">
+    <div>
+      <div class="bs-label">{{ _("To") }}</div>
+      <div class="bs-name"><bdi>{{ frappe.db.get_value("Customer", doc.customer, "customer_name") or "" }}</bdi></div>
+    </div>
+    <div>
+      <table class="bs-kv">
+        <tr><td>{{ _("Project") }}</td><td class="r"><bdi>{{ frappe.db.get_value("Project", doc.project, "project_name") or doc.project }}</bdi></td></tr>
+        <tr><td>{{ _("Work done up to") }}</td><td class="r">{{ frappe.utils.formatdate(doc.period_to) }}</td></tr>
+        {% if done %}<tr><td>{{ _("Certified on") }}</td><td class="r">{{ frappe.utils.formatdate(doc.certified_on) }}</td></tr>
+        {% if doc.certificate_ref %}<tr><td>{{ _("Certificate") }}</td><td class="r"><bdi>{{ doc.certificate_ref }}</bdi></td></tr>{% endif %}{% endif %}
+      </table>
+    </div>
+  </div>
+
+  {# Our cost and margin are never on this page: the client reads it. #}
+  <table class="bs-lines">
+    <thead><tr>
+      <th class="l">{{ _("Code") }}</th><th class="l">{{ _("Description") }}</th><th class="r">{{ _("Contract") }}</th><th class="r">{{ _("Rate") }}</th>
+      <th class="r">{{ _("Certified before") }}</th><th class="r">{{ _("Done to date") }}</th><th class="r">{{ _("This period") }}</th><th class="r">{{ _("Amount") }}</th>
+      {% if done %}<th class="r">{{ _("Certified") }}</th>{% endif %}
+    </tr></thead>
+    <tbody>
+      {% for line in doc.lines %}
+      {% macro qty(value) %}{% if line.valuation == "Percent" and line.contract_qty %}{{ frappe.utils.fmt_money(value / line.contract_qty * 100, precision=2) }}%{% else %}{{ frappe.utils.fmt_money(value, precision=3) }}{% endif %}{% endmacro %}
+      <tr>
+        <td class="mono">{{ line.code }}</td>
+        <td><bdi>{{ line.description }}</bdi>
+          {% for m in doc.measurements if m.code == line.code %}<div class="muted small"><bdi>{{ m.description or "" }}</bdi> {{ [m.nos, m.length, m.breadth, m.depth] | select | join(" x ") }} = {{ m.get_formatted("quantity") }}</div>{% endfor %}
+          {% if line.reason %}<div class="muted small">{{ _("Reason:") }} <bdi>{{ line.reason }}</bdi></div>{% endif %}
+        </td>
+        <td class="r nums muted">{{ frappe.utils.fmt_money(line.contract_qty, precision=3) }} {{ _(line.uom or "") }}</td>
+        <td class="r nums muted">{{ line.get_formatted("rate") }}</td>
+        <td class="r nums muted">{{ qty(line.previous_qty) }}</td>
+        <td class="r nums">{{ qty(line.claimed_qty_to_date) }}</td>
+        <td class="r nums">{{ qty(line.this_period_qty) }}</td>
+        <td class="r nums">{{ line.get_formatted("this_period_amount") }}</td>
+        {% if done %}<td class="r nums">{{ line.get_formatted("certified_amount") }}</td>{% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="bs-totals-wrap">
+    <div class="bs-totals">
+      <div class="row"><span>{{ _("Claimed this period") }}</span><span class="nums">{{ doc.get_formatted("gross") }}</span></div>
+      {% if done %}<div class="row"><span>{{ _("Certified this period") }}</span><span class="nums">{{ doc.get_formatted("certified_gross") }}</span></div>{% endif %}
+      {% if doc.retention_percent %}<div class="row"><span>{{ _("Retention") }} ({{ "%g" | format(doc.retention_percent) }}%)</span><span class="nums">&minus; {{ doc.get_formatted("certified_retention" if done else "retention_amount") }}</span></div>{% endif %}
+      <div class="row grand"><span>{{ _("Payable, before tax") }}</span><span class="nums">{{ doc.get_formatted("certified_net" if done else "net_claimable") }}</span></div>
+    </div>
+  </div>
+  {% if doc.remarks %}<div class="bs-terms"><div class="bs-label">{{ _("Remarks") }}</div><div class="bs-terms-text"><bdi>{{ doc.remarks }}</bdi></div></div>{% endif %}
+
+  <div class="bs-sign">
+    <div class="c"><div class="sig">{{ _("For {0}").format(doc.company) }}</div></div>
+    <div class="c r"><div class="sig">{{ _("Certified by") }}</div></div>
+  </div>
+</div>
+"""
+
 _FORMATS = (
 	{
 		"name": "BuildSuite Request for Quotation",
@@ -555,6 +628,12 @@ _FORMATS = (
 		"doc_type": "Subcontractor Work Order",
 		"html": _WO_HTML,
 		"css": _WO_CSS,
+	},
+	{
+		"name": "BuildSuite Claim to Client",
+		"doc_type": "Client Bill",
+		"html": _CLIENT_BILL_HTML,
+		"css": _INVOICE_CSS,
 	},
 	{"name": "BuildSuite Quotation", "doc_type": "Quotation", "html": _QUOTATION_HTML, "css": _SHARED_CSS},
 	{"name": "BuildSuite Tender", "doc_type": "BuildSuite Tenders", "html": _TENDER_HTML, "css": _SHARED_CSS},

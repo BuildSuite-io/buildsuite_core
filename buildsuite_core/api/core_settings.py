@@ -18,6 +18,7 @@ from buildsuite_core.overrides.project import (
 	project_naming_mode,
 )
 from buildsuite_core.permissions.roles import ADMIN_ROLES
+from buildsuite_core.utils.client_claim import LABELS, claim_label
 
 SETTINGS = "BuildSuite Core Settings"
 NAMING_MODES = [PROJECT_ID_MODE, NAME_SERIES_MODE]
@@ -63,6 +64,8 @@ def get_core_settings():
 		# The real default company (Global Defaults), not a seeded placeholder — shown read-only
 		# on the settings screen. New records default to it (the single-company seam).
 		"default_company": company,
+		"client_claim_label": claim_label(),
+		"client_claim_labels": list(LABELS),
 		"petty_cash_account": settings.default_petty_cash_account,
 		"petty_cash_options": _petty_cash_options(company),
 		"multi_company_enabled": bool(settings.multi_company_enabled),
@@ -100,6 +103,19 @@ def set_multi_company_enabled(enabled: bool | int | str):
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return {"multi_company_enabled": bool(doc.multi_company_enabled)}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_client_claim_label(label: str):
+	"""Set what a claim to the client is called: Progress Claim, RA Bill or Payment Application."""
+	_require_admin()
+	if label not in LABELS:
+		frappe.throw(_("Pick one of {0}.").format(", ".join(_(x) for x in LABELS)))
+	doc = frappe.get_single(SETTINGS)
+	doc.client_claim_label = label
+	doc.flags.ignore_permissions = True
+	doc.save()
+	return {"client_claim_label": label}
 
 
 @frappe.whitelist(methods=["POST"])
