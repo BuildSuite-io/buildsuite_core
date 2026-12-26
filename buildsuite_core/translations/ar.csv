@@ -6501,3 +6501,317 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
 This payment is not linked to {0}.,هذه الدفعة غير مرتبطة بـ {0}.
+"Choose what to set up: work packages and tasks, work packages only, or nothing.",اختر ما تريد إعداده: حزم عمل ومهام، أو حزم عمل فقط، أو لا شيء.
+Tick at least one group.,حدّد مجموعة واحدة على الأقل.
+{0} {1} already made project {2}. Attach this estimate to that project.,{0} {1} أنشأ المشروع {2} بالفعل. أرفق هذا التقدير بذلك المشروع.
+"This claim is {0}, so that can't be done now.",هذه المطالبة {0}، لذلك لا يمكن القيام بذلك الآن.
+You are not permitted to read claims to the client.,ليس لديك صلاحية لقراءة المطالبات المقدَّمة إلى العميل.
+You are not permitted to raise a claim.,ليس لديك صلاحية لإنشاء مطالبة.
+{0} is still a draft. Finish it before raising the next claim.,{0} ما زالت مسودة. أكملها قبل إنشاء المطالبة التالية.
+{0} is still with the client. Finish it before raising the next claim.,{0} ما زالت لدى العميل. أكملها قبل إنشاء المطالبة التالية.
+This project has no approved estimate to claim against.,لا يوجد لهذا المشروع تقدير معتمد للمطالبة على أساسه.
+Line not found.,لم يتم العثور على البند.
+"This line has been certified before, so its rate is fixed.",سبق التصديق على هذا البند، لذلك سعره ثابت.
+This rate is the price in {0}.,هذا السعر هو السعر الوارد في {0}.
+Nothing is claimed in this period.,لا توجد مطالبة في هذه الفترة.
+This claim comes to nothing or less. Check the quantities to date.,قيمة هذه المطالبة صفر أو أقل. راجع الكميات حتى تاريخه.
+Submitted to the client,أُرسلت إلى العميل
+Withdrawn to draft,سُحبت إلى مسودة
+The certified date cannot be in the future.,لا يمكن أن يكون تاريخ التصديق في المستقبل.
+{0}: enter the quantity certified to date.,{0}: أدخل الكمية المصادَق عليها حتى تاريخه.
+{0}: the client cannot certify more than was claimed.,{0}: لا يمكن للعميل التصديق على أكثر مما طُلب.
+{0}: say why less was certified.,{0}: اذكر سبب التصديق على كمية أقل.
+Client's certificate recorded,تم تسجيل شهادة العميل
+An invoice has been raised from this claim.,صدرت فاتورة من هذه المطالبة.
+A later claim is worked out from this one.,هناك مطالبة لاحقة محسوبة على أساس هذه المطالبة.
+Certificate withdrawn,سُحبت الشهادة
+You are not permitted to raise invoices.,ليس لديك صلاحية لإصدار الفواتير.
+Invoice {0} is already raised from this claim.,الفاتورة {0} صادرة بالفعل من هذه المطالبة.
+Nothing was certified for payment.,لم يُصادَق على أي مبلغ للدفع.
+Set the client on the project first: the invoice needs a customer.,حدّد العميل في المشروع أولاً: الفاتورة تحتاج إلى عميل.
+Less retention {0}%: {1},يُخصم المحتجز {0}%: {1}
+Less work corrected since the last claim: {0},تُخصم أعمال صُحّحت منذ آخر مطالبة: {0}
+Invoice {0} drafted,أُنشئت مسودة الفاتورة {0}
+Pick one of {0}.,اختر واحداً من {0}.
+A project is made from a quotation or a tender.,يُنشأ المشروع من عرض سعر أو مناقصة.
+A project is created once the {0} is won.,يُنشأ المشروع بعد الفوز بـ {0}.
+Its estimate already made project {0}. Link it to that project.,أنشأ تقديره المشروع {0} بالفعل. اربطه بذلك المشروع.
+Already linked to project {0}.,مرتبط بالفعل بالمشروع {0}.
+Won from {0} {1}.,تم الفوز به من {0} {1}.
+There is no project from its estimate to link it to.,لا يوجد مشروع من تقديره لربطه به.
+You are not permitted to read this project's billing.,ليس لديك صلاحية لقراءة فوترة هذا المشروع.
+You are not permitted to change this project's billing.,ليس لديك صلاحية لتغيير فوترة هذا المشروع.
+There are no payment terms left to add.,لا توجد شروط دفع متبقية للإضافة.
+You are not permitted to open this project's dashboard.,ليس لديك صلاحية لفتح لوحة معلومات هذا المشروع.
+{0} is not part of this project.,{0} ليس جزءاً من هذا المشروع.
+Give the month as YYYY-MM.,أدخل الشهر بالصيغة YYYY-MM.
+"Only a draft claim can be changed, and its status moves through its actions.",يمكن تغيير المطالبة وهي مسودة فقط، وتتغير حالتها من خلال إجراءاتها.
+The period must end on or after the day it starts.,يجب أن تنتهي الفترة في يوم بدايتها أو بعده.
+Only a draft can be deleted: the client has seen this claim.,يمكن حذف المسودة فقط: اطّلع العميل على هذه المطالبة.
+Work done up to,الأعمال المنجزة حتى
+Certified on,تاريخ التصديق
+Certificate,الشهادة
+Certified before,مصادَق عليه سابقاً
+Done to date,المنجز حتى تاريخه
+Claimed this period,المطالَب به هذه الفترة
+Certified this period,المصادَق عليه هذه الفترة
+"Payable, before tax",المستحق الدفع قبل الضريبة
+"Say what repeats, such as Floor.",اذكر ما يتكرر، مثل طابق.
+The base size cannot be negative.,لا يمكن أن يكون المقاس الأساسي سالباً.
+Give the base size the quantities are for.,أدخل المقاس الأساسي الذي وُضعت الكميات له.
+"Give the unit of the size, such as sq ft.",أدخل وحدة المقاس، مثل قدم مربعة.
+"Say what each copy is called, such as Floor.",اذكر اسم كل نسخة، مثل طابق.
+Use whole numbers for from and to.,استخدم أرقاماً صحيحة في «من» و«إلى».
+"""To"" is before ""from"".",«إلى» أصغر من «من».
+At most {0} copies at a time.,{0} نسخة كحد أقصى في المرة الواحدة.
+{0} {1} to {2},{0} {1} إلى {2}
+This template has no lines yet.,لا يحتوي هذا القالب على بنود بعد.
+Give the size in {0}.,أدخل المقاس بوحدة {0}.
+These lines point to an assembly or rate that no longer exists: {0}. Fix the template first.,تشير هذه البنود إلى بند مركّب أو سعر لم يعد موجوداً: {0}. أصلح القالب أولاً.
+"That is {0} lines, and at most {1} go in at a time. Import fewer copies, or combine them.",هذا يعني {0} بنداً، والحد الأقصى {1} في المرة الواحدة. استورد نسخاً أقل أو ادمجها.
+Already in this BOQ: {0}. Use another name or other numbers.,موجود بالفعل في جدول الكميات هذا: {0}. استخدم اسماً آخر أو أرقاماً أخرى.
+"This BOQ already has {0}, so the new lines join what is there. Give a name to keep them apart.",يحتوي جدول الكميات هذا على {0} بالفعل، لذلك تنضم البنود الجديدة إلى الموجود. أدخل اسماً لإبقائها منفصلة.
+Adds the template's lines to this draft. Existing lines stay.,يضيف بنود القالب إلى هذه المسودة. تبقى البنود الموجودة.
+Import {0} line(s),استيراد {0} بند
+The end date is before the start date.,تاريخ الانتهاء قبل تاريخ البدء.
+"Tick at least one group, or choose Nothing for now.",حدّد مجموعة واحدة على الأقل، أو اختر «لا شيء الآن».
+Add this estimate to its project,إضافة هذا التقدير إلى مشروعه
+Tender {0},المناقصة {0}
+"the client has not decided yet. The project takes this estimate's own price until it is won and linked. If the client already agreed, mark it won first.",لم يقرر العميل بعد. يأخذ المشروع سعر هذا التقدير إلى أن يتم الفوز به وربطه. إذا وافق العميل بالفعل، فعلّمه كفائز أولاً.
+Contract value:,قيمة العقد:
+the price before tax of,السعر قبل الضريبة في
+this estimate's planned cost plus its margin,التكلفة المخططة لهذا التقدير مضافاً إليها هامشه
+{0} already made this project:,{0} أنشأ هذا المشروع بالفعل:
+The estimate and its revisions become its BOQ.,يصبح التقدير ومراجعاته جدول كميات المشروع.
+Add to project,إضافة إلى المشروع
+Record the client's certificate,تسجيل شهادة العميل
+Enter what the client or their consultant certified to date. Anything they cut can be claimed again next time.,أدخل ما صادق عليه العميل أو استشاريه حتى تاريخه. يمكن المطالبة بما خُصم في المرة القادمة.
+Certificate reference,مرجع الشهادة
+Certified to date,المصادَق عليه حتى تاريخه
+Reason if less,السبب إن كان أقل
+Certified to date for {0},المصادَق عليه حتى تاريخه لـ {0}
+Reason for {0},السبب لـ {0}
+Save certificate,حفظ الشهادة
+Breadth,العرض
+Depth,العمق
+Measurement sheet · {0},ورقة القياس · {0}
+"Everything measured to date, not only this period. The total becomes the quantity done to date.",كل ما قيس حتى تاريخه، وليس هذه الفترة فقط. يصبح المجموع هو الكمية المنجزة حتى تاريخه.
+Save sheet,حفظ الورقة
+It needs an approved estimate.,يلزم وجود تقدير معتمد.
+Held back by the client.,محتجز لدى العميل.
+"Quantities are filled in from certified measurement, or from task progress where nothing is measured. You can change them on the draft.",تُملأ الكميات من القياسات المصادَق عليها، أو من تقدم المهام عند عدم وجود قياس. يمكنك تغييرها في المسودة.
+of {0} at the client's prices,من {0} بأسعار العميل
+Not claimed yet,لم يُطالَب به بعد
+"done, but not certified or with the client",منجز، لكنه غير مصادَق عليه وليس لدى العميل
+With the client,لدى العميل
+waiting to be certified,بانتظار التصديق
+{0} of it held as retention,منها {0} محتجزة
+"of {0} invoiced, tax included",من {0} مفوترة، شاملة الضريبة
+Claims to the client,المطالبات المقدَّمة إلى العميل
+Work up to,الأعمال حتى
+Nothing claimed on this project yet.,لا توجد مطالبات على هذا المشروع بعد.
+Other project categories,فئات مشاريع أخرى
+No template has lines yet.,لا يوجد قالب يحتوي على بنود بعد.
+Open Estimate Templates,فتح قوالب التقدير
+Each copy is called,اسم كل نسخة
+Numbered,الترقيم
+Leave both empty to add one copy with just that name.,اترك الحقلين فارغين لإضافة نسخة واحدة بهذا الاسم فقط.
+Size of one {0} ({1}),مقاس {0} واحد ({1})
+Size ({0}),المقاس ({0})
+The template is for {0} {1}.,القالب مخصص لـ {0} {1}.
+Name in the BOQ,الاسم في جدول الكميات
+"Optional. Goes in front of every group, such as Tower A.",اختياري. يوضع قبل اسم كل مجموعة، مثل البرج أ.
+e.g. Tower A,مثال: البرج أ
+How to add the copies,كيفية إضافة النسخ
+Separate,منفصلة
+"One group per {0}. Each can be its own work package, tracked and claimed on its own.",مجموعة لكل {0}. يمكن أن تكون كل منها حزمة عمل مستقلة تُتابَع ويُطالَب بها وحدها.
+Combined,مدمجة
+"One set of lines, with the quantities × {0}.",مجموعة بنود واحدة، مع ضرب الكميات × {0}.
+Adds {0} groups and {1} lines,يضيف {0} مجموعة و{1} بنداً
+One {0},{0} واحد
+How is this template measured?,كيف يُقاس هذا القالب؟
+Fixed package,باقة ثابتة
+"The same scope every time, such as a modular kitchen.",النطاق نفسه في كل مرة، مثل مطبخ جاهز.
+By size,حسب المقاس
+"Quantities grow with a size, such as a house per sq ft.",تزيد الكميات مع المقاس، مثل منزل بالقدم المربعة.
+Repeating unit,وحدة متكررة
+"Added many times, such as a typical floor or a flat.",تُضاف عدة مرات، مثل طابق نموذجي أو شقة.
+What repeats,ما الذي يتكرر
+"Names each copy: Floor 3, Floor 4.",يسمّي كل نسخة: طابق 3، طابق 4.
+Size of one {0},مقاس {0} واحد
+Base size,المقاس الأساسي
+Optional. Lets the size change on import.,اختياري. يتيح تغيير المقاس عند الاستيراد.
+The quantities on the template are for this size.,الكميات في القالب مخصصة لهذا المقاس.
+Unit of size,وحدة المقاس
+Pick one or type your own.,اختر واحدة أو اكتب وحدتك.
+{0} past its planned finish,{0} بعد موعد انتهائه المخطط
+last update {0},آخر تحديث {0}
+"No work is late, blocked or without a recent update.",لا توجد أعمال متأخرة أو متوقفة أو بلا تحديث حديث.
+"Planned, start to finish date",المخطط، من تاريخ البدء إلى تاريخ الانتهاء
+Progress is {0}% on {1},التقدم {0}% في {1}
+"People on site, average a day in each week (most: {0})",الأشخاص في الموقع، المتوسط اليومي لكل أسبوع (الأعلى: {0})
+"People on site by week, up to {0} a day",الأشخاص في الموقع حسب الأسبوع، حتى {0} في اليوم
+{0} people a day that week,{0} شخص يومياً في ذلك الأسبوع
+Show as a table,عرض كجدول
+At the end of,في نهاية
+{0} days with records · {1} progress updates,{0} يوم به سجلات · {1} تحديث تقدم
+Nothing recorded,لا يوجد شيء مسجل
+{0} people on site,{0} شخص في الموقع
+{0} progress updates,{0} تحديث تقدم
+{0} deliveries,{0} توريد
+blocked work,أعمال متوقفة
+work due or late,أعمال مستحقة أو متأخرة
+Plan dates only,تواريخ الخطة فقط
+Previous month,الشهر السابق
+Next month,الشهر التالي
+Progress updates,تحديثات التقدم
+Due or late,مستحق أو متأخر
+1 person on site,شخص واحد في الموقع
+as reported with the progress updates,كما ورد مع تحديثات التقدم
+"{0} own, {1} from subcontractors",{0} من عمالنا، {1} من مقاولي الباطن
+Stage due,مرحلة مستحقة
+{0} was planned to finish on this day and was {1} done,كان مخططاً أن تنتهي {0} في هذا اليوم وكان المنجز {1}
+{0} finished {1} after its planned date,انتهت {0} بعد موعدها المخطط بـ {1}
+{0} {1} so far,{0} {1} حتى الآن
+Photo: {0},صورة: {0}
+Returned,مُرتجع
+Planned start of {0},البدء المخطط لـ {0}
+Planned finish of {0},الانتهاء المخطط لـ {0}
+Linked to {0}.,تم الربط بـ {0}.
+Won. A project was already created from its estimate:,تم الفوز. أُنشئ مشروع بالفعل من تقديره:
+"Link it to that project, so the agreed price goes there.",اربطه بذلك المشروع ليُعتمد السعر المتفق عليه هناك.
+Won. Create the project. You can bring in its estimate,تم الفوز. أنشئ المشروع. يمكنك إدخال تقديره
+Its groups become work packages and its lines tasks.,تصبح مجموعاته حزم عمل وبنوده مهام.
+It is not approved yet: its work can be set up once it is.,لم يُعتمد بعد: يمكن إعداد أعماله بعد اعتماده.
+Won. Create the project.,تم الفوز. أنشئ المشروع.
+Link to project,ربط بالمشروع
+Link to {0},ربط بـ {0}
+Create project from this tender,إنشاء مشروع من هذه المناقصة
+Create project from this quotation,إنشاء مشروع من عرض السعر هذا
+The contract value is the agreed price before tax:,قيمة العقد هي السعر المتفق عليه قبل الضريبة:
+Bring in the estimate {0}?,هل تريد إدخال التقدير {0}؟
+"Yes, bring it in",نعم، أدخله
+"It becomes the project's BOQ, and its planned cost the budget.",يصبح جدول كميات المشروع، وتكلفته المخططة هي الميزانية.
+Not now,ليس الآن
+Add it later from the estimate's page.,أضفه لاحقاً من صفحة التقدير.
+The estimate is not approved yet. It joins the project now; set up its work from its page once it is approved.,التقدير غير معتمد بعد. ينضم إلى المشروع الآن؛ أعدّ أعماله من صفحته بعد اعتماده.
+Transfer the payment terms to the project?,هل تريد نقل شروط الدفع إلى المشروع؟
+"Yes, transfer them",نعم، انقلها
+{0} milestone(s) go to the project.,تنتقل {0} دفعة مرحلية إلى المشروع.
+Add them later from the project's Billing tab.,أضفها لاحقاً من تبويب الفوترة في المشروع.
+Leave blank to number it for you.,اتركه فارغاً ليُرقَّم تلقائياً.
+Work packages and tasks,حزم عمل ومهام
+"A work package per group, a task per line.",حزمة عمل لكل مجموعة، ومهمة لكل بند.
+Add tasks later.,أضف المهام لاحقاً.
+Nothing for now,لا شيء الآن
+Set it up later from the estimate.,أعدّه لاحقاً من التقدير.
+All set up,تم إعداد الكل
+{0} new of {1} line(s),{0} جديد من أصل {1} بند
+Has its work package,لديها حزمة عملها
+New work package,حزمة عمل جديدة
+Carry the quantities into the tasks,نقل الكميات إلى المهام
+"Site records the quantity done, such as 60 of 240 m³, instead of a percentage.",يسجل الموقع الكمية المنجزة، مثل 60 من 240 م³، بدلاً من نسبة مئوية.
+{0} of {1} lines have a quantity to measure; the rest stay in percent.,{0} من {1} بنود لها كمية تُقاس؛ والباقي بالنسبة المئوية.
+"These lines have no quantity to measure, so their tasks are tracked in percent.",لا توجد لهذه البنود كمية تُقاس، لذلك تُتابَع مهامها بالنسبة المئوية.
+"What the client pays: the contract value, payment terms and claims. Only for those who may read client claims.",ما يدفعه العميل: قيمة العقد وشروط الدفع والمطالبات. فقط لمن يمكنهم قراءة مطالبات العميل.
+Client claim,مطالبة العميل
+Client claims,مطالبات العميل
+Per {0},لكل {0}
+Adds {0} work package(s) and {1} task(s).,يضيف {0} حزمة عمل و{1} مهمة.
+{0} days after the start,{0} يوماً بعد البدء
+When {0} completes,عند اكتمال {0}
+When its stage completes,عند اكتمال مرحلتها
+Purchases,المشتريات
+New BOQ from a template,جدول كميات جديد من قالب
+How do you want to start?,كيف تريد أن تبدأ؟
+Add groups and lines yourself.,أضف المجموعات والبنود بنفسك.
+From a template,من قالب
+A standard package or typical floor.,باقة قياسية أو طابق نموذجي.
+From Excel,من Excel
+Upload or paste a sheet.,ارفع ملفاً أو الصق جدولاً.
+Cost of one {0},تكلفة {0} واحد
+"Quantities are for {0} {1}. Mark a line Fixed when it stays the same at any size, such as the main door.",الكميات مخصصة لـ {0} {1}. علّم البند كثابت إذا كان لا يتغير مع المقاس، مثل الباب الرئيسي.
+With size,مع المقاس
+Scales,يتغير بالمقاس
+No plan dates to compare with,لا توجد تواريخ مخططة للمقارنة
+About {0} behind plan,متأخر نحو {0} عن الخطة
+On or ahead of plan,وفق الخطة أو متقدم عليها
+"{0} left, due {1}",متبقٍ {0}، الموعد {1}
+"Was due {0}, {1} ago",كان الموعد {0}، قبل {1}
+Part of the project,جزء من المشروع
+Whole project,المشروع بأكمله
+No site photos yet. Photos added to a task's progress update show here.,لا توجد صور للموقع بعد. تظهر هنا الصور المضافة إلى تحديث تقدم المهمة.
+The mark is where the plan says it should be: {0}%,العلامة هي الموضع المفترض حسب الخطة: {0}%
+Stages under way,المراحل الجارية
+until {0},حتى {0}
+"Latest from site, {0}",الأحدث من الموقع، {0}
+Nothing has been recorded on this site yet.,لم يُسجَّل شيء في هذا الموقع بعد.
+"Last site record: {0}, {1}",آخر سجل للموقع: {0}، {1}
+Progress against the plan,التقدم مقارنة بالخطة
+This project has no tasks to measure.,لا توجد في هذا المشروع مهام لقياسها.
+Nothing of this kind has been recorded yet.,لم يُسجَّل شيء من هذا النوع بعد.
+Nothing has been recorded yet.,لم يُسجَّل شيء بعد.
+Nothing recorded on site,لا يوجد شيء مسجل في الموقع
+{0} days with no site record,{0} يوم بلا سجل للموقع
+Show earlier days ({0} more),عرض أيام أقدم ({0} أخرى)
+Pick a day to see what happened.,اختر يوماً لمعرفة ما حدث فيه.
+Nothing recorded in this month.,لا يوجد شيء مسجل في هذا الشهر.
+Show older photos ({0} more),عرض صور أقدم ({0} أخرى)
+Site diary,يوميات الموقع
+Go to project,الانتقال إلى المشروع
+Submit to the client?,إرسال إلى العميل؟
+The quantities are locked. You can withdraw it until the client's certificate is recorded.,تُقفل الكميات. يمكنك سحبها حتى تسجيل شهادة العميل.
+Undo the certificate?,التراجع عن الشهادة؟
+"The certified quantities and reasons are cleared, and the claim goes back to Submitted.",تُمسح الكميات المصادَق عليها والأسباب، وتعود المطالبة إلى حالة «مُرسلة».
+Undo certificate,التراجع عن الشهادة
+Delete this draft?,حذف هذه المسودة؟
+Progress and measurements are not touched.,لا يتأثر التقدم ولا القياسات.
+Client Claims,مطالبات العميل
+{0} less than claimed,أقل من المطالَب به بـ {0}
+"To invoice, before tax",للفوترة، قبل الضريبة
+Payable if certified in full,المستحق إذا صودق عليه كاملاً
+Back to Client Claims,العودة إلى مطالبات العميل
+No client on the project,لا يوجد عميل للمشروع
+Record certificate,تسجيل الشهادة
+Period from,الفترة من
+Client's certificate,شهادة العميل
+No reference,بلا مرجع
+Not received yet,لم تُستلم بعد
+Prices from,الأسعار من
+Overall margin,الهامش العام
+Added to the estimate rate. Type a margin on a line to price it differently. The client does not see it.,يُضاف إلى سعر التقدير. اكتب هامشاً على بند لتسعيره بشكل مختلف. لا يراه العميل.
+Cost + margin,التكلفة + الهامش
+Over the contract quantity. Get the extra approved as a scope change.,أكثر من كمية العقد. اعتمد الزيادة كأمر تغيير.
+Client: {0},العميل: {0}
+Measurement sheet ({0}),ورقة القياس ({0})
+Add measurement sheet,إضافة ورقة قياس
+Margin for {0},الهامش لـ {0}
+As in {0},كما في {0}
+As certified before,كما صودق عليه سابقاً
+Rate for {0},السعر لـ {0}
+Done to date for {0},المنجز حتى تاريخه لـ {0}
+Claim {0} by quantity or percent,المطالبة بـ {0} بالكمية أو بالنسبة
+No progress is recorded on the estimate's lines yet. Add the lines you want to claim.,لا يوجد تقدم مسجل على بنود التقدير بعد. أضف البنود التي تريد المطالبة بها.
+Total this period,إجمالي هذه الفترة
++ Add BOQ lines,+ إضافة بنود من جدول الكميات
+Printed on the claim.,تُطبع على المطالبة.
+Add BOQ lines,إضافة بنود من جدول الكميات
+Add {0},إضافة {0}
+Back to the claim,العودة إلى المطالبة
+Payable after retention,المستحق بعد المحتجز
+"What you claim from the client for work done to date, and what they certified.",ما تطالب به العميل عن الأعمال المنجزة حتى تاريخه، وما صادق عليه.
+"Search claim, client, project…",ابحث عن مطالبة أو عميل أو مشروع…
+No client claims yet. Raise one on a project with an approved estimate.,لا توجد مطالبات للعميل بعد. أنشئ واحدة على مشروع له تقدير معتمد.
+No. {0},رقم {0}
+Payment terms added,تمت إضافة شروط الدفع
+"Contract value, before tax",قيمة العقد، قبل الضريبة
+{0} has {1} payment milestone(s) that are not on this project yet. The contract value stays the same.,لدى {0} عدد {1} دفعة مرحلية غير مضافة إلى هذا المشروع بعد. تبقى قيمة العقد كما هي.
+Add the payment terms,إضافة شروط الدفع
+No payment terms on this project.,لا توجد شروط دفع لهذا المشروع.
+Claims to the client are called,تسمية المطالبات المقدَّمة إلى العميل
+"The name on a claim and on its print: RA Bill in India, Payment Application in the US.",الاسم الظاهر على المطالبة وعلى نسختها المطبوعة: RA Bill في الهند، وPayment Application في الولايات المتحدة.
+sq ft,قدم مربعة
+Certified Before,مصادَق عليه سابقاً
+Measurement,القياس
+Partly Certified,مصادَق عليها جزئياً
+Invoice Drafted,مسودة فاتورة

@@ -6505,3 +6505,317 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
 This payment is not linked to {0}.,Ce paiement n’est pas lié à {0}.
+"Choose what to set up: work packages and tasks, work packages only, or nothing.","Choisissez ce qu'il faut créer : lots de travaux et tâches, lots de travaux seulement, ou rien."
+Tick at least one group.,Cochez au moins un groupe.
+{0} {1} already made project {2}. Attach this estimate to that project.,{0} {1} a déjà créé le projet {2}. Rattachez cette estimation à ce projet.
+"This claim is {0}, so that can't be done now.","Cette demande est {0}, cette action n'est donc pas possible maintenant."
+You are not permitted to read claims to the client.,Vous n'êtes pas autorisé à consulter les demandes adressées au client.
+You are not permitted to raise a claim.,Vous n'êtes pas autorisé à créer une demande.
+{0} is still a draft. Finish it before raising the next claim.,{0} est encore un brouillon. Terminez-la avant de créer la demande suivante.
+{0} is still with the client. Finish it before raising the next claim.,{0} est encore chez le client. Terminez-la avant de créer la demande suivante.
+This project has no approved estimate to claim against.,Ce projet n'a pas d'estimation approuvée sur laquelle facturer.
+Line not found.,Ligne introuvable.
+"This line has been certified before, so its rate is fixed.","Cette ligne a déjà été certifiée, son prix est donc fixe."
+This rate is the price in {0}.,Ce prix est celui de {0}.
+Nothing is claimed in this period.,Rien n'est demandé pour cette période.
+This claim comes to nothing or less. Check the quantities to date.,Cette demande est nulle ou négative. Vérifiez les quantités à ce jour.
+Submitted to the client,Envoyée au client
+Withdrawn to draft,Remise en brouillon
+The certified date cannot be in the future.,La date de certification ne peut pas être dans le futur.
+{0}: enter the quantity certified to date.,{0} : saisissez la quantité certifiée à ce jour.
+{0}: the client cannot certify more than was claimed.,{0} : le client ne peut pas certifier plus que la quantité demandée.
+{0}: say why less was certified.,{0} : indiquez pourquoi une quantité inférieure a été certifiée.
+Client's certificate recorded,Certificat du client enregistré
+An invoice has been raised from this claim.,Une facture a été émise à partir de cette demande.
+A later claim is worked out from this one.,Une demande ultérieure est calculée à partir de celle-ci.
+Certificate withdrawn,Certificat retiré
+You are not permitted to raise invoices.,Vous n'êtes pas autorisé à émettre des factures.
+Invoice {0} is already raised from this claim.,La facture {0} a déjà été émise à partir de cette demande.
+Nothing was certified for payment.,Rien n'a été certifié pour paiement.
+Set the client on the project first: the invoice needs a customer.,Indiquez d'abord le client sur le projet : la facture a besoin d'un client.
+Less retention {0}%: {1},Moins retenue de garantie {0} % : {1}
+Less work corrected since the last claim: {0},Moins travaux corrigés depuis la dernière demande : {0}
+Invoice {0} drafted,Brouillon de facture {0} créé
+Pick one of {0}.,Choisissez l'une des valeurs : {0}.
+A project is made from a quotation or a tender.,Un projet se crée à partir d'un devis ou d'une soumission.
+A project is created once the {0} is won.,Le projet se crée une fois l'offre ({0}) remportée.
+Its estimate already made project {0}. Link it to that project.,Son estimation a déjà créé le projet {0}. Liez l'offre à ce projet.
+Already linked to project {0}.,Déjà lié au projet {0}.
+Won from {0} {1}.,Remporté avec {0} {1}.
+There is no project from its estimate to link it to.,Aucun projet issu de son estimation auquel le lier.
+You are not permitted to read this project's billing.,Vous n'êtes pas autorisé à consulter la facturation de ce projet.
+You are not permitted to change this project's billing.,Vous n'êtes pas autorisé à modifier la facturation de ce projet.
+There are no payment terms left to add.,Il n'y a plus de conditions de paiement à ajouter.
+You are not permitted to open this project's dashboard.,Vous n'êtes pas autorisé à ouvrir le tableau de bord de ce projet.
+{0} is not part of this project.,{0} ne fait pas partie de ce projet.
+Give the month as YYYY-MM.,Indiquez le mois au format AAAA-MM.
+"Only a draft claim can be changed, and its status moves through its actions.","Seule une demande en brouillon peut être modifiée, et son statut change par ses actions."
+The period must end on or after the day it starts.,La période doit se terminer le jour de son début ou après.
+Only a draft can be deleted: the client has seen this claim.,Seul un brouillon peut être supprimé : le client a vu cette demande.
+Work done up to,Travaux réalisés jusqu'au
+Certified on,Certifié le
+Certificate,Certificat
+Certified before,Certifié auparavant
+Done to date,Réalisé à ce jour
+Claimed this period,Demandé sur la période
+Certified this period,Certifié sur la période
+"Payable, before tax","À payer, hors taxes"
+"Say what repeats, such as Floor.","Indiquez ce qui se répète, par exemple Étage."
+The base size cannot be negative.,La taille de base ne peut pas être négative.
+Give the base size the quantities are for.,Indiquez la taille de base à laquelle correspondent les quantités.
+"Give the unit of the size, such as sq ft.","Indiquez l'unité de la taille, par exemple m²."
+"Say what each copy is called, such as Floor.","Indiquez le nom de chaque copie, par exemple Étage."
+Use whole numbers for from and to.,Utilisez des nombres entiers pour « de » et « à ».
+"""To"" is before ""from"".",« À » est inférieur à « de ».
+At most {0} copies at a time.,{0} copies au maximum à la fois.
+{0} {1} to {2},{0} {1} à {2}
+This template has no lines yet.,Ce modèle n'a pas encore de lignes.
+Give the size in {0}.,Indiquez la taille en {0}.
+These lines point to an assembly or rate that no longer exists: {0}. Fix the template first.,Ces lignes renvoient à un assemblage ou un prix qui n'existe plus : {0}. Corrigez d'abord le modèle.
+"That is {0} lines, and at most {1} go in at a time. Import fewer copies, or combine them.","Cela fait {0} lignes, pour {1} au maximum à la fois. Importez moins de copies ou combinez-les."
+Already in this BOQ: {0}. Use another name or other numbers.,Déjà dans ce devis quantitatif : {0}. Utilisez un autre nom ou d'autres numéros.
+"This BOQ already has {0}, so the new lines join what is there. Give a name to keep them apart.","Ce devis quantitatif contient déjà {0}, les nouvelles lignes s'y ajoutent donc. Donnez un nom pour les garder à part."
+Adds the template's lines to this draft. Existing lines stay.,Ajoute les lignes du modèle à ce brouillon. Les lignes existantes restent.
+Import {0} line(s),Importer {0} ligne(s)
+The end date is before the start date.,La date de fin est antérieure à la date de début.
+"Tick at least one group, or choose Nothing for now.","Cochez au moins un groupe, ou choisissez « Rien pour l'instant »."
+Add this estimate to its project,Ajouter cette estimation à son projet
+Tender {0},Soumission {0}
+"the client has not decided yet. The project takes this estimate's own price until it is won and linked. If the client already agreed, mark it won first.","le client n'a pas encore décidé. Le projet prend le prix de cette estimation jusqu'à ce que l'offre soit remportée et liée. Si le client a déjà accepté, marquez-la d'abord comme remportée."
+Contract value:,Montant du contrat :
+the price before tax of,le prix hors taxes de
+this estimate's planned cost plus its margin,le coût prévu de cette estimation plus sa marge
+{0} already made this project:,{0} a déjà créé ce projet :
+The estimate and its revisions become its BOQ.,L'estimation et ses révisions deviennent son devis quantitatif.
+Add to project,Ajouter au projet
+Record the client's certificate,Enregistrer le certificat du client
+Enter what the client or their consultant certified to date. Anything they cut can be claimed again next time.,Saisissez ce que le client ou son consultant a certifié à ce jour. Ce qui a été retranché peut être redemandé la prochaine fois.
+Certificate reference,Référence du certificat
+Certified to date,Certifié à ce jour
+Reason if less,Motif si inférieur
+Certified to date for {0},Certifié à ce jour pour {0}
+Reason for {0},Motif pour {0}
+Save certificate,Enregistrer le certificat
+Breadth,Largeur
+Depth,Profondeur
+Measurement sheet · {0},Feuille de métré · {0}
+"Everything measured to date, not only this period. The total becomes the quantity done to date.","Tout ce qui a été mesuré à ce jour, pas seulement sur cette période. Le total devient la quantité réalisée à ce jour."
+Save sheet,Enregistrer la feuille
+It needs an approved estimate.,Une estimation approuvée est nécessaire.
+Held back by the client.,Retenu par le client.
+"Quantities are filled in from certified measurement, or from task progress where nothing is measured. You can change them on the draft.","Les quantités proviennent des mesures certifiées, ou de l'avancement des tâches si rien n'est mesuré. Vous pouvez les modifier sur le brouillon."
+of {0} at the client's prices,sur {0} aux prix du client
+Not claimed yet,Pas encore demandé
+"done, but not certified or with the client","réalisé, mais ni certifié ni chez le client"
+With the client,Chez le client
+waiting to be certified,en attente de certification
+{0} of it held as retention,dont {0} de retenue de garantie
+"of {0} invoiced, tax included","sur {0} facturés, taxes comprises"
+Claims to the client,Demandes au client
+Work up to,Travaux jusqu'au
+Nothing claimed on this project yet.,Aucune demande sur ce projet pour l'instant.
+Other project categories,Autres catégories de projet
+No template has lines yet.,Aucun modèle n'a encore de lignes.
+Open Estimate Templates,Ouvrir les modèles d'estimation
+Each copy is called,Nom de chaque copie
+Numbered,Numérotation
+Leave both empty to add one copy with just that name.,Laissez les deux vides pour ajouter une seule copie portant ce nom.
+Size of one {0} ({1}),Taille d'un(e) {0} ({1})
+Size ({0}),Taille ({0})
+The template is for {0} {1}.,Le modèle correspond à {0} {1}.
+Name in the BOQ,Nom dans le devis quantitatif
+"Optional. Goes in front of every group, such as Tower A.","Facultatif. Placé devant chaque groupe, par exemple Tour A."
+e.g. Tower A,ex. Tour A
+How to add the copies,Comment ajouter les copies
+Separate,Séparées
+"One group per {0}. Each can be its own work package, tracked and claimed on its own.","Un groupe par {0}. Chacun peut être son propre lot de travaux, suivi et facturé à part."
+Combined,Combinées
+"One set of lines, with the quantities × {0}.","Un seul jeu de lignes, avec les quantités × {0}."
+Adds {0} groups and {1} lines,Ajoute {0} groupes et {1} lignes
+One {0},Un(e) {0}
+How is this template measured?,Comment ce modèle est-il mesuré ?
+Fixed package,Forfait fixe
+"The same scope every time, such as a modular kitchen.","Le même contenu à chaque fois, comme une cuisine équipée."
+By size,Selon la taille
+"Quantities grow with a size, such as a house per sq ft.","Les quantités augmentent avec la taille, comme une maison au m²."
+Repeating unit,Unité répétée
+"Added many times, such as a typical floor or a flat.","Ajoutée plusieurs fois, comme un étage courant ou un appartement."
+What repeats,Ce qui se répète
+"Names each copy: Floor 3, Floor 4.","Nomme chaque copie : Étage 3, Étage 4."
+Size of one {0},Taille d'un(e) {0}
+Base size,Taille de base
+Optional. Lets the size change on import.,Facultatif. Permet de changer la taille à l'import.
+The quantities on the template are for this size.,Les quantités du modèle correspondent à cette taille.
+Unit of size,Unité de taille
+Pick one or type your own.,Choisissez-en une ou saisissez la vôtre.
+{0} past its planned finish,{0} de retard sur la fin prévue
+last update {0},dernière mise à jour {0}
+"No work is late, blocked or without a recent update.","Aucun travail n'est en retard, bloqué ou sans mise à jour récente."
+"Planned, start to finish date","Prévu, du début à la fin"
+Progress is {0}% on {1},Avancement de {0} % le {1}
+"People on site, average a day in each week (most: {0})","Personnes sur site, moyenne par jour chaque semaine (maximum : {0})"
+"People on site by week, up to {0} a day","Personnes sur site par semaine, jusqu'à {0} par jour"
+{0} people a day that week,{0} personnes par jour cette semaine-là
+Show as a table,Afficher en tableau
+At the end of,À la fin de
+{0} days with records · {1} progress updates,{0} jours avec des saisies · {1} mises à jour d'avancement
+Nothing recorded,Rien d'enregistré
+{0} people on site,{0} personnes sur site
+{0} progress updates,{0} mises à jour d'avancement
+{0} deliveries,{0} livraisons
+blocked work,travaux bloqués
+work due or late,travaux à finir ou en retard
+Plan dates only,Dates du planning seulement
+Previous month,Mois précédent
+Next month,Mois suivant
+Progress updates,Mises à jour d'avancement
+Due or late,À finir ou en retard
+1 person on site,1 personne sur site
+as reported with the progress updates,selon les mises à jour d'avancement
+"{0} own, {1} from subcontractors","{0} en propre, {1} de sous-traitants"
+Stage due,Phase à terminer
+{0} was planned to finish on this day and was {1} done,{0} devait se terminer ce jour-là et était à {1}
+{0} finished {1} after its planned date,{0} terminé {1} après la date prévue
+{0} {1} so far,{0} {1} jusqu'ici
+Photo: {0},Photo : {0}
+Returned,Retourné
+Planned start of {0},Début prévu de {0}
+Planned finish of {0},Fin prévue de {0}
+Linked to {0}.,Lié à {0}.
+Won. A project was already created from its estimate:,Remporté. Un projet a déjà été créé à partir de son estimation :
+"Link it to that project, so the agreed price goes there.",Liez l'offre à ce projet pour que le prix convenu y soit repris.
+Won. Create the project. You can bring in its estimate,Remporté. Créez le projet. Vous pouvez y reprendre son estimation
+Its groups become work packages and its lines tasks.,Ses groupes deviennent des lots de travaux et ses lignes des tâches.
+It is not approved yet: its work can be set up once it is.,Elle n'est pas encore approuvée : ses travaux pourront être créés une fois approuvée.
+Won. Create the project.,Remporté. Créez le projet.
+Link to project,Lier au projet
+Link to {0},Lier à {0}
+Create project from this tender,Créer un projet à partir de cette soumission
+Create project from this quotation,Créer un projet à partir de ce devis
+The contract value is the agreed price before tax:,Le montant du contrat est le prix convenu hors taxes :
+Bring in the estimate {0}?,Reprendre l'estimation {0} ?
+"Yes, bring it in","Oui, la reprendre"
+"It becomes the project's BOQ, and its planned cost the budget.","Elle devient le devis quantitatif du projet, et son coût prévu le budget."
+Not now,Pas maintenant
+Add it later from the estimate's page.,Ajoutez-la plus tard depuis la page de l'estimation.
+The estimate is not approved yet. It joins the project now; set up its work from its page once it is approved.,L'estimation n'est pas encore approuvée. Elle rejoint le projet maintenant ; créez ses travaux depuis sa page une fois approuvée.
+Transfer the payment terms to the project?,Transférer les conditions de paiement au projet ?
+"Yes, transfer them","Oui, les transférer"
+{0} milestone(s) go to the project.,{0} échéance(s) passent au projet.
+Add them later from the project's Billing tab.,Ajoutez-les plus tard depuis l'onglet Facturation du projet.
+Leave blank to number it for you.,Laissez vide pour une numérotation automatique.
+Work packages and tasks,Lots de travaux et tâches
+"A work package per group, a task per line.","Un lot de travaux par groupe, une tâche par ligne."
+Add tasks later.,Ajoutez les tâches plus tard.
+Nothing for now,Rien pour l'instant
+Set it up later from the estimate.,À créer plus tard depuis l'estimation.
+All set up,Tout est créé
+{0} new of {1} line(s),{0} nouvelle(s) sur {1} ligne(s)
+Has its work package,A déjà son lot de travaux
+New work package,Nouveau lot de travaux
+Carry the quantities into the tasks,Reporter les quantités dans les tâches
+"Site records the quantity done, such as 60 of 240 m³, instead of a percentage.","Le chantier saisit la quantité réalisée, par exemple 60 sur 240 m³, au lieu d'un pourcentage."
+{0} of {1} lines have a quantity to measure; the rest stay in percent.,{0} lignes sur {1} ont une quantité à mesurer ; les autres restent en pourcentage.
+"These lines have no quantity to measure, so their tasks are tracked in percent.","Ces lignes n'ont pas de quantité à mesurer, leurs tâches sont donc suivies en pourcentage."
+"What the client pays: the contract value, payment terms and claims. Only for those who may read client claims.","Ce que paie le client : montant du contrat, conditions de paiement et demandes. Réservé à ceux qui peuvent consulter les demandes au client."
+Client claim,Demande au client
+Client claims,Demandes au client
+Per {0},Par {0}
+Adds {0} work package(s) and {1} task(s).,Ajoute {0} lot(s) de travaux et {1} tâche(s).
+{0} days after the start,{0} jours après le début
+When {0} completes,À la fin de {0}
+When its stage completes,À la fin de sa phase
+Purchases,Achats
+New BOQ from a template,Nouveau devis quantitatif à partir d'un modèle
+How do you want to start?,Comment voulez-vous commencer ?
+Add groups and lines yourself.,Ajoutez vous-même les groupes et les lignes.
+From a template,À partir d'un modèle
+A standard package or typical floor.,Un forfait standard ou un étage courant.
+From Excel,À partir d'Excel
+Upload or paste a sheet.,Importez ou collez une feuille.
+Cost of one {0},Coût d'un(e) {0}
+"Quantities are for {0} {1}. Mark a line Fixed when it stays the same at any size, such as the main door.","Les quantités correspondent à {0} {1}. Marquez une ligne Fixe si elle ne change pas avec la taille, comme la porte d'entrée."
+With size,Avec la taille
+Scales,Varie
+No plan dates to compare with,Pas de dates prévues pour comparer
+About {0} behind plan,Environ {0} de retard sur le planning
+On or ahead of plan,À jour ou en avance sur le planning
+"{0} left, due {1}","{0} restants, échéance {1}"
+"Was due {0}, {1} ago","Échéance {0}, il y a {1}"
+Part of the project,Partie du projet
+Whole project,Projet entier
+No site photos yet. Photos added to a task's progress update show here.,Pas encore de photos du site. Les photos ajoutées à une mise à jour d'avancement s'affichent ici.
+The mark is where the plan says it should be: {0}%,Le repère indique où le planning situe le projet : {0} %
+Stages under way,Phases en cours
+until {0},jusqu'au {0}
+"Latest from site, {0}","Dernières nouvelles du site, {0}"
+Nothing has been recorded on this site yet.,Rien n'a encore été enregistré sur ce site.
+"Last site record: {0}, {1}","Dernière saisie du site : {0}, {1}"
+Progress against the plan,Avancement par rapport au planning
+This project has no tasks to measure.,Ce projet n'a pas de tâches à mesurer.
+Nothing of this kind has been recorded yet.,Rien de ce type n'a encore été enregistré.
+Nothing has been recorded yet.,Rien n'a encore été enregistré.
+Nothing recorded on site,Rien d'enregistré sur le site
+{0} days with no site record,{0} jours sans saisie du site
+Show earlier days ({0} more),Afficher les jours précédents (encore {0})
+Pick a day to see what happened.,Choisissez un jour pour voir ce qui s'est passé.
+Nothing recorded in this month.,Rien d'enregistré ce mois-ci.
+Show older photos ({0} more),Afficher les photos plus anciennes (encore {0})
+Site diary,Journal de chantier
+Go to project,Aller au projet
+Submit to the client?,Envoyer au client ?
+The quantities are locked. You can withdraw it until the client's certificate is recorded.,Les quantités sont verrouillées. Vous pouvez la retirer tant que le certificat du client n'est pas enregistré.
+Undo the certificate?,Annuler le certificat ?
+"The certified quantities and reasons are cleared, and the claim goes back to Submitted.","Les quantités certifiées et les motifs sont effacés, et la demande revient au statut Envoyée."
+Undo certificate,Annuler le certificat
+Delete this draft?,Supprimer ce brouillon ?
+Progress and measurements are not touched.,L'avancement et les mesures ne sont pas modifiés.
+Client Claims,Demandes au client
+{0} less than claimed,{0} de moins que demandé
+"To invoice, before tax","À facturer, hors taxes"
+Payable if certified in full,À payer si tout est certifié
+Back to Client Claims,Retour aux demandes au client
+No client on the project,Pas de client sur le projet
+Record certificate,Enregistrer le certificat
+Period from,Période du
+Client's certificate,Certificat du client
+No reference,Sans référence
+Not received yet,Pas encore reçu
+Prices from,Prix issus de
+Overall margin,Marge globale
+Added to the estimate rate. Type a margin on a line to price it differently. The client does not see it.,Ajoutée au prix de l'estimation. Saisissez une marge sur une ligne pour un prix différent. Le client ne la voit pas.
+Cost + margin,Coût + marge
+Over the contract quantity. Get the extra approved as a scope change.,Au-delà de la quantité du contrat. Faites approuver le supplément par un avenant.
+Client: {0},Client : {0}
+Measurement sheet ({0}),Feuille de métré ({0})
+Add measurement sheet,Ajouter une feuille de métré
+Margin for {0},Marge pour {0}
+As in {0},Comme dans {0}
+As certified before,Comme certifié auparavant
+Rate for {0},Prix pour {0}
+Done to date for {0},Réalisé à ce jour pour {0}
+Claim {0} by quantity or percent,Demander {0} en quantité ou en pourcentage
+No progress is recorded on the estimate's lines yet. Add the lines you want to claim.,Aucun avancement n'est enregistré sur les lignes de l'estimation. Ajoutez les lignes à demander.
+Total this period,Total de la période
++ Add BOQ lines,+ Ajouter des lignes du devis quantitatif
+Printed on the claim.,Imprimé sur la demande.
+Add BOQ lines,Ajouter des lignes du devis quantitatif
+Add {0},Ajouter {0}
+Back to the claim,Retour à la demande
+Payable after retention,À payer après retenue
+"What you claim from the client for work done to date, and what they certified.","Ce que vous demandez au client pour les travaux réalisés à ce jour, et ce qu'il a certifié."
+"Search claim, client, project…","Rechercher une demande, un client, un projet…"
+No client claims yet. Raise one on a project with an approved estimate.,Aucune demande au client. Créez-en une sur un projet dont l'estimation est approuvée.
+No. {0},N° {0}
+Payment terms added,Conditions de paiement ajoutées
+"Contract value, before tax","Montant du contrat, hors taxes"
+{0} has {1} payment milestone(s) that are not on this project yet. The contract value stays the same.,{0} a {1} échéance(s) de paiement pas encore sur ce projet. Le montant du contrat reste le même.
+Add the payment terms,Ajouter les conditions de paiement
+No payment terms on this project.,Aucune condition de paiement sur ce projet.
+Claims to the client are called,Nom donné aux demandes au client
+"The name on a claim and on its print: RA Bill in India, Payment Application in the US.","Le nom affiché sur la demande et son impression : RA Bill en Inde, Payment Application aux États-Unis."
+sq ft,pi²
+Certified Before,Certifié auparavant
+Measurement,Mesure
+Partly Certified,Partiellement certifiée
+Invoice Drafted,Facture en brouillon
