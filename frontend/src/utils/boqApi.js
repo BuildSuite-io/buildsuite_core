@@ -139,7 +139,9 @@ export const createProjectFromBoq = (boq, data = {}) =>
 		end_date: data.endDate ?? null,
 		pm: data.pm ?? null,
 		work: data.work ?? "tasks",
-		group_ids: JSON.stringify(data.groupIds ?? null),
+		...(data.groupIds && { group_ids: JSON.stringify(data.groupIds) }),
+		with_quantities: data.withQuantities === false ? 0 : 1,
+		with_payment_terms: data.withPaymentTerms === false ? 0 : 1,
 	});
 
 // Create Work Packages + Tasks from an Approved BOQ already attached to a project. Idempotent.
@@ -148,7 +150,8 @@ export const setUpWorkFromBoq = (boq, data = {}) =>
 	request("set_up_work_from_boq", {
 		boq,
 		work: data.work ?? "tasks",
-		group_ids: JSON.stringify(data.groupIds ?? null),
+		...(data.groupIds && { group_ids: JSON.stringify(data.groupIds) }),
+		with_quantities: data.withQuantities === false ? 0 : 1,
 	});
 
 // The BOQ's groups with amount / item count / existing-WP / tasks-to-create — drives the
@@ -158,3 +161,5 @@ export const boqWorkPlan = (boq) => request("boq_work_plan", { boq });
 // The bid (if any) a project would be created from — its kind, name and priced total. Returns
 // { kind, doctype, name, taxable } or null. Drives the "Create project" primary action.
 export const boqWonOffer = (boq) => request("boq_won_offer", { boq });
+// Bids and the project: { won, undecided, made, price }.
+export const boqProjectOptions = (boq) => request("boq_project_options", { boq });
