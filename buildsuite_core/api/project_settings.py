@@ -28,6 +28,7 @@ PROJECT_TABS = (
 	("stage-planning", "Stage Planning"),
 	("boq", "BOQ"),
 	("scos", "Scope Changes"),
+	("billing", "Billing"),
 	("attachments", "Attachments"),
 	("team", "Team"),
 )
