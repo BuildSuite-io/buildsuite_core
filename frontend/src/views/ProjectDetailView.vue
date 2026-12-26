@@ -812,9 +812,6 @@ const {
 	boqsFiltered,
 	subSearch,
 	subsFiltered,
-	taskProjectFilter,
-	taskProjectFilterOptions,
-	taskProjectNameById,
 	taskSearch,
 	taskStatusFilter,
 	taskTypeFilter,
@@ -1042,15 +1039,12 @@ usePageTitle(() => project.value?.name);
 			<TasksTab
 				v-if="tab === 'tasks'"
 				v-model:task-search="taskSearch"
-				v-model:task-project-filter="taskProjectFilter"
 				v-model:task-status-filter="taskStatusFilter"
 				v-model:task-type-filter="taskTypeFilter"
 				v-model:task-priority-filter="taskPriorityFilter"
 				:project="project"
 				:task-stats="taskStats"
 				:tasks-filtered="tasksFiltered"
-				:task-project-filter-options="taskProjectFilterOptions"
-				:task-project-name-by-id="taskProjectNameById"
 			/>
 
 			<!-- Stage Planning — always mounted (v-show) so @count-change fires on load
