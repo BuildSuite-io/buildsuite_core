@@ -30,11 +30,11 @@ function pickCompany(id) {
 			:title="`Switch company · current: ${currentCompany.name}`"
 		>
 			<span :class="currentCompany.color" class="w-5 h-5 rounded flex-shrink-0"></span>
-			<span class="text-xs font-medium text-ink-700 whitespace-nowrap">{{
+			<span class="hidden sm:inline text-xs font-medium text-ink-700 whitespace-nowrap">{{
 				currentCompany.shortName
 			}}</span>
 			<svg
-				class="w-3 h-3 text-ink-400"
+				class="hidden sm:block w-3 h-3 text-ink-400"
 				fill="none"
 				stroke="currentColor"
 				viewBox="0 0 24 24"

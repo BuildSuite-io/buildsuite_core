@@ -152,6 +152,12 @@
   .stage-progress-tick { background-color: #0F172A; }
   html.dark .stage-progress-tick { background-color: #F5F5F5; }
 
+  /* A strip that scrolls sideways under the thumb: no bar. */
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  /* Shades that keep white text readable on a site photo, in both themes. */
+  .site-photo-shade { background: linear-gradient(rgba(10,10,10,.55), rgba(10,10,10,.05) 45%, rgba(10,10,10,.7)); }
+  .site-photo-caption { background: linear-gradient(transparent, rgba(10,10,10,.8)); }
   .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
   .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
   .scrollbar-thin::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 3px; }

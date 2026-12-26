@@ -52,7 +52,8 @@ const statusList = computed(() => {
 			</template>
 		</nav>
 
-		<div class="flex items-start justify-between gap-3 mb-3">
+		<!-- On a phone the actions go under the title instead of squeezing it. -->
+		<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3">
 			<div class="min-w-0 flex-1">
 				<div class="flex items-center gap-2 flex-wrap">
 					<h1
@@ -67,7 +68,7 @@ const statusList = computed(() => {
 			</div>
 			<div
 				data-test="page-actions"
-				class="flex items-center gap-2 flex-shrink-0 print:hidden"
+				class="flex items-center flex-wrap sm:flex-nowrap gap-2 flex-shrink-0 print:hidden"
 			>
 				<slot name="actions" />
 				<button
