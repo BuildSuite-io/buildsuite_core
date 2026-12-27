@@ -3,8 +3,7 @@
 
 """Claims to the client (Client Bill) on existing sites: the Director, PM, QS and BuildSuite
 Administrator keep them, the Accountant reads them. Only roles with no rule on the DocType are given
-one; nothing is changed or removed. The Project Finance tile comes with the workspace seed, which
-adds a standard shortcut a site has never been given."""
+one; nothing is changed or removed. The Project Finance tile: add_client_claims_shortcut."""
 
 import frappe
 

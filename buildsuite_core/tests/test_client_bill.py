@@ -7,6 +7,7 @@ the invoice and the state read from it, prices from a won quotation or tender or
 BOQ revision, what never reaches the print, and who may."""
 
 import frappe
+from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
 from buildsuite_core.api import boq as boq_api
@@ -331,3 +332,22 @@ class TestClientBill(offers.TestOfferProject):
 # The offer's own tests run in their module, not again here.
 for _name in [n for n in dir(offers.TestOfferProject) if n.startswith("test_")]:
 	setattr(TestClientBill, _name, None)
+
+
+class TestClientClaimsShortcut(IntegrationTestCase):
+	def test_the_patch_gives_an_existing_site_the_tile_once(self):
+		from buildsuite_core.buildsuite_core.doctype.buildsuite_workspace import seed_workspaces as seed
+		from buildsuite_core.patches import add_client_claims_shortcut
+
+		where = {"workspace": "project-finance", "route": "/client-bills"}
+		key = seed.shortcut_key("Client Claims")
+		frappe.db.delete(seed.SHORTCUT, where)
+		seed._set_seeded("project-finance", seed.get_seeded("project-finance") - {key})
+
+		add_client_claims_shortcut.execute()
+		self.assertEqual(frappe.db.count(seed.SHORTCUT, where), 1)
+
+		# A site that takes the tile off keeps it off.
+		frappe.db.delete(seed.SHORTCUT, where)
+		add_client_claims_shortcut.execute()
+		self.assertEqual(frappe.db.count(seed.SHORTCUT, where), 0)
