@@ -1052,6 +1052,13 @@ SUBCONTRACT_MASTER_ROLE_PERMS = {
 	PROCUREMENT_OFFICER: _FULL,
 	BUILDSUITE_ADMINISTRATOR: _FULL,
 }
+# Material Trade: what a supplier sells. The supplier pickers and the Suppliers list filter on it, so
+# whoever reads suppliers selects it, the Estimator and the Store Keeper too.
+MATERIAL_TRADE_ROLE_PERMS = {
+	**SUBCONTRACT_MASTER_ROLE_PERMS,
+	ESTIMATOR: _SELECT,
+	STORE_KEEPER: _SELECT,
+}
 # Measurement Book — the QS records + certifies site measurements (full CRUD). The
 # Site Engineer only RAISES measurement books (create + read; no edit/delete/certify,
 # per the Site Engineer ruling), so it's create-only below, not full. The Director is
@@ -1357,6 +1364,11 @@ def setup_terms_permissions():
 	_apply_role_perms("Terms and Conditions", perms, _SELECT_PTYPES)
 
 
+def grant_missing_material_trade_permissions():
+	"""Material Trade on an existing site: the matrix's rule for each role that has none."""
+	_grant_missing_role_perms("Material Trade", MATERIAL_TRADE_ROLE_PERMS, _SELECT_PTYPES)
+
+
 def setup_subcontract_permissions():
 	# Subcontractors are native Suppliers (supplier_type="Subcontractor") — grant the
 	# BuildSuite roles CRUD on Supplier so the Vue "Subcontractor" screens work.
@@ -1372,7 +1384,7 @@ def setup_subcontract_permissions():
 	grant_subcontractor_bill_money_permissions()  # the money fields (level 1): not the Site Engineer
 	_apply_role_perms("Subcontractor Manpower Entry", SUBCONTRACTOR_MANPOWER_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Construction Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
-	_apply_role_perms("Material Trade", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
+	_apply_role_perms("Material Trade", MATERIAL_TRADE_ROLE_PERMS, _SELECT_PTYPES)
 	_apply_role_perms("Subcontract Delivery Type", SUBCONTRACT_MASTER_ROLE_PERMS, _SELECT_PTYPES)
 	# The bill's billing pickers (expense account, tax template, withholding category) read
 	# ERPNext's accounting masters — grant the finance-facing BuildSuite roles read so the

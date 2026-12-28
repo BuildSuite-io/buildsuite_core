@@ -8,6 +8,7 @@ import frappe
 
 from buildsuite_core.api import suppliers as api
 from buildsuite_core.tests.base import BuildSuiteTestCase
+from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 
 
 class TestSupplierTrades(BuildSuiteTestCase):
@@ -129,3 +130,56 @@ class TestSupplierTrades(BuildSuiteTestCase):
 		names = api.list_material_trades()
 		self.assertIn(self.trade_a, names)
 		self.assertNotIn(off, names)
+
+
+class TestWhoMayPickATrade(_PersonaBase):
+	"""The supplier pickers load the trades with the suppliers, so whoever reads suppliers must be able
+	to read the trades, on a new site and on one that got Material Trade by an update."""
+
+	PERSONAS = (
+		"Director / Owner",
+		"Project Manager",
+		"Estimator",
+		"Quantity Surveyor",
+		"Site Engineer",
+		"Procurement Officer",
+		"Store Keeper",
+		"Accountant",
+		"BuildSuite Administrator",
+	)
+
+	def tearDown(self):
+		frappe.set_user("Administrator")
+		super().tearDown()
+		frappe.clear_cache(doctype="Material Trade")
+
+	def _roles_with_a_rule(self):
+		return set(frappe.get_all("Custom DocPerm", {"parent": "Material Trade"}, pluck="role"))
+
+	def test_an_updated_site_gets_the_missing_rules(self):
+		from buildsuite_core.patches.grant_material_trade_access import execute
+
+		# As an update left it: the DocType is there with only its standard System Manager rule.
+		frappe.db.delete("Custom DocPerm", {"parent": "Material Trade"})
+		frappe.clear_cache(doctype="Material Trade")
+		users = {persona: self._make_user(persona) for persona in self.PERSONAS}
+		frappe.set_user(users["Project Manager"])
+		self.assertRaises(frappe.PermissionError, api.list_material_trades)
+		frappe.set_user("Administrator")
+		execute()
+		for persona, user in users.items():
+			with self.subTest(persona=persona):
+				frappe.set_user(user)
+				self.assertTrue(api.list_material_trades())
+				api.supplier_trade_map()
+		frappe.set_user("Administrator")
+		self.assertIn("System Manager", self._roles_with_a_rule())
+
+	def test_a_rule_the_site_changed_is_kept(self):
+		from buildsuite_core.patches.grant_material_trade_access import execute
+
+		execute()
+		rule = {"parent": "Material Trade", "role": "BuildSuite QS", "permlevel": 0}
+		frappe.db.set_value("Custom DocPerm", rule, "select", 0)
+		execute()
+		self.assertEqual(frappe.db.get_value("Custom DocPerm", rule, "select"), 0)

@@ -1,6 +1,8 @@
 // Supplier trades for the procurement pickers (RFQ and Purchase Order). A trade is picked
 // first; the supplier picker then shows only the suppliers that sell it.
 import { ref } from "vue";
+import { showToast } from "@/utils/appToast";
+import { __ } from "@/utils/translate";
 import { createMaterialTrade, listMaterialTrades, supplierTradeMap } from "@/data/suppliersApi";
 
 export function useSupplierTrades() {
@@ -14,7 +16,14 @@ export function useSupplierTrades() {
 	const suppliers = ref([]);
 
 	async function load() {
-		const [trades, rows] = await Promise.all([listMaterialTrades(), supplierTradeMap()]);
+		// The trades only narrow the list: without them the suppliers still show.
+		const [trades, rows] = await Promise.all([
+			listMaterialTrades().catch(() => []),
+			supplierTradeMap().catch((err) => {
+				showToast(err.message || __("Could not load the suppliers"), "error");
+				throw err;
+			}),
+		]);
 		allTrades.value = trades || [];
 		suppliers.value = rows || [];
 		const byTrade = {};

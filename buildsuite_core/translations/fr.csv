@@ -6505,3 +6505,4 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
 This payment is not linked to {0}.,Ce paiement n’est pas lié à {0}.
+Could not load the suppliers,Impossible de charger les fournisseurs

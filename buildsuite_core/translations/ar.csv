@@ -6501,3 +6501,4 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
 This payment is not linked to {0}.,هذه الدفعة غير مرتبطة بـ {0}.
+Could not load the suppliers,تعذّر تحميل الموردين
