@@ -58,7 +58,6 @@
    "fieldtype": "Link",
    "label": "Work Order",
    "options": "Subcontractor Work Order",
-   "reqd": 1,
    "search_index": 1
   },
   {
@@ -76,9 +75,9 @@
   {
    "default": "Day",
    "fieldname": "shift",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Shift",
-   "options": "Day\nNight"
+   "options": "Shift Type"
   },
   {
    "description": "Copied from the project (else the company) on submit, then never re-resolved.",

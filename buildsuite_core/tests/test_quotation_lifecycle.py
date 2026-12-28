@@ -81,6 +81,8 @@ class TestQuotationLifecycle(BuildSuiteTestCase):
 		quotation_api.send_quotation(q.name)
 		with self.assertRaises(frappe.ValidationError):
 			quotation_api.reject_quotation(q.name)
+		with self.assertRaises(frappe.ValidationError):  # a few words alone are not enough
+			quotation_api.reject_quotation(q.name, None, None, "Went with a cheaper builder")
 		reason = frappe.get_doc(
 			{"doctype": "Quotation Lost Reason", "order_lost_reason": f"Too dear {self._n}"}
 		).insert(ignore_permissions=True)

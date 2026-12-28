@@ -1694,6 +1694,7 @@ Withheld,Retenu
 Withholding category,Catégorie de retenue
 Work Order,Ordre de travaux
 Work order,Ordre de travaux
+Work order: {0},Ordre de travaux : {0}
 Work order cancelled.,Ordre de travaux annulé.
 Work order not found.,Ordre de travaux introuvable.
 Work order submitted.,Ordre de travaux soumis.
@@ -3245,7 +3246,6 @@ EMD amount,Montant de la caution
 Project budget,Budget du projet
 Advance recovery,Récupération d'avance
 Current rate,Tarif actuel
-"Customize shortcuts shown on this workspace — reorder, hide per role, or add new ones.","Personnalisez les raccourcis affichés sur cet espace de travail — réorganisez, masquez par rôle ou ajoutez-en."
 Configure,Configurer
 Owner view,Vue propriétaire
 "Portfolio health, top risks, and high-value approvals at a glance.","Santé du portefeuille, principaux risques et approbations à fort enjeu en un coup d'œil."
@@ -3914,6 +3914,8 @@ That file is not a photo.,Ce fichier n'est pas une photo.
 That photo is too large (over 20 MB).,Cette photo est trop volumineuse (plus de 20 Mo).
 That photo could not be read.,Cette photo n'a pas pu être lue.
 No cost code,Aucun code de coût
+The cost code here is where this bill's cost goes (Actual). The work order's stays its Committed.,Le code de coût indiqué ici reçoit le coût de cette facture (réel). Celui de l’ordre de travaux reste son engagé.
+— No cost code —,— Aucun code de coût —
 A group covers most cases. Open a group to code to one item.,Un groupe couvre la plupart des cas. Ouvrez un groupe pour imputer à un seul poste.
 "Search code or work, e.g. slab","Rechercher un code ou un ouvrage, par ex. dalle"
 "This project has no approved estimate yet, so there are no cost codes to pick.","Ce projet n'a pas encore de devis estimatif approuvé, il n'y a donc aucun code de coût à choisir."
@@ -4917,7 +4919,6 @@ days after the project starts,jours après le début du projet
 + Add milestone,+ Ajouter un jalon
 Could not add the reason.,Impossible d’ajouter le motif.
 Could not add the competitor.,Impossible d’ajouter le concurrent.
-"Pick a reason, or say in a few words why it was lost.","Choisissez un motif, ou indiquez en quelques mots pourquoi il a été perdu."
 Why was it lost?,Pourquoi a-t-il été perdu ?
 Reasons,Motifs
 None yet. Add one below.,Aucun pour l’instant. Ajoutez-en un ci-dessous.
@@ -6165,6 +6166,7 @@ A company named {0} already exists.,Une société nommée {0} existe déjà.
 You do not have access to project {0}.,Vous n’avez pas accès au projet {0}.
 Company {0} does not exist.,La société {0} n’existe pas.
 You are not permitted to modify this BOQ.,Vous n’êtes pas autorisé à modifier ce devis quantitatif.
+You are not permitted to change this BOQ's lines.,Vous n’êtes pas autorisé à modifier les lignes de ce devis quantitatif.
 Only a Draft BOQ can be edited — this one is {0}.,Seul un devis quantitatif en brouillon peut être modifié — celui-ci est {0}.
 Only a Draft BOQ can be submitted for approval.,Seul un devis quantitatif en brouillon peut être soumis pour approbation.
 Duplicate cost codes in this BOQ: {0}. Every line needs a unique code.,Codes de coût en double dans ce devis quantitatif : {0}. Chaque ligne doit avoir un code unique.
@@ -6212,7 +6214,7 @@ This quotation was already accepted.,Ce devis a déjà été accepté.
 Accepted by the client.,Accepté par le client.
 Only a sent quotation that is still open can be rejected.,Seul un devis envoyé et encore ouvert peut être rejeté.
 An accepted quotation cannot be rejected.,Un devis accepté ne peut pas être rejeté.
-Say why the quotation was lost.,Indiquez pourquoi le devis a été perdu.
+Pick at least one reason the quotation was lost.,Choisissez au moins un motif de perte du devis.
 {0} is governed by a workflow — use a workflow action.,{0} est régi par un flux de travail — utilisez une action de flux de travail.
 Pick an active user as the site contact.,Choisissez un utilisateur actif comme contact de chantier.
 Tax template {0} does not exist.,Le modèle de taxe {0} n’existe pas.
@@ -6226,6 +6228,7 @@ Only a cancelled work order can be amended.,Seul un ordre de travaux annulé peu
 Only Draft measurement books can be edited. Revert to Draft first.,Seuls les carnets de mesures en brouillon peuvent être modifiés. Repassez-le d’abord en brouillon.
 Report {0} not found.,Rapport {0} introuvable.
 Report {0} is disabled.,Le rapport {0} est désactivé.
+Line {0},Ligne {0}
 Line {0} is not on purchase order {1}.,La ligne {0} ne figure pas sur le bon de commande {1}.
 Only a submitted purchase order can be billed.,Seul un bon de commande soumis peut être facturé.
 Add at least one bill line.,Ajoutez au moins une ligne de facture.

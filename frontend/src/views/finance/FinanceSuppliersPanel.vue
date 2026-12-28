@@ -52,18 +52,22 @@ onMounted(() => supplierTrades.load().catch(() => {}));
 
 const search = ref("");
 const typeFilter = ref("");
+// Supplier trade filter ("" = all trades): the suppliers that sell that material trade.
+const tradeFilter = ref("");
 
 const rows = computed(() => {
 	const t = search.value.trim().toLowerCase();
 	let list = suppliers.value;
 	if (typeFilter.value) list = list.filter((s) => s.type === typeFilter.value);
+	if (tradeFilter.value) list = list.filter((s) => (s.trades || []).includes(tradeFilter.value));
 	if (t)
 		list = list.filter(
 			(s) =>
 				(s.name || "").toLowerCase().includes(t) ||
 				(s.contactPerson || "").toLowerCase().includes(t) ||
 				(s.gstin || "").toLowerCase().includes(t) ||
-				(s.trade || "").toLowerCase().includes(t)
+				(s.trade || "").toLowerCase().includes(t) ||
+				(s.trades || []).some((x) => x.toLowerCase().includes(t))
 		);
 	return list;
 });
@@ -182,11 +186,37 @@ const breadcrumbs = [
 						<option value="">{{ __("All types") }}</option>
 						<option v-for="t in TYPE_OPTIONS" :key="t" :value="t">{{ __(t) }}</option>
 					</DeskSelect>
+					<DeskFilterChip
+						v-if="tradeFilter"
+						:label="__('Trade: {0}', [tradeFilter])"
+						data-test="suppliers-trade-chip"
+						@remove="tradeFilter = ''"
+					/>
+					<DeskSelect
+						v-else
+						v-model="tradeFilter"
+						class="!w-44"
+						data-test="suppliers-trade-filter"
+					>
+						<option value="">{{ __("All trades") }}</option>
+						<option
+							v-for="o in supplierTrades.tradeOptions.value"
+							:key="o.trade"
+							:value="o.trade"
+						>
+							{{ o.trade }} ({{ o.count }})
+						</option>
+					</DeskSelect>
 				</template>
 
 				<template #cell-name="{ row }">
 					<span class="text-ink-900 font-medium">{{ row.name }}</span>
-					<span v-if="row.trade" class="ms-1.5 text-[10px] text-ink-400">{{
+					<span
+						v-if="row.trades && row.trades.length"
+						class="ms-1.5 text-[10px] text-ink-400"
+						>{{ row.trades.join(" · ") }}</span
+					>
+					<span v-else-if="row.trade" class="ms-1.5 text-[10px] text-ink-400">{{
 						row.trade
 					}}</span>
 				</template>
@@ -254,6 +284,7 @@ const breadcrumbs = [
 				:type-options="MODAL_TYPES"
 				show-trades
 				:trade-options="supplierTrades.allTrades.value"
+				:create-trade="supplierTrades.createTrade"
 				:initial="editing"
 				:server-error="modalError"
 				:can-delete="canDelete('subcontractor')"

@@ -14,7 +14,7 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Trade",
-   "options": "Construction Trade",
+   "options": "Material Trade",
    "reqd": 1
   }
  ],

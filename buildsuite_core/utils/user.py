@@ -28,7 +28,7 @@ deleted.
 
 import frappe
 
-from buildsuite_core.permissions.roles import PROTECTED_ROLES
+from buildsuite_core.permissions.roles import BUILDSUITE_ADMINISTRATOR, PROTECTED_ROLES, SYSTEM_MANAGER
 from buildsuite_core.permissions.setup import WORKFLOW_EDITOR_ROLE
 
 # Frappe-internal roles this hook must never revoke on a persona switch. System Manager is
@@ -58,6 +58,22 @@ def _with_marker(roles):
 	return roles
 
 
+# The persona the setup wizard's first user gets, like Administrator: the BuildSuite admin.
+FIRST_USER_PERSONA = BUILDSUITE_ADMINISTRATOR
+
+
+def _give_first_user_admin_persona(doc):
+	"""The setup wizard creates the site's first user with System Manager but no persona, so
+	BuildSuite gave them no admin persona. A new System Manager created before setup is complete
+	is that user: give them the BuildSuite Administrator persona. A persona already set is kept."""
+	if doc.persona or not doc.is_new() or frappe.is_setup_complete():
+		return
+	if not any(row.role == SYSTEM_MANAGER for row in doc.roles):
+		return
+	if frappe.db.exists("Persona", FIRST_USER_PERSONA):
+		doc.persona = FIRST_USER_PERSONA
+
+
 def sync_persona_roles(doc, method=None):
 	if doc.name in ("Administrator", "Guest"):
 		return
@@ -65,6 +81,8 @@ def sync_persona_roles(doc, method=None):
 	# During install/migrate the Persona table may not exist yet — skip quietly.
 	if not frappe.db.table_exists("Persona Role"):
 		return
+
+	_give_first_user_admin_persona(doc)
 
 	# A set-but-unknown persona (dangling link to a Persona that isn't there) must
 	# not strip the user's roles — that could silently unmake an admin. Leave roles

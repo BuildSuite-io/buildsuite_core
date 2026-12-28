@@ -4,7 +4,7 @@
 // across (each line linked to the request line it answers) and the supplier's rates and lead
 // times are typed against them. A line left without a rate reads as not quoted in the
 // comparison. Taxes are a Purchase Taxes and Charges Template. Saved via save_supplier_quotation.
-import { computed, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { showToast } from "@/utils/appToast";
 import { getSupplierQuotation, getRfqForSq, saveSupplierQuotation, todayISO } from "@/data/rfqApi";
@@ -18,6 +18,8 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import SupplierPicker from "@/components/procurement/SupplierPicker.vue";
+import { useSupplierTrades } from "@/composables/useSupplierTrades";
 import CostCodePicker from "@/components/CostCodePicker.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { fmtINR } from "@/utils/format";
@@ -26,6 +28,10 @@ import { __ } from "@/utils/translate";
 const route = useRoute();
 const router = useRouter();
 const { canEdit, canCreate } = usePermissions();
+// Trade filter for the supplier pick (free pick only; a request-linked quote is answered by the
+// suppliers the request was sent to).
+const supplierTrades = useSupplierTrades();
+onMounted(() => supplierTrades.load().catch(() => {}));
 
 const editingId = computed(() => route.params.id || null);
 const isEdit = computed(() => !!editingId.value);
@@ -312,15 +318,31 @@ const saveLabel = computed(() =>
 							{{ s.supplier_name }}{{ s.quote_status === "Received" ? " ✓" : "" }}
 						</option>
 					</DeskSelect>
-					<DeskLinkPicker
-						v-else
-						v-model="form.supplier"
-						doctype="Supplier"
-						label-field="supplier_name"
-						value-field="name"
-						:search-fields="['supplier_name', 'name']"
-						:placeholder="__('— Select supplier —')"
-					/>
+					<div v-else class="space-y-1.5">
+						<DeskSelect
+							v-model="supplierTrades.selectedTrade.value"
+							data-test="sq-trade-filter"
+						>
+							<option value="">{{ __("All trades") }}</option>
+							<option
+								v-for="o in supplierTrades.tradeOptions.value"
+								:key="o.trade"
+								:value="o.trade"
+							>
+								{{ o.trade }} ({{ o.count }})
+							</option>
+						</DeskSelect>
+						<SupplierPicker
+							v-model="form.supplier"
+							:suppliers="supplierTrades.suppliers.value"
+							:trade="supplierTrades.selectedTrade.value"
+							:all-trades="supplierTrades.allTrades.value"
+							:create-trade="supplierTrades.createTrade"
+							:placeholder="__('— Select supplier —')"
+							data-test="sq-supplier-picker"
+							@created="supplierTrades.load().catch(() => {})"
+						/>
+					</div>
 				</DeskField>
 				<DeskField
 					:label="__('Project')"

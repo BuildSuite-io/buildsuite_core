@@ -87,7 +87,7 @@ const { canEdit, canDelete, canCreate } = usePermissions();
 				⬇ {{ __("Export CSV") }}
 			</button>
 			<button
-				v-if="canCreate('boq')"
+				v-if="canCreate('boq') && canCreate('boqItem')"
 				type="button"
 				class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 				@click="emit('revision')"
@@ -120,7 +120,7 @@ const { canEdit, canDelete, canCreate } = usePermissions();
 				{{ __("Refresh rates from Rate Master…") }}
 			</button>
 			<button
-				v-if="canCreate('boq')"
+				v-if="canCreate('boq') && canCreate('boqItem')"
 				type="button"
 				class="w-full text-start text-xs px-3 py-2 hover:bg-ink-50"
 				@click="emit('clone')"

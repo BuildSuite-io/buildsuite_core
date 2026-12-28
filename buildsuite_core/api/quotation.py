@@ -78,8 +78,8 @@ def reject_quotation(
 	if doc.accepted_on:
 		frappe.throw(_("An accepted quotation cannot be rejected."))
 	reasons = [{"lost_reason": r} for r in _names(lost_reasons)]
-	if not reasons and not (detailed_reason or "").strip():
-		frappe.throw(_("Say why the quotation was lost."))
+	if not reasons:
+		frappe.throw(_("Pick at least one reason the quotation was lost."))
 	doc.declare_enquiry_lost(reasons, [{"competitor": c} for c in _names(competitors)], detailed_reason)
 	return {"name": doc.name, "status": doc.status}
 

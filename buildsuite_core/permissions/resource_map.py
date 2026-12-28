@@ -50,6 +50,8 @@ RESOURCE_DOCTYPES = {
 	"stockLedger": "Stock Ledger Entry",
 	# Estimation
 	"boq": "BOQ",
+	# A BOQ's lines: groups, items and sub-items share one rule (setup.BOQ_LINE_ROLE_PERMS).
+	"boqItem": "BOQ Item",
 	"assembly": "Assembly",
 	"estimateTemplate": "Estimate Template",
 	"rateMaster": "Construction Rate Master",

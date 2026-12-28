@@ -4,6 +4,8 @@
 master; its roles child table drives the user's BuildSuite roles. Company is
 optional for a persona'd user (the earlier mandatory-company rule was dropped)."""
 
+from unittest.mock import patch
+
 import frappe
 
 from buildsuite_core.tests.base import BuildSuiteTestCase
@@ -138,3 +140,34 @@ class TestUserPersona(BuildSuiteTestCase):
 		repair_default_personas()
 		self.assertEqual(frappe.db.get_value("Persona", "BuildSuite Administrator", "enabled"), 1)
 		self.assertIn("BuildSuite Administrator", [p["name"] for p in list_personas()])
+
+	# --- the setup wizard's first user -------------------------------------
+	def _wizard_user(self, persona="", setup_complete=False):
+		"""A user made the way the setup wizard makes the first one: System Manager, no persona."""
+		u = frappe.new_doc("User")
+		u.update(
+			{
+				"email": f"first-{frappe.generate_hash(length=6)}@example.com",
+				"first_name": "First",
+				"send_welcome_email": 0,
+				"persona": persona,
+			}
+		)
+		u.append_roles("System Manager")
+		with patch.object(frappe, "is_setup_complete", return_value=setup_complete):
+			u.insert(ignore_permissions=True)
+		return u
+
+	def test_the_setup_wizards_first_user_is_a_buildsuite_administrator(self):
+		u = self._wizard_user()
+		self.assertEqual(u.persona, "BuildSuite Administrator")
+		self.assertIn("BuildSuite Administrator", self._roles(u.name))
+		self.assertIn("System Manager", self._roles(u.name))
+
+	def test_a_system_manager_added_after_setup_gets_no_persona(self):
+		u = self._wizard_user(setup_complete=True)
+		self.assertFalse(u.persona)
+
+	def test_a_first_user_given_a_persona_keeps_it(self):
+		u = self._wizard_user(persona="Project Manager")
+		self.assertEqual(u.persona, "Project Manager")

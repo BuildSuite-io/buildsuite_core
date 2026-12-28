@@ -17,6 +17,7 @@ const props = defineProps({
 	readOnly: { type: Boolean, default: false }, // read-access persona: view the record, no edit/save/delete
 	showTrades: { type: Boolean, default: false }, // supplier only: the Trades picker
 	tradeOptions: { type: Array, default: () => [] }, // string[]: every enabled trade
+	createTrade: { type: Function, default: null }, // async (name) => trade name; shows "Create new trade"
 });
 const emit = defineEmits(["save", "close", "delete"]);
 
@@ -36,9 +37,46 @@ function addTrade(trade) {
 function removeTrade(trade) {
 	form.value.trades = form.value.trades.filter((t) => t !== trade);
 }
-function onPickTrade(event) {
-	addTrade(event.target.value);
-	event.target.value = "";
+
+// The trade picker: a search box over the trades not yet chosen, and "Create new trade" at the foot.
+const tradeMenuOpen = ref(false);
+const tradeQuery = ref("");
+const filteredTrades = computed(() => {
+	const q = tradeQuery.value.trim().toLowerCase();
+	return availableTrades.value.filter((t) => !q || t.toLowerCase().includes(q));
+});
+function pickTrade(trade) {
+	addTrade(trade);
+	tradeMenuOpen.value = false;
+	tradeQuery.value = "";
+}
+
+const newTradeOpen = ref(false);
+const newTradeName = ref("");
+const newTradeError = ref("");
+const creatingTrade = ref(false);
+function openNewTrade() {
+	newTradeName.value = tradeQuery.value.trim();
+	newTradeError.value = "";
+	newTradeOpen.value = true;
+	tradeMenuOpen.value = false;
+}
+async function onCreateTrade() {
+	const name = newTradeName.value.trim();
+	if (!name) {
+		newTradeError.value = __("Trade name is required.");
+		return;
+	}
+	creatingTrade.value = true;
+	try {
+		addTrade(await props.createTrade(name));
+		newTradeOpen.value = false;
+		tradeQuery.value = "";
+	} catch (err) {
+		newTradeError.value = err.message || __("Could not create the trade.");
+	} finally {
+		creatingTrade.value = false;
+	}
 }
 
 watch(
@@ -47,6 +85,9 @@ watch(
 		if (o) {
 			form.value = props.initial ? { ...blank(), ...props.initial } : blank();
 			error.value = "";
+			tradeMenuOpen.value = false;
+			tradeQuery.value = "";
+			newTradeOpen.value = false;
 		}
 	}
 );
@@ -124,7 +165,7 @@ function onSave() {
 					<div v-if="showTrades">
 						<label
 							class="block text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1"
-							>{{ __("Trades") }}</label
+							>{{ __("Supplier trades") }}</label
 						>
 						<div v-if="form.trades.length" class="flex flex-wrap gap-1 mb-1.5">
 							<span
@@ -143,16 +184,54 @@ function onSave() {
 								</button>
 							</span>
 						</div>
-						<select
-							class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+						<button
+							type="button"
+							class="w-full flex items-center justify-between text-sm px-2.5 py-1.5 border border-ink-200 rounded-md bg-white hover:border-ink-300 focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
 							data-test="supplier-add-trade"
-							@change="onPickTrade"
+							:aria-expanded="tradeMenuOpen"
+							@click="tradeMenuOpen = !tradeMenuOpen"
 						>
-							<option value="">{{ __("+ Add a trade…") }}</option>
-							<option v-for="t in availableTrades" :key="t" :value="t">
-								{{ t }}
-							</option>
-						</select>
+							<span class="text-ink-500">{{ __("+ Add a trade…") }}</span>
+							<span class="text-ink-400">▾</span>
+						</button>
+						<div
+							v-if="tradeMenuOpen"
+							class="mt-1 border border-ink-200 rounded-md bg-white overflow-hidden"
+							data-test="supplier-trade-menu"
+						>
+							<input
+								v-model="tradeQuery"
+								class="w-full text-sm px-2.5 py-1.5 border-b border-ink-100 focus:outline-none"
+								data-test="supplier-trade-search"
+								:placeholder="__('Search trades…')"
+							/>
+							<ul class="max-h-48 overflow-y-auto">
+								<li v-for="t in filteredTrades" :key="t">
+									<button
+										type="button"
+										class="w-full text-start text-sm px-2.5 py-1.5 text-ink-800 hover:bg-ink-50"
+										@click="pickTrade(t)"
+									>
+										{{ t }}
+									</button>
+								</li>
+								<li
+									v-if="!filteredTrades.length"
+									class="px-2.5 py-2 text-xs text-ink-400 italic"
+								>
+									{{ __("No trades match.") }}
+								</li>
+							</ul>
+							<button
+								v-if="createTrade"
+								type="button"
+								class="w-full text-start text-sm px-2.5 py-2 text-brand-700 border-t border-ink-100 hover:bg-ink-50"
+								data-test="supplier-create-trade"
+								@click="openNewTrade"
+							>
+								+ {{ __("Create new trade") }}
+							</button>
+						</div>
 						<p class="text-[11px] text-ink-500 mt-1">
 							{{
 								__(
@@ -160,6 +239,54 @@ function onSave() {
 								)
 							}}
 						</p>
+						<div
+							v-if="newTradeOpen"
+							class="fixed inset-0 z-[70] bg-ink-900/40 flex items-center justify-center p-4"
+							data-test="new-trade-dialog"
+							@click.self="newTradeOpen = false"
+						>
+							<div class="bg-white rounded-lg shadow-xl w-full max-w-sm">
+								<div class="px-4 py-3 border-b border-ink-100 text-sm font-medium">
+									{{ __("New trade") }}
+								</div>
+								<div class="px-4 py-3">
+									<label
+										class="block text-[11px] uppercase tracking-wider text-ink-500 font-medium mb-1"
+										>{{ __("Trade name") }}
+										<span class="text-danger-600">*</span></label
+									>
+									<input
+										v-model="newTradeName"
+										class="w-full text-sm px-2.5 py-1.5 border border-ink-200 rounded-md focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-400"
+										data-test="new-trade-name"
+										@keydown.enter.prevent="onCreateTrade"
+									/>
+									<p v-if="newTradeError" class="text-xs text-danger-700 mt-1">
+										{{ newTradeError }}
+									</p>
+								</div>
+								<div
+									class="px-4 py-3 border-t border-ink-100 flex justify-end gap-2"
+								>
+									<button
+										type="button"
+										class="text-xs px-3 py-1.5 border border-ink-200 bg-white hover:bg-ink-50 text-ink-700 rounded-md"
+										@click="newTradeOpen = false"
+									>
+										{{ __("Cancel") }}
+									</button>
+									<button
+										type="button"
+										class="text-xs desk-save-btn disabled:opacity-50"
+										data-test="new-trade-create"
+										:disabled="creatingTrade"
+										@click="onCreateTrade"
+									>
+										{{ creatingTrade ? __("Creating…") : __("Create") }}
+									</button>
+								</div>
+							</div>
+						</div>
 					</div>
 					<div class="grid grid-cols-2 gap-3">
 						<div>

@@ -65,6 +65,10 @@ def after_migrate():
 	from buildsuite_core.sdk.workspaces import sync_app_shortcuts
 
 	sync_app_shortcuts()
+	# The roles this site gave ERPNext's reports, if migrate reset them (before_migrate noted them).
+	from buildsuite_core.permissions.standard_report_roles import restore_report_roles
+
+	restore_report_roles()
 	# NOTE: an app update no longer touches DocPerms. The SPA now derives its gating entirely
 	# from backend DocPerms, so silently re-applying the default matrix on migrate would clobber
 	# a client's own permission tuning. Restoring the shipped defaults (which includes the
@@ -149,6 +153,13 @@ def seed_master_data():
 	)
 
 	seed_subcontract_masters()
+
+	# Material Trades — what a supplier sells (kept apart from the subcontractor Construction Trades).
+	from buildsuite_core.buildsuite_core.doctype.material_trade.seed_material_trades import (
+		seed_material_trades,
+	)
+
+	seed_material_trades()
 
 	seed_employee_accounting_dimension()
 	seed_invoice_terms()
@@ -399,6 +410,10 @@ def ensure_full_day_permissions():
 
 def before_migrate():
 	delete_custom_fields(CUSTOM_FIELD)
+	# migrate may import an ERPNext report again and reset its roles; after_migrate puts them back.
+	from buildsuite_core.permissions.standard_report_roles import remember_report_roles
+
+	remember_report_roles()
 
 
 def delete_custom_fields(custom_fields):

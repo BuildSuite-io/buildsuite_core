@@ -44,12 +44,19 @@ function clearFilters() {
 	Object.assign(f, BLANK);
 	search.value = "";
 }
+// A period that starts after it ends is empty, so the screen says so and does not ask for it.
+const periodInvalid = computed(() => !!f.from && !!f.to && f.from > f.to);
 
 const options = ref({ projects: [], subcontractors: [] });
 const data = ref({ rows: [], can_bill: false });
 const loading = ref(true);
 
 async function load() {
+	if (periodInvalid.value) {
+		data.value = { ...data.value, rows: [] };
+		loading.value = false;
+		return;
+	}
 	loading.value = true;
 	try {
 		data.value = await getLabourCount(f);
@@ -184,6 +191,14 @@ const breadcrumbs = [
 				<DeskInput v-model="f.from" type="date" class="!w-40" />
 				<span class="text-[11px] text-ink-400">{{ __("to") }}</span>
 				<DeskInput v-model="f.to" type="date" class="!w-40" />
+				<span
+					v-if="periodInvalid"
+					class="text-xs text-danger-700"
+					role="alert"
+					data-test="period-error"
+				>
+					{{ __("The From date is after the To date.") }}
+				</span>
 			</label>
 		</ReportFilters>
 

@@ -75,6 +75,10 @@ class _TimesheetBase(BuildSuiteTestCase):
 class TestTimesheetSubmitAndCancel(_TimesheetBase):
 	def test_a_site_engineer_submits_and_cancels_a_timesheet(self):
 		engineer = self._user("BuildSuite Site Engineer")
+		# ERPNext 16.6x: the person submitting must be able to select the row's project.
+		project = frappe.get_doc("Project", self.project)
+		project.append("custom_team_members", {"user": engineer})
+		project.save(ignore_permissions=True)
 		name = self._timesheet()
 		self._as(engineer, api.submit_timesheet, name)
 		self.assertEqual(frappe.db.get_value(TIMESHEET, name, "docstatus"), 1)

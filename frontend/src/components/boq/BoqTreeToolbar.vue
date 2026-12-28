@@ -83,10 +83,15 @@ const searchModel = computed({
 			{{ __("Δ vs R{0} shown on each item row", [baseBoq.revision]) }}
 		</div>
 		<div class="ms-auto flex items-center gap-2">
-			<span v-if="!isEditable" class="text-[11px] text-ink-400 italic">
+			<span
+				v-if="!isEditable && boq.status === 'Draft'"
+				class="text-[11px] text-ink-400 italic"
+				>{{ __("Read-only") }}</span
+			>
+			<span v-else-if="!isEditable" class="text-[11px] text-ink-400 italic">
 				{{ __("{0} — read-only · use", [__(boq.status)]) }}
 				<button
-					v-if="canCreate('boq')"
+					v-if="canCreate('boq') && canCreate('boqItem')"
 					type="button"
 					@click="emit('revision')"
 					data-test="boq-readonly-revision"

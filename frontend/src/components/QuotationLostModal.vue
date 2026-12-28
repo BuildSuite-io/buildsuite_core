@@ -1,6 +1,6 @@
 <script setup>
-// "Why was it lost?" — ERPNext's Set as Lost for a quotation. At least one reason (or a few words
-// of explanation) is needed; reasons and competitors are ERPNext masters, added in place the way a
+// "Why was it lost?" — ERPNext's Set as Lost for a quotation. At least one reason is needed, as
+// ERPNext asks; competitors and a few words are optional. Reasons and competitors are ERPNext masters, added in place the way a
 // Link field's "Create new" would.
 import { computed, ref, watch } from "vue";
 import { createDataAdapter } from "@/data/adapters";
@@ -86,8 +86,8 @@ async function addCompetitor() {
 }
 
 function confirm() {
-	if (!chosenReasons.value.length && !detail.value.trim()) {
-		error.value = __("Pick a reason, or say in a few words why it was lost.");
+	if (!chosenReasons.value.length) {
+		error.value = __("Pick at least one reason the quotation was lost.");
 		return;
 	}
 	emit("confirm", {

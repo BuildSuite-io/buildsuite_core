@@ -51,7 +51,9 @@ export const updateSupplier = (id, p) =>
 		trades: p.trades || [],
 	});
 
-// The enabled trades a supplier can be given (the "Add a trade" list).
-export const listConstructionTrades = () => call("list_construction_trades", {});
+// The enabled material trades a supplier can sell (the trade filter and the "Add a trade" list).
+export const listMaterialTrades = () => call("list_material_trades", {});
+export const createMaterialTrade = (tradeName) =>
+	call("create_material_trade", { trade_name: tradeName });
 // Every supplier with its trades, for the trade filter on the RFQ and Purchase Order pickers.
 export const supplierTradeMap = () => call("supplier_trade_map", {});

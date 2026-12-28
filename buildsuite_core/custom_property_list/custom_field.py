@@ -804,7 +804,7 @@ CUSTOM_FIELD = {
 			# supplier on an RFQ or a Purchase Order.
 			"fieldname": "custom_trades",
 			"fieldtype": "Table MultiSelect",
-			"label": "Trades",
+			"label": "Supplier trades",
 			"options": "Supplier Trade",
 			"insert_after": "supplier_type",
 			# A subcontractor has its own single Trade (custom_trade below), so hide this for them.
@@ -814,10 +814,10 @@ CUSTOM_FIELD = {
 		},
 		{
 			# Subcontractors are Suppliers of type "Subcontractor" (set via property setter).
-			# Their construction trade lives here; shown only for that type.
+			# Their subcontractor trade (a Construction Trade) lives here; shown only for that type.
 			"fieldname": "custom_trade",
 			"fieldtype": "Link",
-			"label": "Trade",
+			"label": "Subcontractor trade",
 			"options": "Construction Trade",
 			"insert_after": "supplier_type",
 			"depends_on": "eval:doc.supplier_type=='Subcontractor'",

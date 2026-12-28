@@ -17,6 +17,7 @@ import {
 } from "@/data/procurementApi";
 import { getSqForPo, todayISO } from "@/data/rfqApi";
 import { getSupplierBillItemDetails } from "@/data/supplierBillApi";
+import SupplierPicker from "@/components/procurement/SupplierPicker.vue";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
 import DeskActionBar from "@/components/desk/DeskActionBar.vue";
@@ -473,14 +474,15 @@ const saveLabel = computed(() =>
 					</DeskSelect>
 				</DeskField>
 				<DeskField :label="__('Supplier')" required :error="errors.supplier">
-					<DeskLinkPicker
+					<SupplierPicker
 						v-model="form.supplier"
-						doctype="Supplier"
-						label-field="supplier_name"
-						value-field="name"
-						:search-fields="['supplier_name', 'name']"
-						:filters="supplierTrades.supplierFilter.value"
+						:trade="supplierTrades.selectedTrade.value"
+						:suppliers="supplierTrades.suppliers.value"
+						:all-trades="supplierTrades.allTrades.value"
+						:create-trade="supplierTrades.createTrade"
 						:placeholder="__('— Select supplier —')"
+						data-test="po-supplier-picker"
+						@created="supplierTrades.load().catch(() => {})"
 					/>
 				</DeskField>
 				<DeskField

@@ -340,8 +340,13 @@ class SubcontractorBill(
 	def fetch_lines(self):
 		"""Rebuild the bill lines from the Work Order's schedule of values, deriving
 		this-period qty = certified measured-to-date - previously billed - what the WO's other
-		drafts already claim, per line."""
+		drafts already claim, per line.
+
+		A line's cost code starts as the Work Order line's. Once the bill has its own (changed or
+		cleared on the Draft), a rebuild keeps it: the bill's code is where its Actual goes, while
+		the Work Order keeps its own for Committed."""
 		from buildsuite_core.api.subcontract import get_wo_measurements
+		from buildsuite_core.utils import cost_code
 
 		if not self.work_order:
 			frappe.throw(_("Select a Work Order first."))
@@ -350,6 +355,7 @@ class SubcontractorBill(
 		previous = previously_billed_by_line(self.work_order, exclude_bill=self.name)
 		in_drafts, _drafts = claimed_in_other_drafts(self.work_order, exclude_bill=self.name)
 		wo = frappe.get_doc(WORK_ORDER, self.work_order)
+		own_codes = {r.work_order_line: cost_code.copy(r) for r in self.lines if r.work_order_line}
 
 		self.set("lines", [])
 		for row in wo.lines:
@@ -361,10 +367,7 @@ class SubcontractorBill(
 				{
 					"work_order_line": row.name,
 					"scope": row.scope,
-					"cost_code_type": row.cost_code_type,
-					"cost_code_group": row.cost_code_group,
-					"cost_code_item": row.cost_code_item,
-					"cost_code_label": row.cost_code_label,
+					**own_codes.get(row.name, cost_code.copy(row)),
 					"uom": row.uom,
 					"rate": row.rate,
 					"measured_qty_to_date": m,

@@ -780,3 +780,107 @@ class TestBOQ(BuildSuiteTestCase):
 		by_wp = {r.work_package: r for r in b.wp_summaries}
 		self.assertEqual(by_wp[wp_a.name].planned_amount, 3000)
 		self.assertEqual(by_wp[wp_b.name].planned_amount, 1000)
+
+
+class TestDirectorReadsBoqLines(BuildSuiteTestCase):
+	"""The Director reads a BOQ's lines but does not change them; the estimation roles still do."""
+
+	LINES = ("BOQ Group", "BOQ Item", "BOQ Sub Item")
+	_boq = TestBOQ._boq
+	_group = TestBOQ._group
+	_item = TestBOQ._item
+
+	def setUp(self):
+		super().setUp()
+		from buildsuite_core.permissions.setup import setup_boq_permissions
+
+		setup_boq_permissions()
+		frappe.clear_cache()
+
+	def _as(self, persona):
+		email = f"boq-{persona[:3].lower()}-{frappe.generate_hash(length=6)}@example.com"
+		frappe.get_doc(
+			{
+				"doctype": "User",
+				"email": email,
+				"first_name": "BOQ",
+				"send_welcome_email": 0,
+				"user_type": "System User",
+				"persona": persona,
+				"company": self.company,
+			}
+		).insert(ignore_permissions=True)
+		frappe.set_user(email)
+		self.addCleanup(frappe.set_user, "Administrator")
+		return email
+
+	def _draft_boq(self):
+		p = self._make_project(company=self.company)
+		boq = self._boq(p.name)
+		self._item(boq.name, self._group(boq.name).name, 2, 50)
+		return boq
+
+	def test_the_director_reads_the_lines_and_keeps_the_boq(self):
+		self._as("Director / Owner")
+		for dt in self.LINES:
+			with self.subTest(doctype=dt):
+				self.assertTrue(frappe.has_permission(dt, "read"))
+				for ptype in ("write", "create", "delete"):
+					self.assertFalse(frappe.has_permission(dt, ptype), f"{dt} {ptype}")
+		self.assertTrue(frappe.has_permission("BOQ", "write"))
+		self.assertTrue(frappe.has_permission("BOQ", "create"))
+
+	def test_the_estimator_still_edits_the_lines(self):
+		self._as("Estimator")
+		for dt in self.LINES:
+			for ptype in ("read", "write", "create", "delete"):
+				self.assertTrue(frappe.has_permission(dt, ptype), f"{dt} {ptype}")
+
+	def test_the_boq_api_refuses_the_director_line_changes(self):
+		boq = self._draft_boq()
+		self._as("Director / Owner")
+		with self.assertRaises(frappe.PermissionError):
+			api.refresh_rates(boq.name)
+		with self.assertRaises(frappe.PermissionError):
+			api.import_rows(boq.name, {"groups": []})
+		with self.assertRaises(frappe.PermissionError):
+			api.create_revision(boq.name)
+
+	def test_the_app_gate_follows_the_line_rule(self):
+		from buildsuite_core.api.permission import get_resource_permissions
+
+		self._as("Director / Owner")
+		caps = get_resource_permissions()
+		self.assertTrue(caps["boqItem"]["r"])
+		self.assertEqual(caps["boqItem"]["writeScope"], "none")
+		self.assertNotEqual(caps["boq"]["writeScope"], "none")
+
+	def test_the_patch_turns_off_only_the_directors_line_edits(self):
+		from buildsuite_core.patches import director_reads_boq_lines
+
+		director = {"parent": "BOQ Item", "role": "BuildSuite Director", "permlevel": 0}
+		name = frappe.db.get_value("Custom DocPerm", director, "name")
+		frappe.db.set_value("Custom DocPerm", name, {"write": 1, "create": 1, "delete": 1})
+		director_r_boq = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": "BOQ", "role": "BuildSuite Director", "permlevel": 0},
+			["write", "create"],
+			as_dict=True,
+		)
+		director_reads_boq_lines.execute()
+		row = frappe.db.get_value("Custom DocPerm", name, ["read", "write", "create", "delete"], as_dict=True)
+		self.assertEqual((row.read, row.write, row.create, row.delete), (1, 0, 0, 0))
+		after = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": "BOQ", "role": "BuildSuite Director", "permlevel": 0},
+			["write", "create"],
+			as_dict=True,
+		)
+		self.assertEqual(after, director_r_boq, "the Director's BOQ rule is untouched")
+		est = frappe.db.get_value(
+			"Custom DocPerm",
+			{"parent": "BOQ Item", "role": "BuildSuite Estimator", "permlevel": 0},
+			["write", "create", "delete"],
+			as_dict=True,
+		)
+		self.assertEqual((est.write, est.create, est.delete), (1, 1, 1))

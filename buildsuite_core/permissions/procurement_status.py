@@ -44,7 +44,10 @@ def workflow_step(doctype: str, name: str, action: str):
 def _director_workflow_step(doc) -> bool:
 	"""True while the bridge takes, on this very document, a workflow step that a transition lists
 	for the Director: from the state the document is stored in, by the action being taken, to the
-	state the document is being saved in."""
+	state the document is being saved in.
+
+	Frappe 16.6x also checks submit permission on the copy from before the save, which still holds
+	the stored state; that copy passes too, since the document being saved is checked as well."""
 	step = frappe.flags.get(_FLAG)
 	if not step or step[0] != doc.doctype or step[1] != doc.name:
 		return False
@@ -55,8 +58,12 @@ def _director_workflow_step(doc) -> bool:
 	workflow = get_workflow(doc.doctype)
 	field = workflow.workflow_state_field
 	stored = frappe.db.get_value(doc.doctype, doc.name, field)
+	state = doc.get(field)
 	return any(
-		t.allowed == DIRECTOR and t.action == step[2] and t.state == stored and t.next_state == doc.get(field)
+		t.allowed == DIRECTOR
+		and t.action == step[2]
+		and t.state == stored
+		and state in (t.next_state, stored)
 		for t in workflow.transitions
 	)
 

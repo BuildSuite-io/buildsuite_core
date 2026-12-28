@@ -42,9 +42,11 @@ const ctx = ref({ blocker: { reason: "" }, days: [], preview: null, basis: "" })
 const error = ref("");
 const busy = ref(false);
 
+// A bill from manpower is for Man-day work orders only: the others are billed from measurement.
+const manDayWos = computed(() => wos.value.filter((w) => w.basis === "Man-day"));
 const subOptions = computed(() => {
 	const seen = new Map();
-	for (const w of wos.value)
+	for (const w of manDayWos.value)
 		if (!seen.has(w.subcontractor))
 			seen.set(w.subcontractor, {
 				value: w.subcontractor,
@@ -53,7 +55,7 @@ const subOptions = computed(() => {
 	return [...seen.values()];
 });
 const shownWos = computed(() =>
-	wos.value.filter((w) => !d.subcontractor || w.subcontractor === d.subcontractor)
+	manDayWos.value.filter((w) => !d.subcontractor || w.subcontractor === d.subcontractor)
 );
 const woOptions = computed(() =>
 	shownWos.value.map((w) => ({
@@ -66,7 +68,11 @@ const notManDay = computed(() => !!d.wo && ctx.value.basis && ctx.value.basis !=
 
 async function loadWos() {
 	try {
-		wos.value = (await getBillDialogContext(d.project, null)).work_orders;
+		// A bill from manpower is for Man-day work orders of the Labour-only type; the rest are billed from
+		// measurement.
+		wos.value = (await getBillDialogContext(d.project, null)).work_orders.filter(
+			(w) => w.basis === "Man-day" && w.delivery_type === "Labour-only"
+		);
 	} catch (err) {
 		wos.value = [];
 		error.value = err.message;

@@ -94,6 +94,22 @@ ext.defaults();
 
 const woContext = ref(null); // { subcontractor_name, project_name, retention_percent, next_ra_no, lines[] }
 
+// Each Work Order line's cost code on THIS bill, by work order line. It starts as the work order
+// line's and may be changed or cleared while the bill is a Draft: the bill's code is where its
+// Actual goes, while the work order keeps its own for Committed.
+const lineCodes = ref({});
+const billLineCodes = ref(null); // an edited bill's own codes, by work order line
+function fillLineCodes() {
+	const m = {};
+	for (const l of woContext.value?.lines || []) {
+		const own = billLineCodes.value;
+		m[l.work_order_line] =
+			own && l.work_order_line in own ? own[l.work_order_line] : l.cost_code || null;
+	}
+	lineCodes.value = m;
+}
+const codeLabel = (c) => (c ? (typeof c === "object" ? c.label || "" : c) : "");
+
 async function loadWoContext(wo) {
 	if (!wo) {
 		woContext.value = null;
@@ -102,6 +118,7 @@ async function loadWoContext(wo) {
 	try {
 		const ctx = await getWoBillContext(wo);
 		woContext.value = ctx;
+		fillLineCodes();
 		form.value.retention_percent = ctx.retention_percent ?? 5;
 	} catch (err) {
 		woContext.value = null;
@@ -137,7 +154,12 @@ watch(
 						: [{ scope: "", cost_code: null, amount: 0 }],
 				};
 				await ext.load(bill);
-				if (!bill.is_direct) loadWoContext(bill.work_order);
+				if (!bill.is_direct) {
+					billLineCodes.value = Object.fromEntries(
+						(bill.lines || []).map((l) => [l.work_order_line, costCodeFromLine(l)])
+					);
+					await loadWoContext(bill.work_order);
+				}
 				// Arm auto-save after the watcher has flushed the load-population.
 				await nextTick();
 				ready.value = true;
@@ -153,6 +175,7 @@ watch(
 
 function onWorkOrderChange(wo) {
 	form.value.work_order = wo;
+	billLineCodes.value = null;
 	loadWoContext(wo);
 }
 
@@ -207,6 +230,14 @@ function buildCorePayload() {
 				supplier_invoice_no: form.value.supplier_invoice_no,
 				supplier_invoice_date: form.value.supplier_invoice_date || undefined,
 				retention_percent: form.value.retention_percent,
+				// The bill's own code per line (null clears it). A legacy label-only code (a string)
+				// is left out, so the server keeps it as stored.
+				lines: woLines.value
+					.filter((l) => typeof lineCodes.value[l.work_order_line] !== "string")
+					.map((l) => ({
+						work_order_line: l.work_order_line,
+						cost_code: lineCodes.value[l.work_order_line] || null,
+					})),
 		  }
 		: {
 				name: editingId.value || undefined,
@@ -406,9 +437,16 @@ const breadcrumbs = computed(() => [
 				</div>
 
 				<section class="mt-6">
-					<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700 mb-2">
-						{{ __("This period (derived from certified Measurement Books)") }}
-					</h3>
+					<div class="flex items-center justify-between mb-2 gap-3 flex-wrap">
+						<h3 class="text-xs uppercase tracking-wider font-semibold text-ink-700">
+							{{ __("This period (derived from certified Measurement Books)") }}
+						</h3>
+						<span class="text-[11px] text-ink-500">{{
+							__(
+								"The cost code here is where this bill's cost goes (Actual). The work order's stays its Committed."
+							)
+						}}</span>
+					</div>
 					<div class="bg-white border border-ink-200 rounded-lg overflow-x-auto">
 						<table class="w-full text-xs" style="min-width: 720px">
 							<thead
@@ -416,6 +454,7 @@ const breadcrumbs = computed(() => [
 							>
 								<tr>
 									<th class="text-start px-3 py-2">{{ __("Scope") }}</th>
+									<th class="text-start px-3 py-2">{{ __("Cost code") }}</th>
 									<th class="text-end px-3 py-2">{{ __("Rate") }}</th>
 									<th class="text-end px-3 py-2">{{ __("Measured") }}</th>
 									<th class="text-end px-3 py-2">{{ __("Prev. billed") }}</th>
@@ -430,6 +469,26 @@ const breadcrumbs = computed(() => [
 									class="border-t border-ink-100"
 								>
 									<td class="px-3 py-2 text-ink-900">{{ l.scope }}</td>
+									<td class="px-3 py-2 min-w-[220px]" data-sub-bill-line-code>
+										<CostCodePicker
+											v-model="lineCodes[l.work_order_line]"
+											:project-id="woContext.project"
+											:placeholder="__('— No cost code —')"
+										/>
+										<div
+											v-if="
+												codeLabel(l.cost_code) !==
+												codeLabel(lineCodes[l.work_order_line])
+											"
+											class="text-[10px] text-ink-500 mt-0.5"
+										>
+											{{
+												__("Work order: {0}", [
+													codeLabel(l.cost_code) || __("none"),
+												])
+											}}
+										</div>
+									</td>
 									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ fmtINR(l.rate)
 										}}<span class="text-ink-400">/{{ l.uom }}</span>
@@ -466,7 +525,7 @@ const breadcrumbs = computed(() => [
 								</tr>
 								<tr v-if="!woLines.length">
 									<td
-										colspan="6"
+										colspan="7"
 										class="px-3 py-4 text-center text-ink-400 italic"
 									>
 										{{
@@ -477,7 +536,7 @@ const breadcrumbs = computed(() => [
 							</tbody>
 							<tfoot v-if="woLines.length">
 								<tr class="bg-ink-50 border-t border-ink-200">
-									<td colspan="5" class="px-3 py-1.5 text-end text-ink-600">
+									<td colspan="6" class="px-3 py-1.5 text-end text-ink-600">
 										{{ __("Gross this period") }}
 									</td>
 									<td class="px-3 py-1.5 text-end tabular-nums font-semibold">
@@ -485,7 +544,7 @@ const breadcrumbs = computed(() => [
 									</td>
 								</tr>
 								<tr class="bg-ink-50">
-									<td colspan="5" class="px-3 py-1 text-end text-warning-700">
+									<td colspan="6" class="px-3 py-1 text-end text-warning-700">
 										{{ __("Less retention ({0}%)", [form.retention_percent]) }}
 									</td>
 									<td class="px-3 py-1 text-end tabular-nums text-warning-700">
@@ -494,7 +553,7 @@ const breadcrumbs = computed(() => [
 								</tr>
 								<tr class="bg-ink-50 border-t border-ink-200">
 									<td
-										colspan="5"
+										colspan="6"
 										class="px-3 py-1.5 text-end font-semibold text-ink-900"
 									>
 										{{ __("Net payable") }}

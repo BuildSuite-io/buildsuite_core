@@ -474,7 +474,8 @@ const canApproveBoq = computed(() =>
 const isLocked = computed(
 	() => boq.value?.status === "Approved" || boq.value?.status === "Superseded"
 );
-const isEditable = computed(() => boq.value?.status === "Draft");
+// A Draft's lines change only for a user who may edit them (the Director reads them only).
+const isEditable = computed(() => boq.value?.status === "Draft" && canEdit("boqItem"));
 
 // ===== Group add/edit/delete (BoqGroupModal) =====
 const groupModal = ref(null);

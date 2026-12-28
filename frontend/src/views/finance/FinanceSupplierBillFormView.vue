@@ -6,7 +6,7 @@
 //   · Direct — no PO: pick the supplier and enter Item-master lines manually.
 // Item lines carry a real Item (qty × rate), then taxes & discount via templates + a live
 // waterfall, and terms. Mirrors the customer-invoice form.
-import { computed, defineAsyncComponent, reactive, ref, nextTick, watch } from "vue";
+import { computed, defineAsyncComponent, onMounted, reactive, ref, nextTick, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { showToast } from "@/utils/appToast";
 import {
@@ -24,7 +24,10 @@ import DeskActionBar from "@/components/desk/DeskActionBar.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
 import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
+import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import SupplierPicker from "@/components/procurement/SupplierPicker.vue";
+import { useSupplierTrades } from "@/composables/useSupplierTrades";
 import { activeCompanyFilter } from "@/composables/useActiveCompany";
 import { usePermissions } from "@/composables/usePermissions";
 import { useAutosave } from "@/composables/useAutosave";
@@ -42,6 +45,9 @@ const companyFilter = activeCompanyFilter();
 const accountFilters = computed(() => [["is_group", "=", 0], ...companyFilter.value]);
 const isEdit = computed(() => !!props.id);
 const { canEdit, canCreate } = usePermissions();
+// Trade filter for the Direct bill's supplier pick.
+const supplierTrades = useSupplierTrades();
+onMounted(() => supplierTrades.load().catch(() => {}));
 const canSaveBill = computed(() =>
 	isEdit.value ? canEdit("supplierBill") : canCreate("supplierBill")
 );
@@ -566,13 +572,31 @@ const { status: autosaveStatus } = useAutosave(form, quietSave, {
 					:title="__('Supplier')"
 					:cols="2"
 				>
+					<DeskField :label="__('Trade')">
+						<DeskSelect
+							v-model="supplierTrades.selectedTrade.value"
+							data-test="bill-trade-filter"
+						>
+							<option value="">{{ __("All trades") }}</option>
+							<option
+								v-for="o in supplierTrades.tradeOptions.value"
+								:key="o.trade"
+								:value="o.trade"
+							>
+								{{ o.trade }} ({{ o.count }})
+							</option>
+						</DeskSelect>
+					</DeskField>
 					<DeskField :label="__('Supplier')" required :error="errors.supplier">
-						<DeskLinkPicker
+						<SupplierPicker
 							v-model="form.supplier"
-							doctype="Supplier"
-							label-field="supplier_name"
-							value-field="name"
+							:suppliers="supplierTrades.suppliers.value"
+							:trade="supplierTrades.selectedTrade.value"
+							:all-trades="supplierTrades.allTrades.value"
+							:create-trade="supplierTrades.createTrade"
 							:placeholder="__('Pick a supplier…')"
+							data-test="bill-supplier-picker"
+							@created="supplierTrades.load().catch(() => {})"
 						/>
 					</DeskField>
 					<DeskField

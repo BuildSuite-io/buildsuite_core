@@ -65,7 +65,25 @@ defineProps({
 								class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-info-50 text-info-700"
 								>{{ l.cost_code_label }}</span
 							>
-							<span v-else class="text-ink-300">—</span>
+							<span v-else class="text-[11px] text-ink-400">{{
+								__("No cost code")
+							}}</span>
+							<!-- The bill's code is its Actual; when the work order's differs, say so. -->
+							<div
+								v-if="
+									!bill.is_direct &&
+									(l.work_order_cost_code_label || '') !==
+										(l.cost_code_label || '')
+								"
+								class="text-[10px] text-ink-500 mt-0.5"
+								data-sub-bill-wo-code
+							>
+								{{
+									__("Work order: {0}", [
+										l.work_order_cost_code_label || __("none"),
+									])
+								}}
+							</div>
 						</td>
 						<td v-if="money" class="px-3 py-2 text-end tabular-nums text-ink-700">
 							{{ l.rate ? fmtINR(l.rate) + "/" + (l.uom || "") : "—" }}

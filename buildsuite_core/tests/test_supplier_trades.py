@@ -19,7 +19,7 @@ class TestSupplierTrades(BuildSuiteTestCase):
 	def _trade(self, label):
 		name = f"{label} {self._n}"
 		return (
-			frappe.get_doc({"doctype": "Construction Trade", "trade_name": name, "enabled": 1})
+			frappe.get_doc({"doctype": "Material Trade", "trade_name": name, "enabled": 1})
 			.insert(ignore_permissions=True)
 			.name
 		)
@@ -52,13 +52,13 @@ class TestSupplierTrades(BuildSuiteTestCase):
 
 	def test_disabled_trade_is_refused(self):
 		off = self._trade("Retired")
-		frappe.db.set_value("Construction Trade", off, "enabled", 0)
+		frappe.db.set_value("Material Trade", off, "enabled", 0)
 		with self.assertRaises(frappe.ValidationError):
 			self._supplier("Retired Co", [off])
 
 	def test_a_trade_disabled_later_is_kept_on_save(self):
 		name = self._supplier("Sand Co", [self.trade_a, self.trade_b])
-		frappe.db.set_value("Construction Trade", self.trade_b, "enabled", 0)
+		frappe.db.set_value("Material Trade", self.trade_b, "enabled", 0)
 		api.update_supplier(name, trades=[self.trade_a, self.trade_b])
 		self.assertEqual(self._row(name)["trades"], [self.trade_a, self.trade_b])
 
@@ -71,9 +71,61 @@ class TestSupplierTrades(BuildSuiteTestCase):
 		self.assertEqual(by_name[b], [self.trade_a, self.trade_b])
 		self.assertEqual(by_name[c], [])
 
+	def test_trade_map_carries_primary_contact(self):
+		name = api.create_supplier(
+			f"Contact Co {self._n}",
+			contact_person="Iqbal Ahmed",
+			email="iqbal@sand.example",
+			trades=[self.trade_a],
+		)["name"]
+		row = next(r for r in api.supplier_trade_map() if r["name"] == name)
+		self.assertEqual(row["contact_person"], "Iqbal Ahmed")
+		self.assertEqual(row["email_id"], "iqbal@sand.example")
+
+	def test_create_trade_adds_an_enabled_trade(self):
+		name = f"Glazing {self._n}"
+		self.assertEqual(api.create_material_trade(name), {"name": name})
+		self.assertIn(name, api.list_material_trades())
+
+	def test_create_trade_returns_an_existing_trade(self):
+		self.assertEqual(api.create_material_trade(self.trade_a), {"name": self.trade_a})
+
+	def test_create_trade_refuses_a_blank_name(self):
+		with self.assertRaises(frappe.ValidationError):
+			api.create_material_trade("   ")
+
+	def test_create_trade_refuses_a_switched_off_trade(self):
+		off = self._trade("Retired")
+		frappe.db.set_value("Material Trade", off, "enabled", 0)
+		with self.assertRaises(frappe.ValidationError):
+			api.create_material_trade(off)
+
+	def test_a_subcontractor_trade_is_not_a_supplier_trade(self):
+		# Construction Trades are subcontractor work trades (Earthwork, Masonry...). A supplier
+		# can only be given a Material Trade, so a construction trade name is refused.
+		work = frappe.get_doc(
+			{"doctype": "Construction Trade", "trade_name": f"Earthwork {self._n}", "enabled": 1}
+		).insert(ignore_permissions=True)
+		with self.assertRaises(frappe.ValidationError):
+			self._supplier("Dirt", trades=[work.name])
+
+	def test_migration_creates_a_missing_material_trade_for_a_supplier_trade(self):
+		from buildsuite_core.patches.supplier_trades_to_material_trade import execute
+
+		name = f"Glass {self._n}"
+		frappe.get_doc({"doctype": "Material Trade", "trade_name": name, "enabled": 1}).insert(
+			ignore_permissions=True
+		)
+		self._supplier("Glazier", trades=[name])
+		# Simulate an old site: the supplier's trade has no Material Trade row yet.
+		frappe.db.sql("delete from `tabMaterial Trade` where name=%s", name)
+		execute()
+		self.assertTrue(frappe.db.exists("Material Trade", name))
+		self.assertTrue(frappe.db.exists("Material Trade", "Aggregate"))
+
 	def test_list_offers_only_enabled_trades(self):
 		off = self._trade("Retired")
-		frappe.db.set_value("Construction Trade", off, "enabled", 0)
-		names = api.list_construction_trades()
+		frappe.db.set_value("Material Trade", off, "enabled", 0)
+		names = api.list_material_trades()
 		self.assertIn(self.trade_a, names)
 		self.assertNotIn(off, names)

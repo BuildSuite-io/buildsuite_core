@@ -70,7 +70,7 @@ class TestScheduleSnapshot(BuildSuiteTestCase):
 	def test_undo_accepts_post_only(self):
 		import frappe
 
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[ss.undo_last], ["POST"])
+		self.assertEqual(set(frappe.allowed_http_methods_for_whitelisted_func[ss.undo_last]), {"POST"})
 
 	def test_single_task_move_captures_no_undo(self):
 		# A move with nothing downstream is not a group action → no undo snapshot.
