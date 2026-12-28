@@ -13,7 +13,6 @@ EXTRA_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 IGNORE_TEST_RECORD_DEPENDENCIES = []  # eg. ["User"]
 
 
-
 class IntegrationTestEstimateTemplate(IntegrationTestCase):
 	"""
 	Integration tests for EstimateTemplate.
@@ -59,7 +58,12 @@ class TestEstimateTemplate(BuildSuiteTestCase):
 
 		tpl = self._make_template(
 			rows=[
-				{"group_name": "G1", "line_type": "Resource", "resource": resource.name, "placeholder_qty": 3},
+				{
+					"group_name": "G1",
+					"line_type": "Resource",
+					"resource": resource.name,
+					"placeholder_qty": 3,
+				},
 				{"group_name": "G1", "line_type": "Assembly", "assembly": asm.name, "placeholder_qty": 2},
 			]
 		)
@@ -98,7 +102,9 @@ class TestEstimateTemplate(BuildSuiteTestCase):
 		# existing template's row, not just at creation time.
 		resource = self._make_rate_master(rate=200)
 		tpl = self._make_template(
-			rows=[{"group_name": "G1", "line_type": "Resource", "resource": resource.name, "placeholder_qty": 2}]
+			rows=[
+				{"group_name": "G1", "line_type": "Resource", "resource": resource.name, "placeholder_qty": 2}
+			]
 		)
 		self.assertEqual(tpl.estimated_total, 400)  # 2 * 200
 

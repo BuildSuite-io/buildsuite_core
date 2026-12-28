@@ -18,7 +18,6 @@ export const WP_COLS = [
 
 export const TASK_COLS = [
 	{ key: "name", label: "Task" },
-	{ key: "project", label: "Project" },
 	{ key: "status", label: "Status" },
 	{ key: "priority", label: "Priority" },
 	{ key: "task_type", label: "Task Type" },
@@ -52,9 +51,7 @@ export const TEAM_COLS = [
 	{ key: "flag", label: "" },
 ];
 
-// S270/S271 — Reports grid. The Progress Report is an ACTION (it produces a document),
-// not an analysis, so it's `primary`: colour-distinguished by a brand tint rather than a
-// larger control. Four tiles show by default (filling the two-column grid); the rest sit
+// S270/S271 — Reports grid. Four tiles show by default (filling the two-column grid); the rest sit
 // behind "Show more" (`more: true`).
 //
 // The Progress Report is the one BuildSuite-native report (its own project-scoped route via
@@ -71,7 +68,6 @@ export const PROJECT_REPORTS = [
 		routeName: "project-progress-report",
 		icon: "file-text",
 		label: "Progress report",
-		primary: true,
 		desc: "Daily / weekly / monthly document. Client issue by default; internal detail is an option inside.",
 	},
 	{

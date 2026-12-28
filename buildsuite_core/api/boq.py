@@ -19,6 +19,16 @@ from buildsuite_core.buildsuite_core.doctype.buildsuite_issuing_body.buildsuite_
 )
 from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
 from buildsuite_core.sdk.hooks import call_hooks, chain_hooks
+from buildsuite_core.utils.estimate_template import item_code_allocator, next_group_code, plan_import
+from buildsuite_core.utils.progress_measure import measure_from_boq_line
+from buildsuite_core.utils.won_offer import (
+	customer_of,
+	kind_label,
+	lineage_offers,
+	milestones_of,
+	offer_project,
+	put_offer_on_project,
+)
 
 
 def require_boq_write(boq):
@@ -220,7 +230,6 @@ BID_KINDS = ("Quotation", "Tender")
 # Every ERPNext sales line hangs off an Item; a BOQ line is a scope of work, not stock, so
 # the Quotation points every line at one generic service item and the description carries the
 # real text (mirrors the SPA's New Quotation form).
-_QUOTATION_SERVICE_ITEM = "Professional Services"
 
 
 def get_boq_contract_value(boq) -> frappe._dict:
@@ -381,6 +390,9 @@ def _quotation_from_boq(src, lines: list[dict], title: str) -> str:
 	"""An ERPNext Quotation for the estimate's customer, every line on the generic service item
 	with the BOQ text + cost as price-list rate and the BOQ margin applied (ERPNext derives the
 	sell rate). A Quotation is party-bound, so the estimate needs a customer."""
+	from buildsuite_core.api.invoice import ensure_invoice_item
+
+	service_item = ensure_invoice_item()
 	if not src.customer:
 		frappe.throw(_("Set a customer on the estimate to raise a quotation (or raise a tender instead)."))
 	margin = get_boq_contract_value(src).margin_percent
@@ -396,7 +408,7 @@ def _quotation_from_boq(src, lines: list[dict], title: str) -> str:
 			"transaction_date": today(),
 			"items": [
 				{
-					"item_code": _QUOTATION_SERVICE_ITEM,
+					"item_code": service_item,
 					"item_name": (line["description"] or line["code"] or "Item")[:140],
 					"description": line["description"],
 					# A synthetic lump-sum unit (group mode) isn't a UOM master; fall back to Nos.
@@ -434,18 +446,37 @@ def _task_subject(description: str | None, code: str | None) -> str:
 	return (first or code or _("Task"))[:140]
 
 
-def _set_up_work_from_boq(src, work: str, group_ids=None) -> dict:
+def require_work_rights(work: str):
+	"""Throw unless the user may create what ``work`` asks for (tasks / packages / none)."""
+	if work not in ("tasks", "packages", "none"):
+		frappe.throw(_("Choose what to set up: work packages and tasks, work packages only, or nothing."))
+	if work != "none" and not frappe.has_permission("Work Package", "create"):
+		frappe.throw(_("You are not permitted to create work packages."), frappe.PermissionError)
+
+
+def _picked_groups(group_ids):
+	"""None for every group, else the groups ticked: at least one."""
+	group_ids = frappe.parse_json(group_ids) if isinstance(group_ids, str) else group_ids
+	if group_ids is None:
+		return None
+	if not group_ids:
+		frappe.throw(_("Tick at least one group."))
+	return group_ids
+
+
+def set_up_work(src, work: str, group_ids=None, with_quantities: bool = False) -> dict:
 	"""Create Work Packages (one per BOQ group) and, unless ``work == 'packages'``, a Task per BOQ
 	item, on the project this estimate is attached to. Maps BOQ group -> Work Package and BOQ item
 	-> Task; sub-items only inherit the group's Work Package. Idempotent: a Work Package is matched
 	by ``code`` (reused, never duplicated) and an item that already carries a live Task is skipped.
-	Each item is stamped with its Work Package (and its sub-items) and, for tasks, its Task. Returns
-	the count of each NEWLY created. The caller is responsible for the BOQ rollup afterwards."""
+	Each item is stamped with its Work Package (and its sub-items) and, for tasks, its Task. With
+	``with_quantities`` a task is measured in its item's unit and quantity (a lump sum stays in
+	percent); a later change to the estimate does not reach the task. Returns the count of each NEWLY created. The caller is responsible for the BOQ rollup afterwards."""
 	project = src.get("project")
 	if not project:
 		frappe.throw(_("Attach this estimate to a project first."))
 	want_tasks = work != "packages"
-	selected = set(group_ids or [])
+	selected = set(_picked_groups(group_ids) or [])
 
 	# Existing Work Packages by code, so a re-run reuses them (mirror _apply_template).
 	wp_by_code = {
@@ -466,7 +497,16 @@ def _set_up_work_from_boq(src, work: str, group_ids=None) -> dict:
 		items = frappe.get_all(
 			"BOQ Item",
 			filters={"boq_group": g.name},
-			fields=["name", "code", "description", "planned_amount", "work_package", "task"],
+			fields=[
+				"name",
+				"code",
+				"description",
+				"unit",
+				"planned_qty",
+				"planned_amount",
+				"work_package",
+				"task",
+			],
 			order_by="idx asc, creation asc",
 		)
 		# Work Package for this group — reuse one with the same code, else create it.
@@ -506,6 +546,7 @@ def _set_up_work_from_boq(src, work: str, group_ids=None) -> dict:
 					"work_package": it.work_package or wp_name,
 					"priority": "Medium",
 					"task_status": "Yet To Start",
+					**((with_quantities and measure_from_boq_line(it)) or {}),
 				}
 			).insert(ignore_permissions=True)
 			frappe.db.set_value("BOQ Item", it.name, "task", task.name, update_modified=False)
@@ -514,69 +555,11 @@ def _set_up_work_from_boq(src, work: str, group_ids=None) -> dict:
 
 
 def _won_offer_for_boq(src):
-	"""The bid a project should be made from: a Quotation or BuildSuite Tender raised from this
-	estimate's lineage (``source_boq``) that isn't attached to a project yet. An accepted quotation
-	or an awarded tender is the winning one; otherwise the most recent raised bid that was not
-	turned down. Returns ``{kind, doctype, name, taxable}`` (``taxable`` = the priced total before tax) or
-	``None``."""
-	lineage = _revision_peers(src)
-	if not lineage:
-		return None
-	cands = []
-	# Quotation prices into net_total (pre-tax); a BuildSuite Tender into bid_before_tax.
-	for doctype, kind, total_field, date_field in (
-		("BuildSuite Tenders", "Tender", "bid_before_tax", "date_issued"),
-		("Quotation", "Quotation", "net_total", "transaction_date"),
-	):
-		filters = {"source_boq": ("in", lineage), "project": ("in", ["", None])}
-		fields = ["name", f"{total_field} as taxable", f"{date_field} as decided"]
-		if doctype == "Quotation":
-			# A quotation the client turned down, or one that was cancelled, never wins.
-			filters["docstatus"] = ("!=", 2)
-			filters["status"] = ("!=", "Lost")
-			fields.append("accepted_on")
-		else:
-			# Nor does a tender that was not awarded.
-			filters["status"] = ("!=", "Rejected")
-			fields.append("status")
-		for r in frappe.get_all(doctype, filters=filters, fields=fields):
-			cands.append(
-				{
-					"kind": kind,
-					"doctype": doctype,
-					"name": r.name,
-					"taxable": flt(r.taxable),
-					"decided": str(r.decided or ""),
-					"accepted": bool(r.get("accepted_on")) or r.get("status") == "Awarded",
-				}
-			)
-	if not cands:
-		return None
-	# An accepted quotation or awarded tender is the winning one; otherwise the most recent bid.
-	cands.sort(key=lambda c: (c["accepted"], c["decided"]), reverse=True)
-	top = cands[0]
-	return {"kind": top["kind"], "doctype": top["doctype"], "name": top["name"], "taxable": top["taxable"]}
-
-
-def _customer_of_won_quotation(won):
-	"""The customer a won quotation is with. A quotation to a lead names the lead; the project and
-	its invoices need a customer, so a lead that has not become one yet stops the project."""
-	if not won or won["doctype"] != "Quotation":
-		return None
-	q = frappe.db.get_value("Quotation", won["name"], ["quotation_to", "party_name"], as_dict=True)
-	if q.quotation_to == "Customer":
-		return q.party_name
-	if q.quotation_to == "Lead":
-		customer = frappe.db.get_value("Customer", {"lead_name": q.party_name})
-		if not customer:
-			frappe.throw(
-				_(
-					"Quotation {0} was raised for lead {1}, who is not a customer yet. "
-					"Accept the quotation, or convert the lead, before creating the project."
-				).format(won["name"], q.party_name)
-			)
-		return customer
-	return None
+	"""The bid a project is made from: the accepted Quotation or awarded Tender priced from this
+	estimate's lineage that has no project yet, the latest when there are several. Returns
+	``{kind, doctype, name, taxable}`` (``taxable`` = the price before tax) or ``None``. A bid the
+	client has not answered does not count: ``undecided`` in ``boq_project_options`` names it."""
+	return next(iter(lineage_offers(_revision_peers(src), decided=True)), None)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -591,10 +574,13 @@ def create_project_from_boq(
 	pm: str | None = None,
 	work: str = "tasks",
 	group_ids: str | list | None = None,
+	with_payment_terms: bool | int = True,
+	with_quantities: bool | int = True,
 ):
 	"""Create a Project from an Approved, project-less BOQ, mapping its groups to Work Packages and
 	(unless ``work`` is ``'packages'`` / ``'none'``) its items to Tasks. Relinks the whole revision
-	lineage to the new project. Returns ``{project, project_name, work}``."""
+	lineage to the new project. A bid won for it gives the contract value and, with
+	``with_payment_terms``, its payment terms. Returns ``{project, project_name, work}``."""
 	src = frappe.get_doc("BOQ", boq)
 	require_boq_write(src)
 	if src.status != "Approved":
@@ -603,20 +589,24 @@ def create_project_from_boq(
 		frappe.throw(_("This estimate is already attached to a project."))
 	if not frappe.has_permission("Project", "create"):
 		frappe.throw(_("You are not permitted to create a project."), frappe.PermissionError)
-	if work != "none" and not frappe.has_permission("Work Package", "create"):
-		frappe.throw(_("You are not permitted to create work packages."), frappe.PermissionError)
+	require_work_rights(work)
+	# One project per job: the bid won for this estimate may have made it already.
+	made = offer_project(_revision_peers(src))
+	if made:
+		frappe.throw(
+			_("{0} {1} already made project {2}. Attach this estimate to that project.").format(
+				kind_label(made["doctype"]), made["name"], made["project_name"]
+			)
+		)
 
-	group_ids = frappe.parse_json(group_ids) if isinstance(group_ids, str) else group_ids
 	project_name = (name or src.title or "").strip()
 	if not project_name:
 		frappe.throw(_("Give the project a name."))
 
-	# A bid raised from this estimate (not yet attached to a project) carries the agreed revenue and
-	# the payment schedule onto the project; otherwise the contract value is the estimate's own
-	# priced total (planned cost + margin).
+	# The won bid carries the agreed price onto the project; otherwise the contract value is the
+	# estimate's own priced total (planned cost + margin).
 	won = _won_offer_for_boq(src)
-	won_customer = _customer_of_won_quotation(won)
-	contract_value = won["taxable"] if won else get_boq_contract_value(src).contract_value
+	offer = frappe.get_doc(won["doctype"], won["name"]) if won else None
 
 	proj = frappe.get_doc(
 		{
@@ -624,13 +614,13 @@ def create_project_from_boq(
 			"project_name": project_name,
 			"custom_project_id": (code or "").strip() or None,
 			"company": src.company,
-			"customer": src.customer or won_customer or None,
+			"customer": src.customer or (customer_of(offer) if offer else None),
 			"project_category": project_category or None,
 			"project_type": project_type or None,
 			"expected_start_date": start_date or None,
 			"expected_end_date": end_date or None,
 			"estimated_costing": flt(src.planned_amount),
-			"contract_value": flt(contract_value),
+			"contract_value": 0 if offer else flt(get_boq_contract_value(src).contract_value),
 			"project_manager": pm or None,
 			"notes": _("Created from estimate {0}.").format(src.name),
 			# Build the work breakdown from this BOQ, not the category template.
@@ -639,25 +629,10 @@ def create_project_from_boq(
 			"custom_seed_default_work_packages": 0,
 		}
 	)
-	if won:
-		offer = frappe.get_doc(won["doctype"], won["name"])
+	if offer:
 		if not proj.project_category:
 			proj.project_category = offer.get("project_category")
-		proj.payment_term_template = offer.get("payment_term_template")
-		# Project / Quotation / Tender all hold the schedule as BuildSuite Payment Milestone rows,
-		# so the agreed schedule copies across verbatim.
-		for m in offer.get("payment_milestones") or []:
-			proj.append(
-				"payment_milestones",
-				{
-					"payment_milestone": m.payment_milestone,
-					"payable": m.payable,
-					"percentage": m.percentage,
-					"client_sign_off": m.client_sign_off,
-					"stage": m.stage,
-					"days_after_project_start": m.days_after_project_start,
-				},
-			)
+		put_offer_on_project(proj, offer, with_terms=cint(with_payment_terms))
 	proj.insert(ignore_permissions=True)
 
 	# Link the won bid to the project it produced.
@@ -677,31 +652,34 @@ def create_project_from_boq(
 	result = {
 		"project": proj.name,
 		"project_name": proj.project_name,
-		"contract_value": flt(contract_value),
+		"contract_value": flt(proj.contract_value),
 		"from_offer": won,
 		"work": {"work_packages": 0, "tasks": 0},
 	}
 	if work != "none":
 		src.reload()
-		result["work"] = _set_up_work_from_boq(src, work, group_ids)
+		result["work"] = set_up_work(src, work, group_ids, cint(with_quantities))
 		recompute_boq(src.name)
 	return result
 
 
 @frappe.whitelist(methods=["POST"])
-def set_up_work_from_boq(boq: str, work: str = "tasks", group_ids: str | list | None = None):
+def set_up_work_from_boq(
+	boq: str,
+	work: str = "tasks",
+	group_ids: str | list | None = None,
+	with_quantities: bool | int = True,
+):
 	"""Create Work Packages and Tasks from an Approved BOQ already attached to a project — the
-	"set up work packages and tasks" path. Idempotent (see ``_set_up_work_from_boq``)."""
+	"set up work packages and tasks" path. Idempotent (see ``set_up_work``)."""
 	src = frappe.get_doc("BOQ", boq)
 	require_boq_write(src)
 	if src.status != "Approved":
 		frappe.throw(_("Only an Approved BOQ can set up work."))
 	if not src.get("project"):
 		frappe.throw(_("Attach this estimate to a project first."))
-	if not frappe.has_permission("Work Package", "create"):
-		frappe.throw(_("You are not permitted to create work packages."), frappe.PermissionError)
-	group_ids = frappe.parse_json(group_ids) if isinstance(group_ids, str) else group_ids
-	out = _set_up_work_from_boq(src, work, group_ids)
+	require_work_rights(work)
+	out = set_up_work(src, work, group_ids, cint(with_quantities))
 	recompute_boq(src.name)
 	return out
 
@@ -714,40 +692,82 @@ def boq_work_plan(boq: str):
 	src = frappe.get_doc("BOQ", boq)
 	if not frappe.has_permission("BOQ", "read", doc=src):
 		frappe.throw(_("You are not permitted to read this BOQ."), frappe.PermissionError)
-	project = src.get("project")
+	groups = work_groups(src.name, src.get("project"))
+	return {
+		"groups": groups,
+		"total": sum(g["amount"] for g in groups),
+		"has_project": bool(src.get("project")),
+	}
+
+
+def work_groups(boq: str, project: str | None) -> list:
+	"""One row per group of ``boq``: its amount and items, whether ``project`` has its Work Package,
+	and how many items still need a Task (of those, how many have a quantity to measure)."""
 	wp_codes = (
 		set(frappe.get_all("Work Package", filters={"project": project}, pluck="code")) if project else set()
 	)
-	groups, total = [], 0.0
+	items = {}
+	for i in frappe.get_all(
+		"BOQ Item",
+		filters={"boq": boq},
+		fields=["boq_group", "planned_amount", "task", "unit", "planned_qty"],
+	):
+		items.setdefault(i.boq_group, []).append(i)
+	tasks = {i.task for rows in items.values() for i in rows if i.task}
+	live = (
+		set(frappe.get_all("Task", filters={"name": ("in", list(tasks))}, pluck="name")) if tasks else set()
+	)
+	groups = []
 	for g in frappe.get_all(
 		"BOQ Group",
-		filters={"boq": src.name},
+		filters={"boq": boq},
 		fields=["name", "code", "group_name"],
 		order_by="idx_order asc, creation asc",
 	):
-		items = frappe.get_all("BOQ Item", filters={"boq_group": g.name}, fields=["planned_amount", "task"])
-		amount = sum(flt(i.planned_amount) for i in items)
-		total += amount
-		new_tasks = sum(1 for i in items if not (i.task and frappe.db.exists("Task", i.task)))
+		rows = items.get(g.name, [])
+		fresh = [i for i in rows if i.task not in live]
 		groups.append(
 			{
 				"name": g.name,
 				"code": g.code,
 				"group_name": g.group_name,
-				"amount": amount,
-				"item_count": len(items),
+				"amount": sum(flt(i.planned_amount) for i in rows),
+				"item_count": len(rows),
 				"has_work_package": g.code in wp_codes,
-				"new_tasks": new_tasks,
+				"new_tasks": len(fresh),
+				"new_measured": sum(1 for i in fresh if measure_from_boq_line(i)),
 			}
 		)
-	return {"groups": groups, "total": total, "has_project": bool(project)}
+	return groups
+
+
+@frappe.whitelist()
+def boq_project_options(boq: str):
+	"""What the estimate's page and its "Create project" window need to know about bids:
+
+	- ``won``: the bid the project would be made from, with its payment terms;
+	- ``undecided``: bids the client has not answered. The project would take the estimate's own
+	  price until one is won and linked;
+	- ``made``: the project a won bid already made. The estimate joins that one."""
+	src = frappe.get_doc("BOQ", boq)
+	if not frappe.has_permission("BOQ", "read", doc=src):
+		frappe.throw(_("You are not permitted to read this BOQ."), frappe.PermissionError)
+	lineage = _revision_peers(src)
+	won = _won_offer_for_boq(src)
+	if won:
+		won["milestones"] = milestones_of(frappe.get_doc(won["doctype"], won["name"]))
+	return {
+		"won": won,
+		"undecided": lineage_offers(lineage, decided=False),
+		"made": offer_project(lineage),
+		"price": flt(get_boq_contract_value(src).contract_value),
+	}
 
 
 @frappe.whitelist()
 def boq_won_offer(boq: str):
-	"""The bid (if any) a project would be created from — its kind, name and priced total. Drives
-	the "Create project" primary action and the contract-value hint. ``None`` when no bid from this
-	estimate is still waiting to become a project."""
+	"""The won bid (if any) a project would be created from: its kind, name and price before tax.
+	``None`` when none is waiting to become a project. ``boq_project_options`` says more."""
 	src = frappe.get_doc("BOQ", boq)
 	if not frappe.has_permission("BOQ", "read", doc=src):
 		frappe.throw(_("You are not permitted to read this BOQ."), frappe.PermissionError)
@@ -1066,114 +1086,136 @@ def clone_boq(
 # --- template import ------------------------------------------------------
 
 
-@frappe.whitelist(methods=["POST"])
-def import_template(boq: str, estimate_template: str):
-	"""Seed groups + items from an Estimate Template into a Draft BOQ. Assembly rows
-	auto-explode; Resource rows get a single rate-analysis sub-item."""
-	require_boq_lines_write(boq)
-	boq_doc = frappe.get_doc("BOQ", boq)
-	require_boq_draft(boq_doc)
+def _template_plan(estimate_template, options, boq=None):
+	"""(template, plan) for an import, for someone who may read the template."""
 	tpl = frappe.get_doc("Estimate Template", estimate_template)
+	if not tpl.has_permission("read"):
+		frappe.throw(_("You are not permitted to read estimate templates."), frappe.PermissionError)
+	options = frappe.parse_json(options) if options else {}
+	existing = frappe.get_all("BOQ Group", filters={"boq": boq}, pluck="group_name") if boq else []
+	return tpl, plan_import(tpl, options, existing)
 
-	# Reuse existing groups by name; create lazily otherwise.
-	groups = {
-		g.group_name: g.name
-		for g in frappe.get_all("BOQ Group", filters={"boq": boq}, fields=["name", "group_name"])
-	}
+
+@frappe.whitelist(methods=["POST"])
+def import_template(boq: str, estimate_template: str, options: str | dict | None = None):
+	"""Seed groups + items from an Estimate Template into a Draft BOQ: exactly what
+	``estimate_template_preview`` shows for the same ``options`` (utils/estimate_template). Assembly
+	rows auto-explode; Resource rows get a single rate-analysis sub-item."""
+	require_boq_lines_write(boq)
+	require_boq_draft(frappe.get_doc("BOQ", boq))
+	_tpl, plan = _template_plan(estimate_template, options, boq)
+	if plan.issue:
+		frappe.throw(plan.issue)
+	return {"boq": boq, "seeded": _write_template_plan(boq, plan), "groups": len(plan.groups)}
+
+
+@frappe.whitelist(methods=["POST"])
+def create_boq_from_template(
+	estimate_template: str,
+	options: str | dict | None = None,
+	project: str | None = None,
+	customer: str | None = None,
+	title: str | None = None,
+):
+	"""A new Draft BOQ that starts from an Estimate Template. One request, so a template that cannot
+	be imported leaves no empty BOQ behind."""
+	require_boq_lines_create()
+	_tpl, plan = _template_plan(estimate_template, options)
+	if plan.issue:
+		frappe.throw(plan.issue)
+	# As the user: their own create right on BOQ and access to the project decide.
+	doc = frappe.get_doc(
+		{
+			"doctype": "BOQ",
+			"project": project or None,
+			"customer": None if project else (customer or None),
+			"title": (title or "").strip(),
+		}
+	).insert()
+	return {"boq": doc.name, "seeded": _write_template_plan(doc.name, plan), "groups": len(plan.groups)}
+
+
+def _write_template_plan(boq, plan) -> int:
+	"""Write a plan's groups and lines onto a Draft BOQ (the caller has checked both)."""
+	existing = frappe.get_all("BOQ Group", filters={"boq": boq}, fields=["name", "group_name", "code"])
+	groups = {(g.group_name or "").strip().lower(): g.name for g in existing}
+	group_codes = [g.code for g in existing]
+	item_code = item_code_allocator(frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code"))
+	explode = explosion_enabled()
 	seeded = 0
+	prior_skip = frappe.flags.get("boq_skip_rollup")
 	frappe.flags.boq_skip_rollup = True
 	try:
-		for idx, row in enumerate(tpl.rows, start=1):
-			gname = row.group_name or "General"
-			if gname not in groups:
-				code = chr(ord("A") + len(groups)) if len(groups) < 26 else f"G{len(groups) + 1}"
-				ng = frappe.get_doc(
-					{
-						"doctype": "BOQ Group",
-						"boq": boq,
-						"code": code,
-						"group_name": gname,
-						"idx_order": len(groups) + 1,
-					}
-				).insert(ignore_permissions=True)
-				groups[gname] = ng.name
-			item = frappe.get_doc(
-				{
-					"doctype": "BOQ Item",
-					"boq": boq,
-					"boq_group": groups[gname],
-					"code": f"{idx}",
-					"description": row.description or (row.assembly or row.resource or "Item"),
-					"unit": row.uom or "Nos",
-					"planned_qty": row.placeholder_qty or 0,
-					"driving_qty": row.placeholder_qty or 0,
-					"rate": row.rate or 0,
-					"cost_head": row.cost_head or None,
-					"quantity_source": "Template",
-					"assembly": row.assembly if row.line_type == "Assembly" else None,
-				}
-			).insert(ignore_permissions=True)
-			seeded += 1
-			if row.line_type == "Assembly" and row.assembly and explosion_enabled():
-				explode_item(item.name)
-			elif row.line_type == "Resource" and row.resource:
-				frappe.get_doc(
-					{
-						"doctype": "BOQ Sub Item",
-						"boq": boq,
-						"boq_item": item.name,
-						"rate_master": row.resource,
-						"description": row.description or row.resource,
-						"qty_per_unit": 1,
-						"work_package": item.work_package,
-						"cost_head": item.cost_head,
-					}
-				).insert(ignore_permissions=True)
+		for group in plan.groups:
+			key = group["name"].lower()
+			if key not in groups:
+				group_codes.append(next_group_code(group_codes))
+				groups[key] = (
+					frappe.get_doc(
+						{
+							"doctype": "BOQ Group",
+							"boq": boq,
+							"code": group_codes[-1],
+							"group_name": group["name"],
+							"idx_order": len(groups) + 1,
+						}
+					)
+					.insert(ignore_permissions=True)
+					.name
+				)
+			for line in group["lines"]:
+				_write_template_line(boq, groups[key], line, item_code(), explode)
+				seeded += 1
 	finally:
-		frappe.flags.boq_skip_rollup = False
+		frappe.flags.boq_skip_rollup = prior_skip
 	recompute_boq(boq)
-	return {"boq": boq, "seeded": seeded}
+	return seeded
+
+
+def _write_template_line(boq, group, line, code, explode):
+	item = frappe.get_doc(
+		{
+			"doctype": "BOQ Item",
+			"boq": boq,
+			"boq_group": group,
+			"code": code,
+			"description": line.description or "Item",
+			"unit": line.unit,
+			"planned_qty": line.qty,
+			"driving_qty": line.qty,
+			"rate": line.rate,
+			"cost_head": line.cost_head or None,
+			"quantity_source": "Template",
+			"assembly": line.assembly,
+		}
+	).insert(ignore_permissions=True)
+	if line.assembly and explode:
+		explode_item(item.name)
+	elif line.resource:
+		frappe.get_doc(
+			{
+				"doctype": "BOQ Sub Item",
+				"boq": boq,
+				"boq_item": item.name,
+				"rate_master": line.resource,
+				"description": line.description,
+				"qty_per_unit": 1,
+				"cost_head": item.cost_head,
+			}
+		).insert(ignore_permissions=True)
 
 
 @frappe.whitelist()
-def estimate_template_preview(estimate_template: str):
-	"""What an Estimate Template would seed into a BOQ: the template's description, one entry per row
-	(its source + kind, group, unit, qty, rate, amount) and a total — so the import modal shows what
-	gets created before it does. Mirrors import_template's row resolution."""
-	if not frappe.has_permission("Estimate Template", "read"):
-		frappe.throw(_("You are not permitted to read estimate templates."), frappe.PermissionError)
-	tpl = frappe.get_doc("Estimate Template", estimate_template)
-	rows, total = [], 0.0
-	for row in tpl.rows:
-		qty = flt(row.placeholder_qty)
-		rate = flt(row.rate)
-		amount = flt(row.amount) or qty * rate
-		total += amount
-		if row.line_type == "Assembly":
-			kind, label = "Assembly", (row.description or row.assembly or "")
-		elif row.line_type == "Resource":
-			kind, label = "Rate Master", (row.description or row.resource or "")
-		else:
-			kind, label = "", (row.description or "")
-		rows.append(
-			{
-				"source_label": label,
-				"source_kind": kind,
-				"group_name": row.group_name or "",
-				"unit": row.uom or "",
-				"qty": qty,
-				"rate": rate,
-				"amount": amount,
-				"cost_head": row.cost_head or "",
-			}
-		)
-	return {
-		"template_name": tpl.template_name,
-		"description": tpl.description or "",
-		"row_count": len(rows),
-		"total": total,
-		"rows": rows,
-	}
+def estimate_template_preview(
+	estimate_template: str, options: str | dict | None = None, boq: str | None = None
+):
+	"""What importing an Estimate Template would add, at the size and with the copies in ``options``:
+	the plan ``import_template`` writes, with the template's name, description and measure. ``boq`` is
+	the BOQ it goes to, to say where names clash."""
+	if boq and not frappe.has_permission("BOQ", "read", boq):
+		frappe.throw(_("You are not permitted to read this BOQ."), frappe.PermissionError)
+	tpl, plan = _template_plan(estimate_template, options, boq)
+	return {"template_name": tpl.template_name, "description": tpl.description or "", **plan}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1227,20 +1269,8 @@ def import_rows(boq: str, payload: str | dict):
 		by_key[g["key"]] = ng.name
 		group_count += 1
 
-	# Allocate item codes: keep a provided (already-deduped) code, generate a free one otherwise.
-	used = {c.lower() for c in frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code") if c}
-	counter = [0]
-
-	def _alloc(code):
-		code = (code or "").strip()
-		if code and code.lower() not in used:
-			used.add(code.lower())
-			return code
-		counter[0] += 1
-		while str(counter[0]) in used:
-			counter[0] += 1
-		used.add(str(counter[0]))
-		return str(counter[0])
+	# Keep a provided (already-deduped) code, give a free one otherwise.
+	item_code = item_code_allocator(frappe.get_all("BOQ Item", filters={"boq": boq}, pluck="code"))
 
 	seeded = 0
 	frappe.flags.boq_skip_rollup = True
@@ -1255,7 +1285,7 @@ def import_rows(boq: str, payload: str | dict):
 					"doctype": "BOQ Item",
 					"boq": boq,
 					"boq_group": group,
-					"code": _alloc(it.get("code")),
+					"code": item_code(it.get("code")),
 					"description": it.get("description") or "Item",
 					"unit": it.get("unit") or "Nos",
 					"planned_qty": qty,

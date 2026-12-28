@@ -463,6 +463,7 @@ SHORTCUTS = {
 		{"label": "Payments", "icon": "refresh-ccw", "route": "/project-finance/payments", "sort": 5},
 		{"label": "Customers", "icon": "users-round", "route": "/project-finance/customers", "sort": 6},
 		{"label": "Suppliers", "icon": "building-2", "route": "/project-finance/suppliers", "sort": 7},
+		{"label": "Client Claims", "icon": "clipboard-list", "route": "/client-bills", "sort": 8},
 	],
 }
 

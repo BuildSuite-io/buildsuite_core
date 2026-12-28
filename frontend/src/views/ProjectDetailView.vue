@@ -44,6 +44,7 @@ import StagePlanningTab from "@/views/project-detail/tabs/StagePlanningTab.vue";
 import BoqTab from "@/views/project-detail/tabs/BoqTab.vue";
 import ScopeChangesTab from "@/views/project-detail/tabs/ScopeChangesTab.vue";
 import AttachmentsTab from "@/views/project-detail/tabs/AttachmentsTab.vue";
+import BillingTab from "@/views/project-detail/tabs/BillingTab.vue";
 import TeamTab from "@/views/project-detail/tabs/TeamTab.vue";
 import { PROJECT_REPORTS, TEAM_COLS } from "@/views/project-detail/projectDetailConfig";
 import { useProjectDetailListFilters } from "@/views/project-detail/useProjectDetailListFilters";
@@ -56,7 +57,7 @@ const route = useRoute();
 const store = useDataStore();
 const session = useSessionStore();
 const confirmDialog = useConfirm();
-const { canEdit, canDelete, canCreate } = usePermissions();
+const { canEdit, canDelete, canCreate, canRead } = usePermissions();
 const adapter = createDataAdapter();
 
 const {
@@ -812,9 +813,6 @@ const {
 	boqsFiltered,
 	subSearch,
 	subsFiltered,
-	taskProjectFilter,
-	taskProjectFilterOptions,
-	taskProjectNameById,
 	taskSearch,
 	taskStatusFilter,
 	taskTypeFilter,
@@ -878,6 +876,7 @@ const tabs = computed(() => {
 		{ id: "stage-planning", label: __("Stage Planning"), count: stageCount.value },
 		{ id: "boq", label: __("BOQ"), count: boqs.value.length },
 		{ id: "scos", label: __("Scope Changes"), count: scoCountEager.value ?? scoCount.value },
+		{ id: "billing", label: __("Billing"), count: null },
 		{ id: "attachments", label: __("Attachments"), count: attachmentCount.value },
 		{ id: "team", label: __("Team"), count: projectTeam.value.length },
 	];
@@ -886,6 +885,8 @@ const tabs = computed(() => {
 	const shown = all.filter((t) => {
 		if (t.id === "overview") return true;
 		if (t.id === "subprojects" && !subprojectsEnabled.value) return false;
+		// What the client pays is for those who may read client claims.
+		if (t.id === "billing" && !canRead("clientBill")) return false;
 		return tabVisible(t.id);
 	});
 	// Installed apps' tabs (sdk.project.addTab), placed by their order.
@@ -1042,15 +1043,12 @@ usePageTitle(() => project.value?.name);
 			<TasksTab
 				v-if="tab === 'tasks'"
 				v-model:task-search="taskSearch"
-				v-model:task-project-filter="taskProjectFilter"
 				v-model:task-status-filter="taskStatusFilter"
 				v-model:task-type-filter="taskTypeFilter"
 				v-model:task-priority-filter="taskPriorityFilter"
 				:project="project"
 				:task-stats="taskStats"
 				:tasks-filtered="tasksFiltered"
-				:task-project-filter-options="taskProjectFilterOptions"
-				:task-project-name-by-id="taskProjectNameById"
 			/>
 
 			<!-- Stage Planning — always mounted (v-show) so @count-change fires on load
@@ -1087,6 +1085,8 @@ usePageTitle(() => project.value?.name);
 				:project-id="resolvedProjectId"
 				@count-change="loadFileCount(resolvedProjectId)"
 			/>
+
+			<BillingTab v-if="tab === 'billing'" :project-id="resolvedProjectId" />
 
 			<TeamTab
 				v-if="tab === 'team'"

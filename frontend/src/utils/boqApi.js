@@ -76,13 +76,29 @@ export const refreshRates = (boq) => request("refresh_rates", { boq });
 export const createRevision = (boq, sourceSco = null, title = null) =>
 	request("create_revision", { boq, source_sco: sourceSco, title });
 export const cloneBoq = (payload) => request("clone_boq", payload);
-export const importTemplate = (boq, estimateTemplate) =>
-	request("import_template", { boq, estimate_template: estimateTemplate });
+// `options`: { name, size, unit_name, from_no, to_no, mode } (utils/estimate_template on the server).
+export const importTemplate = (boq, estimateTemplate, options = {}) =>
+	request("import_template", {
+		boq,
+		estimate_template: estimateTemplate,
+		options: JSON.stringify(options),
+	});
+// A new Draft BOQ that starts from a template. Returns { boq, seeded, groups }.
+export const createBoqFromTemplate = (estimateTemplate, options, values) =>
+	request("create_boq_from_template", {
+		estimate_template: estimateTemplate,
+		options: JSON.stringify(options || {}),
+		...values,
+	});
 
-// What an Estimate Template would seed, grouped with per-row rate/amount + a total — the import
-// modal's preview. Returns { template_name, row_count, total, groups:[{group_name, rows, subtotal}] }.
-export const estimateTemplatePreview = (estimateTemplate) =>
-	request("estimate_template_preview", { estimate_template: estimateTemplate });
+// What importing a template would add with these options: the plan importTemplate writes. Returns
+// { groups: [{ name, lines }], lines, copies, per_copy, per_size, total, issue, note, measure }.
+export const estimateTemplatePreview = (estimateTemplate, options = {}, boq = "") =>
+	request("estimate_template_preview", {
+		estimate_template: estimateTemplate,
+		options: JSON.stringify(options),
+		...(boq && { boq }),
+	});
 // Create groups + items on a Draft BOQ from a parsed spreadsheet import (buildPayload output).
 // Returns { boq, items, groups }.
 export const importBoqRows = (boq, payload) =>
@@ -123,7 +139,9 @@ export const createProjectFromBoq = (boq, data = {}) =>
 		end_date: data.endDate ?? null,
 		pm: data.pm ?? null,
 		work: data.work ?? "tasks",
-		group_ids: JSON.stringify(data.groupIds ?? null),
+		...(data.groupIds && { group_ids: JSON.stringify(data.groupIds) }),
+		with_quantities: data.withQuantities === false ? 0 : 1,
+		with_payment_terms: data.withPaymentTerms === false ? 0 : 1,
 	});
 
 // Create Work Packages + Tasks from an Approved BOQ already attached to a project. Idempotent.
@@ -132,7 +150,8 @@ export const setUpWorkFromBoq = (boq, data = {}) =>
 	request("set_up_work_from_boq", {
 		boq,
 		work: data.work ?? "tasks",
-		group_ids: JSON.stringify(data.groupIds ?? null),
+		...(data.groupIds && { group_ids: JSON.stringify(data.groupIds) }),
+		with_quantities: data.withQuantities === false ? 0 : 1,
 	});
 
 // The BOQ's groups with amount / item count / existing-WP / tasks-to-create — drives the
@@ -142,3 +161,5 @@ export const boqWorkPlan = (boq) => request("boq_work_plan", { boq });
 // The bid (if any) a project would be created from — its kind, name and priced total. Returns
 // { kind, doctype, name, taxable } or null. Drives the "Create project" primary action.
 export const boqWonOffer = (boq) => request("boq_won_offer", { boq });
+// Bids and the project: { won, undecided, made, price }.
+export const boqProjectOptions = (boq) => request("boq_project_options", { boq });

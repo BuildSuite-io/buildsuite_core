@@ -75,6 +75,7 @@ RESOURCE_DOCTYPES = {
 	"supplier": "Supplier",
 	"customer": "Customer",
 	"supplierBill": "Purchase Invoice",
+	"clientBill": "Client Bill",
 	"salesInvoice": "Sales Invoice",
 	"advance": "Payment Entry",
 	"pettyCash": "Petty Cash Request",
@@ -138,6 +139,7 @@ SHORTCUT_ROUTE_RESOURCES = {
 	# Project Finance
 	"/project-finance/petty-cash": "pettyCash",
 	"/project-finance/expenses": "expense",
+	"/client-bills": "clientBill",
 	"/project-finance/invoices": "salesInvoice",
 	"/project-finance/bills": "supplierBill",
 	"/project-finance/payments": "advance",

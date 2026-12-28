@@ -12,6 +12,7 @@
   "subcontract_section",
   "default_subcontractor_expense_account",
   "finance_section",
+  "client_claim_label",
   "default_petty_cash_account",
   "default_material_consumption_account",
   "multi_company_section",
@@ -71,6 +72,14 @@
    "label": "Project Finance"
   },
   {
+   "default": "Progress Claim",
+   "description": "What a claim to the client is called on its pages and its print.",
+   "fieldname": "client_claim_label",
+   "fieldtype": "Select",
+   "label": "Claims to the Client Are Called",
+   "options": "Progress Claim\nRA Bill\nPayment Application"
+  },
+  {
    "description": "The Petty Cash ledger a disbursement's Journal Entry debits. Falls back to a per-company 'Petty Cash' account.",
    "fieldname": "default_petty_cash_account",
    "fieldtype": "Link",
@@ -112,7 +121,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-17 10:00:00.000000",
+ "modified": "2026-12-27 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Core Settings",

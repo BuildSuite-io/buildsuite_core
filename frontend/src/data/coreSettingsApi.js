@@ -22,6 +22,8 @@ export const setMultiCompanyEnabled = (enabled) =>
 	call("set_multi_company_enabled", { enabled: enabled ? 1 : 0 });
 // Petty Cash Account — the configurable Cash/Bank float petty cash and expenses post to/from.
 export const setPettyCashAccount = (account) => call("set_petty_cash_account", { account });
+// What a claim to the client is called: Progress Claim, RA Bill or Payment Application.
+export const setClientClaimLabel = (label) => call("set_client_claim_label", { label });
 // Review thresholds (%): { review_rate_tolerance, review_scope_change_share }. Empty or 0 = 5%.
 export const setReviewThresholds = (thresholds) => call("set_review_thresholds", thresholds);
 export const setProjectNaming = (projectNaming) =>

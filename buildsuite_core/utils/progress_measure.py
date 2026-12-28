@@ -18,6 +18,8 @@ Field app and any other client alike:
   percentage, and the task's progress, are then worked out again.
 """
 
+import re
+
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
@@ -42,6 +44,19 @@ def measure_of(task):
 	if not task:
 		return None
 	return task_measure(task.get("progress_uom"), task.get("progress_total_qty"))
+
+
+# Units that say "the whole thing": nothing to measure progress in.
+_LUMP_UNITS = {"ls", "lumpsum", "lot", "job", "item", "sum", "ps", "provisionalsum"}
+
+
+def measure_from_boq_line(line):
+	"""The measure a task made from a BOQ line takes, as Task fields: the line's unit and planned
+	quantity. None for a lump sum or a line with no quantity, whose task stays in percent."""
+	uom, total = (line.get("unit") or "").strip(), flt(line.get("planned_qty"))
+	if not uom or uom == "%" or total <= 0 or re.sub(r"[^a-z]", "", uom.lower()) in _LUMP_UNITS:
+		return None
+	return {"progress_uom": uom, "progress_total_qty": total}
 
 
 def pct_from_qty(qty, total):

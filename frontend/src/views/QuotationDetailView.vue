@@ -12,6 +12,7 @@ import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import OfferPaymentTerms from "@/components/OfferPaymentTerms.vue";
+import OfferProject from "@/components/project-setup/OfferProject.vue";
 import QuotationLostModal from "@/components/QuotationLostModal.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { offerStatus } from "@/data/offerStatus";
@@ -382,6 +383,14 @@ const breadcrumbs = computed(() => [
 			:saving="busy"
 			@close="lostOpen = false"
 			@confirm="onReject"
+		/>
+
+		<OfferProject
+			v-if="offer === 'Accepted'"
+			doctype="Quotation"
+			:name="id"
+			:version="`${doc.modified}|${leadCustomer?.name || ''}`"
+			@done="resource?.reload?.()"
 		/>
 
 		<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 mb-4">

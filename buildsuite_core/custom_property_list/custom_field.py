@@ -134,6 +134,29 @@ CUSTOM_FIELD = {
 			"insert_after": "estimated_costing",
 			"module": "BuildSuite Core",
 		},
+		# The won quotation or tender that is this project's contract: the contract value is its
+		# price before tax. Set when the project is made from it or it is linked to the project.
+		{
+			"fieldname": "custom_contract_document_type",
+			"fieldtype": "Link",
+			"options": "DocType",
+			"label": "Contract Document Type",
+			"insert_after": "contract_value",
+			"read_only": 1,
+			"hidden": 1,
+			"no_copy": 1,
+			"module": "BuildSuite Core",
+		},
+		{
+			"fieldname": "custom_contract_document",
+			"fieldtype": "Dynamic Link",
+			"options": "custom_contract_document_type",
+			"label": "Won From",
+			"insert_after": "custom_contract_document_type",
+			"read_only": 1,
+			"no_copy": 1,
+			"module": "BuildSuite Core",
+		},
 		# The agreed payment schedule — carried from the won bid when a project is created from an
 		# estimate. Same field names + child doctype as BuildSuite Tenders / Quotation, so the
 		# schedule copies across verbatim.
@@ -141,7 +164,7 @@ CUSTOM_FIELD = {
 			"fieldname": "payment_milestones_section",
 			"fieldtype": "Section Break",
 			"label": "Payment Milestones",
-			"insert_after": "contract_value",
+			"insert_after": "custom_contract_document",
 			"module": "BuildSuite Core",
 		},
 		{
@@ -780,6 +803,21 @@ CUSTOM_FIELD = {
 			"options": "User",
 			"insert_after": "schedule_date",
 			"description": "Printed on the PO with their mobile so the supplier knows who to coordinate delivery with.",
+			"module": "BuildSuite Core",
+		},
+	],
+	"Sales Invoice": [
+		{
+			# The claim to the client this invoice was raised from; the claim reads its invoiced and
+			# paid state through it.
+			"fieldname": "custom_client_bill",
+			"fieldtype": "Link",
+			"label": "Client Bill",
+			"options": "Client Bill",
+			"insert_after": "project",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
 			"module": "BuildSuite Core",
 		},
 	],

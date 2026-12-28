@@ -144,19 +144,18 @@ class TestQuotationLifecycle(BuildSuiteTestCase):
 
 	# --- a project needs a customer ---------------------------------------------------
 	def test_a_project_cannot_be_made_from_a_quotation_to_an_unconverted_lead(self):
-		from buildsuite_core.api.boq import _customer_of_won_quotation
+		from buildsuite_core.utils.won_offer import customer_of
 
 		lead = self._lead()
 		q = self._quotation(lead)
-		won = {"doctype": "Quotation", "name": q.name}
 		with self.assertRaises(frappe.ValidationError):
-			_customer_of_won_quotation(won)
+			customer_of(q)
 		quotation_api.send_quotation(q.name)
 		res = quotation_api.accept_quotation(q.name)
-		self.assertEqual(_customer_of_won_quotation(won), res["customer"])
+		self.assertEqual(customer_of(frappe.get_doc("Quotation", q.name)), res["customer"])
 
 	def test_a_quotation_to_a_customer_names_that_customer(self):
-		from buildsuite_core.api.boq import _customer_of_won_quotation
+		from buildsuite_core.utils.won_offer import customer_of
 
 		customer = self._make_customer()
 		q = frappe.get_doc(
@@ -177,8 +176,8 @@ class TestQuotationLifecycle(BuildSuiteTestCase):
 				],
 			}
 		).insert()
-		self.assertEqual(_customer_of_won_quotation({"doctype": "Quotation", "name": q.name}), customer.name)
-		self.assertIsNone(_customer_of_won_quotation({"doctype": "BuildSuite Tenders", "name": "x"}))
+		self.assertEqual(customer_of(q), customer.name)
+		self.assertIsNone(customer_of(frappe.new_doc("BuildSuite Tenders")))
 
 	def test_accepting_without_the_right_to_create_customers_leaves_the_lead_waiting(self):
 		lead = self._lead()

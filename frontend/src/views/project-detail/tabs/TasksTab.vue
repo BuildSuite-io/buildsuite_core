@@ -1,6 +1,6 @@
 <script setup>
-// The project page's Tasks tab: the project's tasks with the project / status / type / priority
-// filters.
+// The project page's Tasks tab: the project's tasks with the status / type / priority filters.
+// The tab belongs to one project, so it names no project and filters by none.
 import { useRouter, RouterLink } from "vue-router";
 import StatusBadge from "@/components/StatusBadge.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
@@ -16,11 +16,8 @@ defineProps({
 	project: { type: Object, required: true },
 	taskStats: { type: Object, required: true },
 	tasksFiltered: { type: Array, default: () => [] },
-	taskProjectFilterOptions: { type: Array, default: () => [] },
-	taskProjectNameById: { type: Map, required: true },
 });
 const taskSearch = defineModel("taskSearch", { type: String, default: "" });
-const taskProjectFilter = defineModel("taskProjectFilter", { type: String, default: "" });
 const taskStatusFilter = defineModel("taskStatusFilter", { type: String, default: "" });
 const taskTypeFilter = defineModel("taskTypeFilter", { type: String, default: "" });
 const taskPriorityFilter = defineModel("taskPriorityFilter", { type: String, default: "" });
@@ -61,12 +58,6 @@ function onTaskRowClick(row) {
 			@row-click="onTaskRowClick"
 		>
 			<template #filter-chips>
-				<DeskSelect v-model="taskProjectFilter" class="!w-52">
-					<option value="">{{ __("Project: Any") }}</option>
-					<option v-for="p in taskProjectFilterOptions" :key="p.id" :value="p.id">
-						{{ p.name }}
-					</option>
-				</DeskSelect>
 				<DeskSelect v-model="taskStatusFilter" class="!w-40">
 					<option value="">{{ __("Status: Any") }}</option>
 					<option value="Yet To Start">{{ __("Yet To Start") }}</option>
@@ -95,16 +86,6 @@ function onTaskRowClick(row) {
 					class="text-ink-900 hover:text-ink-900"
 					>{{ row.name }}</DeskLink
 				>
-			</template>
-			<template #cell-project="{ row }">
-				<DeskLink
-					v-if="row.projectId"
-					:to="`/projects/${row.projectId}`"
-					@click.stop
-					class="text-xs text-ink-900 hover:text-ink-900"
-					>{{ taskProjectNameById.get(row.projectId) || row.projectId }}</DeskLink
-				>
-				<span v-else class="text-xs text-ink-500">—</span>
 			</template>
 			<template #cell-status="{ row }">
 				<StatusBadge :status="row.status" />
