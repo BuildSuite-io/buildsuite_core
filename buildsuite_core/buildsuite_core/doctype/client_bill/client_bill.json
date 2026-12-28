@@ -22,10 +22,13 @@
   "measurements",
   "sec_totals",
   "gross",
+  "stage_share_percent",
+  "stage_deduction",
   "retention_amount",
   "net_claimable",
   "col_certified",
   "certified_gross",
+  "certified_stage_deduction",
   "certified_retention",
   "certified_net",
   "sec_certificate",
@@ -212,11 +215,31 @@
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
+  },
+  {
+   "description": "The part of the contract the client pays as payment stages. It comes off every claim.",
+   "fieldname": "stage_share_percent",
+   "fieldtype": "Float",
+   "label": "Billed as Payment Stages %",
+   "precision": "4",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stage_deduction",
+   "fieldtype": "Currency",
+   "label": "Less Payment Stages",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certified_stage_deduction",
+   "fieldtype": "Currency",
+   "label": "Certified, Less Payment Stages",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-27 09:00:00.000000",
+ "modified": "2026-12-28 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Client Bill",

@@ -10,6 +10,7 @@ from frappe.utils import add_days, today
 
 from buildsuite_core.api import boq as boq_api
 from buildsuite_core.api import offer_project as api
+from buildsuite_core.api import project_billing as billing_api
 from buildsuite_core.api import quotation as quotation_api
 from buildsuite_core.api import tender as tender_api
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
@@ -152,13 +153,13 @@ class TestOfferProject(_PersonaBase):
 	def test_payment_terms_left_out_are_added_later_and_the_price_stays(self):
 		q = self._quotation()
 		name = self._create("Quotation", q, with_payment_terms=0)["project"]
-		billing = api.get_project_billing(name)
+		billing = billing_api.get_project_billing(name)
 		self.assertEqual((billing["milestones"], len(billing["terms_to_add"])), ([], 2))
 		value = billing["contract_value"]
-		self.assertEqual(api.add_offer_terms_to_project(name)["milestones"], 2)
-		billing = api.get_project_billing(name)
+		self.assertEqual(len(billing_api.add_offer_terms_to_project(name)["milestones"]), 2)
+		billing = billing_api.get_project_billing(name)
 		self.assertEqual((billing["contract_value"], billing["terms_to_add"]), (value, []))
-		self.assertRaises(frappe.ValidationError, api.add_offer_terms_to_project, name)
+		self.assertRaises(frappe.ValidationError, billing_api.add_offer_terms_to_project, name)
 
 	def test_only_the_ticked_groups_are_set_up(self):
 		q = self._quotation()
@@ -207,7 +208,7 @@ class TestOfferProject(_PersonaBase):
 		res = boq_api.create_project_from_boq(
 			self.boq, name=f"Job {frappe.generate_hash(length=6)}", with_payment_terms=0
 		)
-		self.assertEqual(len(api.get_project_billing(res["project"])["terms_to_add"]), 2)
+		self.assertEqual(len(billing_api.get_project_billing(res["project"])["terms_to_add"]), 2)
 
 	# --- who -----------------------------------------------------------------------------------
 	def test_who_may_make_the_project(self):
@@ -235,8 +236,8 @@ class TestOfferProject(_PersonaBase):
 				doc.save(ignore_permissions=True)
 				frappe.set_user(user)
 				if reads:
-					self.assertEqual(api.get_project_billing(project)["can_change"], changes)
+					self.assertEqual(billing_api.get_project_billing(project)["can"]["change_terms"], changes)
 				else:
-					self.assertRaises(frappe.PermissionError, api.get_project_billing, project)
+					self.assertRaises(frappe.PermissionError, billing_api.get_project_billing, project)
 				if not changes:
-					self.assertRaises(frappe.PermissionError, api.add_offer_terms_to_project, project)
+					self.assertRaises(frappe.PermissionError, billing_api.add_offer_terms_to_project, project)

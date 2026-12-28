@@ -597,6 +597,7 @@ _CLIENT_BILL_HTML = """
     <div class="bs-totals">
       <div class="row"><span>{{ _("Claimed this period") }}</span><span class="nums">{{ doc.get_formatted("gross") }}</span></div>
       {% if done %}<div class="row"><span>{{ _("Certified this period") }}</span><span class="nums">{{ doc.get_formatted("certified_gross") }}</span></div>{% endif %}
+      {% if doc.stage_share_percent %}<div class="row"><span>{{ _("Billed as payment stages") }} ({{ "%g" | format(frappe.utils.flt(doc.stage_share_percent, 2)) }}%)</span><span class="nums">&minus; {{ doc.get_formatted("certified_stage_deduction" if done else "stage_deduction") }}</span></div>{% endif %}
       {% if doc.retention_percent %}<div class="row"><span>{{ _("Retention") }} ({{ "%g" | format(doc.retention_percent) }}%)</span><span class="nums">&minus; {{ doc.get_formatted("certified_retention" if done else "retention_amount") }}</span></div>{% endif %}
       <div class="row grand"><span>{{ _("Payable, before tax") }}</span><span class="nums">{{ doc.get_formatted("certified_net" if done else "net_claimable") }}</span></div>
     </div>

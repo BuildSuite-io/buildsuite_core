@@ -11,6 +11,7 @@ from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from buildsuite_core.utils import client_claim as rules
 from buildsuite_core.utils.client_claim import BILL, key_of
+from buildsuite_core.utils.project_billing import claims_refused
 from buildsuite_core.utils.subcon_manpower import project_scope
 
 HEADER_FIELDS = ("period_from", "period_to", "retention_percent", "margin_percent", "remarks")
@@ -42,6 +43,9 @@ def claim_blocker(project) -> str | None:
 	"""Why a claim cannot be raised on ``project`` now, or None."""
 	if not frappe.has_permission(BILL, "create"):
 		return _("You are not permitted to raise a claim.")
+	refused = claims_refused(project)
+	if refused:
+		return refused
 	open_claim = frappe.db.get_value(
 		BILL, {"project": project, "status": ("in", rules.OPEN)}, ["name", "status"], as_dict=True
 	)
@@ -415,7 +419,8 @@ def _invoice_line(line) -> dict:
 
 @frappe.whitelist(methods=["POST"])
 def create_invoice_from_client_bill(name: str):
-	"""A DRAFT Sales Invoice for the certified amount less retention. Accounts checks and submits it
+	"""A DRAFT Sales Invoice for the certified amount, less what is billed as payment stages and less
+	retention. Accounts checks and submits it
 	as usual."""
 	from buildsuite_core.api.invoice import save_invoice
 
@@ -431,10 +436,18 @@ def create_invoice_from_client_bill(name: str):
 	if not doc.customer:
 		frappe.throw(_("Set the client on the project first: the invoice needs a customer."))
 	items = [_invoice_line(line) for line in doc.lines if flt(line.certified_amount) > 0]
-	# ERPNext refuses an invoice line below zero, so the retention, and any line certified for less
-	# than before, come off the net total as the invoice's discount. The terms say what it is.
+	# ERPNext refuses an invoice line below zero, so the payment stages' share, the retention, and any
+	# line certified for less than before, come off the net total as the invoice's discount. The terms
+	# say what it is.
 	corrections = -sum(flt(line.certified_amount) for line in doc.lines if flt(line.certified_amount) < 0)
 	held = []
+	if doc.certified_stage_deduction:
+		held.append(
+			_("Less billed as payment stages {0}%: {1}").format(
+				f"{flt(doc.stage_share_percent, 2):g}",
+				frappe.format_value(doc.certified_stage_deduction, "Currency"),
+			)
+		)
 	if doc.certified_retention:
 		held.append(
 			_("Less retention {0}%: {1}").format(
@@ -456,7 +469,9 @@ def create_invoice_from_client_bill(name: str):
 				"due_date": add_days(nowdate(), 30),
 				"items": items,
 				"additional_discount_on": "Net Total",
-				"discount_amount": flt(doc.certified_retention) + corrections,
+				"discount_amount": flt(doc.certified_stage_deduction)
+				+ flt(doc.certified_retention)
+				+ corrections,
 				"terms": "<br>".join(held),
 				"taxes_and_charges": frappe.db.get_value(
 					"Sales Taxes and Charges Template",

@@ -301,12 +301,18 @@ def recompute(bill):
 		line.certified_qty = qty
 		line.certified_amount = flt(qty * flt(line.rate), 2)
 	pct = flt(bill.retention_percent)
+	# What the client pays as payment stages (an advance, say) is not paid again here.
+	share = flt(bill.stage_share_percent)
 	bill.gross = flt(sum(flt(line.this_period_amount) for line in bill.lines), 2)
 	bill.retention_amount = flt(bill.gross * pct / 100, 2)
-	bill.net_claimable = flt(bill.gross - bill.retention_amount, 2)
+	bill.stage_deduction = flt(bill.gross * share / 100, 2)
+	bill.net_claimable = flt(bill.gross - bill.stage_deduction - bill.retention_amount, 2)
 	bill.certified_gross = flt(sum(flt(line.certified_amount) for line in bill.lines), 2)
 	bill.certified_retention = flt(bill.certified_gross * pct / 100, 2)
-	bill.certified_net = flt(bill.certified_gross - bill.certified_retention, 2)
+	bill.certified_stage_deduction = flt(bill.certified_gross * share / 100, 2)
+	bill.certified_net = flt(
+		bill.certified_gross - bill.certified_stage_deduction - bill.certified_retention, 2
+	)
 
 
 # --- where a claim stands -----------------------------------------------------------------------

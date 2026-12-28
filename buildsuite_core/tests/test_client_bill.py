@@ -228,7 +228,7 @@ class TestClientBill(offers.TestOfferProject):
 
 	def test_the_won_quotation_prices_the_lines(self):
 		frappe.db.set_value("BOQ", self.boq, "project", None)
-		q = self._quotation()
+		q = self._quotation(terms=False)
 		project = self._create("Quotation", q)["project"]
 		self.project = project
 		self._progress("A1", 50)
