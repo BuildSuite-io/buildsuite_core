@@ -6852,3 +6852,91 @@ You are not permitted to read this project.,ليس لديك صلاحية لقر�
 Progress Claim,مطالبة مرحلية
 Payment Application,طلب دفع
 RA Bill,فاتورة جارية
++ Add stage,+ إضافة دفعة
+"A fixed price, paid in agreed parts as stages finish or on dates.",سعر ثابت يُدفع على أجزاء متفق عليها عند انتهاء المراحل أو في تواريخ محددة.
+A payment stage is already invoiced on this project.,توجد دفعة مرحلية مفوترة بالفعل في هذا المشروع.
+Add payment stage,إضافة دفعة مرحلية
+All the months together.,لكل الأشهر معًا.
+Awaiting Sign-off,بانتظار موافقة العميل
+Awaiting the client,بانتظار العميل
+Billed as payment stages,مفوتر كدفعات مرحلية
+Billed separately:,مفوتر بشكل منفصل:
+Can be chosen later on the Billing tab.,يمكن اختيارها لاحقًا من تبويب الفوترة.
+Change how this project is billed,تغيير طريقة فوترة هذا المشروع
+Check that the same work is not billed in both.,تأكد من عدم فوترة العمل نفسه في كليهما.
+Decide later,التحديد لاحقًا
+Each month,كل شهر
+Edit payment stage,تعديل الدفعة المرحلية
+First bill on,تاريخ أول فاتورة
+"Give a share of the contract, up to the {0}% that has no payment stage yet.",أدخل نسبة من العقد، بحد أقصى {0}% وهي النسبة التي ليس لها دفعة مرحلية بعد.
+Give the date of the first bill.,أدخل تاريخ أول فاتورة.
+Give the payment stage a name.,أدخل اسمًا للدفعة المرحلية.
+Give the payment stage a share of the contract.,أدخل نسبة الدفعة المرحلية من العقد.
+How is this project billed?,كيف تتم فوترة هذا المشروع؟
+How it is billed,طريقة الفوترة
+How this project is billed,طريقة فوترة هذا المشروع
+How this project is billed has not been chosen yet. The project manager can choose it here.,لم تُحدد طريقة فوترة هذا المشروع بعد. يمكن لمدير المشروع تحديدها هنا.
+Invoice {0} is already raised for this payment stage.,تم إصدار الفاتورة {0} بالفعل لهذه الدفعة المرحلية.
+Less billed as payment stages {0}%: {1},ناقص المفوتر كدفعات مرحلية {0}%: {1}
+Mark signed off,تسجيل موافقة العميل
+Monthly fee,الرسوم الشهرية
+Needs a Stage,يلزم تحديد مرحلة
+Needs the client's sign-off,يلزم موافقة العميل
+Needs the client's sign-off before it can be billed,يلزم موافقة العميل قبل الفوترة
+Needs the client's sign-off each month,يلزم موافقة العميل كل شهر
+"No payment stages yet, so claims bill the full value of the work.",لا توجد دفعات مرحلية بعد، لذلك تُفوتر المطالبات القيمة الكاملة للعمل.
+No payment stages yet.,لا توجد دفعات مرحلية بعد.
+Not in use: this project is billed by progress claims. Nothing here can be invoiced.,غير مستخدمة: تتم فوترة هذا المشروع بالمطالبات المرحلية. لا يمكن فوترة أي شيء هنا.
+Number of months,عدد الأشهر
+On {0},في {0}
+Only a payment stage that is ready to bill can be invoiced.,لا يمكن فوترة إلا الدفعة المرحلية الجاهزة للفوترة.
+"Part in stages, such as an advance, and the rest by claims.",جزء على دفعات مرحلية، مثل الدفعة المقدمة، والباقي بالمطالبات.
+Payment stage not found.,الدفعة المرحلية غير موجودة.
+Payment stages,الدفعات المرحلية
+Payment stages not invoiced yet follow it.,تتبعها الدفعات المرحلية التي لم تُفوتر بعد.
+Payment stages {0}%,الدفعات المرحلية {0}%
+Pick a stage of this project.,اختر مرحلة من هذا المشروع.
+Pick a stage…,اختر مرحلة…
+Pick how the project is billed.,اختر طريقة فوترة المشروع.
+Progress claims,المطالبات المرحلية
+Raise invoice,إصدار فاتورة
+Ready to Bill,جاهز للفوترة
+Ready to bill,جاهز للفوترة
+Remove payment stage,حذف الدفعة المرحلية
+Remove {0}?,حذف {0}؟
+Repeat every month,تكرار كل شهر
+Repeat it for 2 to {0} months.,كررها لمدة من شهرين إلى {0} شهرًا.
+Running bills,فواتير جارية
+Running bills: {0} of {1} billed,الفواتير الجارية: تمت فوترة {0} من {1}
+Set the contract value first: this payment stage comes to nothing.,حدد قيمة العقد أولًا: قيمة هذه الدفعة المرحلية صفر.
+Set the contract value: each payment stage is a share of it.,حدد قيمة العقد: كل دفعة مرحلية هي نسبة منها.
+Share of the contract (%),النسبة من العقد (%)
+Signed off by the client on {0},وافق عليها العميل في {0}
+Stage completes,اكتمال المرحلة
+Stages and claims,دفعات مرحلية ومطالبات
+Start from a template…,ابدأ من قالب…
+"The client pays for the work done so far, claim by claim.",يدفع العميل مقابل العمل المنجز حتى الآن، مطالبة بعد مطالبة.
+The contract value cannot be less than zero.,لا يمكن أن تكون قيمة العقد أقل من صفر.
+The payment stages already cover the whole contract. Remove or lower one first.,تغطي الدفعات المرحلية العقد بالكامل بالفعل. احذف إحداها أو خفّضها أولًا.
+"The payment stages cover the whole contract, so nothing is left to claim.",تغطي الدفعات المرحلية العقد بالكامل، فلم يبقَ ما يُطالب به.
+The payment stages would come to {0}% of the contract.,سيصبح مجموع الدفعات المرحلية {0}% من العقد.
+The payment terms have running bills.,تتضمن شروط الدفع فواتير جارية.
+The stages come to {0}% of the contract.,مجموع الدفعات {0}% من العقد.
+There is already a claim to the client on this project.,توجد مطالبة للعميل بالفعل في هذا المشروع.
+This payment stage does not need the client's sign-off.,لا تحتاج هذه الدفعة المرحلية إلى موافقة العميل.
+This payment stage is already invoiced.,هذه الدفعة المرحلية مفوترة بالفعل.
+This project already has payment stages.,لهذا المشروع دفعات مرحلية بالفعل.
+This project has no stages yet. Add them on its Stage Planning tab.,لا توجد مراحل لهذا المشروع بعد. أضفها من تبويب تخطيط المراحل.
+This project is billed by payment stages.,تتم فوترة هذا المشروع بالدفعات المرحلية.
+This project is billed by progress claims. Change how it is billed first.,تتم فوترة هذا المشروع بالمطالبات المرحلية. غيّر طريقة الفوترة أولًا.
+Undo sign-off,إلغاء موافقة العميل
+You are not permitted to change how this project is billed.,غير مسموح لك بتغيير طريقة فوترة هذا المشروع.
+billed separately,مفوتر بشكل منفصل
+"complete, waiting for sign-off",مكتملة، بانتظار موافقة العميل
+e.g. Monthly maintenance fee,مثال: رسوم الصيانة الشهرية
+no tasks linked,لا توجد مهام مرتبطة
+{0} Choose Stages and claims to keep both.,{0} اختر «دفعات مرحلية ومطالبات» للإبقاء على الاثنين.
+"{0} in payment stages, {1} by claims. {2}% comes off each claim, so the same work is not billed twice.",{0} دفعات مرحلية و{1} بالمطالبات. تُخصم {2}% من كل مطالبة حتى لا يُفوتر العمل نفسه مرتين.
+"{0} is already invoiced ({1}), so it cannot be changed or removed.",{0} مفوترة بالفعل ({1})، فلا يمكن تعديلها أو حذفها.
+{0} not yet invoiced,{0} لم تُفوتر بعد
+{0} of it paid,دُفع منها {0}

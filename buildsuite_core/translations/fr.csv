@@ -6856,3 +6856,91 @@ You are not permitted to read this project.,Vous n'êtes pas autorisé à consul
 Progress Claim,Situation de travaux
 Payment Application,Demande de paiement
 RA Bill,Facture d'avancement
++ Add stage,+ Ajouter un paiement
+"A fixed price, paid in agreed parts as stages finish or on dates.","Un prix fixe, payé en parts convenues à la fin des étapes ou à des dates données."
+A payment stage is already invoiced on this project.,Un paiement par étape est déjà facturé sur ce projet.
+Add payment stage,Ajouter un paiement par étape
+All the months together.,Pour tous les mois réunis.
+Awaiting Sign-off,En attente de validation
+Awaiting the client,En attente du client
+Billed as payment stages,Facturé en paiements par étape
+Billed separately:,Facturé séparément :
+Can be chosen later on the Billing tab.,Peut être choisi plus tard dans l’onglet Facturation.
+Change how this project is billed,Modifier le mode de facturation du projet
+Check that the same work is not billed in both.,Vérifiez que le même travail n’est pas facturé dans les deux.
+Decide later,Décider plus tard
+Each month,Chaque mois
+Edit payment stage,Modifier le paiement par étape
+First bill on,Première facture le
+"Give a share of the contract, up to the {0}% that has no payment stage yet.","Indiquez une part du contrat, jusqu’aux {0} % sans paiement par étape."
+Give the date of the first bill.,Indiquez la date de la première facture.
+Give the payment stage a name.,Donnez un nom au paiement par étape.
+Give the payment stage a share of the contract.,Indiquez la part du contrat de ce paiement par étape.
+How is this project billed?,Comment ce projet est-il facturé ?
+How it is billed,Mode de facturation
+How this project is billed,Mode de facturation du projet
+How this project is billed has not been chosen yet. The project manager can choose it here.,Le mode de facturation du projet n’est pas encore choisi. Le chef de projet peut le choisir ici.
+Invoice {0} is already raised for this payment stage.,La facture {0} est déjà émise pour ce paiement par étape.
+Less billed as payment stages {0}%: {1},Moins facturé en paiements par étape {0} % : {1}
+Mark signed off,Marquer comme validé
+Monthly fee,Forfait mensuel
+Needs a Stage,Étape à choisir
+Needs the client's sign-off,Validation du client requise
+Needs the client's sign-off before it can be billed,Validation du client requise avant facturation
+Needs the client's sign-off each month,Validation du client requise chaque mois
+"No payment stages yet, so claims bill the full value of the work.",Aucun paiement par étape : les situations facturent donc la valeur totale des travaux.
+No payment stages yet.,Aucun paiement par étape.
+Not in use: this project is billed by progress claims. Nothing here can be invoiced.,Non utilisé : ce projet est facturé par situations de travaux. Rien ici ne peut être facturé.
+Number of months,Nombre de mois
+On {0},Le {0}
+Only a payment stage that is ready to bill can be invoiced.,Seul un paiement par étape prêt à facturer peut l’être.
+"Part in stages, such as an advance, and the rest by claims.","Une partie par étapes, comme une avance, et le reste par situations."
+Payment stage not found.,Paiement par étape introuvable.
+Payment stages,Paiements par étape
+Payment stages not invoiced yet follow it.,Les paiements par étape non facturés la suivent.
+Payment stages {0}%,Paiements par étape {0} %
+Pick a stage of this project.,Choisissez une étape de ce projet.
+Pick a stage…,Choisir une étape…
+Pick how the project is billed.,Choisissez le mode de facturation du projet.
+Progress claims,Situations de travaux
+Raise invoice,Émettre la facture
+Ready to Bill,Prêt à facturer
+Ready to bill,Prêt à facturer
+Remove payment stage,Supprimer le paiement par étape
+Remove {0}?,Supprimer {0} ?
+Repeat every month,Répéter chaque mois
+Repeat it for 2 to {0} months.,Répétez sur 2 à {0} mois.
+Running bills,Situations
+Running bills: {0} of {1} billed,Situations : {0} facturés sur {1}
+Set the contract value first: this payment stage comes to nothing.,Indiquez d’abord la valeur du contrat : ce paiement par étape est nul.
+Set the contract value: each payment stage is a share of it.,Indiquez la valeur du contrat : chaque paiement par étape en est une part.
+Share of the contract (%),Part du contrat (%)
+Signed off by the client on {0},Validé par le client le {0}
+Stage completes,Fin d’étape
+Stages and claims,Étapes et situations
+Start from a template…,Partir d’un modèle…
+"The client pays for the work done so far, claim by claim.","Le client paie les travaux réalisés, situation après situation."
+The contract value cannot be less than zero.,La valeur du contrat ne peut pas être inférieure à zéro.
+The payment stages already cover the whole contract. Remove or lower one first.,Les paiements par étape couvrent déjà tout le contrat. Supprimez-en un ou réduisez-le d’abord.
+"The payment stages cover the whole contract, so nothing is left to claim.",Les paiements par étape couvrent tout le contrat : il ne reste rien à facturer par situation.
+The payment stages would come to {0}% of the contract.,Les paiements par étape atteindraient {0} % du contrat.
+The payment terms have running bills.,Les conditions de paiement comportent des situations.
+The stages come to {0}% of the contract.,Les étapes représentent {0} % du contrat.
+There is already a claim to the client on this project.,Il existe déjà une situation adressée au client sur ce projet.
+This payment stage does not need the client's sign-off.,Ce paiement par étape ne nécessite pas la validation du client.
+This payment stage is already invoiced.,Ce paiement par étape est déjà facturé.
+This project already has payment stages.,Ce projet a déjà des paiements par étape.
+This project has no stages yet. Add them on its Stage Planning tab.,Ce projet n’a pas encore d’étapes. Ajoutez-les dans l’onglet Planification des étapes.
+This project is billed by payment stages.,Ce projet est facturé par paiements par étape.
+This project is billed by progress claims. Change how it is billed first.,Ce projet est facturé par situations de travaux. Modifiez d’abord son mode de facturation.
+Undo sign-off,Annuler la validation
+You are not permitted to change how this project is billed.,Vous n’êtes pas autorisé à modifier le mode de facturation du projet.
+billed separately,facturé séparément
+"complete, waiting for sign-off","terminé, en attente de validation"
+e.g. Monthly maintenance fee,p. ex. Forfait mensuel de maintenance
+no tasks linked,aucune tâche liée
+{0} Choose Stages and claims to keep both.,{0} Choisissez « Étapes et situations » pour garder les deux.
+"{0} in payment stages, {1} by claims. {2}% comes off each claim, so the same work is not billed twice.","{0} en paiements par étape, {1} par situations. {2} % sont déduits de chaque situation, pour ne pas facturer deux fois le même travail."
+"{0} is already invoiced ({1}), so it cannot be changed or removed.",{0} est déjà facturé ({1}) : il ne peut être ni modifié ni supprimé.
+{0} not yet invoiced,{0} non facturé(s)
+{0} of it paid,dont {0} payés
