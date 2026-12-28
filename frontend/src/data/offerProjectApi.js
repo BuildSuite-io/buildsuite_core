@@ -2,8 +2,7 @@ import { frappeRequest } from "frappe-ui-frappe-request";
 import { parseFrappeError } from "@/utils/frappeError";
 import { __ } from "@/utils/translate";
 
-// A project from a won quotation or tender, and the project's payment terms
-// (server: buildsuite_core.api.offer_project).
+// A project from a won quotation or tender (server: buildsuite_core.api.offer_project).
 async function call(method, params) {
 	try {
 		return await frappeRequest({
@@ -30,5 +29,3 @@ export const linkOfferToProject = (doctype, name, withPaymentTerms) =>
 		name,
 		with_payment_terms: withPaymentTerms ? 1 : 0,
 	});
-export const getProjectBilling = (project) => call("get_project_billing", { project });
-export const addOfferTermsToProject = (project) => call("add_offer_terms_to_project", { project });

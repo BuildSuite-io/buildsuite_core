@@ -6,6 +6,7 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import DeskLink from "@/components/desk/DeskLink.vue";
+import BillingMethodChoice from "@/components/project-setup/BillingMethodChoice.vue";
 import PaymentTermsChoice from "@/components/project-setup/PaymentTermsChoice.vue";
 import ProjectFields from "@/components/project-setup/ProjectFields.vue";
 import WorkFromEstimate from "@/components/project-setup/WorkFromEstimate.vue";
@@ -28,7 +29,7 @@ const router = useRouter();
 
 const won = computed(() => (props.mode === "create" ? props.options.won : null));
 const undecided = computed(() =>
-	props.mode === "create" && !won.value ? props.options.undecided || [] : []
+	props.mode === "create" && !won.value ? props.options.undecided || [] : [],
 );
 const made = computed(() => (props.mode === "join" ? props.options.made : null));
 
@@ -41,6 +42,7 @@ const form = ref({
 	endDate: "",
 	pm: "",
 	withTerms: true,
+	billingMethod: "",
 	work: "tasks",
 	groupIds: [],
 	withQuantities: true,
@@ -85,13 +87,14 @@ async function confirmProject() {
 				endDate: f.endDate || null,
 				pm: f.pm || null,
 				withPaymentTerms: f.withTerms,
+				billingMethod: f.billingMethod,
 			});
 			emit("close");
 			showToast(
 				__("Project created — {0} work package(s), {1} task(s).", [
 					res.work.work_packages,
 					res.work.tasks,
-				])
+				]),
 			);
 			router.push(`/projects/${encodeURIComponent(res.project)}`);
 			return;
@@ -104,7 +107,7 @@ async function confirmProject() {
 				: await boqApi.setUpWorkFromBoq(props.boq.id, work);
 		emit("close");
 		showToast(
-			__("Set up {0} work package(s) and {1} task(s).", [res.work_packages, res.tasks])
+			__("Set up {0} work package(s) and {1} task(s).", [res.work_packages, res.tasks]),
 		);
 		emit("reload");
 	} catch (err) {
@@ -163,7 +166,7 @@ const TITLES = {
 					>:
 					{{
 						__(
-							"the client has not decided yet. The project takes this estimate's own price until it is won and linked. If the client already agreed, mark it won first."
+							"the client has not decided yet. The project takes this estimate's own price until it is won and linked. If the client already agreed, mark it won first.",
 						)
 					}}
 				</div>
@@ -196,6 +199,12 @@ const TITLES = {
 					v-model="form.withTerms"
 					:milestones="won.milestones"
 				/>
+				<BillingMethodChoice
+					v-if="mode === 'create'"
+					v-model="form.billingMethod"
+					:milestones="won?.milestones"
+					:transferred="form.withTerms"
+				/>
 				<WorkFromEstimate v-model="form" :groups="groups" :setup="mode === 'setup'" />
 			</div>
 			<footer
@@ -224,10 +233,10 @@ const TITLES = {
 							busy
 								? __("Working…")
 								: mode === "create"
-								? __("Create project")
-								: mode === "join"
-								? __("Add to project")
-								: __("Set up work")
+									? __("Create project")
+									: mode === "join"
+										? __("Add to project")
+										: __("Set up work")
 						}}
 					</button>
 				</span>
