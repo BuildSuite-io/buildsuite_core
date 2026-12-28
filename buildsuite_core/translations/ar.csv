@@ -6501,6 +6501,7 @@ Review Rate Tolerance (%),هامش السعر في المراجعة (%)
 Review Scope Change Share (%),نسبة تغيير النطاق في المراجعة (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.",في المراجعة، يُعلَّم أمر تغيير النطاق إذا أضاف إلى التقدير المعتمد أكثر من هذه النسبة.
 This payment is not linked to {0}.,هذه الدفعة غير مرتبطة بـ {0}.
+Could not load the suppliers,تعذّر تحميل الموردين
 "Choose what to set up: work packages and tasks, work packages only, or nothing.",اختر ما تريد إعداده: حزم عمل ومهام، أو حزم عمل فقط، أو لا شيء.
 Tick at least one group.,حدّد مجموعة واحدة على الأقل.
 {0} {1} already made project {2}. Attach this estimate to that project.,{0} {1} أنشأ المشروع {2} بالفعل. أرفق هذا التقدير بذلك المشروع.

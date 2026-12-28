@@ -6505,6 +6505,7 @@ Review Rate Tolerance (%),Tolérance de prix en revue (%)
 Review Scope Change Share (%),Part de modification de périmètre en revue (%)
 "In Review, a scope change order adding more than this share to the approved estimate is flagged.","Dans la revue, un ordre de modification qui ajoute plus que cette part à l’estimation approuvée est signalé."
 This payment is not linked to {0}.,Ce paiement n’est pas lié à {0}.
+Could not load the suppliers,Impossible de charger les fournisseurs
 "Choose what to set up: work packages and tasks, work packages only, or nothing.","Choisissez ce qu'il faut créer : lots de travaux et tâches, lots de travaux seulement, ou rien."
 Tick at least one group.,Cochez au moins un groupe.
 {0} {1} already made project {2}. Attach this estimate to that project.,{0} {1} a déjà créé le projet {2}. Rattachez cette estimation à ce projet.
