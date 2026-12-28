@@ -4,6 +4,9 @@
 import frappe
 from frappe.model.document import Document
 
+from buildsuite_core.utils.estimate_template import validate_measure
+
+
 class EstimateTemplate(Document):
 	# begin: auto-generated types
 	# This code is auto-generated. Do not modify anything in this block.
@@ -18,18 +21,23 @@ class EstimateTemplate(Document):
 			EstimateTemplateRow,
 		)
 
+		base_size: DF.Float
 		description: DF.SmallText | None
 		enabled: DF.Check
 		estimated_total: DF.Currency
 		groups: DF.Table[Document]
-		project_type: DF.Link | None
+		measure_by: DF.Literal["Fixed", "Size", "Unit"]
+		project_category: DF.Link | None
+		repeat_unit: DF.Data | None
 		row_count: DF.Int
 		rows: DF.Table[EstimateTemplateRow]
+		size_uom: DF.Data | None
 		template_code: DF.Data
 		template_name: DF.Data
 	# end: auto-generated types
 
 	def validate(self):
+		validate_measure(self)
 		total = 0
 		for row in self.rows:
 			total += self._sync_row(row)

@@ -5,7 +5,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 	const wpSearch = ref("");
 	const wpProjectFilter = ref("");
 	const taskSearch = ref("");
-	const taskProjectFilter = ref("");
 	const taskStatusFilter = ref("");
 	const taskTypeFilter = ref("");
 	const taskPriorityFilter = ref("");
@@ -20,25 +19,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 			name: p.name || p.id,
 		}));
 		return [...root, ...children];
-	});
-
-	const taskProjectFilterOptions = computed(() => {
-		const root = project.value
-			? [{ id: project.value.id, name: project.value.name || project.value.id }]
-			: [];
-		const children = subs.value.map((p) => ({
-			id: p.id,
-			name: p.name || p.id,
-		}));
-		return [...root, ...children];
-	});
-
-	const taskProjectNameById = computed(() => {
-		const map = new Map();
-		for (const p of taskProjectFilterOptions.value) {
-			map.set(p.id, p.name);
-		}
-		return map;
 	});
 
 	function expandProjectFilterIds(selectedProjectId) {
@@ -72,9 +52,7 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 
 	const tasksFiltered = computed(() => {
 		const term = taskSearch.value.trim().toLowerCase();
-		const allowedProjectIds = new Set(expandProjectFilterIds(taskProjectFilter.value));
 		return tasks.value.filter((t) => {
-			if (taskProjectFilter.value && !allowedProjectIds.has(t.projectId)) return false;
 			if (taskStatusFilter.value && t.status !== taskStatusFilter.value) return false;
 			if (taskTypeFilter.value && (t.task_type || "Activity") !== taskTypeFilter.value)
 				return false;
@@ -115,9 +93,6 @@ export function useProjectDetailListFilters({ project, subs, workPackages, tasks
 		boqsFiltered,
 		subSearch,
 		subsFiltered,
-		taskProjectFilter,
-		taskProjectFilterOptions,
-		taskProjectNameById,
 		taskSearch,
 		taskStatusFilter,
 		taskTypeFilter,

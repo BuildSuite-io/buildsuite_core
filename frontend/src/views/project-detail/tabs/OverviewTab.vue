@@ -282,29 +282,17 @@ function deviationColor(pct) {
 						}}</span>
 					</header>
 					<div class="p-4">
-						<!-- S270 — the Progress Report (primary) is an action, distinguished by a
-										 brand tint rather than a larger control. -->
 						<div class="grid grid-cols-1 md:grid-cols-2 gap-2">
 							<RouterLink
 								v-for="rt in visibleReports"
 								:key="rt.slug"
 								:to="reportLink(rt)"
-								class="border p-2.5 flex items-center gap-2.5 transition-colors group"
-								:class="
-									rt.primary
-										? 'bg-brand-50 border-brand-300 hover:bg-brand-100'
-										: 'bg-white border-ink-200 hover:border-brand-400 hover:bg-brand-50'
-								"
+								class="border p-2.5 flex items-center gap-2.5 transition-colors group bg-white border-ink-200 hover:border-brand-400 hover:bg-brand-50"
 								style="border-radius: 8px"
 								:title="__(rt.desc)"
 							>
 								<span
-									class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 transition-colors"
-									:class="
-										rt.primary
-											? 'bg-brand-600 text-white'
-											: 'bg-ink-50 group-hover:bg-brand-50 text-ink-600 group-hover:text-brand-700'
-									"
+									class="w-7 h-7 rounded-md flex items-center justify-center flex-shrink-0 transition-colors bg-ink-50 group-hover:bg-brand-50 text-ink-600 group-hover:text-brand-700"
 								>
 									<svg
 										class="w-4 h-4"
@@ -319,18 +307,8 @@ function deviationColor(pct) {
 									/>
 								</span>
 								<span
-									class="text-sm font-medium truncate transition-colors"
-									:class="
-										rt.primary
-											? 'text-ink-900'
-											: 'text-ink-900 group-hover:text-brand-700'
-									"
+									class="text-sm font-medium truncate transition-colors text-ink-900 group-hover:text-brand-700"
 									>{{ __(rt.label) }}</span
-								>
-								<span
-									v-if="rt.primary"
-									class="bidi-arrow ms-auto text-brand-700 text-sm flex-shrink-0 group-hover:translate-x-0.5 transition-transform"
-									>→</span
 								>
 							</RouterLink>
 						</div>

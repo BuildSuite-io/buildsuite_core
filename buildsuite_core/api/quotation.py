@@ -56,7 +56,7 @@ def accept_quotation(name: str):
 	linked = False
 	# Whoever raises quotations (Estimator, QS) may not be allowed to create customers. Their
 	# acceptance still counts; the lead waits for someone who can convert it, and a project
-	# cannot be made from the quotation until then (api.boq._customer_of_won_quotation).
+	# cannot be made from the quotation until then (utils.won_offer.customer_of).
 	if doc.quotation_to == "Lead" and frappe.has_permission("Customer", "create"):
 		customer, linked, _existing = convert_lead_to_customer(doc.party_name)
 	doc.db_set("accepted_on", now_datetime())

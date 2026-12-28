@@ -163,4 +163,6 @@ class TestRtlPrintFormats(BuildSuiteTestCase):
 			self.assertEqual(frappe.db.get_value("Print Format", name, ["html", "css"]), values)
 
 	def test_previous_seed_hashes_cover_every_seeded_format(self):
-		self.assertEqual(set(patch_mod.PREVIOUS_SEEDS), set(patch_mod.current_seeds()))
+		# Formats added after the patch were never seeded in the old form, so it has nothing to replace.
+		added_since = {"BuildSuite Claim to Client"}
+		self.assertEqual(set(patch_mod.PREVIOUS_SEEDS), set(patch_mod.current_seeds()) - added_since)

@@ -107,6 +107,7 @@ COMPANY_WIDE_DOCTYPES = (
 	"Subcontractor Work Order",
 	"Purchase Invoice",
 	"Sales Invoice",
+	"Client Bill",
 )
 
 # The roles that pick a party from the whole list see every record of it, but reach no further:
@@ -138,6 +139,7 @@ REGISTRY = {
 	# Money: a bill or invoice with no project (rent, utilities, overheads) stays visible.
 	"Purchase Invoice": {"paths": _PROCUREMENT_PATHS, "unlinked": VISIBLE},
 	"Sales Invoice": {"paths": _PROCUREMENT_PATHS, "unlinked": VISIBLE},
+	"Client Bill": {"paths": ("owner", "project"), "unlinked": HIDDEN},
 	# Parties: visible through a document on one of the user's projects, a lead they may read, or
 	# because they created it. A party that reaches none of those is hidden.
 	"Supplier": {

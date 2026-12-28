@@ -20,6 +20,7 @@ import DeskLink from "@/components/desk/DeskLink.vue";
 import UserAvatar from "@/components/UserAvatar.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import TenderSections from "@/components/TenderSections.vue";
+import OfferProject from "@/components/project-setup/OfferProject.vue";
 import OfferPaymentTerms from "@/components/OfferPaymentTerms.vue";
 import { copyTender, setTenderStatus } from "@/data/tenderApi";
 import { usePageTitle } from "@/composables/usePageTitle";
@@ -233,31 +234,13 @@ async function onDelete() {
 			</button>
 		</template>
 
-		<!-- Won: the project is created from the estimate, not from here. -->
-		<div
-			v-if="status === 'Awarded' && !doc.project"
-			class="bg-info-50 border border-info-200 px-3 py-2.5 mb-3 flex items-center justify-between gap-3"
-			style="border-radius: 6px"
-		>
-			<div class="text-xs text-ink-900 leading-relaxed">
-				<template v-if="!doc.source_boq">{{
-					__(
-						"Won. This tender was not priced from an estimate, so make an estimate for the job and create the project from it."
-					)
-				}}</template>
-				<template v-else>{{
-					__(
-						"Won. Create the project from the estimate. Its groups become work packages and its lines tasks, and this tender's price comes with it."
-					)
-				}}</template>
-			</div>
-			<RouterLink
-				v-if="doc.source_boq"
-				:to="`/boq/${doc.source_boq}`"
-				class="desk-save-btn text-xs shrink-0"
-				>{{ __("Open the estimate") }}</RouterLink
-			>
-		</div>
+		<OfferProject
+			v-if="status === 'Awarded'"
+			doctype="BuildSuite Tenders"
+			:name="id"
+			:version="doc.modified"
+			@done="resource?.reload?.()"
+		/>
 
 		<!-- The deadline gets the loudest banner on the page, because missing it is the one
 		     failure here that cannot be recovered from. -->

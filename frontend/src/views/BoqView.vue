@@ -6,7 +6,7 @@
 import { computed, ref, watch } from "vue";
 import { frappeRequest } from "frappe-ui-frappe-request";
 import { useRouter } from "vue-router";
-import { getActualsTotals } from "@/utils/boqApi";
+import { createBoqFromTemplate, getActualsTotals } from "@/utils/boqApi";
 import { createDataAdapter } from "@/data/adapters";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { showToast } from "@/utils/appToast";
@@ -19,6 +19,8 @@ import DeskField from "@/components/desk/DeskField.vue";
 import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
+import ChoiceCards from "@/components/desk/ChoiceCards.vue";
+import TemplateImportForm from "@/components/estimation/TemplateImportForm.vue";
 import DeskFilterChip from "@/components/desk/DeskFilterChip.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useListCounts } from "@/composables/useListCounts";
@@ -28,7 +30,7 @@ import { __ } from "@/utils/translate";
 
 const router = useRouter();
 const adapter = createDataAdapter();
-const { canCreate } = usePermissions();
+const { canCreate, canEdit } = usePermissions();
 // Scope the Project pickers to the active company; re-queries when the switcher changes.
 const companyFilter = activeCompanyFilter();
 
@@ -39,12 +41,24 @@ const scopeFilter = ref("");
 const showNew = ref(false);
 // `for` decides what is being made: an estimate priced before the work is won (customer + title,
 // no project), or a revision under a project that already exists. Same doctype either way.
-const newForm = ref({ for: "estimate", projectId: "", title: "", customer: "" });
+// `start`: an empty BOQ, one filled from an estimate template (its size and copies are the second
+// step), or an empty one that opens on the Excel import.
+const blankForm = () => ({
+	for: "estimate",
+	projectId: "",
+	title: "",
+	customer: "",
+	start: "blank",
+});
+const newForm = ref(blankForm());
+const step = ref("form"); // "form" | "template"
+const picked = ref({ templateId: "", options: {} });
+const plan = ref(null);
 const creating = ref(false);
 
 // Projects (for filter labels + the new-BOQ picker).
 const projectsRes = useDocTypeList("Project", {
-	fields: ["name", "project_name", "custom_project_id", "parent_project"],
+	fields: ["name", "project_name", "custom_project_id", "parent_project", "project_category"],
 	orderBy: "project_name asc",
 	// Fetch all projects so every BOQ row resolves its project name + code (a
 	// `pageLength: 0` is treated as the default page of 20, which left rows
@@ -55,7 +69,11 @@ const projectsRes = useDocTypeList("Project", {
 const projectsMap = computed(() => {
 	const map = {};
 	for (const p of projectsRes.data || []) {
-		map[p.name] = { name: p.project_name || p.name, code: p.custom_project_id || "" };
+		map[p.name] = {
+			name: p.project_name || p.name,
+			code: p.custom_project_id || "",
+			category: p.project_category || "",
+		};
 	}
 	return map;
 });
@@ -187,7 +205,10 @@ function statusLabel(s) {
 }
 
 function openNew() {
-	newForm.value = { for: "estimate", projectId: "", title: "", customer: "" };
+	newForm.value = blankForm();
+	step.value = "form";
+	picked.value = { templateId: "", options: {} };
+	plan.value = null;
 	showNew.value = true;
 }
 // An estimate needs a title (it is how it is found until it has a project); a project BOQ needs a
@@ -195,8 +216,24 @@ function openNew() {
 const formValid = computed(() =>
 	newForm.value.for === "estimate" ? !!newForm.value.title.trim() : !!newForm.value.projectId
 );
+const newProjectCategory = computed(() =>
+	newForm.value.for === "project"
+		? projectsMap.value[newForm.value.projectId]?.category || ""
+		: ""
+);
+const canConfirm = computed(
+	() =>
+		formValid.value &&
+		!creating.value &&
+		(step.value === "form" || (!!plan.value && !plan.value.issue))
+);
 async function createBoq() {
-	if (!formValid.value || creating.value) return;
+	if (!canConfirm.value) return;
+	const fromTemplate = newForm.value.start === "template";
+	if (fromTemplate && step.value === "form") {
+		step.value = "template";
+		return;
+	}
 	creating.value = true;
 	try {
 		const forProject = newForm.value.for === "project";
@@ -206,9 +243,17 @@ async function createBoq() {
 		const payload = forProject
 			? { project: newForm.value.projectId, title }
 			: { project: null, customer: newForm.value.customer || null, title };
-		const res = await adapter.create("BOQ", payload);
+		const name = fromTemplate
+			? (
+					await createBoqFromTemplate(
+						picked.value.templateId,
+						picked.value.options,
+						Object.fromEntries(Object.entries(payload).filter(([, v]) => v))
+					)
+			  ).boq
+			: (await adapter.create("BOQ", payload)).name;
 		showNew.value = false;
-		router.push(`/boq/${res.name}`);
+		router.push(newForm.value.start === "excel" ? `/boq/${name}/import` : `/boq/${name}`);
 	} catch (err) {
 		showToast(parseFrappeError(err).summary ?? __("Failed to create BOQ"), "error");
 	} finally {
@@ -424,12 +469,17 @@ const subtitle = computed(() =>
 			@click="showNew = false"
 		>
 			<div
-				class="bg-white border border-ink-200 shadow-fp-lg w-full max-w-md"
-				style="border-radius: 2px"
+				class="bg-white border border-ink-200 shadow-fp-lg w-full flex flex-col"
+				:class="step === 'template' ? 'max-w-3xl' : 'max-w-md'"
+				style="border-radius: 12px; max-height: calc(100vh - 2rem)"
+				role="dialog"
+				:aria-label="__('New BOQ')"
 				@click.stop
 			>
 				<div class="px-4 py-3 border-b border-ink-200 flex items-center">
-					<h2 class="text-sm font-semibold text-ink-900">{{ __("New BOQ") }}</h2>
+					<h2 class="text-sm font-semibold text-ink-900">
+						{{ step === "template" ? __("New BOQ from a template") : __("New BOQ") }}
+					</h2>
 					<button
 						type="button"
 						@click="showNew = false"
@@ -439,7 +489,14 @@ const subtitle = computed(() =>
 						✕
 					</button>
 				</div>
-				<div class="p-4 space-y-3">
+				<div v-if="step === 'template'" class="p-4 overflow-y-auto flex-1 min-h-0">
+					<TemplateImportForm
+						v-model="picked"
+						v-model:plan="plan"
+						:project-category="newProjectCategory"
+					/>
+				</div>
+				<div v-else class="p-4 space-y-3 overflow-y-auto flex-1 min-h-0">
 					<!-- The one question that decides the rest of the form: an estimate has no
 					     project yet; a project BOQ has one already. -->
 					<DeskField :label="__('What is this for')" required>
@@ -534,8 +591,40 @@ const subtitle = computed(() =>
 							:placeholder="__('e.g. Whitefield villa — interior fit-out')"
 						/>
 					</DeskField>
+
+					<!-- Lines need the right to change a BOQ's lines, which a Director has not. -->
+					<ChoiceCards
+						v-if="canEdit('boqItem')"
+						v-model="newForm.start"
+						:label="__('How do you want to start?')"
+						:options="[
+							{
+								key: 'blank',
+								label: __('Blank'),
+								sub: __('Add groups and lines yourself.'),
+							},
+							{
+								key: 'template',
+								label: __('From a template'),
+								sub: __('A standard package or typical floor.'),
+							},
+							{
+								key: 'excel',
+								label: __('From Excel'),
+								sub: __('Upload or paste a sheet.'),
+							},
+						]"
+					/>
 				</div>
 				<div class="px-4 py-2 border-t border-ink-200 flex items-center justify-end gap-2">
+					<button
+						v-if="step === 'template'"
+						type="button"
+						class="me-auto text-xs text-ink-600 hover:text-ink-900 px-2 py-1"
+						@click="step = 'form'"
+					>
+						{{ __("Back") }}
+					</button>
 					<button
 						type="button"
 						@click="showNew = false"
@@ -547,9 +636,16 @@ const subtitle = computed(() =>
 						type="button"
 						@click="createBoq"
 						class="desk-save-btn"
-						:disabled="creating || !formValid"
+						data-test="new-boq-confirm"
+						:disabled="!canConfirm"
 					>
-						{{ creating ? __("Creating…") : __("Create draft") }}
+						{{
+							creating
+								? __("Creating…")
+								: newForm.start === "template" && step === "form"
+								? __("Next")
+								: __("Create draft")
+						}}
 					</button>
 				</div>
 			</div>

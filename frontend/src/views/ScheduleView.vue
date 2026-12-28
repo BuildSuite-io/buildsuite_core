@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, watch, nextTick, onBeforeUnmount } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import TaskFormModal from "@/components/TaskFormModal.vue";
 import ScheduleToolbar from "@/components/schedule/ScheduleToolbar.vue";
 import ScheduleRevisionsMenu from "@/components/schedule/ScheduleRevisionsMenu.vue";
@@ -614,11 +614,20 @@ onBeforeUnmount(() => {
 					}}
 				</p>
 			</div>
-			<div
-				v-if="!canEditAny && allTasks.length"
-				class="text-[11px] px-2 py-1 bg-ink-100 text-ink-600 rounded-full"
-			>
-				{{ __("Read-only — your role cannot edit tasks") }}
+			<div class="flex items-center gap-2 flex-wrap justify-end">
+				<div
+					v-if="!canEditAny && allTasks.length"
+					class="text-[11px] px-2 py-1 bg-ink-100 text-ink-600 rounded-full"
+				>
+					{{ __("Read-only — your role cannot edit tasks") }}
+				</div>
+				<RouterLink
+					v-if="selectedProject"
+					:to="`/projects/${selectedProject}`"
+					data-test="schedule-go-to-project"
+					class="text-xs px-3 py-1.5 border border-ink-200 rounded-md bg-white hover:bg-ink-50 text-ink-700 whitespace-nowrap"
+					>{{ __("Go to project") }} <span class="bidi-arrow">→</span></RouterLink
+				>
 			</div>
 		</div>
 

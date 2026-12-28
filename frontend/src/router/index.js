@@ -49,6 +49,7 @@ const PAGE_TITLES = {
 	"project-new": "New Project",
 	"project-detail": "Project",
 	"project-progress-report": "Progress Report",
+	"project-site-dashboard": "Project Dashboard",
 	"work-packages": "Work Packages",
 	"wp-new": "New Work Package",
 	"wp-detail": "Work Package",
@@ -229,6 +230,9 @@ const PAGE_TITLES = {
 	// The generic workspace page: the workspace's own label.
 	workspace: (to) => useDataStore().workspaceInfo(to.params.slug)?.name || "Workspace",
 	"finance-report": (to) => FINANCE_REPORT_TITLES[to.params.slug] || "Finance Report",
+	"client-bills": "Client Claims",
+	"client-bill": "Client Claim",
+	"client-bill-print": "Print Client Claim",
 	"finance-invoice-new": "New Invoice",
 	"finance-invoice-edit": "Edit Invoice",
 	"finance-invoice": "Invoice",
@@ -276,6 +280,14 @@ const routes = [
 				name: "project-detail",
 				component: () => import("@/views/ProjectDetailView.vue"),
 				props: true,
+			},
+			{
+				// The project at a glance: status, latest photos, site diary and calendar.
+				path: "projects/:id/dashboard",
+				name: "project-site-dashboard",
+				component: () => import("@/views/ProjectSiteDashboardView.vue"),
+				props: true,
+				meta: { requiresLeadership: true, keepScroll: true },
 			},
 			{
 				path: "projects/:id/progress-report",
@@ -1064,6 +1076,24 @@ const routes = [
 				component: () => import("@/views/finance/FinancePettyCashPanel.vue"),
 			},
 			{
+				// Claims to the client (Progress Claim / RA Bill / Payment Application).
+				path: "client-bills",
+				name: "client-bills",
+				component: () => import("@/views/finance/ClientBillsListView.vue"),
+			},
+			{
+				path: "client-bills/:id",
+				name: "client-bill",
+				component: () => import("@/views/finance/ClientBillDetailView.vue"),
+				props: true,
+			},
+			{
+				path: "client-bills/:id/print",
+				name: "client-bill-print",
+				component: () => import("@/views/finance/ClientBillPrintView.vue"),
+				props: true,
+			},
+			{
 				path: "project-finance/invoices/new",
 				name: "finance-invoice-new",
 				component: () => import("@/views/finance/FinanceInvoiceFormView.vue"),
@@ -1437,6 +1467,7 @@ const ROUTE_CAPS = {
 	"project-new": "project",
 	"project-detail": "project",
 	"project-progress-report": "project",
+	"project-site-dashboard": "project",
 	"work-packages": "workPackage",
 	"wp-new": "workPackage",
 	"wp-detail": "workPackage",
@@ -1553,6 +1584,9 @@ const ROUTE_CAPS = {
 	leads: "lead",
 	"lead-detail": "lead",
 	// Project Finance (invoices → Sales Invoice, supplier bills → Purchase Invoice)
+	"client-bills": "clientBill",
+	"client-bill": "clientBill",
+	"client-bill-print": "clientBill",
 	"finance-invoice-new": "salesInvoice",
 	"finance-invoice-edit": "salesInvoice",
 	"finance-invoice": "salesInvoice",
@@ -1585,8 +1619,10 @@ const router = createRouter({
 	history: createWebHistory(APP_ROUTE),
 	// Every named lazy route resolves through the extension view registry (sdk.views).
 	routes: instrumentRoutes(routes),
-	scrollBehavior() {
-		return { top: 0 };
+	// A page with `meta.keepScroll` stays where it is when only its query changes (a tab, a
+	// filter); it moves itself when it needs to.
+	scrollBehavior(to, from) {
+		return to.meta.keepScroll && to.path === from.path ? false : { top: 0 };
 	},
 });
 
@@ -1657,6 +1693,8 @@ function routeRedirect(to, access, dataStore) {
 	// Admin-only routes (declared via meta). Mirrors the redirect the settings views already do.
 	if (to.meta?.requiresBSA && !dataStore.isBSA) return { path: "/settings" };
 	if (to.meta?.requiresAdmin && !dataStore.isAdmin) return { path: "/settings" };
+	// The Director, the Project Manager and the admins (api/site_dashboard checks the same roles).
+	if (to.meta?.requiresLeadership && !dataStore.isLeadership) return { path: "/" };
 
 	// Resource-cap deep links — block a form/screen for a resource the user lacks the matching
 	// cap on. The resource key comes from an explicit `meta.cap` or the ROUTE_CAPS name map;

@@ -1,9 +1,11 @@
 <script setup>
-// The project page's title-row actions (DeskPage #actions): the Schedule link, Edit, and the ⋯
-// menu (Import project template, Page tabs, Delete project). The page opens the dialogs.
+// The project page's title-row actions (DeskPage #actions): the Schedule link, Edit, the ⋯ menu
+// (Import project template, Page tabs, Delete project) and Dashboard, the page's one filled button. The page opens the dialogs.
 import { ref } from "vue";
 import { RouterLink } from "vue-router";
 import { usePermissions } from "@/composables/usePermissions";
+import WorkspaceIcon from "@/components/WorkspaceIcon.vue";
+import { useDataStore } from "@/stores";
 import { getWorkspaceIconPath } from "@/utils/workspaceIcons";
 import { __ } from "@/utils/translate";
 
@@ -13,6 +15,7 @@ defineProps({
 const emit = defineEmits(["edit", "import-template", "page-tabs", "delete"]);
 
 const { canEdit, canDelete } = usePermissions();
+const store = useDataStore();
 // Title-row ⋯ menu — Delete lives here (matches prototype S299; Edit stays visible).
 const menuOpen = ref(false);
 </script>
@@ -112,4 +115,14 @@ const menuOpen = ref(false);
 			</button>
 		</div>
 	</div>
+	<!-- Last in the row; on a phone, a full-width row of its own above the others. -->
+	<RouterLink
+		v-if="store.isLeadership && resolvedProjectId"
+		:to="`/projects/${resolvedProjectId}/dashboard`"
+		data-test="project-dashboard-link"
+		class="desk-save-btn inline-flex items-center justify-center gap-1.5 order-first w-full !py-2.5 !text-sm sm:order-none sm:w-auto sm:!py-1.5 sm:!text-xs"
+	>
+		<WorkspaceIcon slug="chart-line" :size="14" />
+		{{ __("Dashboard") }}
+	</RouterLink>
 </template>

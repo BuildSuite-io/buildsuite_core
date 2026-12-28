@@ -286,6 +286,7 @@ export const CORE_PROJECT_TAB_ORDER = {
 	"stage-planning": 50,
 	boq: 60,
 	scos: 70,
+	billing: 75,
 	attachments: 80,
 	team: 90,
 };

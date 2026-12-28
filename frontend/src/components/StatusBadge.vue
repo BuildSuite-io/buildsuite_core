@@ -36,7 +36,17 @@ const classes = computed(() => {
 		Unpaid: "bg-warning-50 text-warning-700",
 		"Partly Paid": "bg-warning-100 text-warning-700",
 		Paid: "bg-success-50 text-success-700",
+		// Claims to the client: certified by the client, then read from the invoice.
+		Certified: "bg-success-50 text-success-700",
+		"Partly Certified": "bg-warning-50 text-warning-700",
+		"Invoice Drafted": "bg-info-50 text-info-700",
+		Invoiced: "bg-info-50 text-info-700",
 		Overdue: "bg-danger-50 text-danger-700",
+		// A project's payment stages (api.project_billing).
+		"Ready to Bill": "bg-success-50 text-success-700",
+		"Awaiting Sign-off": "bg-warning-50 text-warning-700",
+		"Needs a Stage": "bg-warning-50 text-warning-700",
+		"Running bills": "bg-ink-100 text-ink-600",
 		"Pending Approval": "bg-warning-50 text-warning-700",
 		// A payment waiting for the payment approval flow (Project Finance › Payments › In review).
 		"In Review": "bg-warning-50 text-warning-700",

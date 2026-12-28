@@ -26,6 +26,7 @@ class EstimateTemplateRow(Document):
 		placeholder_qty: DF.Float
 		rate: DF.Currency
 		resource: DF.Link | None
+		scales: DF.Check
 		uom: DF.Link | None
 	# end: auto-generated types
 

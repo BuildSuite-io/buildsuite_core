@@ -111,10 +111,11 @@ function loadProjectResource(projectId) {
 		return;
 	}
 	projectResource.value = adapter.read("Project", projectId, {
-		fields: ["name", "project_name"],
+		fields: ["name", "project_name", "project_category"],
 		transform(rows) {
 			return rows.map((row) => ({
 				id: row?.name || "",
+				category: row?.project_category || "",
 				name: row?.project_name || row?.name || "",
 			}));
 		},
@@ -685,26 +686,29 @@ const canSetUpWork = computed(
 // The secondary actions collapse into a single ⋯ overflow menu (was a flat row of buttons).
 const mobileMenuOpen = ref(false);
 
-// A bid raised from this estimate, still waiting to become a project. When present, creating the
-// project is the suggested next step (primary action) and its contract value + payment schedule
-// come across — see create_project_from_boq.
-const wonOffer = ref(null);
+// The bids behind this estimate: the one won for it (creating the project is then the suggested
+// next step, with its price and payment terms), those not decided yet, and the project a won bid
+// already made (the estimate joins that one).
+const projectOptions = ref({});
 watch(
 	() => [boq.value?.id, boq.value?.status, hasProject.value],
 	async () => {
-		wonOffer.value = null;
+		projectOptions.value = {};
 		if (boq.value?.status === "Approved" && !hasProject.value) {
 			try {
-				wonOffer.value = await boqApi.boqWonOffer(boq.value.id);
+				projectOptions.value = await boqApi.boqProjectOptions(boq.value.id);
 			} catch {
-				wonOffer.value = null;
+				projectOptions.value = {};
 			}
 		}
 	},
 	{ immediate: true }
 );
 // Create project leads over create bid once a bid exists (the bid was the point; now bank it).
-const projectIsPrimary = computed(() => canCreateProjectHere.value && !!wonOffer.value);
+const offerProject = computed(() => (canEdit("boq") && projectOptions.value.made) || null);
+const projectIsPrimary = computed(
+	() => (canCreateProjectHere.value && !!projectOptions.value.won) || !!offerProject.value
+);
 
 // Primary action dispatcher — Submit when Draft, Approve when Submitted, Create bid when it's an
 // approved estimate.
@@ -725,6 +729,8 @@ const primaryLabel = computed(() =>
 		? __("Submit for approval")
 		: canApproveHere.value
 		? __("Approve")
+		: offerProject.value
+		? __("Add to project")
 		: projectIsPrimary.value
 		? __("Create project")
 		: canRaiseBid.value
@@ -734,7 +740,7 @@ const primaryLabel = computed(() =>
 function primaryAction() {
 	if (canSubmitForApproval.value) submit();
 	else if (canApproveHere.value) approve();
-	else if (projectIsPrimary.value) openProjectModal("create");
+	else if (projectIsPrimary.value) openProjectModal(offerProject.value ? "join" : "create");
 	else if (canRaiseBid.value) openBidModal();
 }
 
@@ -943,13 +949,14 @@ const breadcrumbs = computed(() => {
 				v-if="projectModal"
 				:mode="projectModal"
 				:boq="boq"
-				:won-offer="wonOffer"
+				:options="projectOptions"
 				@close="projectModal = null"
 				@reload="reloadTree"
 			/>
 			<BoqImportTemplateModal
 				v-if="importModal"
 				:boq-id="boq.id"
+				:project-category="project?.category || ''"
 				@close="importModal = false"
 				@imported="reloadTree"
 			/>

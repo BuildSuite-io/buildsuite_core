@@ -27,6 +27,7 @@ import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import CustomerCreateModal from "@/components/CustomerCreateModal.vue";
 import { currencySymbol } from "@/utils/format";
+import { billingMethod, billingMethods } from "@/utils/projectBilling";
 
 const router = useRouter();
 const route = useRoute();
@@ -69,7 +70,7 @@ const parentResource = parentId
 					name: r?.project_name || r?.name || "",
 					company: r?.company || "",
 				})),
-	  })
+		})
 	: null;
 const fetchedParent = computed(() => firstResourceRow(parentResource));
 
@@ -88,6 +89,8 @@ const form = reactive({
 	startDate: new Date().toISOString().slice(0, 10),
 	endDate: "",
 	budget: "",
+	// Blank: chosen later on the Billing tab.
+	billingMethod: "",
 	pm: "",
 	location: "",
 	description: "",
@@ -147,7 +150,7 @@ async function loadDefaultCompany() {
 			(p) => {
 				if (p?.company) form.company = p.company;
 			},
-			{ immediate: true }
+			{ immediate: true },
 		);
 		return;
 	}
@@ -194,7 +197,7 @@ async function loadTemplateForCategory(category) {
 			{
 				credentials: "include",
 				headers: { "X-Frappe-CSRF-Token": window.csrf_token || "" },
-			}
+			},
 		);
 		const data = await res.json();
 		const summary = data?.message || null;
@@ -203,7 +206,7 @@ async function loadTemplateForCategory(category) {
 		console.warn(
 			"[NewProjectView] Failed to load template summary for category",
 			category,
-			err
+			err,
 		);
 	} finally {
 		templateLoading.value = false;
@@ -212,7 +215,7 @@ async function loadTemplateForCategory(category) {
 
 watch(
 	() => form.type,
-	(category) => loadTemplateForCategory(category)
+	(category) => loadTemplateForCategory(category),
 );
 
 function validate() {
@@ -234,11 +237,11 @@ async function save() {
 			form.endDate,
 			b.start,
 			b.end,
-			"parent project"
+			"parent project",
 		);
 		if (boundsErr) {
 			setErrors(
-				boundsErr.startsWith("Start") ? { startDate: boundsErr } : { endDate: boundsErr }
+				boundsErr.startsWith("Start") ? { startDate: boundsErr } : { endDate: boundsErr },
 			);
 			return;
 		}
@@ -267,6 +270,7 @@ async function save() {
 			// Only meaningful in Name Series mode; the backend autoname uses it.
 			naming_series: namingMode.value === "Name Series" ? form.namingSeries || null : null,
 			estimated_costing: Number(form.budget),
+			custom_billing_method: form.billingMethod || null,
 			project_manager: form.pm || null,
 			notes: form.description,
 			custom_seed_default_stages: form.seedDefaultStages ? 1 : 0,
@@ -292,7 +296,7 @@ function cancel() {
 const subtitle = computed(() =>
 	parentProject.value
 		? __("Subproject under {0}", [parentProject.value.name])
-		: __("Top-level project")
+		: __("Top-level project"),
 );
 
 const breadcrumbs = computed(() => {
@@ -350,7 +354,7 @@ const breadcrumbs = computed(() => {
 						:error="errors.code"
 						:hint="
 							__(
-								'Optional. If given, it becomes the project\'s record ID; otherwise the naming series is used.'
+								'Optional. If given, it becomes the project\'s record ID; otherwise the naming series is used.',
 							)
 						"
 					>
@@ -547,10 +551,10 @@ const breadcrumbs = computed(() => {
 							parentProject
 								? __('Inherited from the parent project — locked.')
 								: errors.company
-								? ''
-								: __(
-										'Defaults to your default company. This is locked after the project is created.'
-								  )
+									? ''
+									: __(
+											'Defaults to your default company. This is locked after the project is created.',
+										)
 						"
 					>
 						<DeskLinkPicker
@@ -584,7 +588,7 @@ const breadcrumbs = computed(() => {
 						:label="__('Subprojects')"
 						:hint="
 							__(
-								'Turn on to break this project into subprojects (e.g. Block A / Block B / Tower 1).'
+								'Turn on to break this project into subprojects (e.g. Block A / Block B / Tower 1).',
 							)
 						"
 					>
@@ -627,6 +631,21 @@ const breadcrumbs = computed(() => {
 							<option value="Low">{{ __("Low") }}</option>
 							<option value="Medium">{{ __("Medium") }}</option>
 							<option value="High">{{ __("High") }}</option>
+						</DeskSelect>
+					</DeskField>
+					<DeskField
+						name="billing_method"
+						:label="__('How it is billed')"
+						:hint="
+							billingMethod(form.billingMethod)?.sub ||
+							__('Can be chosen later on the Billing tab.')
+						"
+					>
+						<DeskSelect v-model="form.billingMethod">
+							<option value="">{{ __("Decide later") }}</option>
+							<option v-for="m in billingMethods()" :key="m.key" :value="m.key">
+								{{ m.label }}
+							</option>
 						</DeskSelect>
 					</DeskField>
 				</DeskSection>

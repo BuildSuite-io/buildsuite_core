@@ -5,6 +5,7 @@ import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
 import DocTypeListView from "@/components/doctype/DocTypeListView.vue";
 import { usePermissions } from "@/composables/usePermissions";
+import { MEASURE_FIELDS, templateMeasureLabel } from "@/utils/estimateTemplate";
 import { __ } from "@/utils/translate";
 
 const router = useRouter();
@@ -25,6 +26,7 @@ const FIELDS = [
 	"template_code",
 	"template_name",
 	"project_category",
+	...MEASURE_FIELDS,
 	"enabled",
 	"row_count",
 	"estimated_total",
@@ -35,6 +37,7 @@ const columns = [
 	{ key: "template_code", label: __("Code") },
 	{ key: "template_name", label: __("Name") },
 	{ key: "project_category", label: __("Project Category") },
+	{ key: "measure_by", label: __("Measured"), fields: MEASURE_FIELDS },
 	{ key: "row_count", label: __("Rows"), align: "right" },
 	{ key: "estimated_total", label: __("Estimated"), align: "right" },
 	{ key: "modified", label: __("Updated") },
@@ -84,6 +87,11 @@ const columns = [
 					>{{ row.project_category }}</span
 				>
 				<span v-else class="text-ink-300">{{ __("Any") }}</span>
+			</template>
+			<template #cell-measure_by="{ row }">
+				<span class="text-xs text-ink-700 whitespace-nowrap">{{
+					templateMeasureLabel(row)
+				}}</span>
 			</template>
 			<template #cell-row_count="{ row }">
 				<span class="text-xs text-ink-700 tabular-nums">{{ row.row_count || 0 }}</span>

@@ -97,6 +97,11 @@ export const DOCTYPE_META = {
 		icon: "users-2",
 		to: (n) => `/field-attendance/${n}`,
 	},
+	"Client Bill": {
+		label: "Client claim",
+		icon: "clipboard-list",
+		to: (n) => `/client-bills/${n}`,
+	},
 	"Sales Invoice": {
 		label: "Invoice",
 		icon: "file-text",
@@ -368,6 +373,21 @@ const PLACES = [
 		to: "/project-finance/invoices",
 		cap: "salesInvoice",
 		words: ["invoice", "invoices", "client bill", "sales invoice"],
+	},
+	{
+		label: "Client claims",
+		icon: "clipboard-list",
+		to: "/client-bills",
+		cap: "clientBill",
+		words: [
+			"client claim",
+			"client claims",
+			"progress claim",
+			"ra bill",
+			"running bill",
+			"payment application",
+			"interim payment certificate",
+		],
 	},
 	{
 		label: "Bills",

@@ -247,6 +247,10 @@ def get_progress_report(
 			"mean_progress",
 		],
 	)
+	# The report reads in the order the work was planned; a stage with no dates goes last.
+	stage_rows.sort(
+		key=lambda s: (str(s.planned_start or "9999"), str(s.planned_end or "9999"), s.stage_name or s.name)
+	)
 	stages = []
 	for s in stage_rows:
 		touches = (

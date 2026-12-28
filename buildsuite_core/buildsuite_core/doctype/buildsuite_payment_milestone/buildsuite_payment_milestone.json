@@ -8,9 +8,13 @@
   "payment_milestone",
   "payable",
   "stage",
+  "stage_planning",
   "days_after_project_start",
+  "due_date",
   "percentage",
-  "client_sign_off"
+  "client_sign_off",
+  "signed_off_on",
+  "signed_off_by"
  ],
  "fields": [
   {
@@ -46,22 +50,54 @@
    "fieldname": "stage",
    "fieldtype": "Data",
    "label": "Stage",
-   "mandatory_depends_on": "eval:doc.payable=='Stage completes'"
+   "mandatory_depends_on": "eval:doc.payable=='Stage completes' && !doc.stage_planning"
   },
   {
    "depends_on": "eval:doc.payable=='On a date'",
    "fieldname": "days_after_project_start",
    "fieldtype": "Int",
    "label": "Days after project start",
-   "mandatory_depends_on": "eval:doc.payable=='On a date'",
+   "mandatory_depends_on": "eval:doc.payable=='On a date' && !doc.due_date",
    "non_negative": 1
+  },
+  {
+   "depends_on": "eval:doc.payable=='Stage completes' && doc.parenttype=='Project'",
+   "description": "On a project: the stage it waits for. Empty uses the project's stage of the name above.",
+   "fieldname": "stage_planning",
+   "fieldtype": "Link",
+   "label": "Project Stage",
+   "options": "Stage Planning"
+  },
+  {
+   "depends_on": "eval:doc.payable=='On a date' && doc.parenttype=='Project'",
+   "description": "On a project: the day itself, instead of a number of days after the start.",
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "Due Date"
+  },
+  {
+   "depends_on": "eval:doc.client_sign_off && doc.parenttype=='Project'",
+   "fieldname": "signed_off_on",
+   "fieldtype": "Date",
+   "label": "Signed Off On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.client_sign_off && doc.parenttype=='Project'",
+   "fieldname": "signed_off_by",
+   "fieldtype": "Link",
+   "label": "Signed Off By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-10-21 19:59:07.674376",
+ "modified": "2026-12-28 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Payment Milestone",

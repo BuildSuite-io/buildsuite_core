@@ -49,6 +49,21 @@ class TestProgressReport(BuildSuiteTestCase):
 		self.assertEqual(rep["period"], "weekly")
 		self.assertEqual(rep["audience"], "client")
 
+	def test_stages_read_in_planned_order(self):
+		p = self._make_project(company=self.company)
+		for name, start, end in (("Finishes", -1, 6), ("Structure", -6, -2), ("Services", -3, 2)):
+			frappe.get_doc(
+				{
+					"doctype": "Stage Planning",
+					"stage_name": name,
+					"project": p.name,
+					"planned_start": add_days(nowdate(), start),
+					"planned_end": add_days(nowdate(), end),
+				}
+			).insert(ignore_permissions=True)
+		stages = pr.get_progress_report(p.name, period="weekly")["stages"]
+		self.assertEqual([s["name"] for s in stages], ["Structure", "Services", "Finishes"])
+
 	def test_missing_project_throws(self):
 		self.assertRaises(frappe.ValidationError, pr.get_progress_report, project="NOPE-DOES-NOT-EXIST")
 

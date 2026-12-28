@@ -11,7 +11,15 @@ import { useDoctypeMeta } from "@/composables/useDoctypeMeta";
 import { useDocTypeList } from "@/composables/useDocTypeList";
 import { showToast } from "@/utils/appToast";
 import { createDataAdapter } from "@/data/adapters";
-import { fmtINR, fmtDate } from "@/utils/format";
+import { fmtINR, fmtDate, fmtNumber } from "@/utils/format";
+import {
+	MEASURE_FIELDS,
+	measurePayload,
+	templateMeasure,
+	templateMeasureIssue,
+	templateMeasureLabel,
+} from "@/utils/estimateTemplate";
+import TemplateMeasureFields from "@/components/estimation/TemplateMeasureFields.vue";
 import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskSection from "@/components/desk/DeskSection.vue";
@@ -22,9 +30,6 @@ import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
 import { usePageTitle } from "@/composables/usePageTitle";
-
-// 7 columns — no Group column on item rows (the group is structural).
-const GRID_COLS = "minmax(200px, 1.4fr) 60px 120px 110px 130px 150px 44px";
 
 const props = defineProps({ id: String });
 const router = useRouter();
@@ -65,6 +70,18 @@ const rateMap = computed(() =>
 
 const { selectOptions } = useDoctypeMeta("Estimate Template Row");
 const costHeadOptions = computed(() => selectOptions("cost_head"));
+
+// How it is measured. With a size, every row says whether it grows with it.
+const measure = computed(() => templateMeasure(doc.value));
+// 7 columns, 8 with a size — no Group column on item rows (the group is structural).
+const GRID_COLS = computed(() =>
+	measure.value.sized
+		? "minmax(200px, 1.4fr) 60px 120px 110px 130px 150px 110px 44px"
+		: "minmax(200px, 1.4fr) 60px 120px 110px 130px 150px 44px"
+);
+const lastCols = computed(() =>
+	measure.value.sized ? "grid-column: 7 / span 2" : "grid-column: 7 / span 1"
+);
 
 const breadcrumbs = computed(() => [
 	{ label: "BuildSuite Core", to: "/" },
@@ -182,11 +199,21 @@ const cards = computed(() => {
 	if (!d) return [];
 	return [
 		{ label: __("Project Category"), value: d.project_category || __("Any") },
+		{ label: __("Measured"), value: templateMeasureLabel(d) },
 		{ label: __("Rows"), value: rawRows.value.length, cls: "tabular-nums" },
 		{
-			label: __("Estimated total"),
+			label:
+				measure.value.by === "Unit"
+					? __("Cost of one {0}", [__(measure.value.unit).toLowerCase()])
+					: __("Estimated total"),
 			value: fmtINR(estimatedTotal.value),
 			cls: "tabular-nums font-semibold",
+			note: measure.value.sized
+				? __("{0} per {1}", [
+						fmtINR(estimatedTotal.value / measure.value.size),
+						__(measure.value.uom),
+				  ])
+				: "",
 		},
 		{ label: __("Updated"), value: fmtDate(d.modified), cls: "text-xs" },
 	];
@@ -202,6 +229,7 @@ function currentRows() {
 		resource: r.resource || null,
 		group_name: r.group_name || "",
 		placeholder_qty: r.placeholder_qty || 0,
+		scales: r.scales,
 		cost_head: r.cost_head || "",
 		description: r.description || "",
 	}));
@@ -238,6 +266,7 @@ function snapshot() {
 		projectType: d.project_category || "",
 		enabled: !!d.enabled,
 		description: d.description || "",
+		...Object.fromEntries(MEASURE_FIELDS.map((f) => [f, d[f] || ""])),
 	};
 }
 watch(
@@ -260,6 +289,8 @@ function cancelEdit() {
 async function saveEdit() {
 	const e = {};
 	if (!form.value.templateName?.trim()) e.templateName = __("Name is required");
+	const measureIssue = templateMeasureIssue(form.value);
+	if (measureIssue) e.measure = measureIssue;
 	setErrors(e);
 	if (Object.keys(e).length) return;
 
@@ -270,6 +301,7 @@ async function saveEdit() {
 			project_category: form.value.projectType || null,
 			enabled: form.value.enabled ? 1 : 0,
 			description: form.value.description,
+			...measurePayload(form.value),
 		});
 		resource?.reload?.();
 		editing.value = false;
@@ -383,6 +415,7 @@ const blankRow = () => ({
 	source: "",
 	group_name: "",
 	placeholder_qty: 1,
+	scales: 1,
 	cost_head: "",
 	description: "",
 });
@@ -419,6 +452,7 @@ async function saveAddRow() {
 				...sourceToFields(newRow.source),
 				group_name: newRow.group_name,
 				placeholder_qty: Number(newRow.placeholder_qty) || 0,
+				scales: newRow.scales,
 				cost_head: newRow.cost_head,
 				description: newRow.description,
 			},
@@ -477,7 +511,7 @@ async function removeRow(name) {
 			</button>
 		</template>
 
-		<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
+		<div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
 			<div
 				v-for="c in cards"
 				:key="c.label"
@@ -488,6 +522,7 @@ async function removeRow(name) {
 					{{ c.label }}
 				</div>
 				<div class="text-sm text-ink-900 mt-0.5" :class="c.cls">{{ c.value }}</div>
+				<div v-if="c.note" class="text-[11px] text-ink-500 tabular-nums">{{ c.note }}</div>
 			</div>
 		</div>
 
@@ -512,6 +547,14 @@ async function removeRow(name) {
 							"Groups are created first; items are mapped under them — same structure as a BOQ. Assembly-driven rows auto-explode into snapshot sub-items when imported."
 						)
 					}}
+					<template v-if="measure.sized">
+						{{
+							__(
+								"Quantities are for {0} {1}. Mark a line Fixed when it stays the same at any size, such as the main door.",
+								[fmtNumber(measure.size), __(measure.uom)]
+							)
+						}}
+					</template>
 				</div>
 				<button
 					v-if="!addingGroup && canEdit('estimateTemplate')"
@@ -560,7 +603,7 @@ async function removeRow(name) {
 				class="border border-ink-200 overflow-x-auto"
 				style="border-radius: 8px"
 			>
-				<div style="min-width: 820px">
+				<div :style="{ minWidth: measure.sized ? '930px' : '820px' }">
 					<div
 						class="grid bg-gradient-to-r from-brand-50 to-white border-b border-ink-200 text-[10px] uppercase tracking-wider text-ink-500 font-medium"
 						:style="{ gridTemplateColumns: GRID_COLS }"
@@ -571,6 +614,7 @@ async function removeRow(name) {
 						<div class="px-2 py-1.5 text-end">{{ __("Rate") }}</div>
 						<div class="px-2 py-1.5 text-end">{{ __("Amount") }}</div>
 						<div class="px-2 py-1.5">{{ __("Cost head") }}</div>
+						<div v-if="measure.sized" class="px-2 py-1.5">{{ __("With size") }}</div>
 						<div class="px-2 py-1.5"></div>
 					</div>
 
@@ -639,7 +683,7 @@ async function removeRow(name) {
 							</div>
 							<div
 								class="px-2 py-2 flex items-center justify-end gap-2"
-								style="grid-column: 7 / span 1"
+								:style="lastCols"
 							>
 								<template v-if="group.real && editingGroupKey !== group.key">
 									<button
@@ -761,6 +805,19 @@ async function removeRow(name) {
 										</option>
 									</DeskSelect>
 								</div>
+								<div v-if="measure.sized" class="px-2 py-1">
+									<DeskSelect
+										:model-value="row.scales ? 1 : 0"
+										:disabled="savingRows || !canEdit('estimateTemplate')"
+										:data-test="`row-scales-${row.idx}`"
+										@update:model-value="
+											(v) => patchRowByName(row.name, 'scales', Number(v))
+										"
+									>
+										<option :value="1">{{ __("Scales") }}</option>
+										<option :value="0">{{ __("Fixed") }}</option>
+									</DeskSelect>
+								</div>
 								<div class="px-2 py-1 text-end">
 									<button
 										v-if="canEdit('estimateTemplate')"
@@ -831,6 +888,17 @@ async function removeRow(name) {
 											</option>
 										</DeskSelect>
 									</div>
+									<div v-if="measure.sized" class="px-2 py-2">
+										<DeskSelect
+											:model-value="newRow.scales"
+											@update:model-value="
+												(v) => (newRow.scales = Number(v))
+											"
+										>
+											<option :value="1">{{ __("Scales") }}</option>
+											<option :value="0">{{ __("Fixed") }}</option>
+										</DeskSelect>
+									</div>
 									<div></div>
 								</div>
 								<div
@@ -892,7 +960,7 @@ async function removeRow(name) {
 						>
 							{{ fmtINR(estimatedTotal) }}
 						</div>
-						<div style="grid-column: 7 / span 1"></div>
+						<div :style="lastCols"></div>
 					</div>
 				</div>
 			</div>
@@ -984,6 +1052,9 @@ async function removeRow(name) {
 							<DeskField :label="__('Description')">
 								<DeskTextarea v-model="form.description" :rows="3" />
 							</DeskField>
+						</DeskSection>
+						<DeskSection id="measure" :title="__('Measure')" :cols="1">
+							<TemplateMeasureFields v-model="form" :error="errors.measure" />
 						</DeskSection>
 					</div>
 

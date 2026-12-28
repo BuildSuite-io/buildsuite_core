@@ -8,6 +8,8 @@ import { useExtensionFields } from "@/sdk/useExtensionFields";
 import { useFormErrors } from "@/composables/useFormErrors";
 import { usePermissions } from "@/composables/usePermissions";
 import { createDataAdapter } from "@/data/adapters";
+import { measurePayload, templateMeasureIssue } from "@/utils/estimateTemplate";
+import TemplateMeasureFields from "@/components/estimation/TemplateMeasureFields.vue";
 import { __ } from "@/utils/translate";
 import DeskPage from "@/components/desk/DeskPage.vue";
 import DeskForm from "@/components/desk/DeskForm.vue";
@@ -22,7 +24,16 @@ const router = useRouter();
 const adapter = createDataAdapter();
 const { canCreate } = usePermissions();
 
-const form = reactive({ templateCode: "", templateName: "", projectType: "", description: "" });
+const form = reactive({
+	templateCode: "",
+	templateName: "",
+	projectType: "",
+	description: "",
+	measure_by: "Fixed",
+	repeat_unit: "",
+	base_size: "",
+	size_uom: "",
+});
 const ext = useExtensionFields("Estimate Template", form);
 ext.defaults();
 const { errors, applyServerErrors, setErrors } = useFormErrors({
@@ -35,6 +46,8 @@ function validate() {
 	const e = {};
 	if (!form.templateCode.trim()) e.templateCode = __("Code is required");
 	if (!form.templateName.trim()) e.templateName = __("Name is required");
+	const measure = templateMeasureIssue(form);
+	if (measure) e.measure = measure;
 	setErrors(e);
 	return Object.keys(e).length === 0;
 }
@@ -52,6 +65,7 @@ async function onSave() {
 			template_name: form.templateName.trim(),
 			project_category: form.projectType || null,
 			description: form.description,
+			...measurePayload(form),
 			...ext.payload(), // an installed app's Custom Fields
 		};
 		await ext.beforeSave(payload, form);
@@ -131,6 +145,13 @@ const breadcrumbs = [
 				<DeskField name="description" :label="__('Description')">
 					<DeskTextarea v-model="form.description" :rows="3" />
 				</DeskField>
+			</DeskSection>
+			<DeskSection id="template-measure" :title="__('Measure')" :cols="1">
+				<TemplateMeasureFields
+					:model-value="form"
+					:error="errors.measure"
+					@update:model-value="(v) => Object.assign(form, v)"
+				/>
 			</DeskSection>
 			<ExtensionSlot :name="ext.slot('bottom')" :context="ext.context" />
 		</DeskForm>
