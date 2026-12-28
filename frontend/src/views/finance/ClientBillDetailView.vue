@@ -51,13 +51,13 @@ watch(
 			loadError.value = err.message;
 		}
 	},
-	{ immediate: true }
+	{ immediate: true },
 );
 const bill = computed(() => claim.value?.doc);
 const can = computed(() => claim.value?.can || {});
 const certified = computed(() => bill.value?.status === "Certified");
 const title = computed(() =>
-	claim.value ? `${__(claim.value.label)} ${bill.value.claim_no}` : ""
+	claim.value ? `${__(claim.value.label)} ${bill.value.claim_no}` : "",
 );
 usePageTitle(title);
 
@@ -92,7 +92,7 @@ const offers = computed(() => [
 	...new Map(
 		bill.value.lines
 			.filter((l) => l.price_source === "Offer")
-			.map((l) => [l.offer, { name: l.offer, isQuotation: l.offer_type === "Quotation" }])
+			.map((l) => [l.offer, { name: l.offer, isQuotation: l.offer_type === "Quotation" }]),
 	).values(),
 ]);
 const sheetOf = (l) => bill.value.measurements.filter((m) => m.code === l.code);
@@ -123,7 +123,7 @@ async function submit() {
 	const ok = await confirmDialog({
 		title: __("Submit to the client?"),
 		message: __(
-			"The quantities are locked. You can withdraw it until the client's certificate is recorded."
+			"The quantities are locked. You can withdraw it until the client's certificate is recorded.",
 		),
 		confirmLabel: __("Submit"),
 	});
@@ -133,7 +133,7 @@ async function reopen() {
 	const ok = await confirmDialog({
 		title: __("Undo the certificate?"),
 		message: __(
-			"The certified quantities and reasons are cleared, and the claim goes back to Submitted."
+			"The certified quantities and reasons are cleared, and the claim goes back to Submitted.",
 		),
 		confirmLabel: __("Undo certificate"),
 		destructive: true,
@@ -184,6 +184,17 @@ const cards = computed(() => {
 			value: certified.value ? fmtINR(b.certified_gross) : "—",
 			note: cut > 0.005 ? __("{0} less than claimed", [fmtINR(cut)]) : "",
 		},
+		...(b.stage_share_percent
+			? [
+					{
+						label: __("Payment stages {0}%", [fmtNumber(b.stage_share_percent)]),
+						value: `− ${fmtINR(
+							certified.value ? b.certified_stage_deduction : b.stage_deduction,
+						)}`,
+						note: __("billed separately"),
+					},
+				]
+			: []),
 		{
 			label: __("Retention {0}%", [fmtNumber(b.retention_percent)]),
 			value: `− ${fmtINR(certified.value ? b.certified_retention : b.retention_amount)}`,
@@ -290,7 +301,10 @@ const plainBtn =
 			{{ error }}
 		</p>
 
-		<div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+		<div
+			class="grid grid-cols-2 gap-2 mb-3"
+			:class="cards.length > 4 ? 'md:grid-cols-5' : 'md:grid-cols-4'"
+		>
 			<div
 				v-for="c in cards"
 				:key="c.label"
@@ -363,7 +377,7 @@ const plainBtn =
 								? __("{0} to {1}", [
 										fmtDate(bill.period_from),
 										fmtDate(bill.period_to),
-								  ])
+									])
 								: __("Up to {0}", [fmtDate(bill.period_to)])
 						}}
 					</div>
@@ -417,7 +431,7 @@ const plainBtn =
 				</label>
 				<span class="text-ink-500">{{
 					__(
-						"Added to the estimate rate. Type a margin on a line to price it differently. The client does not see it."
+						"Added to the estimate rate. Type a margin on a line to price it differently. The client does not see it.",
 					)
 				}}</span>
 			</template>
@@ -465,7 +479,7 @@ const plainBtn =
 							<div v-if="isOver(l)" class="text-[10px] text-danger-700">
 								{{
 									__(
-										"Over the contract quantity. Get the extra approved as a scope change."
+										"Over the contract quantity. Get the extra approved as a scope change.",
 									)
 								}}
 							</div>
@@ -607,7 +621,7 @@ const plainBtn =
 						<td colspan="11" class="px-3 py-8 text-center text-ink-500">
 							{{
 								__(
-									"No progress is recorded on the estimate's lines yet. Add the lines you want to claim."
+									"No progress is recorded on the estimate's lines yet. Add the lines you want to claim.",
 								)
 							}}
 						</td>

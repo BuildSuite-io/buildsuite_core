@@ -11,7 +11,11 @@ import { getProjectClaims } from "@/data/clientBillApi";
 import { fmtDate, fmtINR } from "@/utils/format";
 import { __ } from "@/utils/translate";
 
-const props = defineProps({ projectId: { type: String, required: true } });
+const props = defineProps({
+	projectId: { type: String, required: true },
+	// false: claims from before, or a sub-project's; none is raised here.
+	billedByClaims: { type: Boolean, default: true },
+});
 const router = useRouter();
 
 const data = ref(null);
@@ -28,7 +32,7 @@ watch(
 			error.value = err.message;
 		}
 	},
-	{ immediate: true }
+	{ immediate: true },
 );
 const claims = computed(() => data.value?.claims || []);
 const severalProjects = computed(() => claims.value.some((c) => c.project !== props.projectId));
@@ -65,7 +69,10 @@ const cards = computed(() => {
 	<section data-test="project-claims">
 		<div class="flex flex-wrap items-center justify-between gap-2 mb-2">
 			<h3 class="text-sm font-semibold text-ink-900">{{ __("Claims to the client") }}</h3>
-			<div v-if="data?.can_create" class="flex flex-wrap items-center gap-2">
+			<div
+				v-if="billedByClaims && data?.can_create"
+				class="flex flex-wrap items-center gap-2"
+			>
 				<span v-if="data.blocker" class="text-[11px] text-ink-500">{{
 					data.blocker
 				}}</span>

@@ -114,8 +114,11 @@ reads Material Issues, to reconcile them against the BOQ cost codes.
 A claim to the client (`clientBill`) is what the client owes us, so the Director, PM, QS and the
 admins raise and certify it, the Accountant reads it (and invoices it, through `salesInvoice`), and
 nobody else sees it. The project page's Billing tab shows for the same people
-(`canRead("clientBill")`); its payment terms are changed by the Director and the admins only. The
-project dashboard (`/projects/:id/dashboard`) carries purchase values and is for `store.isLeadership`.
+(`canRead("clientBill")`). What each of them may do there comes with the tab
+(`api.project_billing.get_project_billing` → `can`): `change_method` (how the project is billed) for
+whoever raises claims and may edit the project, so the Director, the PM and the admins;
+`change_terms` (contract value, payment stages, client sign-off) for the Director and the admins;
+`invoice` (a payment stage that is ready to bill) for whoever raises invoices. The project dashboard (`/projects/:id/dashboard`) carries purchase values and is for `store.isLeadership`.
 
 ### Director: read only on quotations and schedule snapshots
 

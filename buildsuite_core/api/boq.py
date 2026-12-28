@@ -21,6 +21,7 @@ from buildsuite_core.permissions.setup import BOQ_APPROVE_ROLES
 from buildsuite_core.sdk.hooks import call_hooks, chain_hooks
 from buildsuite_core.utils.estimate_template import item_code_allocator, next_group_code, plan_import
 from buildsuite_core.utils.progress_measure import measure_from_boq_line
+from buildsuite_core.utils.project_billing import method_for
 from buildsuite_core.utils.won_offer import (
 	customer_of,
 	kind_label,
@@ -576,11 +577,13 @@ def create_project_from_boq(
 	group_ids: str | list | None = None,
 	with_payment_terms: bool | int = True,
 	with_quantities: bool | int = True,
+	billing_method: str | None = None,
 ):
 	"""Create a Project from an Approved, project-less BOQ, mapping its groups to Work Packages and
 	(unless ``work`` is ``'packages'`` / ``'none'``) its items to Tasks. Relinks the whole revision
 	lineage to the new project. A bid won for it gives the contract value and, with
-	``with_payment_terms``, its payment terms. Returns ``{project, project_name, work}``."""
+	``with_payment_terms``, its payment terms. ``billing_method`` left out follows those terms.
+	Returns ``{project, project_name, work}``."""
 	src = frappe.get_doc("BOQ", boq)
 	require_boq_write(src)
 	if src.status != "Approved":
@@ -633,6 +636,9 @@ def create_project_from_boq(
 		if not proj.project_category:
 			proj.project_category = offer.get("project_category")
 		put_offer_on_project(proj, offer, with_terms=cint(with_payment_terms))
+	proj.custom_billing_method = billing_method or method_for(
+		offer.get("payment_milestones") if offer else None
+	)
 	proj.insert(ignore_permissions=True)
 
 	# Link the won bid to the project it produced.

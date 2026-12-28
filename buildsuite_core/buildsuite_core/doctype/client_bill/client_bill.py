@@ -8,6 +8,7 @@ from frappe.utils import getdate
 
 from buildsuite_core.utils import client_claim
 from buildsuite_core.utils.project import anchor_company_to_project
+from buildsuite_core.utils.project_billing import claim_stage_share
 
 
 class ClientBill(Document):
@@ -42,6 +43,7 @@ class ClientBill(Document):
 		self.margin_percent = client_claim.clean_margin(self.margin_percent)
 		self.customer = frappe.db.get_value("Project", self.project, "customer")
 		self.customer_name = frappe.db.get_value("Customer", self.customer, "customer_name")
+		self.stage_share_percent = claim_stage_share(self.project)
 		client_claim.refresh_lines(self)
 
 	def on_trash(self):

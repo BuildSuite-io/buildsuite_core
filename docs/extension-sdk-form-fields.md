@@ -144,6 +144,7 @@ camelCase key in their model (`templateCode`); the name here is its snake_case f
 | `end_date` | Expected end date |  | NewProjectView |
 | `budget` | Project budget |  | NewProjectView |
 | `priority` | Priority |  | NewProjectView |
+| `billing_method` | How it is billed |  | NewProjectView |
 | `pm` | Project Manager |  | NewProjectView |
 | `status` | Initial status |  | NewProjectView |
 | `name` | Project name | yes | ProjectEditModal |

@@ -5,6 +5,7 @@ import { computed, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import ChoiceCards from "@/components/desk/ChoiceCards.vue";
 import DeskLink from "@/components/desk/DeskLink.vue";
+import BillingMethodChoice from "@/components/project-setup/BillingMethodChoice.vue";
 import PaymentTermsChoice from "@/components/project-setup/PaymentTermsChoice.vue";
 import ProjectFields from "@/components/project-setup/ProjectFields.vue";
 import WorkFromEstimate from "@/components/project-setup/WorkFromEstimate.vue";
@@ -41,7 +42,7 @@ watch(
 			plan.value = null; // no banner; the page itself says what went wrong
 		}
 	},
-	{ immediate: true }
+	{ immediate: true },
 );
 const mode = computed(() => plan.value?.mode);
 const estimate = computed(() => plan.value?.estimate || null);
@@ -61,6 +62,7 @@ function openWindow() {
 		endDate: "",
 		pm: "",
 		withTerms: true,
+		billingMethod: "",
 		withEstimate: !!estimate.value,
 		work: "tasks",
 		groupIds: groups.value.map((g) => g.name),
@@ -70,10 +72,10 @@ function openWindow() {
 	open.value = true;
 }
 const setsUpWork = computed(
-	() => mode.value === "create" && form.value.withEstimate && !!estimate.value?.approved
+	() => mode.value === "create" && form.value.withEstimate && !!estimate.value?.approved,
 );
 const adds = computed(() =>
-	setsUpWork.value ? workToAddLabel(workToAdd(groups.value, form.value)) : ""
+	setsUpWork.value ? workToAddLabel(workToAdd(groups.value, form.value)) : "",
 );
 
 async function confirm() {
@@ -103,6 +105,7 @@ async function confirm() {
 			end_date: f.endDate,
 			pm: f.pm,
 			with_payment_terms: f.withTerms ? 1 : 0,
+			billing_method: f.billingMethod,
 			with_estimate: f.withEstimate ? 1 : 0,
 			work: setsUpWork.value ? f.work : "none",
 			group_ids: setsUpWork.value && f.work !== "none" ? f.groupIds : null,
@@ -175,8 +178,8 @@ async function confirm() {
 							mode === "link"
 								? __("Link to {0}", [plan.project_name])
 								: isTender
-								? __("Create project from this tender")
-								: __("Create project from this quotation")
+									? __("Create project from this tender")
+									: __("Create project from this quotation")
 						}}
 					</h2>
 					<button
@@ -199,6 +202,12 @@ async function confirm() {
 					</div>
 					<ProjectFields v-if="mode === 'create'" v-model="form" />
 					<PaymentTermsChoice v-model="form.withTerms" :milestones="plan.milestones" />
+					<BillingMethodChoice
+						v-if="mode === 'create'"
+						v-model="form.billingMethod"
+						:milestones="plan.milestones"
+						:transferred="form.withTerms"
+					/>
 					<template v-if="mode === 'create' && estimate">
 						<ChoiceCards
 							v-model="form.withEstimate"
@@ -208,7 +217,7 @@ async function confirm() {
 									key: true,
 									label: __('Yes, bring it in'),
 									sub: __(
-										'It becomes the project\'s BOQ, and its planned cost the budget.'
+										'It becomes the project\'s BOQ, and its planned cost the budget.',
 									),
 								},
 								{
@@ -222,7 +231,7 @@ async function confirm() {
 						<p v-else-if="form.withEstimate" class="text-xs text-ink-600">
 							{{
 								__(
-									"The estimate is not approved yet. It joins the project now; set up its work from its page once it is approved."
+									"The estimate is not approved yet. It joins the project now; set up its work from its page once it is approved.",
 								)
 							}}
 						</p>
@@ -253,8 +262,8 @@ async function confirm() {
 								saving
 									? __("Working…")
 									: mode === "link"
-									? __("Link")
-									: __("Create project")
+										? __("Link")
+										: __("Create project")
 							}}
 						</button>
 					</span>

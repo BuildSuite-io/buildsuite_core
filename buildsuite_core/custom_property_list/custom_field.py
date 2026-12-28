@@ -164,7 +164,7 @@ CUSTOM_FIELD = {
 			"fieldname": "payment_milestones_section",
 			"fieldtype": "Section Break",
 			"label": "Payment Milestones",
-			"insert_after": "custom_contract_document",
+			"insert_after": "custom_billing_method",
 			"module": "BuildSuite Core",
 		},
 		{
@@ -181,6 +181,16 @@ CUSTOM_FIELD = {
 			"options": "BuildSuite Payment Milestone",
 			"label": "Payment Milestones",
 			"insert_after": "payment_term_template",
+			"module": "BuildSuite Core",
+		},
+		{
+			# How the client is billed: rules in utils.project_billing. Empty on a project from
+			# before there was a choice, which is read from what is on it.
+			"fieldname": "custom_billing_method",
+			"fieldtype": "Select",
+			"options": "\nPayment Stages\nProgress Claims\nStages and Claims",
+			"label": "Billing Method",
+			"insert_after": "custom_contract_document",
 			"module": "BuildSuite Core",
 		},
 		{
@@ -816,6 +826,19 @@ CUSTOM_FIELD = {
 			"options": "Client Bill",
 			"insert_after": "project",
 			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+		{
+			# The payment stage (a Payment Milestone row of the project) this invoice bills; the
+			# stage reads its invoiced and paid state through it.
+			"fieldname": "custom_payment_milestone",
+			"fieldtype": "Data",
+			"label": "Payment Milestone Row",
+			"insert_after": "custom_client_bill",
+			"read_only": 1,
+			"hidden": 1,
 			"no_copy": 1,
 			"search_index": 1,
 			"module": "BuildSuite Core",

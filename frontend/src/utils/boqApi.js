@@ -111,7 +111,7 @@ export const createBidFromBoq = (
 	kind,
 	lineMode = "item",
 	title = null,
-	submissionDeadline = null
+	submissionDeadline = null,
 ) =>
 	request("create_bid_from_boq", {
 		boq,
@@ -142,6 +142,7 @@ export const createProjectFromBoq = (boq, data = {}) =>
 		...(data.groupIds && { group_ids: JSON.stringify(data.groupIds) }),
 		with_quantities: data.withQuantities === false ? 0 : 1,
 		with_payment_terms: data.withPaymentTerms === false ? 0 : 1,
+		...(data.billingMethod && { billing_method: data.billingMethod }),
 	});
 
 // Create Work Packages + Tasks from an Approved BOQ already attached to a project. Idempotent.

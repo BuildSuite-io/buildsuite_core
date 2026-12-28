@@ -21,21 +21,16 @@ from buildsuite_core.api.boq import (
 	set_up_work,
 	work_groups,
 )
-from buildsuite_core.permissions.roles import ACCOUNTANT, LEADERSHIP_ROLES, OVERSIGHT_ROLES, QS
+from buildsuite_core.utils.project_billing import method_for
 from buildsuite_core.utils.won_offer import (
 	OFFER_DOCTYPES,
-	copy_terms,
 	customer_of,
 	is_won,
 	kind_label,
 	milestones_of,
 	offer_price,
 	put_offer_on_project,
-	terms_left_on_offer,
 )
-
-# Who reads what the client pays (the project's Billing tab), and who changes its payment terms.
-BILLING_ROLES = {*LEADERSHIP_ROLES, QS, ACCOUNTANT}
 
 
 def _offer(doctype, name, ptype="read"):
@@ -121,10 +116,12 @@ def create_project_from_offer(
 	work: str = "tasks",
 	group_ids: str | list | None = None,
 	with_quantities: bool | int = True,
+	billing_method: str | None = None,
 ):
 	"""Create the project from a won quotation or awarded tender. With ``with_estimate`` the
 	estimate it was priced from becomes the project's BOQ and, when approved, ``work`` sets up its
-	work packages and tasks. Returns ``{project, work}``."""
+	work packages and tasks. ``billing_method`` left out follows the payment terms. Returns
+	``{project, work}``."""
 	offer = _offer(doctype, name, "write")
 	if not frappe.has_permission("Project", "create"):
 		frappe.throw(_("You are not permitted to create a project."), frappe.PermissionError)
@@ -168,6 +165,7 @@ def create_project_from_offer(
 		}
 	)
 	put_offer_on_project(project, offer, with_terms=cint(with_payment_terms))
+	project.custom_billing_method = billing_method or method_for(offer.get("payment_milestones"))
 	project.insert(ignore_permissions=True)
 	offer.db_set("project", project.name, update_modified=False)
 
@@ -194,47 +192,3 @@ def link_offer_to_project(doctype: str, name: str, with_payment_terms: bool | in
 	project.save()
 	offer.db_set("project", project.name, update_modified=False)
 	return {"project": project.name}
-
-
-# --- the project's Billing tab ----------------------------------------------------------------
-
-
-def require_billing_read(project):
-	"""The project doc, for someone who may see what its client pays."""
-	if not BILLING_ROLES & set(frappe.get_roles()):
-		frappe.throw(_("You are not permitted to read this project's billing."), frappe.PermissionError)
-	doc = frappe.get_doc("Project", project)
-	doc.check_permission("read")
-	return doc
-
-
-@frappe.whitelist()
-def get_project_billing(project: str):
-	"""The contract value, the quotation or tender it comes from, the payment terms, and the terms
-	still on that offer ("Not now" when the project was made)."""
-	doc = require_billing_read(project)
-	left = terms_left_on_offer(doc)
-	return {
-		"contract_value": flt(doc.contract_value),
-		"offer_type": doc.custom_contract_document_type,
-		"offer": doc.custom_contract_document,
-		"milestones": milestones_of(doc),
-		"terms_to_add": milestones_of(left) if left else [],
-		"can_change": bool(OVERSIGHT_ROLES & set(frappe.get_roles())) and doc.has_permission("write"),
-	}
-
-
-@frappe.whitelist(methods=["POST"])
-def add_offer_terms_to_project(project: str):
-	"""Bring in the payment terms that were left on the won offer. The contract value already is the
-	offer's price, so it does not change."""
-	doc = require_billing_read(project)
-	if not OVERSIGHT_ROLES & set(frappe.get_roles()):
-		frappe.throw(_("You are not permitted to change this project's billing."), frappe.PermissionError)
-	doc.check_permission("write")
-	offer = terms_left_on_offer(doc)
-	if not offer:
-		frappe.throw(_("There are no payment terms left to add."))
-	copy_terms(doc, offer)
-	doc.save()
-	return {"milestones": len(doc.payment_milestones)}
