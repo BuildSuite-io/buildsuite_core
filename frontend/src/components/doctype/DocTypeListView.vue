@@ -142,7 +142,7 @@ const resolvedFields = computed(() => {
 				if (Array.isArray(column.fields) && column.fields.length) return column.fields;
 				return [column.key];
 		  })
-		: props.fieldOrder;
+		: props.fieldOrder || [];
 
 	// Before the doctype's meta has loaded, column keys can't be checked, and a view may have a
 	// column that isn't a field (e.g. Material Requests' "Items", built in the browser). Asking for
@@ -153,7 +153,7 @@ const resolvedFields = computed(() => {
 				(fieldname) => fieldMetaMap.value.has(fieldname) || STANDARD_FIELDS.has(fieldname)
 		  )
 		: configuredColumns.value
-		? props.fieldOrder
+		? props.fieldOrder || []
 		: candidates;
 	const withName = valid.includes("name") ? valid : ["name", ...valid];
 	return Array.from(new Set(withName));
