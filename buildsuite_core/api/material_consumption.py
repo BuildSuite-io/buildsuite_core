@@ -23,6 +23,7 @@ from buildsuite_core.sdk.custom_fields import apply_custom_fields, custom_field_
 from buildsuite_core.utils import cost_code
 from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.consumption_account import apply_consumption_account
+from buildsuite_core.utils.expense_booking import books_on_invoice, refuse_issue_by_hand
 from buildsuite_core.utils.list_filters import parse_list_filters
 from buildsuite_core.utils.project import default_company
 from buildsuite_core.utils.stock_entry import get_warehouse_from_project
@@ -62,7 +63,13 @@ def get_site_stock(project: str) -> dict:
 	for r in rows:
 		r.whole_number = r.uom in whole
 	# `today` is the site's day: the latest posting date a consumption may take.
-	return {"warehouse": warehouse, "rows": rows, "today": nowdate()}
+	# `books_on_invoice`: this project's bills book its material, so nothing is issued by hand.
+	return {
+		"warehouse": warehouse,
+		"rows": rows,
+		"today": nowdate(),
+		"books_on_invoice": books_on_invoice(project),
+	}
 
 
 def _whole_number_uoms(uoms) -> set:
@@ -187,6 +194,7 @@ def save_material_consumption(
 	date = _posting_date(posting_date)
 	if not project or not isinstance(project, str):
 		frappe.throw(_("Project is required."))
+	refuse_issue_by_hand(project)
 	if not rows:
 		frappe.throw(_("Add at least one item."))
 
@@ -311,6 +319,8 @@ def _serialize(doc) -> dict:
 		"owner": doc.owner,
 		"docstatus": doc.docstatus,
 		"amended_from": doc.amended_from,
+		"source_bill": doc.get("custom_source_bill"),
+		"source_entry": doc.get("custom_source_entry"),
 		"cost_code_type": doc.get("custom_cost_code_type"),
 		"cost_code_group": doc.get("custom_cost_code_group"),
 		"cost_code_item": doc.get("custom_cost_code_item"),

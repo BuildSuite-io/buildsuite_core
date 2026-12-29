@@ -27,7 +27,8 @@ Rails (all post on Submit, reverse on Cancel):
   cancelling the sheet cancels them. A register with no cost code does not post.
 
 Cost is recognised at consumption, not at purchase — a Purchase Receipt increases stock but
-does not touch BOQ actual. The Subcontractor Work Order (Committed) is a separate promise and
+does not touch BOQ actual. (A project may book material on the supplier's bill instead; the bill then
+makes the Material Issue, so the rail is the same. See utils.expense_booking.) The Subcontractor Work Order (Committed) is a separate promise and
 lives in its own column (see subcontract.committed_by_cost_code), not here.
 """
 
@@ -37,26 +38,47 @@ from frappe.utils import flt
 
 def _material_entries(project):
 	"""Submitted Material Issues (Stock Entry) charged to a cost code. The code lives on the
-	Stock Entry header (one code per issue); the amount is the issue's outgoing value."""
+	Stock Entry header (one code per issue); the amount is the issue's outgoing value.
+
+	A project that books material on the supplier's bill (utils.expense_booking) also has receipts that
+	take booked cost back, when material moved to another project or was returned: those count
+	negative. An ordinary Material Receipt is stock coming in and is not a cost."""
 	out = []
+	coded = {
+		"project": project,
+		"docstatus": 1,
+		"custom_cost_code_type": ["in", ["Group", "Item"]],
+	}
 	rows = frappe.get_all(
 		"Stock Entry",
-		filters={
-			"project": project,
-			"docstatus": 1,
-			"purpose": "Material Issue",
-			"custom_cost_code_type": ["in", ["Group", "Item"]],
-		},
+		filters={**coded, "purpose": "Material Issue"},
 		fields=[
 			"name",
 			"posting_date",
-			"total_outgoing_value",
+			"total_outgoing_value as amount",
 			"custom_cost_code_type",
 			"custom_cost_code_group",
 			"custom_cost_code_item",
 			"custom_cost_code_label",
 		],
 	)
+	taken_back = frappe.get_all(
+		"Stock Entry",
+		filters={**coded, "purpose": "Material Receipt"},
+		or_filters={"custom_source_bill": ["is", "set"], "custom_source_entry": ["is", "set"]},
+		fields=[
+			"name",
+			"posting_date",
+			"total_incoming_value as amount",
+			"custom_cost_code_type",
+			"custom_cost_code_group",
+			"custom_cost_code_item",
+			"custom_cost_code_label",
+		],
+	)
+	for r in taken_back:
+		r.amount = -flt(r.amount)
+	rows += taken_back
 	for r in rows:
 		if not (r.custom_cost_code_group or r.custom_cost_code_item):
 			continue
@@ -66,7 +88,7 @@ def _material_entries(project):
 				"group_code": r.custom_cost_code_group or "",
 				"item_code": r.custom_cost_code_item or "",
 				"cost_type": "Material",
-				"amount": flt(r.total_outgoing_value),
+				"amount": flt(r.amount),
 				"source_doctype": "Stock Entry",
 				"source_name": r.name,
 				"source_line": None,

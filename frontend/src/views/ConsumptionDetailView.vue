@@ -33,7 +33,7 @@ const adapter = createDataAdapter();
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
 // Managing an issue needs the Stock Entry permission and the Material Issue purpose's.
 const { canCreatePurpose } = useStockEntryPurposes();
-const mayManage = computed(() => canCreatePurpose("Material Issue"));
+const mayManage = computed(() => !madeBy.value && canCreatePurpose("Material Issue"));
 const { projectLabel } = useProjectOptions();
 const {
 	active: wfActive,
@@ -51,6 +51,8 @@ const loadError = ref(null);
 
 const accessDenied = computed(() => isPermissionDenied(loadError.value));
 const isDraft = computed(() => doc.value?.docstatus === 0);
+// Made by a bill or a transfer: it is cancelled with that one, never alone.
+const madeBy = computed(() => doc.value?.source_bill || doc.value?.source_entry || "");
 const isSubmitted = computed(() => doc.value?.docstatus === 1);
 const isCancelled = computed(() => doc.value?.docstatus === 2);
 // A workflow owns the status label once active.
@@ -237,6 +239,7 @@ const breadcrumbs = computed(() => [
 		</template>
 
 		<div
+			v-if="!madeBy"
 			class="mb-4 px-3 py-2 border border-ink-200 text-xs text-ink-600"
 			:class="isCancelled ? 'bg-ink-100' : 'bg-ink-50'"
 			style="border-radius: 6px"
@@ -260,6 +263,22 @@ const breadcrumbs = computed(() => [
 			</template>
 		</div>
 
+		<div
+			v-if="madeBy"
+			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"
+			data-test="made-by"
+		>
+			{{ __("Made automatically by") }}
+			<DeskLink
+				:to="
+					doc.source_bill
+						? `/project-finance/supplier-bills/${doc.source_bill}`
+						: `/stock/stock-entries/${doc.source_entry}`
+				"
+				class="font-mono"
+				>{{ madeBy }}</DeskLink
+			>{{ __(", and cancelled with it.") }}
+		</div>
 		<div v-if="doc.amended_from" class="mb-4 text-xs text-ink-500">
 			{{ __("Amended from") }}
 			<DeskLink :to="`/stock/material-issue/${doc.amended_from}`" class="font-mono">

@@ -115,6 +115,17 @@ CUSTOM_FIELD = {
 			"module": "BuildSuite Core",
 		},
 		{
+			# When material cost is booked (utils.expense_booking). Stamped from BuildSuite Core
+			# Settings on a new project; blank (a project from before the setting) = On Consumption.
+			"fieldname": "custom_expense_booking",
+			"fieldtype": "Select",
+			"label": "Book Material Cost",
+			"options": "\nOn Consumption\nOn Purchase Invoice",
+			"insert_after": "estimated_costing",
+			"description": "On Consumption: when a Material Issue records its use. On Purchase Invoice: when the supplier's bill is submitted, with no consumption entry. Fixed once material is received, billed or used.",
+			"module": "BuildSuite Core",
+		},
+		{
 			"fieldname": "custom_project_id",
 			"fieldtype": "Data",
 			"label": "Project ID",
@@ -555,6 +566,68 @@ CUSTOM_FIELD = {
 			"insert_after": "custom_cost_code_item",
 			"depends_on": "eval:doc.custom_cost_code_type",
 			"read_only": 1,
+			"module": "BuildSuite Core",
+		},
+		# Material whose cost was booked by the supplier's bill (utils.expense_booking).
+		{
+			"fieldname": "custom_move_booked",
+			"fieldtype": "Check",
+			"label": "Move Material Already Booked",
+			"insert_after": "to_warehouse",
+			"depends_on": 'eval:doc.purpose=="Material Transfer"',
+			"description": "For a project that books material cost on the supplier's bill: the material and its cost move to the other project.",
+			"module": "BuildSuite Core",
+		},
+		{
+			# The bill (or debit note) that made this entry.
+			"fieldname": "custom_source_bill",
+			"fieldtype": "Link",
+			"label": "Made by Bill",
+			"options": "Purchase Invoice",
+			"insert_after": "remarks",
+			"depends_on": "eval:doc.custom_source_bill",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+		{
+			# The transfer or receipt that made this entry.
+			"fieldname": "custom_source_entry",
+			"fieldtype": "Link",
+			"label": "Made by Stock Entry",
+			"options": "Stock Entry",
+			"insert_after": "custom_source_bill",
+			"depends_on": "eval:doc.custom_source_entry",
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+	],
+	"Stock Entry Detail": [
+		{
+			# On an issue for material that moved before its bill came: the transfer row it moved on.
+			"fieldname": "custom_moved_row",
+			"fieldtype": "Data",
+			"label": "Moved On Row",
+			"insert_after": "custom_reversed_row",
+			"hidden": 1,
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+		{
+			# On a receipt that takes booked cost back: the issue row it reverses.
+			"fieldname": "custom_reversed_row",
+			"fieldtype": "Data",
+			"label": "Reversed Issue Row",
+			"insert_after": "project",
+			"hidden": 1,
+			"read_only": 1,
+			"no_copy": 1,
+			"search_index": 1,
 			"module": "BuildSuite Core",
 		},
 	],

@@ -13,6 +13,7 @@ import {
 	setMultiCompanyEnabled,
 	setReviewThresholds,
 	setClientClaimLabel,
+	setExpenseBooking,
 } from "@/data/coreSettingsApi";
 import { setCompanyAwareness } from "@/composables/useActiveCompany";
 import { useConfirm } from "@/composables/useConfirm";
@@ -128,6 +129,9 @@ const namingModes = ref([PROJECT_ID_MODE, "Name Series"]);
 // to/from (server-persisted on BuildSuite Core Settings). Loaded like project naming.
 const pettyCashAccount = ref("");
 const pettyCashOptions = ref([]);
+// When a new project books material cost (On Consumption | On Purchase Invoice).
+const expenseBooking = ref("");
+const expenseBookingModes = ref([]);
 // The name on claims to the client and on their print.
 const claimLabel = ref("");
 const claimLabels = ref([]);
@@ -168,6 +172,8 @@ onMounted(async () => {
 		namingModes.value = res.project_naming_modes || namingModes.value;
 		pettyCashAccount.value = res.petty_cash_account || "";
 		pettyCashOptions.value = res.petty_cash_options || [];
+		expenseBooking.value = res.expense_booking || "";
+		expenseBookingModes.value = res.expense_booking_modes || [];
 		claimLabel.value = res.client_claim_label || "";
 		claimLabels.value = res.client_claim_labels || [];
 		multiCompanyEnabled.value = !!res.multi_company_enabled;
@@ -185,6 +191,7 @@ function startEdit() {
 	form.value = {
 		naming_mode: projectNaming.value,
 		petty_cash_account: pettyCashAccount.value,
+		expense_booking: expenseBooking.value,
 		client_claim_label: claimLabel.value,
 		multi_company_enabled: multiCompanyEnabled.value,
 		review_thresholds: { ...reviewThresholds.value },
@@ -206,6 +213,10 @@ async function saveEdit() {
 		if (form.value.petty_cash_account !== pettyCashAccount.value) {
 			const res = await setPettyCashAccount(form.value.petty_cash_account || "");
 			pettyCashAccount.value = res.petty_cash_account || "";
+		}
+		if (form.value.expense_booking !== expenseBooking.value) {
+			await setExpenseBooking(form.value.expense_booking);
+			expenseBooking.value = form.value.expense_booking;
 		}
 		if (form.value.client_claim_label !== claimLabel.value) {
 			await setClientClaimLabel(form.value.client_claim_label);
@@ -342,6 +353,27 @@ const breadcrumbs = [
 				</DeskSection>
 
 				<DeskSection id="accounting" :title="__('Accounting')">
+					<DeskField
+						:label="__('Book project material cost')"
+						:hint="
+							__(
+								'For new projects. On Consumption: when a material issue records its use. On Purchase Invoice: when the supplier\'s bill is submitted, with no consumption entry; site stock and usage against the BOQ are then not tracked. Existing projects keep their own setting.'
+							)
+						"
+					>
+						<div v-if="!editing" class="text-sm text-ink-900 py-1">
+							{{ expenseBooking ? __(expenseBooking) : "—" }}
+						</div>
+						<DeskSelect
+							v-else
+							v-model="form.expense_booking"
+							data-test="expense-booking"
+						>
+							<option v-for="m in expenseBookingModes" :key="m" :value="m">
+								{{ __(m) }}
+							</option>
+						</DeskSelect>
+					</DeskField>
 					<DeskField
 						:label="__('Petty Cash Account')"
 						:hint="

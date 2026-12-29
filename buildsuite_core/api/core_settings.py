@@ -19,6 +19,8 @@ from buildsuite_core.overrides.project import (
 )
 from buildsuite_core.permissions.roles import ADMIN_ROLES
 from buildsuite_core.utils.client_claim import LABELS, claim_label
+from buildsuite_core.utils.expense_booking import MODES as EXPENSE_BOOKING_MODES
+from buildsuite_core.utils.expense_booking import site_default as expense_booking_default
 
 SETTINGS = "BuildSuite Core Settings"
 NAMING_MODES = [PROJECT_ID_MODE, NAME_SERIES_MODE]
@@ -66,6 +68,8 @@ def get_core_settings():
 		"default_company": company,
 		"client_claim_label": claim_label(),
 		"client_claim_labels": list(LABELS),
+		"expense_booking": expense_booking_default(),
+		"expense_booking_modes": list(EXPENSE_BOOKING_MODES),
 		"petty_cash_account": settings.default_petty_cash_account,
 		"petty_cash_options": _petty_cash_options(company),
 		"multi_company_enabled": bool(settings.multi_company_enabled),
@@ -119,6 +123,20 @@ def set_client_claim_label(label: str):
 
 
 @frappe.whitelist(methods=["POST"])
+def set_expense_booking(mode: str):
+	"""Set when a NEW project books material cost: On Consumption or On Purchase Invoice. Projects
+	that exist keep the mode they were made with (utils.expense_booking)."""
+	_require_admin()
+	if mode not in EXPENSE_BOOKING_MODES:
+		frappe.throw(_("Pick one of {0}.").format(", ".join(_(x) for x in EXPENSE_BOOKING_MODES)))
+	doc = frappe.get_single(SETTINGS)
+	doc.project_expense_booking = mode
+	doc.flags.ignore_permissions = True
+	doc.save()
+	return {"expense_booking": mode}
+
+
+@frappe.whitelist(methods=["POST"])
 def set_petty_cash_account(account: str | None = None):
 	"""Set the configurable Petty Cash Account — the Cash/Bank float petty cash and expenses
 	post to/from. Must be a ledger Cash/Bank account of the default company."""
@@ -157,4 +175,6 @@ def get_project_naming():
 		"project_naming": project_naming_mode(),
 		"series_options": _project_series_options(),
 		"default_series": default_project_series(),
+		"expense_booking": expense_booking_default(),
+		"expense_booking_modes": list(EXPENSE_BOOKING_MODES),
 	}

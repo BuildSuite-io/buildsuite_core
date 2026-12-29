@@ -4,6 +4,8 @@ frappe.provide("erpnext.accounts.dimensions");
 
 frappe.ui.form.on('Stock Entry', {
 	refresh:function(frm) {
+        // Entries this one made are cancelled with it (utils/expense_booking.py).
+        frm.ignore_doctypes_on_cancel_all = [...(frm.ignore_doctypes_on_cancel_all || []), 'Stock Entry'];
         frm.set_query('stock_entry_type', () => {
             return {
                 filters: {

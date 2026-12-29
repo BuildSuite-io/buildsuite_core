@@ -43,6 +43,8 @@ const ext = useExtensionFields("Stock Entry", form);
 if (!editing.value) ext.defaults();
 const saving = ref(false);
 const warehouse = ref("");
+// This project's bills book its material, so nothing is issued by hand.
+const booksOnInvoice = ref(false);
 const stock = ref([]);
 const loadingStock = ref(false);
 const addPick = ref(null);
@@ -52,6 +54,7 @@ let stockReq = 0;
 async function loadStock(project) {
 	const my = ++stockReq;
 	warehouse.value = "";
+	booksOnInvoice.value = false;
 	stock.value = [];
 	if (!project) return;
 	loadingStock.value = true;
@@ -59,6 +62,7 @@ async function loadStock(project) {
 		const res = await getSiteStock(project);
 		if (my !== stockReq) return;
 		warehouse.value = res.warehouse || "";
+		booksOnInvoice.value = !!res.books_on_invoice;
 		stock.value = res.rows || [];
 	} catch (err) {
 		if (my === stockReq) showToast(err.message || __("Could not load site stock"), "error");
@@ -149,7 +153,9 @@ function leftAfter(line) {
 }
 
 const filledLines = computed(() => form.lines.filter((l) => Number(l.qty) > 0));
-const canSave = computed(() => !!form.project && filledLines.value.length > 0);
+const canSave = computed(
+	() => !!form.project && !booksOnInvoice.value && filledLines.value.length > 0
+);
 
 async function onSave() {
 	saving.value = true;
@@ -262,8 +268,16 @@ const breadcrumbs = computed(() => [
 				:title="__('Items consumed')"
 				:cols="1"
 			>
+				<p v-if="booksOnInvoice" class="text-sm text-ink-700" data-test="books-on-invoice">
+					{{
+						__(
+							"This project books material cost when the supplier's bill is submitted, so there is nothing to issue here."
+						)
+					}}
+				</p>
+
 				<!-- No store: an empty picker would look like an empty store. -->
-				<p v-if="!warehouse && !loadingStock" class="text-sm text-danger-700">
+				<p v-else-if="!warehouse && !loadingStock" class="text-sm text-danger-700">
 					{{ __("This project has no store, so nothing can be issued from it.") }}
 				</p>
 

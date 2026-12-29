@@ -21,13 +21,25 @@ async function call(method, args, post = false) {
 // ({warehouse_name, project, project_name}).
 export const listStockEntries = (params) => call("list_stock_entries", params);
 export const getStockEntry = (name) => call("get_stock_entry", { name });
-// Leaf warehouses with company, project, project_name and project_status.
+// Leaf warehouses with company, project, project_name, project_status and books_on_invoice (its
+// project books material cost on the supplier's bill).
 export const getWarehouseOptions = () => call("warehouse_options");
-// [{ item_code, item_name, available, uom }] on hand in one warehouse.
-export const getWarehouseStock = (warehouse) => call("get_warehouse_stock", { warehouse });
+// [{ item_code, item_name, available, uom }] on hand in one warehouse; `booked`: what its project has
+// already booked on the supplier's bill, and can still move to another project with its cost.
+export const getWarehouseStock = (warehouse, booked = false) =>
+	call("get_warehouse_stock", { warehouse, booked: booked ? 1 : 0 });
 
 export const saveStockEntry = (payload) =>
-	call("save_stock_entry", { ...payload, items: JSON.stringify(payload.items || []) }, true);
+	call(
+		"save_stock_entry",
+		{
+			...payload,
+			items: JSON.stringify(payload.items || []),
+			move_booked: payload.move_booked ? 1 : 0,
+			cost_code: payload.cost_code ? JSON.stringify(payload.cost_code) : null,
+		},
+		true
+	);
 // These refuse while a workflow governs Stock Entry: its transitions take over.
 export const submitStockEntry = (name) => call("submit_stock_entry", { name }, true);
 export const cancelStockEntry = (name) => call("cancel_stock_entry", { name }, true);

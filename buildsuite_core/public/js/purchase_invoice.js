@@ -10,6 +10,8 @@ frappe.ui.form.on('Purchase Invoice', {
 		}
 	},
     refresh(frm){
+        // The Material Issue a bill made is cancelled with it (utils/expense_booking.py).
+        frm.ignore_doctypes_on_cancel_all = [...(frm.ignore_doctypes_on_cancel_all || []), 'Stock Entry'];
         frm.set_query('item_tax_template', 'items', function (doc, cdt, cdn) {
             var item = frappe.get_doc(cdt, cdn);
 
