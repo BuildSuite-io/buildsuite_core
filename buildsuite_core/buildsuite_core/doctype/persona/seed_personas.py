@@ -32,7 +32,8 @@ from buildsuite_core.utils.persona import DEFAULT_HOME_KIND
 # persona_name doubles as the record name (autoname field:persona_name), so existing
 # User.persona string values resolve straight to these Link targets — no data migration.
 # backend_only=1 personas are assignable only from the Frappe desk, never the app's
-# user forms (the two admin personas — they grant platform-admin access).
+# user forms: System Manager (Admin), which grants platform-admin access. BuildSuite
+# Administrator is assignable from the app, so an admin can name other admins there.
 PERSONAS = (
 	("Director / Owner", "director", 1, (DIRECTOR,), 0),
 	("Project Manager", "pm", 2, (PM,), 0),
@@ -45,7 +46,7 @@ PERSONAS = (
 	("Accountant", "accountant", 9, (ACCOUNTANT,), 0),
 	("HR Manager", "hr-manager", 10, (HR_MANAGER,), 0),
 	("System Manager (Admin)", "admin", 11, (SYSTEM_MANAGER,), 1),
-	("BuildSuite Administrator", "bsa", 12, (BUILDSUITE_ADMINISTRATOR,), 1),
+	("BuildSuite Administrator", "bsa", 12, (BUILDSUITE_ADMINISTRATOR,), 0),
 )
 
 
