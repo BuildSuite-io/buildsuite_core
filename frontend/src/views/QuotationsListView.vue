@@ -127,8 +127,24 @@ const breadcrumbs = [
 	{ label: __("Quotations") },
 ];
 
-// Passing `columns` makes DocTypeListView derive the query from them and ignore `field-order`
-// entirely, so any field a cell template reads has to be named on its own column.
+// Passing `columns` makes DocTypeListView derive the query from them once the doctype's meta has
+// loaded, so any field a cell template reads has to be named on its own column. Until then it reads
+// `field-order` (real fields only), so the first page already carries every field the cells show.
+const fieldOrder = [
+	"name",
+	"customer_type",
+	"title",
+	"party_name",
+	"customer_name",
+	"quotation_to",
+	"transaction_date",
+	"valid_till",
+	"docstatus",
+	"status",
+	"accepted_on",
+	"grand_total",
+	"currency",
+];
 const columns = [
 	{ key: "name", label: __("Quotation"), fields: ["name", "customer_type"] },
 	{ key: "title", label: __("For") },
@@ -253,6 +269,7 @@ const columns = [
 		<DocTypeListView
 			doctype="Quotation"
 			:columns="columns"
+			:field-order="fieldOrder"
 			:filter-values="filterValues"
 			:base-filters="baseFilters"
 			:filter-field-map="{
