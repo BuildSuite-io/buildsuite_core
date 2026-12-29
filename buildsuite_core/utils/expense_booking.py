@@ -10,12 +10,14 @@
 
 ERPNext keeps stock and accounts together, so a bill cannot simply charge the project and leave the
 stock standing. The cost is therefore always a Material Issue; in the second mode BuildSuite makes it.
-Those entries name what made them (custom_source_bill / custom_source_entry), are never edited or
+Those entries name what made them (custom_source_bill / custom_source_entry, or
+custom_booked_at_switch when a project changed mode), are never edited or
 cancelled on their own, and are reversed by a Material Receipt whose rows name the issue row they
 reverse (custom_reversed_row), so a quantity can't be reversed twice.
 
 The site setting is the default for NEW projects. Each project keeps its own mode, stamped when it is
-made, so changing the setting never changes how a running project books cost.
+made, so changing the setting never changes how a running project books cost. A running project is
+changed on its own (validate_mode_change, apply_mode_change).
 
 What happens on such a project:
 	bill, material not received    the bill receives it into the project's store, then it is issued
@@ -32,7 +34,8 @@ What happens on such a project:
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, get_datetime
+from frappe.query_builder.functions import Coalesce, Sum
+from frappe.utils import cint, flt, get_datetime, now_datetime
 
 from buildsuite_core.utils.consumption_account import apply_consumption_account
 from buildsuite_core.utils.stock_entry import get_warehouse_from_project
@@ -83,44 +86,189 @@ def books_on_invoice(project: str | None) -> bool:
 
 
 def set_on_insert(doc, method=None):
-	"""before_insert for Project: a sub-project follows its parent, any other project the setting."""
+	"""before_insert for Project, however it is made: the site setting, unless one was chosen. A
+	sub-project of a project that books on the bill does too."""
 	if doc.get(PROJECT_FIELD):
 		return
 	parent = doc.get("parent_project")
-	doc.set(PROJECT_FIELD, project_mode(parent) if parent else site_default())
+	doc.set(PROJECT_FIELD, ON_INVOICE if books_on_invoice(parent) else site_default())
+
+
+def can_change_mode(doc, user: str | None = None) -> bool:
+	"""A System Manager, a BuildSuite Administrator or the project's own Project Manager: it can post
+	cost, so Project write alone is not enough."""
+	from buildsuite_core.utils.full_day import can_edit_project_full_day
+
+	return can_edit_project_full_day(doc, user)
+
+
+def _mode_changed(doc) -> bool:
+	before = None if doc.is_new() else doc.get_doc_before_save()
+	return bool(before) and (before.get(PROJECT_FIELD) or ON_CONSUMPTION) != (
+		doc.get(PROJECT_FIELD) or ON_CONSUMPTION
+	)
 
 
 def validate_mode_change(doc, method=None):
-	"""validate for Project: the mode is fixed once material has moved or been billed, or part of the
-	cost would be booked one way and part the other."""
-	if doc.is_new():
+	"""validate for Project: who may change a running project's mode, and when it can't be."""
+	if not _mode_changed(doc):
 		return
-	before = doc.get_doc_before_save()
-	if not before:
-		return
-	if (before.get(PROJECT_FIELD) or ON_CONSUMPTION) == (doc.get(PROJECT_FIELD) or ON_CONSUMPTION):
-		return
-	if _has_material_transactions(doc.name):
+	if not can_change_mode(doc):
 		frappe.throw(
 			_(
-				"{0} already has material received, billed or used, so when its material cost is booked can no longer be changed."
-			).format(doc.get("project_name") or doc.name)
+				"Only a System Manager, a BuildSuite Administrator or this project's Project Manager can change when its material cost is booked."
+			),
+			frappe.PermissionError,
+		)
+	if doc.get(PROJECT_FIELD) == ON_INVOICE:
+		orders = billed_not_received(doc.name)
+		if orders:
+			frappe.throw(
+				_(
+					"{0} is billed but not fully received. Record its receipt first: its bill has already come, so nothing would book the material when it arrives."
+				).format(", ".join(orders))
+			)
+
+
+def apply_mode_change(doc, method=None):
+	"""on_update for Project: from here on material is booked the new way, and nothing is booked twice
+	or left out.
+
+	To On Purchase Invoice: material lying at the site whose bill has already come is booked now, since
+	no bill will book it and it can no longer be issued by hand. Material still waiting for its bill
+	stays in stock. To On Consumption: what bills booked stays booked; what is in stock, and what
+	arrives from now on, is booked when a Material Issue records its use."""
+	if not _mode_changed(doc) or doc.get(PROJECT_FIELD) != ON_INVOICE:
+		return
+	rows = [
+		{
+			"item_code": r.item_code,
+			"qty": r.qty,
+			"s_warehouse": r.warehouse,
+			"allow_zero_valuation_rate": 0 if flt(r.rate) else 1,
+		}
+		for r in billed_stock_on_site(doc.name)
+	]
+	if rows:
+		_post(
+			ISSUE,
+			doc.name,
+			doc.company,
+			now_datetime(),
+			rows,
+			("",) * len(COST_CODE_FIELDS),
+			{
+				"custom_booked_at_switch": 1,
+				"remarks": _("Booked when the project changed to {0}").format(_(ON_INVOICE)),
+			},
 		)
 
 
-def _has_material_transactions(project: str) -> bool:
-	stores = frappe.get_all("Warehouse", filters={"project": project}, pluck="name")
-	if stores and frappe.db.exists("Stock Ledger Entry", {"warehouse": ["in", stores], "is_cancelled": 0}):
-		return True
-	if frappe.db.exists("Stock Ledger Entry", {"project": project, "is_cancelled": 0}):
-		return True
-	bills = frappe.get_all(
-		"Purchase Invoice Item",
-		filters={"project": project, "docstatus": 1},
-		pluck="item_code",
-		distinct=True,
+def billed_not_received(project: str) -> list:
+	"""The project's purchase orders with more billed than received on some stock line."""
+	lines = frappe.get_all(
+		"Purchase Order Item",
+		filters={"project": project, "docstatus": 1, "delivered_by_supplier": 0},
+		fields=["name", "parent", "item_code", "received_qty"],
 	)
-	return any(_is_stock_item(item) for item in bills if item)
+	billed = _billed_by_line("po_detail", [r.name for r in lines])
+	return sorted(
+		{
+			r.parent
+			for r in lines
+			if billed.get(r.name, 0) > flt(r.received_qty) + _TOLERANCE and _is_stock_item(r.item_code)
+		}
+	)
+
+
+def billed_stock_on_site(project: str) -> list:
+	"""What is in the project's stores and not waiting for a bill: [{item_code, item_name, warehouse,
+	qty, uom, rate}]."""
+	stores = frappe.get_all("Warehouse", filters={"project": project, "is_group": 0}, pluck="name")
+	if not stores:
+		return []
+	waiting = _waiting_for_bill(stores)
+	out = []
+	for r in frappe.get_all(
+		"Bin",
+		filters={"warehouse": ["in", stores], "actual_qty": [">", 0]},
+		fields=[
+			"item_code",
+			"item_code.item_name",
+			"warehouse",
+			"actual_qty",
+			"stock_uom as uom",
+			"valuation_rate as rate",
+		],
+		order_by="item_code asc",
+	):
+		r.qty = flt(flt(r.actual_qty) - waiting.get((r.warehouse, r.item_code), 0), 6)
+		if r.qty > _TOLERANCE:
+			out.append(r)
+	return out
+
+
+def _waiting_for_bill(stores: list) -> dict:
+	"""{(warehouse, item): stock quantity received there that no submitted bill covers}."""
+	lines = frappe.get_all(
+		"Purchase Receipt Item",
+		filters={"warehouse": ["in", stores], "docstatus": 1},
+		fields=[
+			"name",
+			"item_code",
+			"warehouse",
+			"stock_qty",
+			"conversion_factor",
+			"purchase_order_item",
+			"purchase_receipt_item",
+		],
+		order_by="creation asc",
+	)
+	out: dict[tuple, float] = {}
+	# With an order: received (net of returns) less billed, on the order line.
+	order_lines = {r.purchase_order_item: r for r in lines if r.purchase_order_item}
+	billed = _billed_by_line("po_detail", list(order_lines))
+	received = (
+		dict(
+			frappe.get_all(
+				"Purchase Order Item",
+				filters={"name": ["in", list(order_lines)]},
+				fields=["name", "received_qty"],
+				as_list=True,
+			)
+		)
+		if order_lines
+		else {}
+	)
+	for name, r in order_lines.items():
+		left = (flt(received.get(name)) - billed.get(name, 0)) * (flt(r.conversion_factor) or 1)
+		if left > _TOLERANCE:
+			out[(r.warehouse, r.item_code)] = out.get((r.warehouse, r.item_code), 0) + left
+	# Without one: the receipt line, its returns (negative rows naming it) and its bills.
+	direct = {r.name: r for r in lines if not r.purchase_order_item and not r.purchase_receipt_item}
+	billed = _billed_by_line("pr_detail", list(direct))
+	returned: dict[str, float] = {}
+	for r in lines:
+		if r.purchase_receipt_item:
+			returned[r.purchase_receipt_item] = returned.get(r.purchase_receipt_item, 0) + flt(r.stock_qty)
+	for name, r in direct.items():
+		left = (
+			flt(r.stock_qty) + returned.get(name, 0) - billed.get(name, 0) * (flt(r.conversion_factor) or 1)
+		)
+		if left > _TOLERANCE:
+			out[(r.warehouse, r.item_code)] = out.get((r.warehouse, r.item_code), 0) + left
+	return out
+
+
+def _billed_by_line(field: str, names: list) -> dict:
+	"""{order or receipt line: quantity on submitted bills}."""
+	out: dict[str, float] = {}
+	if names:
+		for r in frappe.get_all(
+			"Purchase Invoice Item", filters={field: ["in", names], "docstatus": 1}, fields=[field, "qty"]
+		):
+			out[r[field]] = out.get(r[field], 0) + flt(r.qty)
+	return out
 
 
 # --------------------------------------------------------------------------- #
@@ -213,20 +361,27 @@ def reverse_returned_material(doc, method=None):
 	if not doc.get("is_return") or not doc.get("return_against"):
 		return
 	needs: dict[str, dict] = {}
-	for row in _booked_rows(doc):
+	for row in _stock_rows(doc):
 		qty = _billed_stock_qty(row)
 		if qty > _TOLERANCE:
 			by_item = needs.setdefault(_row_project(doc, row), {})
 			by_item[row.item_code] = by_item.get(row.item_code, 0) + qty
-	posted = _posted(doc)
+	posted, source = _posted(doc), {"custom_source_bill": doc.name}
 	for project, by_item in needs.items():
-		# A bill from before this mode booked nothing here, so there is nothing to take back.
+		# Asked of the bill, not of the project's mode today: the mode may have changed since.
 		if frappe.db.exists(
 			STOCK_ENTRY, {"custom_source_bill": doc.return_against, "project": project, "docstatus": 1}
 		):
-			_reverse(
-				project, by_item, doc.company, posted, {"custom_source_bill": doc.name}, doc.return_against
-			)
+			_reverse(project, by_item, doc.company, posted, source, bill=doc.return_against)
+			continue
+		# A bill from before the project changed to this mode: its material was booked at the change,
+		# except what had been issued by hand by then.
+		at_switch: dict[str, float] = {}
+		for r in booked_rows(project, items=by_item, at_switch=True):
+			at_switch[r.item_code] = at_switch.get(r.item_code, 0) + r.left
+		by_item = {i: min(q, at_switch[i]) for i, q in by_item.items() if at_switch.get(i)}
+		if by_item:
+			_reverse(project, by_item, doc.company, posted, source, at_switch=True)
 
 
 def unbook_bill(doc, method=None):
@@ -243,11 +398,14 @@ def unreverse_returned_material(doc, method=None):
 def _booked_rows(doc) -> list:
 	"""The bill's lines that book material cost here: stock items for a project in this mode. A
 	drop-shipped line never enters stock: ERPNext charges it to the project itself."""
+	return [row for row in _stock_rows(doc) if books_on_invoice(_row_project(doc, row))]
+
+
+def _stock_rows(doc) -> list:
 	return [
 		row
 		for row in doc.get("items")
 		if row.item_code
-		and books_on_invoice(_row_project(doc, row))
 		and _is_stock_item(row.item_code)
 		and not (
 			row.get("po_detail")
@@ -340,10 +498,31 @@ def _where_it_is_now(row, project, warehouse, qty, code, used) -> list:
 			parts.append(_part(target, moved.t_warehouse, take, its_code, moved.name))
 		if missing <= _TOLERANCE:
 			break
+	if missing > _TOLERANCE and _issued_by_hand(warehouse, row.item_code) >= missing - _TOLERANCE:
+		missing = 0.0  # used, and booked, before the project changed to this mode
 	if missing > _TOLERANCE:
-		# Not explained by a transfer: let ERPNext refuse it, naming the item and the warehouse.
+		# Not explained by either: let ERPNext refuse it, naming the item and the warehouse.
 		parts.append(_part(project, warehouse, missing, code))
 	return parts
+
+
+def _issued_by_hand(warehouse, item_code) -> float:
+	entry, detail = frappe.qb.DocType(STOCK_ENTRY), frappe.qb.DocType(DETAIL)
+	return flt(
+		(
+			frappe.qb.from_(detail)
+			.join(entry)
+			.on(entry.name == detail.parent)
+			.select(Sum(detail.transfer_qty))
+			.where(entry.docstatus == 1)
+			.where(entry.purpose == ISSUE)
+			.where(detail.s_warehouse == warehouse)
+			.where(detail.item_code == item_code)
+			.where(Coalesce(entry.custom_source_bill, "") == "")
+			.where(Coalesce(entry.custom_source_entry, "") == "")
+			.where(entry.custom_booked_at_switch == 0)
+		).run()[0][0]
+	)
 
 
 def _moved_unbilled(warehouse, item_code) -> list:
@@ -410,7 +589,8 @@ def validate_stock_entry(doc, method=None):
 		return
 	for row in doc.items:
 		source = _store_project(row.s_warehouse)
-		if not books_on_invoice(source):
+		# A project that has since changed to On Consumption can still move what its bills booked.
+		if not books_on_invoice(source) and source not in projects_with_booked_material():
 			frappe.throw(
 				_(
 					"Row {0}: only a project that books material cost on the supplier's bill has material already booked to move."
@@ -496,6 +676,14 @@ def before_cancel_stock_entry(doc, method=None):
 				doc.name, source
 			)
 		)
+	if cint(doc.get("custom_booked_at_switch")):
+		if books_on_invoice(doc.project):
+			frappe.throw(
+				_(
+					"{0} was made when the project changed to {1}. Change the project back to {2} before cancelling it."
+				).format(doc.name, _(ON_INVOICE), _(ON_CONSUMPTION))
+			)
+		_refuse_if_taken_back(doc, doc.name)
 	_cancel_made_by("custom_source_entry", doc.name, ISSUE)
 
 
@@ -520,7 +708,27 @@ def _posted(doc):
 # --------------------------------------------------------------------------- #
 # What is booked, and taking it back
 # --------------------------------------------------------------------------- #
-def booked_rows(project: str, items=None, bill: str | None = None, lock: bool = False) -> list:
+def projects_with_booked_material() -> set:
+	"""Projects with material booked by a bill, an arrival or a change of mode, whatever their mode is
+	now."""
+	return set(
+		frappe.get_all(
+			STOCK_ENTRY,
+			filters={"purpose": ISSUE, "docstatus": 1},
+			or_filters=[
+				["custom_source_bill", "is", "set"],
+				["custom_source_entry", "is", "set"],
+				["custom_booked_at_switch", "=", 1],
+			],
+			pluck="project",
+			distinct=True,
+		)
+	)
+
+
+def booked_rows(
+	project: str, items=None, bill: str | None = None, lock: bool = False, at_switch: bool = False
+) -> list:
 	"""The project's material booked without a consumption entry and not taken back since: one row per
 	issue line, `left` in stock UOM, newest first (what is still lying at a site is most likely the
 	latest delivery)."""
@@ -544,7 +752,11 @@ def booked_rows(project: str, items=None, bill: str | None = None, lock: bool = 
 		.where(entry.docstatus == 1)
 		.where(entry.purpose == ISSUE)
 		.where(entry.project == project)
-		.where((entry.custom_source_bill != "") | (entry.custom_source_entry != ""))
+		.where(
+			(entry.custom_source_bill != "")
+			| (entry.custom_source_entry != "")
+			| (entry.custom_booked_at_switch == 1)
+		)
 		.orderby(entry.posting_date, order=frappe.qb.desc)
 		.orderby(entry.creation, order=frappe.qb.desc)
 		.orderby(detail.idx)
@@ -553,6 +765,8 @@ def booked_rows(project: str, items=None, bill: str | None = None, lock: bool = 
 		query = query.where(detail.item_code.isin(list(items) or [""]))
 	if bill:
 		query = query.where(entry.custom_source_bill == bill)
+	if at_switch:
+		query = query.where(entry.custom_booked_at_switch == 1)
 	if lock:
 		query = query.for_update()
 	rows = query.run(as_dict=True)
@@ -581,12 +795,12 @@ def _sum_by_link(field, names: list) -> dict:
 	return out
 
 
-def _reverse(project, by_item, company, posted, source, bill=None, warehouses=None):
+def _reverse(project, by_item, company, posted, source, bill=None, warehouses=None, at_switch=False):
 	"""Take quantities off the project's booked cost and back into stock, at the rate, account and cost
 	code each was booked with."""
 	groups: dict[tuple, list] = {}
 	remaining = dict(by_item)
-	for r in booked_rows(project, items=by_item, bill=bill, lock=True):
+	for r in booked_rows(project, items=by_item, bill=bill, lock=True, at_switch=at_switch):
 		take = min(r.left, remaining[r.item_code])
 		if take <= _TOLERANCE:
 			continue

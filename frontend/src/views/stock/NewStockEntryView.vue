@@ -147,7 +147,7 @@ const toOptions = computed(() => {
 });
 
 const sourceBooks = computed(
-	() => isTransfer.value && !!byName.value.get(fromWarehouse.value)?.books_on_invoice
+	() => isTransfer.value && !!byName.value.get(fromWarehouse.value)?.has_booked
 );
 const target = computed(() => byName.value.get(toWarehouse.value));
 // Booked on arrival, except material still waiting for its bill: the bill books that one, with
@@ -179,7 +179,7 @@ watch(fromWarehouse, (v) => {
 	if (loading || !isTransfer.value) return;
 	lines.value = [];
 	// Usually what is moved from such a project has been billed.
-	moveBooked.value = sourceBooks.value;
+	moveBooked.value = !!byName.value.get(v)?.books_on_invoice;
 	loadSourceStock(v);
 	const from = byName.value.get(v);
 	const to = byName.value.get(toWarehouse.value);
@@ -431,6 +431,8 @@ const title = computed(() =>
 							? __(
 									'Its cost moves too: off the source project and onto the destination. Submit it when the material arrives.'
 							  )
+							: !byName.get(fromWarehouse)?.books_on_invoice
+							? __('In stock at the source. It moves as stock.')
 							: __(
 									'Received at the source and not yet on a bill. It moves as stock, and its bill charges the project it went to.'
 							  )
@@ -442,7 +444,13 @@ const title = computed(() =>
 						@update:model-value="moveBooked = $event === 'booked'"
 					>
 						<option value="booked">{{ __("Already booked to the project") }}</option>
-						<option value="stock">{{ __("Waiting for its bill") }}</option>
+						<option value="stock">
+							{{
+								byName.get(fromWarehouse)?.books_on_invoice
+									? __("Waiting for its bill")
+									: __("In stock")
+							}}
+						</option>
 					</DeskSelect>
 				</DeskField>
 				<DeskField

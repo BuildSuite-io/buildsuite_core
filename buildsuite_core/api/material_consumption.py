@@ -320,6 +320,9 @@ def _serialize(doc) -> dict:
 		"docstatus": doc.docstatus,
 		"amended_from": doc.amended_from,
 		"source_bill": doc.get("custom_source_bill"),
+		# Made when the project changed how it books; cancelled only once it has changed back.
+		"locked_at_switch": bool(cint(doc.get("custom_booked_at_switch")) and books_on_invoice(doc.project)),
+		"booked_at_switch": cint(doc.get("custom_booked_at_switch")),
 		"source_entry": doc.get("custom_source_entry"),
 		"cost_code_type": doc.get("custom_cost_code_type"),
 		"cost_code_group": doc.get("custom_cost_code_group"),

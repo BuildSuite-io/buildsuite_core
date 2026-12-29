@@ -380,7 +380,10 @@ doc_events = {
 		],
 		# PRM-002 — keep team membership in sync when project_manager is
 		# (re)assigned; visibility is team-membership based.
-		"on_update": "buildsuite_core.utils.project.ensure_project_team_membership",
+		"on_update": [
+			"buildsuite_core.utils.project.ensure_project_team_membership",
+			"buildsuite_core.utils.expense_booking.apply_mode_change",
+		],
 		# cascade runs first (it blocks on accounting/stock links); warehouse
 		# cleanup follows only if the delete proceeds.
 		"on_trash": [

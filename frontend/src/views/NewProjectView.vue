@@ -661,10 +661,10 @@ const breadcrumbs = computed(() => {
 						:hint="
 							form.expenseBooking === 'On Purchase Invoice'
 								? __(
-										'When the supplier\'s bill is submitted. No consumption is recorded. Fixed once material moves.'
+										'When the supplier\'s bill is submitted. No consumption is recorded.'
 								  )
 								: __(
-										'When a material issue records its use. Fixed once material moves.'
+										'When a material issue records its use.'
 								  )
 						"
 					>

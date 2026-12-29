@@ -172,12 +172,15 @@ def warehouse_options() -> list:
 		if projects
 		else {}
 	)
+	booked = expense_booking.projects_with_booked_material()
 	for r in rows:
 		p = info.get(r.project)
 		r.project_name = p.project_name if p else None
 		r.project_status = p.project_status if p else None
 		# Its material is booked by the supplier's bill (utils.expense_booking).
 		r.books_on_invoice = expense_booking.books_on_invoice(r.project)
+		# Has (or had) material so booked, which can move with its cost.
+		r.has_booked = r.books_on_invoice or r.project in booked
 	return rows
 
 
@@ -204,7 +207,7 @@ def get_warehouse_stock(warehouse: str, booked: bool = False) -> list:
 
 
 def _booked_stock(project) -> list:
-	if not expense_booking.books_on_invoice(project):
+	if not project:
 		return []
 	by_item = {}
 	for r in expense_booking.booked_rows(project):

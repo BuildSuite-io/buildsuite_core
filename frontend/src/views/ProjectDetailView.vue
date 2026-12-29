@@ -35,6 +35,7 @@ import ProjectTeamMemberModal from "@/views/project-detail/ProjectTeamMemberModa
 import ProjectActionMenu from "@/views/project-detail/ProjectActionMenu.vue";
 import ProjectParentBanner from "@/views/project-detail/ProjectParentBanner.vue";
 import ProjectImportTemplateModal from "@/views/project-detail/ProjectImportTemplateModal.vue";
+import ProjectExpenseBookingModal from "@/views/project-detail/ProjectExpenseBookingModal.vue";
 import ProjectTabSettingsModal from "@/views/project-detail/ProjectTabSettingsModal.vue";
 import OverviewTab from "@/views/project-detail/tabs/OverviewTab.vue";
 import SubprojectsTab from "@/views/project-detail/tabs/SubprojectsTab.vue";
@@ -902,6 +903,7 @@ const activeExtensionTab = computed(() =>
 );
 
 // The "..." → Page tabs modal: a three-state choice per tab (default / show / hide).
+const expenseBookingOpen = ref(false);
 const tabSettingsOpen = ref(false);
 const overriddenTabCount = computed(
 	() =>
@@ -966,6 +968,7 @@ usePageTitle(() => project.value?.name);
 				@edit="startEdit"
 				@import-template="openImportTemplate"
 				@page-tabs="openTabSettings"
+				@expense-booking="expenseBookingOpen = true"
 				@delete="deleteProject"
 			/>
 		</template>
@@ -1186,6 +1189,12 @@ usePageTitle(() => project.value?.name);
 		/>
 
 		<!-- Page tabs — per-project override of the site tab template (three states per tab) -->
+		<ProjectExpenseBookingModal
+			:open="expenseBookingOpen"
+			:project="project"
+			@close="expenseBookingOpen = false"
+		/>
+
 		<ProjectTabSettingsModal
 			v-model:tab-settings-open="tabSettingsOpen"
 			:project="project"

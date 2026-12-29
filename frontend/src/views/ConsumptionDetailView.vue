@@ -33,7 +33,9 @@ const adapter = createDataAdapter();
 const { canEdit, canDelete, canSubmit, canCreate } = usePermissions();
 // Managing an issue needs the Stock Entry permission and the Material Issue purpose's.
 const { canCreatePurpose } = useStockEntryPurposes();
-const mayManage = computed(() => !madeBy.value && canCreatePurpose("Material Issue"));
+const mayManage = computed(
+	() => !madeBy.value && !lockedAtSwitch.value && canCreatePurpose("Material Issue")
+);
 const { projectLabel } = useProjectOptions();
 const {
 	active: wfActive,
@@ -52,6 +54,7 @@ const loadError = ref(null);
 const accessDenied = computed(() => isPermissionDenied(loadError.value));
 const isDraft = computed(() => doc.value?.docstatus === 0);
 // Made by a bill or a transfer: it is cancelled with that one, never alone.
+const lockedAtSwitch = computed(() => !!doc.value?.locked_at_switch);
 const madeBy = computed(() => doc.value?.source_bill || doc.value?.source_entry || "");
 const isSubmitted = computed(() => doc.value?.docstatus === 1);
 const isCancelled = computed(() => doc.value?.docstatus === 2);
@@ -239,7 +242,7 @@ const breadcrumbs = computed(() => [
 		</template>
 
 		<div
-			v-if="!madeBy"
+			v-if="!madeBy && !lockedAtSwitch"
 			class="mb-4 px-3 py-2 border border-ink-200 text-xs text-ink-600"
 			:class="isCancelled ? 'bg-ink-100' : 'bg-ink-50'"
 			style="border-radius: 6px"
@@ -263,6 +266,16 @@ const breadcrumbs = computed(() => [
 			</template>
 		</div>
 
+		<div
+			v-if="doc.booked_at_switch"
+			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"
+		>
+			{{
+				__(
+					"Booked when the project changed to On Purchase Invoice: material already billed and still in its store."
+				)
+			}}
+		</div>
 		<div
 			v-if="madeBy"
 			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"

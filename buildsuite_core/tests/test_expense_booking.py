@@ -2,8 +2,8 @@
 # For license information, please see license.txt
 """Material cost booked on the supplier's bill (utils.expense_booking):
 
-- the site setting is the default for new projects only, and a project's mode is fixed once material
-  has moved;
+- the site setting is the default for new projects only; changing a running project books what no bill
+  will book any more, and nothing twice;
 - a bill books the cost whether or not its material was received first, once, and cancelling undoes it;
 - consumption by hand is refused on such a project, and unchanged on every other;
 - material already booked moves to another project with its cost, back to a company store, or back to
@@ -12,10 +12,15 @@
 import frappe
 from frappe.utils import flt, nowdate
 
+from buildsuite_core.api import expense_booking as mode_api
 from buildsuite_core.api import stock_entry as stock_api
 from buildsuite_core.api import supplier_bill as bill_api
 from buildsuite_core.api.boq_actuals import _actual_entries
-from buildsuite_core.api.material_consumption import get_site_stock, save_material_consumption
+from buildsuite_core.api.material_consumption import (
+	get_site_stock,
+	save_material_consumption,
+	submit_material_consumption,
+)
 from buildsuite_core.api.procurement_report import consumption_by_cost_code, site_stock
 from buildsuite_core.tests.test_permission_matrix import _PersonaBase
 from buildsuite_core.utils import expense_booking as eb
@@ -65,6 +70,21 @@ class TestExpenseBooking(_PersonaBase):
 			}
 		)
 		return doc.insert(ignore_permissions=True).name
+
+	def _sub_project(self, tag, parent):
+		frappe.db.set_value("Project", parent, "is_group", 1)
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": f"EB {tag} {self._n}",
+					"custom_project_id": f"EB-{tag}-{self._n}",
+					"parent_project": parent,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
 
 	def _item(self, name, stock=1):
 		return (
@@ -179,17 +199,114 @@ class TestExpenseBooking(_PersonaBase):
 		settings.save()
 		self.assertEqual(eb.project_mode(self._project("D")), eb.ON_INVOICE)
 		self.assertEqual(eb.project_mode(self.c), eb.ON_CONSUMPTION)
+		# A copy, and a sub-project under a project that books on consumption, are new projects too.
+		copy = frappe.copy_doc(frappe.get_doc("Project", self.c), ignore_no_copy=False)
+		copy.project_name, copy.custom_project_id = f"EB copy {self._n}", f"EB-copy-{self._n}"
+		copy.insert()
+		self.assertEqual(eb.project_mode(copy.name), eb.ON_INVOICE)
+		self.assertEqual(eb.project_mode(self._sub_project("S1", self.c)), eb.ON_INVOICE)
+		settings.project_expense_booking = eb.ON_CONSUMPTION
+		settings.save()
+		self.assertEqual(eb.project_mode(self._project("E")), eb.ON_CONSUMPTION)
+		self.assertEqual(eb.project_mode(self._sub_project("S2", self.a)), eb.ON_INVOICE)
 		frappe.db.set_value("Project", self.c, eb.PROJECT_FIELD, None)
 		self.assertEqual(eb.project_mode(self.c), eb.ON_CONSUMPTION)
 
-	def test_the_mode_is_fixed_once_material_has_moved(self):
-		doc = frappe.get_doc("Project", self.b)
-		doc.set(eb.PROJECT_FIELD, eb.ON_CONSUMPTION)
-		doc.save()  # nothing has moved yet
-		self._bill(self.a, 1, 10)
-		doc = frappe.get_doc("Project", self.a)
-		doc.set(eb.PROJECT_FIELD, eb.ON_CONSUMPTION)
-		self.assertRaises(frappe.ValidationError, doc.save)
+	# --- changing a running project ------------------------------------------------------------------
+	def test_changing_to_the_bill_books_what_is_billed_and_leaves_the_rest_for_its_bill(self):
+		po = self._order(self.c, 100, 10)
+		self._receive(po, 100)
+		self._bill(self.c, 60, 10, po)
+		used = save_material_consumption(
+			project=self.c, items=frappe.as_json([{"item_code": self.item, "qty": 20}])
+		)["name"]
+		submit_material_consumption(used)
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (200, 80))
+
+		info = mode_api.get_project_expense_booking(self.c)
+		self.assertEqual([r["qty"] for r in info["to_book"]], [40])  # 80 there, 40 not yet billed
+		self.assertEqual(info["to_book_value"], 400)
+		mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (600, 40))
+		self._bill(self.c, 40, 10, po)
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (1000, 0))
+		# Nothing was booked twice, and what was booked at the change can move.
+		self.assertEqual(self._erpnext_cost(self.c), 1000)
+		self.assertEqual(self._booked(self.store_c), {self.item: 80})
+		self._transfer(self.store_c, self.store_b, 50)
+		self.assertEqual((self._cost(self.c), self._cost(self.b)), (500, 500))
+
+	def test_material_used_by_hand_before_the_change_is_not_booked_again_by_its_bill(self):
+		po = self._order(self.c, 10, 10)
+		self._receive(po, 10)
+		used = save_material_consumption(
+			project=self.c, items=frappe.as_json([{"item_code": self.item, "qty": 7}])
+		)["name"]
+		submit_material_consumption(used)
+		mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (70, 3))
+		self._bill(self.c, 10, 10, po)
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (100, 0))
+
+	def test_a_project_billed_ahead_of_its_material_is_not_changed_yet(self):
+		po = self._order(self.c, 10, 10)
+		self._bill(self.c, 10, 10, po)
+		self.assertEqual(mode_api.get_project_expense_booking(self.c)["blocked_by"], [po.name])
+		with self.assertRaisesRegex(frappe.ValidationError, po.name):
+			mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		self._receive(po, 10)
+		mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		self.assertEqual(self._cost(self.c), 100)
+
+	def test_changing_to_consumption_keeps_what_is_booked(self):
+		from erpnext.accounts.doctype.purchase_invoice.purchase_invoice import make_debit_note
+
+		bill = self._bill(self.a, 10, 5)
+		po = self._order(self.a, 10, 5)
+		self._receive(po, 10)
+		mode_api.set_project_expense_booking(self.a, eb.ON_CONSUMPTION)
+		self.assertEqual((self._cost(self.a), self._on_hand(self.store_a)), (50, 10))
+		self._bill(self.a, 10, 5, po)
+		self.assertEqual((self._cost(self.a), self._on_hand(self.store_a)), (50, 10))
+		used = save_material_consumption(
+			project=self.a, items=frappe.as_json([{"item_code": self.item, "qty": 10}])
+		)["name"]
+		submit_material_consumption(used)
+		self.assertEqual((self._cost(self.a), self._on_hand(self.store_a)), (100, 0))
+		# The earlier bill's material still moves with its cost, and can still be returned.
+		self._transfer(self.store_a, self.store_b, 4)
+		self.assertEqual((self._cost(self.a), self._cost(self.b)), (80, 20))
+		note = make_debit_note(bill)
+		note.items[0].qty = note.items[0].received_qty = -6
+		note.insert(ignore_permissions=True)
+		note.submit()
+		self.assertEqual((self._cost(self.a), self._on_hand(self.store_a)), (50, 0))
+
+	def test_a_change_made_by_mistake_can_be_undone(self):
+		self._receive(po := self._order(self.c, 10, 5), 10)
+		self._bill(self.c, 10, 5, po)
+		mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		doc = frappe.get_doc("Stock Entry", {"project": self.c, "custom_booked_at_switch": 1})
+		self.assertRaisesRegex(frappe.ValidationError, "Change the project back", doc.cancel)
+		mode_api.set_project_expense_booking(self.c, eb.ON_CONSUMPTION)
+		frappe.get_doc("Stock Entry", doc.name).cancel()
+		self.assertEqual((self._cost(self.c), self._on_hand(self.store_c)), (0, 10))
+
+	def test_only_an_admin_or_the_projects_pm_changes_it(self):
+		pm, other = self._make_user("Project Manager"), self._make_user("Project Manager")
+		doc = frappe.get_doc("Project", self.c)
+		doc.project_manager = pm
+		doc.append("users", {"user": pm, "welcome_email_sent": 1})
+		doc.append("users", {"user": other, "welcome_email_sent": 1})
+		doc.save()
+		self.addCleanup(frappe.set_user, "Administrator")
+		frappe.set_user(other)
+		self.assertFalse(mode_api.get_project_expense_booking(self.c)["can_change"])
+		self.assertRaises(frappe.PermissionError, mode_api.set_project_expense_booking, self.c, eb.ON_INVOICE)
+		frappe.set_user(pm)
+		self.assertTrue(mode_api.get_project_expense_booking(self.c)["can_change"])
+		mode_api.set_project_expense_booking(self.c, eb.ON_INVOICE)
+		self.assertEqual(eb.project_mode(self.c), eb.ON_INVOICE)
 
 	# --- the bill ---------------------------------------------------------------------------------
 	def test_a_bill_without_a_receipt_books_the_cost(self):

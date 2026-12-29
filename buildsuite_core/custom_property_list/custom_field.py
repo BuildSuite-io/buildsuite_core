@@ -122,7 +122,8 @@ CUSTOM_FIELD = {
 			"label": "Book Material Cost",
 			"options": "\nOn Consumption\nOn Purchase Invoice",
 			"insert_after": "estimated_costing",
-			"description": "On Consumption: when a Material Issue records its use. On Purchase Invoice: when the supplier's bill is submitted, with no consumption entry. Fixed once material is received, billed or used.",
+			"no_copy": 1,  # a copied project takes the site setting, like any new one
+			"description": "On Consumption: when a Material Issue records its use. On Purchase Invoice: when the supplier's bill is submitted, with no consumption entry. Changing it on a running project books the billed material still in its store.",
 			"module": "BuildSuite Core",
 		},
 		{
@@ -589,6 +590,17 @@ CUSTOM_FIELD = {
 			"read_only": 1,
 			"no_copy": 1,
 			"search_index": 1,
+			"module": "BuildSuite Core",
+		},
+		{
+			# The project changed to On Purchase Invoice with billed material in its store.
+			"fieldname": "custom_booked_at_switch",
+			"fieldtype": "Check",
+			"label": "Booked When the Project Changed",
+			"insert_after": "custom_source_bill",
+			"depends_on": "eval:doc.custom_booked_at_switch",
+			"read_only": 1,
+			"no_copy": 1,
 			"module": "BuildSuite Core",
 		},
 		{
