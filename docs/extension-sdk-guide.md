@@ -347,7 +347,7 @@ The side panel has two groups:
 | Group | Holds | Behaviour |
 | --- | --- | --- |
 | `main` (title "BuildSuite") | My Work (order 10, with the open to-do count), Review (order 20, with the count of decisions waiting), Insights (order 40, leadership only), and your items, all sorted by `order` | always open |
-| `workspaces` | Core's workspaces in their registry order, then your items | collapsible, closed by default, remembered per person; opens on its own while the current page is inside it |
+| `workspaces` | Core's workspaces in their registry order, then your items | collapsible, open by default, remembered per person; opens on its own while the current page is inside it |
 
 Add an item with `sdk.nav.add`:
 
