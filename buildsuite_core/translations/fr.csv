@@ -6296,6 +6296,7 @@ Field employee {0} no longer exists.,L’employé de chantier {0} n’existe plu
 {0} is not a field employee.,{0} n’est pas un employé de chantier.
 Only an administrator can manage users.,Seul un administrateur peut gérer les utilisateurs.
 Invalid persona.,Persona non valide.
+The {0} persona can only be given from the Frappe desk.,Le persona {0} ne peut être attribué que depuis le bureau Frappe.
 A user with that email already exists.,Un utilisateur avec cet e-mail existe déjà.
 User not found.,Utilisateur introuvable.
 This account can't be deleted.,Ce compte ne peut pas être supprimé.

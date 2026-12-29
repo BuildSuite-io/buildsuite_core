@@ -23,9 +23,18 @@ def _require_admin():
 		frappe.throw(_("Only an administrator can manage users."), frappe.PermissionError)
 
 
-def _validate_persona(persona):
-	if not frappe.db.get_value("Persona", persona, "enabled"):
+def _validate_persona(persona, current=None):
+	"""A persona the app may assign: enabled, and not a backend-only one (System Manager (Admin)
+	grants platform-admin access, so it is assigned from the Frappe desk only). A user who already
+	has a backend-only persona keeps it when the form saves it back unchanged (`current`)."""
+	enabled, backend_only = frappe.db.get_value("Persona", persona, ["enabled", "backend_only"]) or (0, 0)
+	if not enabled:
 		frappe.throw(_("Invalid persona."))
+	if backend_only and persona != current:
+		frappe.throw(
+			_("The {0} persona can only be given from the Frappe desk.").format(persona),
+			frappe.PermissionError,
+		)
 
 
 @frappe.whitelist()
@@ -140,7 +149,7 @@ def update_buildsuite_user(
 		doc.first_name = parts[0] if parts and parts[0] else doc.first_name
 		doc.last_name = parts[1] if len(parts) > 1 else ""
 	if persona is not None:
-		_validate_persona(persona)
+		_validate_persona(persona, current=doc.persona)
 		doc.persona = persona
 	if enabled is not None:
 		doc.enabled = 1 if cint(enabled) else 0

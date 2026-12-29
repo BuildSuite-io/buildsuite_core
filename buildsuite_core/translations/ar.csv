@@ -6292,6 +6292,7 @@ Field employee {0} no longer exists.,لم يعد موظف الموقع {0} مو�
 {0} is not a field employee.,{0} ليس موظف موقع.
 Only an administrator can manage users.,لا يمكن إدارة المستخدمين إلا للمسؤول.
 Invalid persona.,ملف وظيفي غير صالح.
+The {0} persona can only be given from the Frappe desk.,لا يمكن منح الملف الوظيفي {0} إلا من مكتب Frappe.
 A user with that email already exists.,يوجد مستخدم بهذا البريد الإلكتروني بالفعل.
 User not found.,لم يُعثر على المستخدم.
 This account can't be deleted.,لا يمكن حذف هذا الحساب.
