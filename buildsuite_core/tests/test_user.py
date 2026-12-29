@@ -116,16 +116,29 @@ class TestUserPersona(BuildSuiteTestCase):
 		with self.assertRaises(frappe.LinkValidationError):
 			u.save(ignore_permissions=True)
 
-	def test_admin_personas_are_backend_only(self):
-		# The two admin personas are flagged backend-only, so they're excluded from
-		# the app's assignable set (enabled + not backend_only) that the user-form
-		# link picker queries — they can only be assigned from the Frappe desk.
-		for name in ("System Manager (Admin)", "BuildSuite Administrator"):
-			self.assertEqual(frappe.db.get_value("Persona", name, "backend_only"), 1)
+	def test_only_the_system_manager_persona_is_backend_only(self):
+		# System Manager (Admin) grants platform-admin access, so it's flagged backend-only and
+		# left out of the app's assignable set (enabled + not backend_only) that the user-form
+		# link picker queries. BuildSuite Administrator is assignable from the app.
+		from buildsuite_core.buildsuite_core.doctype.persona.seed_personas import (
+			repair_default_personas,
+		)
+
+		repair_default_personas()  # what install and the default-persona repair enforce
+		self.assertEqual(frappe.db.get_value("Persona", "System Manager (Admin)", "backend_only"), 1)
+		self.assertEqual(frappe.db.get_value("Persona", "BuildSuite Administrator", "backend_only"), 0)
 		assignable = frappe.get_all("Persona", filters={"enabled": 1, "backend_only": 0}, pluck="name")
-		self.assertNotIn("BuildSuite Administrator", assignable)
 		self.assertNotIn("System Manager (Admin)", assignable)
+		self.assertIn("BuildSuite Administrator", assignable)
 		self.assertIn("Project Manager", assignable)
+
+	def test_the_patch_offers_the_bsa_persona_in_the_app(self):
+		from buildsuite_core.patches.bsa_persona_assignable_in_app import execute
+
+		frappe.db.set_value("Persona", "BuildSuite Administrator", "backend_only", 1)
+		execute()
+		self.assertEqual(frappe.db.get_value("Persona", "BuildSuite Administrator", "backend_only"), 0)
+		self.assertEqual(frappe.db.get_value("Persona", "System Manager (Admin)", "backend_only"), 1)
 
 	def test_repair_reenables_disabled_default_personas(self):
 		# The repair restores a default persona that was left disabled — so it
