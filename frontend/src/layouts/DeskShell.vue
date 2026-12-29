@@ -183,18 +183,18 @@ const profileRole = computed(() => {
 	return "";
 });
 
-// Group collapse. "Workspaces" is closed by default and remembered per person (prototype S479:
-// a new person sees the short leading group, not every module). It opens on its own while the
-// current page is inside it, so a closed group never hides where you are.
+// Group collapse. "Workspaces" is open by default, so a new person sees every module they may
+// open, and the choice is remembered per person. A closed group still opens on its own while the
+// current page is inside it, so it never hides where you are.
 const WORKSPACES_OPEN_KEY = "bs-nav-workspaces-open";
-function readFlag(key) {
+function readOpen(key) {
 	try {
-		return localStorage.getItem(key) === "1";
+		return localStorage.getItem(key) !== "0";
 	} catch {
-		return false;
+		return true;
 	}
 }
-const workspacesOpen = ref(readFlag(WORKSPACES_OPEN_KEY));
+const workspacesOpen = ref(readOpen(WORKSPACES_OPEN_KEY));
 watch(workspacesOpen, (v) => {
 	try {
 		localStorage.setItem(WORKSPACES_OPEN_KEY, v ? "1" : "0");

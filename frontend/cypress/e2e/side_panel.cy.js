@@ -60,16 +60,16 @@ describe("Side panel — layout", () => {
 		cy.get("[data-test=nav-item-demo-missing]").should("not.exist");
 	});
 
-	it("folds the workspaces, closed by default, and remembers the choice", () => {
+	it("folds the workspaces, open by default, and remembers the choice", () => {
 		visitFresh("/home");
-		cy.dt("nav-group-toggle-workspaces").should("have.attr", "aria-expanded", "false");
-		cy.dt("nav-group-workspaces").find("[data-test^=nav-item-]").should("not.exist");
-		cy.dt("nav-group-toggle-workspaces").click();
+		cy.dt("nav-group-toggle-workspaces").should("have.attr", "aria-expanded", "true");
 		cy.dt("nav-group-workspaces")
 			.find("[data-test^=nav-item-]")
 			.should("have.length.greaterThan", 0);
+		cy.dt("nav-group-toggle-workspaces").click();
+		cy.dt("nav-group-workspaces").find("[data-test^=nav-item-]").should("not.exist");
 		cy.reload();
-		cy.dt("nav-group-toggle-workspaces").should("have.attr", "aria-expanded", "true");
+		cy.dt("nav-group-toggle-workspaces").should("have.attr", "aria-expanded", "false");
 	});
 
 	it("opens the fold on its own while you are inside a workspace", () => {
