@@ -91,6 +91,8 @@ const form = reactive({
 	budget: "",
 	// Blank: chosen later on the Billing tab.
 	billingMethod: "",
+	// When material cost is booked; the site's default until changed. A subproject follows its parent.
+	expenseBooking: "",
 	pm: "",
 	location: "",
 	description: "",
@@ -127,11 +129,14 @@ const saving = ref(false);
 // project's record ID comes from that series instead of the entered Project ID.
 const namingMode = ref("Project ID");
 const seriesOptions = ref([]);
+const expenseBookingModes = ref([]);
 async function loadProjectNaming() {
 	try {
 		const res = await getProjectNaming();
 		namingMode.value = res.project_naming || "Project ID";
 		seriesOptions.value = res.series_options || [];
+		expenseBookingModes.value = res.expense_booking_modes || [];
+		form.expenseBooking = form.expenseBooking || res.expense_booking || "";
 		if (namingMode.value === "Name Series") {
 			form.namingSeries = res.default_series || seriesOptions.value[0] || "";
 		}
@@ -271,6 +276,7 @@ async function save() {
 			naming_series: namingMode.value === "Name Series" ? form.namingSeries || null : null,
 			estimated_costing: Number(form.budget),
 			custom_billing_method: form.billingMethod || null,
+			custom_expense_booking: form.parentId ? null : form.expenseBooking || null,
 			project_manager: form.pm || null,
 			notes: form.description,
 			custom_seed_default_stages: form.seedDefaultStages ? 1 : 0,
@@ -645,6 +651,26 @@ const breadcrumbs = computed(() => {
 							<option value="">{{ __("Decide later") }}</option>
 							<option v-for="m in billingMethods()" :key="m.key" :value="m.key">
 								{{ m.label }}
+							</option>
+						</DeskSelect>
+					</DeskField>
+					<DeskField
+						v-if="!form.parentId && expenseBookingModes.length"
+						name="expense_booking"
+						:label="__('Book material cost')"
+						:hint="
+							form.expenseBooking === 'On Purchase Invoice'
+								? __(
+										'When the supplier\'s bill is submitted. No consumption is recorded.'
+								  )
+								: __(
+										'When a material issue records its use.'
+								  )
+						"
+					>
+						<DeskSelect v-model="form.expenseBooking">
+							<option v-for="m in expenseBookingModes" :key="m" :value="m">
+								{{ __(m) }}
 							</option>
 						</DeskSelect>
 					</DeskField>

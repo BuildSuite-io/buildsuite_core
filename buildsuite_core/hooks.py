@@ -276,6 +276,23 @@ doc_events = {
 	# 	"on_trash": "buildsuite_core.utils.project.delete_warehouse_for_project"
 	# },
 	"Purchase Receipt": {"on_update": "buildsuite_core.utils.purchase_receipt.create_remarks"},
+	# A project that books material cost on the supplier's bill (utils.expense_booking): the bill
+	# issues its material to the project, a debit note takes it back, and cancelling undoes either.
+	"Purchase Invoice": {
+		"before_validate": "buildsuite_core.utils.expense_booking.prepare_bill",
+		"before_submit": "buildsuite_core.utils.expense_booking.reverse_returned_material",
+		"on_submit": "buildsuite_core.utils.expense_booking.book_bill",
+		"before_cancel": "buildsuite_core.utils.expense_booking.unbook_bill",
+		"on_cancel": "buildsuite_core.utils.expense_booking.unreverse_returned_material",
+	},
+	# Moving such material to another project carries its cost along.
+	"Stock Entry": {
+		"validate": "buildsuite_core.utils.expense_booking.validate_stock_entry",
+		"before_submit": "buildsuite_core.utils.expense_booking.take_back_moved_material",
+		"on_submit": "buildsuite_core.utils.expense_booking.book_arrival",
+		"before_cancel": "buildsuite_core.utils.expense_booking.before_cancel_stock_entry",
+		"on_cancel": "buildsuite_core.utils.expense_booking.on_cancel_stock_entry",
+	},
 	# No new material is requested for a Completed (or Cancelled) project: refused on save and
 	# submit, so the desk, the SPA and Field agree. Cancel / Stop of an old request still work.
 	# ERPNext's status as workflow states (utils.procurement_workflow): a workflow Stop / Resume (MR),
@@ -340,8 +357,12 @@ doc_events = {
 	},
 	"Project": {
 		"autoname": "buildsuite_core.overrides.project.autoname_project",
-		"before_insert": "buildsuite_core.utils.project.set_company_on_insert",
+		"before_insert": [
+			"buildsuite_core.utils.project.set_company_on_insert",
+			"buildsuite_core.utils.expense_booking.set_on_insert",
+		],
 		"validate": [
+			"buildsuite_core.utils.expense_booking.validate_mode_change",
 			"buildsuite_core.utils.project.sync_project_status",
 			"buildsuite_core.utils.project.enforce_company_rules",
 			"buildsuite_core.utils.date_bounds.validate_project_dates",
@@ -359,7 +380,10 @@ doc_events = {
 		],
 		# PRM-002 — keep team membership in sync when project_manager is
 		# (re)assigned; visibility is team-membership based.
-		"on_update": "buildsuite_core.utils.project.ensure_project_team_membership",
+		"on_update": [
+			"buildsuite_core.utils.project.ensure_project_team_membership",
+			"buildsuite_core.utils.expense_booking.apply_mode_change",
+		],
 		# cascade runs first (it blocks on accounting/stock links); warehouse
 		# cleanup follows only if the delete proceeds.
 		"on_trash": [

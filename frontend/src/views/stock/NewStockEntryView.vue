@@ -24,6 +24,7 @@ import DeskInput from "@/components/desk/DeskInput.vue";
 import DeskSelect from "@/components/desk/DeskSelect.vue";
 import DeskTextarea from "@/components/desk/DeskTextarea.vue";
 import DeskSearchableSelect from "@/components/desk/DeskSearchableSelect.vue";
+import CostCodePicker from "@/components/CostCodePicker.vue";
 import DeskLinkPicker from "@/components/desk/DeskLinkPicker.vue";
 import { usePermissions } from "@/composables/usePermissions";
 import { useStockEntryPurposes } from "@/composables/useStockEntryPurposes";
@@ -59,6 +60,11 @@ const fromWarehouse = ref("");
 const toWarehouse = ref("");
 const postingDate = ref(localToday());
 const remarks = ref("");
+// Moving material whose cost the source project booked on the supplier's bill: it is no longer in
+// stock, and its cost goes with it.
+const moveBooked = ref(false);
+// Where the destination project books it, when it is booked there on arrival.
+const costCode = ref(null);
 const lines = ref([]); // { item_code, item_name, uom, qty }
 const error = ref("");
 const saving = ref(false);
@@ -95,6 +101,15 @@ onMounted(async () => {
 		toWarehouse.value = rec.to_warehouse || "";
 		postingDate.value = rec.posting_date || today;
 		remarks.value = rec.remarks || "";
+		moveBooked.value = !!rec.move_booked;
+		costCode.value = rec.cost_code_label
+			? {
+					type: (rec.cost_code_type || "").toLowerCase(),
+					group_code: rec.cost_code_group || "",
+					item_code: rec.cost_code_item || null,
+					label: rec.cost_code_label,
+			  }
+			: null;
 		lines.value = (rec.items || []).map((it) => ({
 			item_code: it.item_code,
 			item_name: it.item_name || it.item_code,
@@ -131,6 +146,14 @@ const toOptions = computed(() => {
 		.map(option);
 });
 
+const sourceBooks = computed(
+	() => isTransfer.value && !!byName.value.get(fromWarehouse.value)?.has_booked
+);
+const target = computed(() => byName.value.get(toWarehouse.value));
+// Booked on arrival, except material still waiting for its bill: the bill books that one, with
+// this same cost code.
+const targetBooks = computed(() => !!target.value?.books_on_invoice);
+
 // ---- what is at the source (transfers) -------------------------------------------------------
 const sourceStock = ref([]);
 let stockReq = 0;
@@ -139,7 +162,7 @@ async function loadSourceStock(warehouse) {
 	sourceStock.value = [];
 	if (!warehouse) return;
 	try {
-		const rows = await getWarehouseStock(warehouse);
+		const rows = await getWarehouseStock(warehouse, moveBooked.value);
 		if (my === stockReq) sourceStock.value = rows || [];
 	} catch (err) {
 		if (my === stockReq) error.value = err.message;
@@ -155,11 +178,21 @@ const over = (l) =>
 watch(fromWarehouse, (v) => {
 	if (loading || !isTransfer.value) return;
 	lines.value = [];
+	// Usually what is moved from such a project has been billed.
+	moveBooked.value = !!byName.value.get(v)?.books_on_invoice;
 	loadSourceStock(v);
 	const from = byName.value.get(v);
 	const to = byName.value.get(toWarehouse.value);
 	if (to && from && (to.company !== from.company || to.name === from.name))
 		toWarehouse.value = "";
+});
+watch(moveBooked, () => {
+	if (loading) return;
+	lines.value = [];
+	loadSourceStock(fromWarehouse.value);
+});
+watch(toWarehouse, () => {
+	if (!loading) costCode.value = null;
 });
 watch(purpose, (v, old) => {
 	if (old && v !== old && !isEdit.value) {
@@ -244,6 +277,8 @@ async function save(submit) {
 			to_warehouse: toWarehouse.value,
 			posting_date: postingDate.value,
 			remarks: remarks.value,
+			move_booked: sourceBooks.value && moveBooked.value,
+			cost_code: targetBooks.value ? costCode.value : null,
 			items: chosen.value,
 		});
 		if (submit) {
@@ -389,6 +424,49 @@ const title = computed(() =>
 					/>
 				</DeskField>
 				<DeskField
+					v-if="sourceBooks"
+					:label="__('Material')"
+					:hint="
+						moveBooked
+							? __(
+									'Its cost moves too: off the source project and onto the destination. Submit it when the material arrives.'
+							  )
+							: !byName.get(fromWarehouse)?.books_on_invoice
+							? __('In stock at the source. It moves as stock.')
+							: __(
+									'Received at the source and not yet on a bill. It moves as stock, and its bill charges the project it went to.'
+							  )
+					"
+				>
+					<DeskSelect
+						:model-value="moveBooked ? 'booked' : 'stock'"
+						data-test="move-booked"
+						@update:model-value="moveBooked = $event === 'booked'"
+					>
+						<option value="booked">{{ __("Already booked to the project") }}</option>
+						<option value="stock">
+							{{
+								byName.get(fromWarehouse)?.books_on_invoice
+									? __("Waiting for its bill")
+									: __("In stock")
+							}}
+						</option>
+					</DeskSelect>
+				</DeskField>
+				<DeskField
+					v-if="targetBooks"
+					:label="__('Cost code')"
+					:hint="
+						__('Optional. The BOQ group or line it is booked to at the destination.')
+					"
+				>
+					<CostCodePicker
+						v-model="costCode"
+						:project-id="target.project"
+						:placeholder="__('— Not cost-coded —')"
+					/>
+				</DeskField>
+				<DeskField
 					:label="__('Remarks')"
 					class="md:col-span-2"
 					:hint="
@@ -429,7 +507,12 @@ const title = computed(() =>
 						@update:model-value="addItem"
 					/>
 					<p class="text-[11px] text-ink-500 mt-1.5">
-						<template v-if="isTransfer">{{
+						<template v-if="sourceBooks && moveBooked">{{
+							__(
+								"Only material booked to the source project and not moved or returned since."
+							)
+						}}</template>
+						<template v-else-if="isTransfer">{{
 							__("Only what is in stock at the source warehouse can be moved.")
 						}}</template>
 						<template v-else>{{
@@ -450,7 +533,9 @@ const title = computed(() =>
 						]"
 					>
 						<span>{{ __("Item") }}</span>
-						<span v-if="isTransfer" class="text-end">{{ __("In stock") }}</span>
+						<span v-if="isTransfer" class="text-end">{{
+							sourceBooks && moveBooked ? __("Booked") : __("In stock")
+						}}</span>
 						<span class="text-end">{{
 							isTransfer ? __("Transfer") : __("Quantity")
 						}}</span>
@@ -471,7 +556,11 @@ const title = computed(() =>
 							<div class="text-sm text-ink-900 truncate">{{ l.item_name }}</div>
 							<div class="text-[11px] text-ink-500">{{ l.uom || "—" }}</div>
 							<div v-if="over(l)" class="text-[11px] text-danger-700">
-								{{ __("More than is in stock.") }}
+								{{
+									sourceBooks && moveBooked
+										? __("More than is booked there.")
+										: __("More than is in stock.")
+								}}
 							</div>
 						</div>
 						<div v-if="isTransfer" class="text-xs tabular-nums text-ink-600 text-end">

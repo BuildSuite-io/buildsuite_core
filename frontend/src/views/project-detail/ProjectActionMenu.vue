@@ -1,6 +1,6 @@
 <script setup>
 // The project page's title-row actions (DeskPage #actions): the Schedule link, Edit, the ⋯ menu
-// (Import project template, Page tabs, Delete project) and Dashboard, the page's one filled button. The page opens the dialogs.
+// (Import project template, Page tabs, Book material cost, Delete project) and Dashboard, the page's one filled button. The page opens the dialogs.
 import { ref } from "vue";
 import { RouterLink } from "vue-router";
 import { usePermissions } from "@/composables/usePermissions";
@@ -12,7 +12,7 @@ import { __ } from "@/utils/translate";
 defineProps({
 	resolvedProjectId: { type: String, default: "" },
 });
-const emit = defineEmits(["edit", "import-template", "page-tabs", "delete"]);
+const emit = defineEmits(["edit", "import-template", "page-tabs", "expense-booking", "delete"]);
 
 const { canEdit, canDelete } = usePermissions();
 const store = useDataStore();
@@ -96,6 +96,19 @@ const menuOpen = ref(false);
 				"
 			>
 				{{ __("Page tabs") }}
+			</button>
+			<button
+				v-if="canEdit('project')"
+				type="button"
+				role="menuitem"
+				class="w-full text-start px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50"
+				data-test="open-expense-booking"
+				@click="
+					menuOpen = false;
+					emit('expense-booking');
+				"
+			>
+				{{ __("Book material cost") }}
 			</button>
 			<div
 				v-if="canEdit('project') && canDelete('project')"

@@ -24,6 +24,8 @@ export const setMultiCompanyEnabled = (enabled) =>
 export const setPettyCashAccount = (account) => call("set_petty_cash_account", { account });
 // What a claim to the client is called: Progress Claim, RA Bill or Payment Application.
 export const setClientClaimLabel = (label) => call("set_client_claim_label", { label });
+// When a new project books material cost: "On Consumption" or "On Purchase Invoice".
+export const setExpenseBooking = (mode) => call("set_expense_booking", { mode });
 // Review thresholds (%): { review_rate_tolerance, review_scope_change_share }. Empty or 0 = 5%.
 export const setReviewThresholds = (thresholds) => call("set_review_thresholds", thresholds);
 export const setProjectNaming = (projectNaming) =>

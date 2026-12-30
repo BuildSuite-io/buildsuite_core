@@ -18,6 +18,8 @@ from frappe import _
 from frappe.utils import cint, flt, getdate, nowdate
 
 from buildsuite_core.permissions.stock_entry import STOCK_ENTRY_PURPOSES, purpose_access
+from buildsuite_core.utils import cost_code as cost_codes
+from buildsuite_core.utils import expense_booking
 from buildsuite_core.utils.amend import amended_copy
 from buildsuite_core.utils.list_filters import parse_list_filters
 from buildsuite_core.utils.project import company_scope
@@ -170,16 +172,23 @@ def warehouse_options() -> list:
 		if projects
 		else {}
 	)
+	booked = expense_booking.projects_with_booked_material()
 	for r in rows:
 		p = info.get(r.project)
 		r.project_name = p.project_name if p else None
 		r.project_status = p.project_status if p else None
+		# Its material is booked by the supplier's bill (utils.expense_booking).
+		r.books_on_invoice = expense_booking.books_on_invoice(r.project)
+		# Has (or had) material so booked, which can move with its cost.
+		r.has_booked = r.books_on_invoice or r.project in booked
 	return rows
 
 
 @frappe.whitelist()
-def get_warehouse_stock(warehouse: str) -> list:
-	"""Items on hand in one warehouse (`actual_qty`: material on order cannot be moved)."""
+def get_warehouse_stock(warehouse: str, booked: bool = False) -> list:
+	"""Items on hand in one warehouse (`actual_qty`: material on order cannot be moved). `booked`: the
+	material whose cost its project has already booked on the supplier's bill instead, which is no
+	longer in stock but can still move to another project."""
 	if not warehouse or not isinstance(warehouse, str):
 		return []
 	# Only someone who may move stock asks this; Bin itself carries no BuildSuite grant, so it is
@@ -187,12 +196,27 @@ def get_warehouse_stock(warehouse: str) -> list:
 	if "Material Transfer" not in purpose_access()["create"]:
 		frappe.throw(_("You cannot move stock between warehouses."), frappe.PermissionError)
 	frappe.has_permission("Warehouse", "select", doc=warehouse, throw=True)
+	if cint(booked):
+		return _booked_stock(frappe.db.get_value("Warehouse", warehouse, "project"))
 	return frappe.get_all(
 		"Bin",
 		filters={"warehouse": warehouse, "actual_qty": [">", 0]},
 		fields=["item_code", "item_code.item_name", "actual_qty as available", "stock_uom as uom"],
 		order_by="item_code asc",
 	)
+
+
+def _booked_stock(project) -> list:
+	if not project:
+		return []
+	by_item = {}
+	for r in expense_booking.booked_rows(project):
+		row = by_item.setdefault(
+			r.item_code,
+			{"item_code": r.item_code, "item_name": r.item_name, "available": 0, "uom": r.stock_uom},
+		)
+		row["available"] = flt(row["available"] + r.left, 6)
+	return [by_item[code] for code in sorted(by_item)]
 
 
 @frappe.whitelist(methods=["POST"])
@@ -204,9 +228,15 @@ def save_stock_entry(
 	posting_date: str | None = None,
 	remarks: str | None = None,
 	name: str | None = None,
+	move_booked: bool = False,
+	cost_code: str | None = None,
 ) -> dict:
 	"""Create or update a Draft Material Transfer or Material Receipt. Nothing moves until it is
-	submitted."""
+	submitted.
+
+	`move_booked`: a transfer of material the source project has already booked on the supplier's bill;
+	its cost moves with it. `cost_code`: the destination project's cost code, for material that is
+	booked there on arrival (utils.expense_booking)."""
 	if purpose not in FORM_PURPOSES:
 		frappe.throw(_("A stock entry here is a Material Transfer or a Material Receipt."))
 	if name:
@@ -242,12 +272,16 @@ def save_stock_entry(
 	rows = _parse_items(items)
 
 	doc.company = target.company
-	doc.project = target.project or None
+	# Stock Entry needs a project: material going back to a company warehouse leaves the source's.
+	doc.project = target.project or (src.project if is_transfer else None) or None
 	doc.set_posting_time = 1
 	doc.posting_date = date
 	doc.from_warehouse = source
 	doc.to_warehouse = target.name
 	doc.remarks = remarks or ""
+	doc.custom_move_booked = 1 if is_transfer and cint(move_booked) else 0
+	code = frappe.parse_json(cost_code) if cost_code else None
+	doc.update(cost_codes.to_fields(code if isinstance(code, dict) else None, "custom_"))
 	doc.set("items", [])
 	for row in rows:
 		doc.append(
@@ -350,6 +384,13 @@ def _serialize(doc) -> dict:
 		"owner": doc.owner,
 		"docstatus": doc.docstatus,
 		"amended_from": doc.amended_from,
+		"move_booked": cint(doc.get("custom_move_booked")),
+		"source_bill": doc.get("custom_source_bill"),
+		"source_entry": doc.get("custom_source_entry"),
+		"cost_code_type": doc.get("custom_cost_code_type"),
+		"cost_code_group": doc.get("custom_cost_code_group"),
+		"cost_code_item": doc.get("custom_cost_code_item"),
+		"cost_code_label": doc.get("custom_cost_code_label"),
 		"items": [
 			{"item_code": r.item_code, "item_name": r.item_name, "qty": r.qty, "uom": r.uom}
 			for r in doc.items

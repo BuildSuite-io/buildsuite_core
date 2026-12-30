@@ -19,6 +19,7 @@ class BuildSuiteCoreSettings(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		project_expense_booking: DF.Literal["On Consumption", "On Purchase Invoice"]
 		project_naming: DF.Literal["Project ID", "Name Series"]
 		rate_master_update_threshold: DF.Percent
 		review_rate_tolerance: DF.Percent

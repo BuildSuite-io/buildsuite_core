@@ -77,6 +77,16 @@ class BuildSuiteProject:
 	def autoname(self):
 		autoname_project(self)
 
+	def set_consumed_material_cost(self):
+		"""ERPNext adds up what was issued; less what was taken back when booked material moved to
+		another project or was returned (utils.expense_booking)."""
+		from buildsuite_core.utils.expense_booking import reversed_cost
+
+		super().set_consumed_material_cost()
+		self.total_consumed_material_cost = (self.total_consumed_material_cost or 0) - reversed_cost(
+			self.name
+		)
+
 
 def reject_duplicate_project_id(doc, method=None):
 	"""When a Project ID is entered it becomes the record name, so a duplicate collides

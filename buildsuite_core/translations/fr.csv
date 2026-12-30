@@ -6951,3 +6951,32 @@ no tasks linked,aucune tâche liée
 "{0} is already invoiced ({1}), so it cannot be changed or removed.",{0} est déjà facturé ({1}) : il ne peut être ni modifié ni supprimé.
 {0} not yet invoiced,{0} non facturé(s)
 {0} of it paid,dont {0} payés
+On Consumption,À la consommation
+On Purchase Invoice,À la facture d'achat
+Book project material cost,Comptabiliser le coût des matériaux du projet
+Book material cost,Comptabiliser le coût des matériaux
+"For new projects. On Consumption: when a material issue records its use. On Purchase Invoice: when the supplier's bill is submitted, with no consumption entry; site stock and usage against the BOQ are then not tracked. Existing projects keep their own setting.","Pour les nouveaux projets. À la consommation : lorsqu'une sortie de matériaux enregistre leur utilisation. À la facture d'achat : lorsque la facture du fournisseur est validée, sans saisie de consommation ; le stock du chantier et l'utilisation par rapport au BOQ ne sont alors pas suivis. Les projets existants gardent leur propre réglage."
+"This project books material cost when the supplier's bill is submitted, so there is nothing to issue here.",Ce projet comptabilise le coût des matériaux à la validation de la facture du fournisseur : il n'y a rien à sortir ici.
+Its cost moves too: off the source project and onto the destination. Submit it when the material arrives.,Son coût est transféré aussi : du projet d'origine vers la destination. Validez à l'arrivée des matériaux.
+"Received at the source and not yet on a bill. It moves as stock, and its bill charges the project it went to.","Reçu à l'origine et pas encore facturé. Il est transféré comme stock, et sa facture est imputée au projet de destination."
+Already booked to the project,Déjà comptabilisé sur le projet
+Waiting for its bill,En attente de sa facture
+Optional. The BOQ group or line it is booked to at the destination.,Facultatif. Le groupe ou la ligne du BOQ auquel il est imputé à la destination.
+Only material booked to the source project and not moved or returned since.,Uniquement les matériaux comptabilisés sur le projet d'origine et ni transférés ni retournés depuis.
+Booked,Comptabilisé
+More than is booked there.,Plus que ce qui y est comptabilisé.
+Made automatically by,Créé automatiquement par
+", and cancelled with it.", et annulé avec lui.
+This material was already booked to the source project. Its cost moves with it when this is submitted.,Ces matériaux étaient déjà comptabilisés sur le projet d'origine. Leur coût est transféré avec eux à la validation.
+Cost code at the destination:,Code de coût à la destination :
+When the supplier's bill is submitted. No consumption is recorded.,Lorsque la facture du fournisseur est validée. Aucune consommation n'est enregistrée.
+When a material issue records its use.,Lorsqu'une sortie de matériaux enregistre leur utilisation.
+Material cost booking changed,Comptabilisation du coût des matériaux modifiée
+When,Quand
+Only an admin or this project's Project Manager can change it.,Seul un administrateur ou le chef de projet de ce projet peut le modifier.
+"Billed but not fully received: {0}. Record the receipt first, then change this.","Facturé mais pas entièrement reçu : {0}. Enregistrez d'abord la réception, puis modifiez ceci."
+"Already billed and still in the store. {0} is booked to the project now, without a cost code:","Déjà facturé et encore en magasin. {0} est comptabilisé sur le projet maintenant, sans code de coût :"
+Material received but not yet billed stays in stock and is booked by its bill.,Les matériaux reçus mais pas encore facturés restent en stock et sont comptabilisés par leur facture.
+"Cost already booked stays as it is. From now on, record a material issue for what the site uses.","Le coût déjà comptabilisé reste tel quel. Désormais, enregistrez une sortie de matériaux pour ce que le chantier utilise."
+In stock at the source. It moves as stock.,En stock à l'origine. Il est transféré comme stock.
+Booked when the project changed to On Purchase Invoice: material already billed and still in its store.,Comptabilisé lors du passage du projet à « À la facture d'achat » : matériaux déjà facturés et encore en magasin.

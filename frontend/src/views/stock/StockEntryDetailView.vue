@@ -63,8 +63,12 @@ const stateLabel = computed(() =>
 		? wfState.value || DOCSTATUS_LABELS[rec.value?.docstatus]
 		: DOCSTATUS_LABELS[rec.value?.docstatus] || "Draft"
 );
+// Made by a bill or another entry: it is cancelled with that one, never alone.
+const madeBy = computed(() => rec.value?.source_bill || rec.value?.source_entry || "");
 // Managing an entry needs both the Stock Entry permission and this purpose's.
-const mayManage = computed(() => !!rec.value && canCreatePurpose(rec.value.purpose));
+const mayManage = computed(
+	() => !!rec.value && !madeBy.value && canCreatePurpose(rec.value.purpose)
+);
 const fromName = computed(
 	() => rec.value?.from_place?.warehouse_name || __("the source warehouse")
 );
@@ -76,7 +80,7 @@ async function loadSourceStock() {
 	sourceStock.value = new Map();
 	if (!isDraft.value || !isTransfer.value || !mayManage.value) return;
 	try {
-		const rows = await getWarehouseStock(rec.value.from_warehouse);
+		const rows = await getWarehouseStock(rec.value.from_warehouse, !!rec.value.move_booked);
 		sourceStock.value = new Map((rows || []).map((r) => [r.item_code, r.available]));
 	} catch {
 		/* the warning is a courtesy; submit still refuses with its reason */
@@ -304,6 +308,35 @@ const dangerBtn =
 			<template v-if="mayManage">{{
 				__("Click Amend to create a corrected Draft.")
 			}}</template>
+		</div>
+		<div
+			v-if="madeBy"
+			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"
+			data-test="made-by"
+		>
+			{{ __("Made automatically by") }}
+			<DeskLink
+				:to="
+					rec.source_bill
+						? `/project-finance/supplier-bills/${rec.source_bill}`
+						: `/stock/stock-entries/${rec.source_entry}`
+				"
+				class="font-mono"
+				>{{ madeBy }}</DeskLink
+			>{{ __(", and cancelled with it.") }}
+		</div>
+		<div
+			v-if="rec.move_booked"
+			class="mb-4 px-4 py-2.5 bg-ink-50 border border-ink-200 rounded-md text-xs text-ink-600"
+		>
+			{{
+				__(
+					"This material was already booked to the source project. Its cost moves with it when this is submitted."
+				)
+			}}
+			<template v-if="rec.cost_code_label"
+				>{{ __("Cost code at the destination:") }} {{ rec.cost_code_label }}</template
+			>
 		</div>
 		<div v-if="rec.amended_from" class="mb-4 text-xs text-ink-500">
 			{{ __("Amended from") }}

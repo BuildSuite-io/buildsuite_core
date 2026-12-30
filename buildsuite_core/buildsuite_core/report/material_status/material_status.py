@@ -61,9 +61,18 @@ def execute(filters=None):
 				FROM `tabPurchase Receipt Item` pri JOIN `tabPurchase Receipt` pr ON pr.name = pri.parent
 				WHERE pr.docstatus = 1 AND pri.project = %(project)s
 			UNION ALL
-			SELECT sed.item_code, sed.uom, 0, 0, sed.qty, 0
+			SELECT pii.item_code, pii.uom, 0, pii.qty, 0, 0
+				FROM `tabPurchase Invoice Item` pii JOIN `tabPurchase Invoice` pi ON pi.name = pii.parent
+				JOIN `tabItem` it ON it.name = pii.item_code
+				WHERE pi.docstatus = 1 AND pi.update_stock = 1 AND it.is_stock_item = 1
+					AND pii.project = %(project)s
+			UNION ALL
+			SELECT sed.item_code, sed.uom, 0, 0,
+					IF(se.purpose = 'Material Receipt', -sed.qty, sed.qty), 0
 				FROM `tabStock Entry Detail` sed JOIN `tabStock Entry` se ON se.name = sed.parent
-				WHERE se.docstatus = 1 AND se.stock_entry_type = 'Material Issue'
+				WHERE se.docstatus = 1 AND IFNULL(se.custom_source_entry, '') = ''
+					AND (se.stock_entry_type = 'Material Issue'
+						OR (se.purpose = 'Material Receipt' AND IFNULL(se.custom_source_bill, '') != ''))
 					AND se.project = %(project)s
 		) x
 		GROUP BY item_code

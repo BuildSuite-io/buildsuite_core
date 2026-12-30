@@ -6947,3 +6947,32 @@ no tasks linked,لا توجد مهام مرتبطة
 "{0} is already invoiced ({1}), so it cannot be changed or removed.",{0} مفوترة بالفعل ({1})، فلا يمكن تعديلها أو حذفها.
 {0} not yet invoiced,{0} لم تُفوتر بعد
 {0} of it paid,دُفع منها {0}
+On Consumption,عند الاستهلاك
+On Purchase Invoice,عند فاتورة الشراء
+Book project material cost,قيد تكلفة مواد المشروع
+Book material cost,قيد تكلفة المواد
+"For new projects. On Consumption: when a material issue records its use. On Purchase Invoice: when the supplier's bill is submitted, with no consumption entry; site stock and usage against the BOQ are then not tracked. Existing projects keep their own setting.",للمشاريع الجديدة. عند الاستهلاك: عندما يسجل صرف المواد استخدامها. عند فاتورة الشراء: عند تسجيل فاتورة المورد، دون قيد استهلاك؛ ولا يُتابَع عندئذ مخزون الموقع ولا الاستخدام مقابل جدول الكميات. تحتفظ المشاريع القائمة بإعدادها.
+"This project books material cost when the supplier's bill is submitted, so there is nothing to issue here.",يقيد هذا المشروع تكلفة المواد عند تسجيل فاتورة المورد، لذلك لا يوجد ما يُصرف هنا.
+Its cost moves too: off the source project and onto the destination. Submit it when the material arrives.,تنتقل تكلفتها أيضاً: من المشروع المصدر إلى الوجهة. سجّله عند وصول المواد.
+"Received at the source and not yet on a bill. It moves as stock, and its bill charges the project it went to.",استُلمت لدى المصدر ولم تُفوتر بعد. تنتقل كمخزون، وتُحمَّل فاتورتها على المشروع الذي انتقلت إليه.
+Already booked to the project,مقيدة بالفعل على المشروع
+Waiting for its bill,بانتظار فاتورتها
+Optional. The BOQ group or line it is booked to at the destination.,اختياري. مجموعة أو بند جدول الكميات الذي تُقيد عليه في الوجهة.
+Only material booked to the source project and not moved or returned since.,فقط المواد المقيدة على المشروع المصدر والتي لم تُنقل أو تُرجع منذ ذلك الحين.
+Booked,مقيد
+More than is booked there.,أكثر مما هو مقيد هناك.
+Made automatically by,أُنشئ تلقائياً بواسطة
+", and cancelled with it.",، ويُلغى معه.
+This material was already booked to the source project. Its cost moves with it when this is submitted.,هذه المواد مقيدة بالفعل على المشروع المصدر. تنتقل تكلفتها معها عند التسجيل.
+Cost code at the destination:,رمز التكلفة في الوجهة:
+When the supplier's bill is submitted. No consumption is recorded.,عند تسجيل فاتورة المورد. لا يُسجَّل أي استهلاك.
+When a material issue records its use.,عندما يسجل صرف المواد استخدامها.
+Material cost booking changed,تم تغيير طريقة قيد تكلفة المواد
+When,متى
+Only an admin or this project's Project Manager can change it.,لا يمكن تغييره إلا بواسطة مسؤول أو مدير هذا المشروع.
+"Billed but not fully received: {0}. Record the receipt first, then change this.",مفوتر ولم يُستلم بالكامل: {0}. سجّل الاستلام أولاً ثم غيّر هذا.
+"Already billed and still in the store. {0} is booked to the project now, without a cost code:",مفوتر بالفعل ولا يزال في المخزن. يُقيد {0} على المشروع الآن دون رمز تكلفة:
+Material received but not yet billed stays in stock and is booked by its bill.,تبقى المواد المستلمة غير المفوترة في المخزون وتُقيد عبر فاتورتها.
+"Cost already booked stays as it is. From now on, record a material issue for what the site uses.",تبقى التكلفة المقيدة كما هي. من الآن فصاعداً، سجّل صرف مواد لما يستخدمه الموقع.
+In stock at the source. It moves as stock.,في المخزون لدى المصدر. تنتقل كمخزون.
+Booked when the project changed to On Purchase Invoice: material already billed and still in its store.,قُيدت عند تغيير المشروع إلى «عند فاتورة الشراء»: مواد مفوترة ولا تزال في مخزنه.

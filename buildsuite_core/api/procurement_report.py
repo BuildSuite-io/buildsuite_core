@@ -210,11 +210,25 @@ def site_stock(project: str | None = None):
 		"pr",
 	)
 	received = frappe.db.sql(recv_sql + " GROUP BY pr.project, pri.item_code", recv_params, as_dict=True)
+	# A bill that also received its material (a project booking material on the bill).
+	bill_sql, bill_params = _scoped(
+		"""SELECT pii.project AS project, pii.item_code AS item_code, IFNULL(SUM(pii.qty), 0) AS qty
+		FROM `tabPurchase Invoice Item` pii JOIN `tabPurchase Invoice` pi ON pi.name = pii.parent
+		JOIN `tabItem` it ON it.name = pii.item_code
+		WHERE pi.docstatus = 1 AND pi.update_stock = 1 AND it.is_stock_item = 1""",
+		"pii",
+	)
+	received += frappe.db.sql(bill_sql + " GROUP BY pii.project, pii.item_code", bill_params, as_dict=True)
 
 	cons_sql, cons_params = _scoped(
-		"""SELECT se.project AS project, sed.item_code AS item_code, IFNULL(SUM(sed.qty), 0) AS qty
+		# The receipt a debit note makes takes consumption back; what a transfer makes is left out on
+		# both sides, as this report does not count transfers.
+		"""SELECT se.project AS project, sed.item_code AS item_code,
+			IFNULL(SUM(IF(se.purpose = 'Material Receipt', -sed.qty, sed.qty)), 0) AS qty
 		FROM `tabStock Entry Detail` sed JOIN `tabStock Entry` se ON se.name = sed.parent
-		WHERE se.docstatus = 1 AND se.stock_entry_type = 'Material Issue'""",
+		WHERE se.docstatus = 1 AND IFNULL(se.custom_source_entry, '') = ''
+			AND (se.stock_entry_type = 'Material Issue'
+				OR (se.purpose = 'Material Receipt' AND IFNULL(se.custom_source_bill, '') != ''))""",
 		"se",
 	)
 	consumed = frappe.db.sql(cons_sql + " GROUP BY se.project, sed.item_code", cons_params, as_dict=True)
@@ -461,14 +475,18 @@ def consumption_by_cost_code(project: str | None = None):
 	master's standard rate (a list price, not the actual issue cost — issue valuation needs
 	stock rates, which aren't modelled). The view date-filters then groups by cost code + item."""
 	scope = _scoped_projects(project)
-	where = "se.docstatus = 1 AND se.stock_entry_type = 'Material Issue'"
+	# A receipt that takes booked cost back (utils.expense_booking) counts negative.
+	where = """se.docstatus = 1 AND (se.stock_entry_type = 'Material Issue'
+		OR (se.purpose = 'Material Receipt'
+			AND (IFNULL(se.custom_source_bill, '') != '' OR IFNULL(se.custom_source_entry, '') != '')))"""
 	params = []
 	if scope is not None:
 		where += " AND se.project IN %s"
 		params.append(tuple(scope))
 	lines = frappe.db.sql(
 		"""SELECT se.project AS project, se.posting_date AS date, se.custom_cost_code_label AS code,
-			sed.item_code, sed.item_name, sed.qty, sed.uom
+			sed.item_code, sed.item_name, sed.uom,
+			IF(se.purpose = 'Material Receipt', -sed.qty, sed.qty) AS qty
 		FROM `tabStock Entry Detail` sed JOIN `tabStock Entry` se ON se.name = sed.parent
 		WHERE """
 		+ where,  # server-built from hardcoded fragments; values are in `params`

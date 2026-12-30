@@ -12,6 +12,7 @@
   "subcontract_section",
   "default_subcontractor_expense_account",
   "finance_section",
+  "project_expense_booking",
   "client_claim_label",
   "default_petty_cash_account",
   "default_material_consumption_account",
@@ -72,6 +73,14 @@
    "label": "Project Finance"
   },
   {
+   "default": "On Consumption",
+   "description": "When material cost reaches a new project. \"On Consumption\": when a Material Issue records its use. \"On Purchase Invoice\": when the supplier's bill is submitted; no consumption is recorded, so site stock and usage against the BOQ are not tracked. Existing projects keep their own setting.",
+   "fieldname": "project_expense_booking",
+   "fieldtype": "Select",
+   "label": "Book Project Material Cost",
+   "options": "On Consumption\nOn Purchase Invoice"
+  },
+  {
    "default": "Progress Claim",
    "description": "What a claim to the client is called on its pages and its print.",
    "fieldname": "client_claim_label",
@@ -121,7 +130,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-27 09:00:00.000000",
+ "modified": "2026-12-29 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Core Settings",
