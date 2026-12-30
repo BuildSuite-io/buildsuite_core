@@ -16,7 +16,7 @@ import DeskSelect from "@/components/desk/DeskSelect.vue";
 import ReportFilters from "@/components/reports/ReportFilters.vue";
 import ProcurementStatusPill from "@/components/procurement/ProcurementStatusPill.vue";
 import { useProjectOptions } from "@/composables/useProjectOptions";
-import { PROCUREMENT_REPORTS } from "@/data/procurementReportApi";
+import { PROCUREMENT_REPORTS, getSiteStockByWarehouse } from "@/data/procurementReportApi";
 import { fmtCompactINR, fmtDate, fmtINR, LATN, numberLocale } from "@/utils/format";
 import { __ } from "@/utils/translate";
 import { usePageTitle } from "@/composables/usePageTitle";
@@ -75,6 +75,36 @@ function setProject(id) {
 	});
 }
 
+// Material at site only: show stock by Project (the default) or by Warehouse, kept in the address
+// (?by=warehouse). By warehouse lists the project stores AND the company's own warehouses (a
+// central store has no project, so it shows only there), and ?warehouse= narrows it to one. The
+// picker beside the switch follows the choice.
+const stockBy = computed(() => (route.query.by === "warehouse" ? "warehouse" : "project"));
+const byWarehouse = computed(() => slug.value === "site-stock" && stockBy.value === "warehouse");
+const oneWarehouse = computed(() =>
+	byWarehouse.value && typeof route.query.warehouse === "string" ? route.query.warehouse : ""
+);
+function setStockBy(v) {
+	router.replace({
+		query: {
+			...route.query,
+			by: v === "warehouse" ? "warehouse" : undefined,
+			warehouse: undefined,
+			project: undefined,
+		},
+	});
+}
+function setWarehouse(id) {
+	router.replace({ query: { ...route.query, warehouse: id || undefined } });
+}
+const warehouseOptions = computed(() =>
+	(raw.value?.warehouses || []).map((w) => ({ value: w.value, label: w.label }))
+);
+const STOCK_BY = [
+	{ v: "project", label: __("Project") },
+	{ v: "warehouse", label: __("Warehouse") },
+];
+
 // -------------------------------------------------------------- data load ---
 const raw = ref(null); // an array, or { rows, unlinked } for rate-check
 const loading = ref(true);
@@ -89,7 +119,9 @@ async function load() {
 	loading.value = true;
 	error.value = "";
 	try {
-		raw.value = await PROCUREMENT_REPORTS[slug.value](projectId.value || undefined);
+		raw.value = byWarehouse.value
+			? await getSiteStockByWarehouse(oneWarehouse.value || undefined)
+			: await PROCUREMENT_REPORTS[slug.value](projectId.value || undefined);
 	} catch (e) {
 		error.value = e.message || __("Failed to load the report.");
 		raw.value = null;
@@ -99,7 +131,8 @@ async function load() {
 }
 onMounted(load);
 watch(slug, () => Object.assign(f, BLANK)); // a new report starts unfiltered
-watch([slug, projectId], load); // re-scope from the server when the report or project changes
+// re-scope from the server when the report, project, stock view or warehouse changes
+watch([slug, projectId, stockBy, oneWarehouse], load);
 
 const rowsArr = computed(() => (Array.isArray(raw.value) ? raw.value : raw.value?.rows || []));
 
@@ -119,9 +152,13 @@ const f = reactive({ ...BLANK });
 function clearFilters() {
 	Object.assign(f, BLANK);
 	if (projectId.value) setProject("");
+	if (oneWarehouse.value) setWarehouse("");
 }
 const anyFilter = computed(
-	() => !!projectId.value || Object.keys(BLANK).some((k) => f[k] !== BLANK[k])
+	() =>
+		!!projectId.value ||
+		!!oneWarehouse.value ||
+		Object.keys(BLANK).some((k) => f[k] !== BLANK[k])
 );
 
 const hit = (hay, needle) =>
@@ -180,13 +217,20 @@ const pendingValue = computed(() =>
 const overdueCount = computed(() => deliveryFollowup.value.filter((p) => p.lateBy > 0).length);
 
 // -------------------------------------------------------- 3. site stock ---
+// The place a row is at: its project store, or by warehouse the warehouse with its project (or
+// "Company warehouse") under it.
 const siteStock = computed(() =>
 	rowsArr.value
-		.filter((r) => hit(r.item, f.q) || hit(r.project_name, f.q))
+		.map((r) => ({
+			...r,
+			placeName: byWarehouse.value ? r.warehouse_name : r.project_name,
+			placeSub: byWarehouse.value ? r.project_name : "",
+		}))
+		.filter((r) => hit(r.item, f.q) || hit(r.placeName, f.q) || hit(r.placeSub, f.q))
 		.filter((r) => !f.inStockOnly || r.available > 0)
 		.sort(
 			(a, b) =>
-				(a.project_name || "").localeCompare(b.project_name || "") ||
+				(a.placeName || "").localeCompare(b.placeName || "") ||
 				a.item.localeCompare(b.item)
 		)
 );
@@ -332,7 +376,46 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"),
 				:noun="counts.noun"
 				@clear="clearFilters"
 			>
-				<label class="flex items-center gap-1.5">
+				<div
+					v-if="slug === 'site-stock'"
+					class="inline-flex border border-ink-200 overflow-hidden bg-white rounded-md"
+					role="group"
+					:aria-label="__('Show stock by')"
+					data-test="stock-by"
+				>
+					<button
+						v-for="opt in STOCK_BY"
+						:key="opt.v"
+						type="button"
+						class="text-xs px-3 py-1.5"
+						:class="
+							stockBy === opt.v
+								? 'bg-ink-900 text-white font-medium'
+								: 'bg-white text-ink-700 hover:bg-ink-50'
+						"
+						:aria-pressed="stockBy === opt.v"
+						:data-stock-by-opt="opt.v"
+						@click="setStockBy(opt.v)"
+					>
+						{{ opt.label }}
+					</button>
+				</div>
+				<label v-if="byWarehouse" class="flex items-center gap-1.5">
+					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
+						__("Warehouse")
+					}}</span>
+					<span class="w-64 inline-block" data-test="stock-warehouse">
+						<DeskSearchableSelect
+							:model-value="oneWarehouse"
+							:options="warehouseOptions"
+							allow-clear
+							:placeholder="__('All warehouses')"
+							:search-placeholder="__('Search warehouses…')"
+							@update:model-value="setWarehouse"
+						/>
+					</span>
+				</label>
+				<label v-else class="flex items-center gap-1.5">
 					<span class="text-[11px] uppercase tracking-wider text-ink-500 font-medium">{{
 						__("Project")
 					}}</span>
@@ -679,6 +762,18 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"),
 
 				<!-- 3. Material at site -->
 				<div v-else-if="slug === 'site-stock'">
+					<p class="hidden print:block text-[11px] text-ink-600 mb-2">
+						{{
+							byWarehouse
+								? oneWarehouse
+									? __("By warehouse: {0}.", [
+											warehouseOptions.find((w) => w.value === oneWarehouse)
+												?.label || oneWarehouse,
+									  ])
+									: __("By warehouse.")
+								: __("By project.")
+						}}
+					</p>
 					<div
 						v-if="siteStock.length"
 						class="border border-ink-200 overflow-x-auto rounded-lg"
@@ -689,7 +784,7 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"),
 									class="bg-ink-50 border-b border-ink-200 text-[11px] uppercase tracking-wider text-ink-500"
 								>
 									<th class="text-start font-medium px-3 py-2">
-										{{ __("Project store") }}
+										{{ byWarehouse ? __("Warehouse") : __("Project store") }}
 									</th>
 									<th class="text-start font-medium px-3 py-2">
 										{{ __("Item") }}
@@ -714,7 +809,14 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"),
 									:key="i"
 									class="border-b border-ink-100 last:border-b-0 hover:bg-brand-50/40"
 								>
-									<td class="px-3 py-2 text-ink-700">{{ r.project_name }}</td>
+									<td class="px-3 py-2 text-ink-700">
+										{{ r.placeName }}
+										<span
+											v-if="r.placeSub"
+											class="block text-[11px] text-ink-500"
+											>{{ r.placeSub }}</span
+										>
+									</td>
 									<td class="px-3 py-2 text-ink-900">{{ r.item }}</td>
 									<td class="px-3 py-2 text-end tabular-nums text-ink-700">
 										{{ inr(r.received) }}
@@ -748,9 +850,13 @@ const inr = (n) => (n || n === 0 ? Number(n).toLocaleString(numberLocale("INR"),
 					</div>
 					<p class="text-[11px] text-ink-500 mt-2">
 						{{
-							__(
-								"Received counts posted purchase receipts; consumed counts posted consumption. A cancelled receipt never entered stock."
-							)
+							byWarehouse
+								? __(
+										"Received is everything that came into the warehouse (purchase receipts, transfers in, material receipts); consumed is everything that went out (material issued, transfers out). Submitted entries only."
+								  )
+								: __(
+										"Received counts posted purchase receipts; consumed counts posted consumption. A cancelled receipt never entered stock."
+								  )
 						}}
 					</p>
 				</div>

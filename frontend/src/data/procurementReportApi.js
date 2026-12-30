@@ -20,6 +20,18 @@ async function call(method, project) {
 export const getRequestsToOrder = (project) => call("requests_to_order", project);
 export const getDeliveryFollowup = (project) => call("delivery_followup", project);
 export const getSiteStock = (project) => call("site_stock", project);
+// Material at site by warehouse: { rows, warehouses } — every stock warehouse, the project stores
+// and the company's own, optionally narrowed to one.
+export async function getSiteStockByWarehouse(warehouse) {
+	try {
+		return await frappeRequest({
+			url: "buildsuite_core.api.procurement_report.site_stock_by_warehouse",
+			params: warehouse ? { warehouse } : {},
+		});
+	} catch (err) {
+		throw new Error(parseFrappeError(err).summary || __("Request failed."));
+	}
+}
 export const getRateCheck = (project) => call("rate_check", project);
 export const getPurchaseRegister = (project) => call("purchase_register", project);
 export const getConsumptionByCostCode = (project) => call("consumption_by_cost_code", project);

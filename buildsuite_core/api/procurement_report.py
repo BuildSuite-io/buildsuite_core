@@ -17,6 +17,7 @@ import frappe
 from frappe.utils import flt
 
 from buildsuite_core.api.material_consumption import get_warehouse_from_project
+from buildsuite_core.report_access import is_route_permitted
 
 
 def _scoped_projects(project):
@@ -245,6 +246,80 @@ def site_stock(project: str | None = None):
 			}
 		)
 	return rows
+
+
+SITE_STOCK_ROUTE = "/procurement/report/site-stock"
+
+
+@frappe.whitelist()
+def site_stock_by_warehouse(warehouse: str | None = None):
+	"""Material at site, by warehouse: received, consumed and at site per item in every stock
+	warehouse, the project stores and the company's own (a central store has no project, so it
+	shows only here). Read from the stock ledger, so Received is everything that came in (purchase
+	receipts, transfers in, material receipts) and Consumed everything that went out (material
+	issued, transfers out); a cancelled entry is left out. `warehouse` narrows it to that one.
+
+	{"rows": [...], "warehouses": [{value, label, project_name}]}: the warehouses feed the picker."""
+	if not is_route_permitted(SITE_STOCK_ROUTE):
+		frappe.throw(frappe._("You don't have access to this report."), frappe.PermissionError)
+
+	company_warehouse = frappe._("Company warehouse")
+	stores = frappe.get_all(
+		"Warehouse",
+		filters={"is_group": 0, "disabled": 0},
+		fields=["name", "warehouse_name", "project"],
+		order_by="warehouse_name asc",
+	)
+	names = _project_names([w.project for w in stores])
+	by_name = {w.name: w for w in stores}
+	options = [
+		{
+			"value": w.name,
+			"label": w.warehouse_name or w.name,
+			"project_name": names.get(w.project) or w.project or company_warehouse,
+		}
+		for w in stores
+	]
+
+	one = warehouse if isinstance(warehouse, str) and warehouse else None
+	where, params = "sle.is_cancelled = 0", []
+	if one:
+		where += " AND sle.warehouse = %s"
+		params.append(one)
+	moved = frappe.db.sql(
+		"""SELECT sle.warehouse AS warehouse, sle.item_code AS item_code,
+			SUM(CASE WHEN sle.actual_qty > 0 THEN sle.actual_qty ELSE 0 END) AS received,
+			SUM(CASE WHEN sle.actual_qty < 0 THEN -sle.actual_qty ELSE 0 END) AS consumed
+		FROM `tabStock Ledger Entry` sle
+		WHERE """
+		+ where  # server-built from hardcoded fragments; values are in `params`
+		+ " GROUP BY sle.warehouse, sle.item_code",
+		tuple(params),
+		as_dict=True,
+	)
+
+	meta = _item_meta([m.item_code for m in moved])
+	rows = []
+	for m in moved:
+		store = by_name.get(m.warehouse)
+		if not store:
+			continue  # a group or disabled warehouse
+		info = meta.get(m.item_code, {})
+		received, consumed = flt(m.received), flt(m.consumed)
+		rows.append(
+			{
+				"warehouse": m.warehouse,
+				"warehouse_name": store.warehouse_name or m.warehouse,
+				"project": store.project,
+				"project_name": names.get(store.project) or store.project or company_warehouse,
+				"item": info.get("item_name") or m.item_code,
+				"received": received,
+				"consumed": consumed,
+				"available": flt(received - consumed),
+				"uom": info.get("uom") or "",
+			}
+		)
+	return {"rows": rows, "warehouses": options}
 
 
 # A paid rate counts as above the estimate once it is more than this % over the Rate Master rate (a

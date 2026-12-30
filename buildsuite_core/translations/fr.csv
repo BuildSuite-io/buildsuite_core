@@ -804,6 +804,11 @@ Receipt saved.,Réception sauvegardée.
 Receipt submitted.,Réception soumise.
 Received,Reçu
 Received counts posted purchase receipts; consumed counts posted consumption. A cancelled receipt never entered stock.,« Reçu » compte les réceptions validées ; « consommé » compte la consommation validée. Une réception annulée n’est jamais entrée en stock.
+"Received is everything that came into the warehouse (purchase receipts, transfers in, material receipts); consumed is everything that went out (material issued, transfers out). Submitted entries only.","Reçu correspond à tout ce qui est entré dans l'entrepôt (réceptions d'achat, transferts entrants, réceptions de matériel) ; consommé correspond à tout ce qui en est sorti (matériel sorti, transferts sortants). Écritures validées uniquement."
+Show stock by,Afficher le stock par
+By project.,Par projet.
+By warehouse.,Par entrepôt.
+By warehouse: {0}.,Par entrepôt : {0}.
 "Received minus consumed, per item, at each project store.","Reçu moins consommé, par article, à chaque magasin de projet."
 Received now,Reçu maintenant
 Received on,Reçu le

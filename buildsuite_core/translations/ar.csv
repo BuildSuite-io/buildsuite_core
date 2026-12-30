@@ -804,6 +804,11 @@ Receipt saved.,تم حفظ إيصال الاستلام.
 Receipt submitted.,تم تسجيل إيصال الاستلام.
 Received,المستلم
 Received counts posted purchase receipts; consumed counts posted consumption. A cancelled receipt never entered stock.,المستلم يحتسب إيصالات استلام المشتريات المرحّلة؛ والمستهلك يحتسب الاستهلاك المرحّل. الإيصال الملغى لم يدخل المخزون قط.
+"Received is everything that came into the warehouse (purchase receipts, transfers in, material receipts); consumed is everything that went out (material issued, transfers out). Submitted entries only.","المستلم هو كل ما دخل المستودع (إيصالات الشراء، التحويلات الواردة، استلام المواد)؛ والمستهلك هو كل ما خرج منه (المواد المصروفة، التحويلات الصادرة). القيود المعتمدة فقط."
+Show stock by,عرض المخزون حسب
+By project.,حسب المشروع.
+By warehouse.,حسب المستودع.
+By warehouse: {0}.,حسب المستودع: {0}.
 "Received minus consumed, per item, at each project store.",المستلم ناقص المستهلك، لكل صنف، في كل مخزن مشروع.
 Received now,المستلم الآن
 Received on,تاريخ الاستلام

@@ -302,6 +302,69 @@ class TestMaterialAtSiteFigures(_ProcurementBase):
 		)
 
 
+class TestMaterialAtSiteByWarehouse(_ProcurementBase):
+	def _row(self, item, warehouse=None):
+		out = reports.site_stock_by_warehouse(warehouse)
+		return next(
+			(r for r in out["rows"] if r["item"] == item.item_name and r["warehouse"] == self.warehouse),
+			None,
+		)
+
+	def test_received_minus_consumed_per_item_in_each_warehouse(self):
+		item = self._stock_item()
+		self._receive(self._po(self.mine, item, qty=10, rate=20), 10)
+		self._issue(self.mine, item, 4)
+		row = self._row(item)
+		self.assertEqual((flt(row["received"]), flt(row["consumed"]), flt(row["available"])), (10, 4, 6))
+		self.assertEqual(row["uom"], "Nos")
+
+	def test_a_warehouse_without_a_project_shows_as_the_company_warehouse(self):
+		item = self._stock_item()
+		self._receive(self._po(self.mine, item, qty=3, rate=20), 3)
+		project = frappe.db.get_value("Warehouse", self.warehouse, "project")
+		expected = (
+			frappe.db.get_value("Project", project, "project_name")
+			if project
+			else frappe._("Company warehouse")
+		)
+		self.assertEqual(self._row(item)["project_name"], expected)
+
+	def test_one_warehouse_narrows_it_and_the_picker_lists_every_stock_warehouse(self):
+		item = self._stock_item()
+		self._receive(self._po(self.mine, item, qty=5, rate=20), 5)
+		out = reports.site_stock_by_warehouse(self.warehouse)
+		self.assertTrue(out["rows"])
+		self.assertEqual({r["warehouse"] for r in out["rows"]}, {self.warehouse})
+		self.assertIn(self.warehouse, [w["value"] for w in out["warehouses"]])
+		other = frappe.db.get_value(
+			"Warehouse", {"is_group": 0, "disabled": 0, "name": ["!=", self.warehouse]}, "name"
+		)
+		if other:
+			self.assertIsNone(
+				next(
+					(
+						r
+						for r in reports.site_stock_by_warehouse(other)["rows"]
+						if r["item"] == item.item_name
+					),
+					None,
+				)
+			)
+
+	def test_a_cancelled_entry_is_left_out(self):
+		item = self._stock_item()
+		self._receive(self._po(self.mine, item, qty=5, rate=20), 5).cancel()
+		self.assertIsNone(self._row(item))
+
+	def test_refused_to_anyone_the_report_is_not_open_to(self):
+		if not frappe.db.exists("Report", "BuildSuite Material at Site"):
+			self.skipTest("Report 'BuildSuite Material at Site' is not installed on this site")
+		frappe.set_user(self._user("Foreman / Supervisor"))
+		self.addCleanup(frappe.set_user, "Administrator")
+		with self.assertRaises(frappe.PermissionError):
+			reports.site_stock_by_warehouse()
+
+
 class TestPurchaseRegisterFigures(_ProcurementBase):
 	def test_every_order_line_is_one_row_with_its_amount(self):
 		first = self._stock_item()
