@@ -126,10 +126,15 @@ async function onDelete() {
 	}
 }
 
-const breadcrumbs = [
-	{ label: __("Project Finance"), to: "/project-finance" },
-	{ label: __("Customers") },
-];
+// The panel is its own page under Project Finance and under Sales; each passes its trail.
+const props = defineProps({ breadcrumbs: { type: Array, default: null } });
+const breadcrumbs = computed(
+	() =>
+		props.breadcrumbs || [
+			{ label: __("Project Finance"), to: "/project-finance" },
+			{ label: __("Customers") },
+		]
+);
 </script>
 
 <template>
