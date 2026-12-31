@@ -1,5 +1,5 @@
 <script setup>
-import DeskPage from "@/components/desk/DeskPage.vue";
+// Sales › Customers: the Customers panel, which renders its own page, under the Sales trail.
 import FinanceCustomersPanel from "@/views/finance/FinanceCustomersPanel.vue";
 import { __ } from "@/utils/translate";
 
@@ -11,7 +11,5 @@ const breadcrumbs = [
 </script>
 
 <template>
-	<DeskPage :title="__('Customers')" :breadcrumbs="breadcrumbs">
-		<FinanceCustomersPanel />
-	</DeskPage>
+	<FinanceCustomersPanel :breadcrumbs="breadcrumbs" />
 </template>
