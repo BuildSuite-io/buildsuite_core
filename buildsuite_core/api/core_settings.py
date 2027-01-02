@@ -70,6 +70,8 @@ def get_core_settings():
 		"client_claim_labels": list(LABELS),
 		"expense_booking": expense_booking_default(),
 		"expense_booking_modes": list(EXPENSE_BOOKING_MODES),
+		"book_labour_cost": bool(settings.book_labour_cost),
+		"labour_expense_accounts": [r.account for r in settings.labour_expense_accounts],
 		"petty_cash_account": settings.default_petty_cash_account,
 		"petty_cash_options": _petty_cash_options(company),
 		"multi_company_enabled": bool(settings.multi_company_enabled),
@@ -134,6 +136,25 @@ def set_expense_booking(mode: str):
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return {"expense_booking": mode}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_labour_booking(on: bool | int | str, accounts: str | list | None = None):
+	"""Set whether a NEW project books labour cost from attendance, and which accounts count as labour
+	(left out = unchanged). Projects that exist keep their own setting (utils.labour_booking)."""
+	from frappe.utils import cint
+
+	_require_admin()
+	doc = frappe.get_single(SETTINGS)
+	doc.book_labour_cost = cint(on)
+	if accounts is not None:
+		doc.set("labour_expense_accounts", [{"account": a} for a in frappe.parse_json(accounts) or []])
+	doc.flags.ignore_permissions = True
+	doc.save()
+	return {
+		"book_labour_cost": bool(doc.book_labour_cost),
+		"labour_expense_accounts": [r.account for r in doc.labour_expense_accounts],
+	}
 
 
 @frappe.whitelist(methods=["POST"])

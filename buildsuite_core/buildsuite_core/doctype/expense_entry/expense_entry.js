@@ -31,6 +31,16 @@ frappe.ui.form.on("Expense Entry", {
 		set_default_cost_center(frm);
 		update_child_readonly(frm);
 		add_ledger_button(frm);
+		update_wages(frm);
+	},
+
+	entry_type(frm) {
+		(frm.doc[CHILD_TABLE] || []).forEach((row) => {
+			frappe.model.set_value(row.doctype, row.name, "expense_account", null);
+			if (is_wages(frm)) frappe.model.set_value(row.doctype, row.name, "employee", null);
+		});
+		update_child_readonly(frm);
+		update_wages(frm);
 	},
 
 	company(frm) {
@@ -48,7 +58,7 @@ frappe.ui.form.on("Expense Entry", {
 
 frappe.ui.form.on("Expense Entry Table", {
 	[`${CHILD_TABLE}_add`](frm, cdt, cdn) {
-		INHERITED_FIELDS.forEach((field) => {
+		inherited_fields(frm).forEach((field) => {
 			if (frm.doc[field]) {
 				frappe.model.set_value(cdt, cdn, field, frm.doc[field]);
 			}
@@ -56,6 +66,60 @@ frappe.ui.form.on("Expense Entry Table", {
 	},
 });
 
+// ---------------------------------------------------------------------
+// Wages: pays workers what attendance and timesheets say they earned
+// ---------------------------------------------------------------------
+
+function is_wages(frm) {
+	return frm.doc.entry_type === "Wages";
+}
+
+// On a wage payment the row's employee is the worker, not the petty cash holder.
+function inherited_fields(frm) {
+	return is_wages(frm) ? INHERITED_FIELDS.filter((f) => f !== "employee") : INHERITED_FIELDS;
+}
+
+function update_wages(frm) {
+	const grid = frm.fields_dict[CHILD_TABLE]?.grid;
+	if (grid) {
+		const wages = is_wages(frm);
+		grid.update_docfield_property("employee", "label", wages ? __("Worker") : __("Employee"));
+		grid.update_docfield_property("employee", "in_list_view", wages ? 1 : 0);
+		grid.update_docfield_property("expense_account", "read_only", wages ? 1 : 0);
+		grid.refresh();
+	}
+	frm.remove_custom_button(__("Get Unpaid Wages"));
+	if (!is_wages(frm) || frm.doc.docstatus !== 0) return;
+
+	frm.add_custom_button(__("Get Unpaid Wages"), () => {
+		if (!frm.doc.project) {
+			frappe.msgprint(__("Pick the project first."));
+			return;
+		}
+		frappe
+			.call("buildsuite_core.api.labour_booking.get_wages_due", { project: frm.doc.project })
+			.then((r) => {
+				const due = (r.message || []).filter((w) => w.due > 0);
+				if (!due.length) {
+					frappe.msgprint(__("No wages are due on this project."));
+					return;
+				}
+				frm.clear_table(CHILD_TABLE);
+				due.forEach((w) => {
+					const row = frm.add_child(CHILD_TABLE, {
+						employee: w.employee,
+						employee_name: w.employee_name,
+						amount: w.due,
+						project: frm.doc.project,
+						payment_account: frm.doc.payment_account,
+						cost_center: frm.doc.cost_center,
+					});
+					row.description = __("Wages");
+				});
+				frm.refresh_field(CHILD_TABLE);
+			});
+	});
+}
 
 function set_default_payment_account(frm) {
 	if (frm.doc.docstatus !== 0 || frm.doc.payment_account || !frm.doc.company) return;
@@ -115,6 +179,7 @@ function set_queries(frm) {
 
 function propagate_to_child(field) {
 	return function (frm) {
+		if (!inherited_fields(frm).includes(field)) return;
 		const rows = frm.doc[CHILD_TABLE] || [];
 		const value = frm.doc[field];
 
@@ -135,7 +200,8 @@ function update_child_readonly(frm) {
 	if (!grid) return;
 
 	INHERITED_FIELDS.forEach((field) => {
-		grid.update_docfield_property(field, "read_only", frm.doc[field] ? 1 : 0);
+		const inherited = inherited_fields(frm).includes(field);
+		grid.update_docfield_property(field, "read_only", inherited && frm.doc[field] ? 1 : 0);
 	});
 
 	grid.refresh();
@@ -149,19 +215,27 @@ function add_ledger_button(frm) {
 	// Only once the expense is submitted and has posted its Journal Entry.
 	if (frm.doc.docstatus !== 1 || !frm.doc.journal_entry) return;
 
-	frm.add_custom_button(__("Ledger"), () => {
-		frappe.set_route("query-report", "General Ledger", {
-			company: frm.doc.company,
-			voucher_no: frm.doc.journal_entry,
-			from_date: frm.doc.date,
-			to_date: frm.doc.date,
-			group_by: "Group by Voucher (Consolidated)",
-		});
-	}, __("View"));
+	frm.add_custom_button(
+		__("Ledger"),
+		() => {
+			frappe.set_route("query-report", "General Ledger", {
+				company: frm.doc.company,
+				voucher_no: frm.doc.journal_entry,
+				from_date: frm.doc.date,
+				to_date: frm.doc.date,
+				group_by: "Group by Voucher (Consolidated)",
+			});
+		},
+		__("View")
+	);
 
-	frm.add_custom_button(__("Journal Entry"), () => {
-		frappe.set_route("Form", "Journal Entry", frm.doc.journal_entry);
-	}, __("View"));
+	frm.add_custom_button(
+		__("Journal Entry"),
+		() => {
+			frappe.set_route("Form", "Journal Entry", frm.doc.journal_entry);
+		},
+		__("View")
+	);
 }
 function set_default_cost_center(frm) {
 	if (frm.doc.docstatus !== 0 || frm.doc.cost_center || !frm.doc.company) return;

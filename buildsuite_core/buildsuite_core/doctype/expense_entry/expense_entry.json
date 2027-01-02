@@ -11,6 +11,7 @@
   "date",
   "company",
   "naming_series",
+  "entry_type",
   "column_break_9mbh",
   "project",
   "cost_center",
@@ -29,6 +30,7 @@
   "total_amount",
   "column_break_xz9z",
   "description",
+  "labour_reason",
   "section_break_smez",
   "amended_from"
  ],
@@ -62,6 +64,15 @@
    "options": "EE-.YY.-",
    "read_only": 1,
    "reqd": 1
+  },
+  {
+   "default": "Expense",
+   "description": "Wages: pays workers what attendance and timesheets say they earned. It is not a new cost.",
+   "fieldname": "entry_type",
+   "fieldtype": "Select",
+   "in_standard_filter": 1,
+   "label": "Type",
+   "options": "Expense\nWages"
   },
   {
    "fieldname": "company",
@@ -153,6 +164,14 @@
    "label": "Description"
   },
   {
+   "depends_on": "eval:doc.entry_type!='Wages'",
+   "description": "Finance only. Needed when a labour account is used on a project that books labour from attendance, e.g. a casual worker who is not in attendance.",
+   "fieldname": "labour_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Booking Labour Directly",
+   "no_copy": 1
+  },
+  {
    "fieldname": "section_break_smez",
    "fieldtype": "Section Break"
   },
@@ -178,7 +197,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-07-23 13:44:52.396567",
+ "modified": "2027-01-02 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Expense Entry",

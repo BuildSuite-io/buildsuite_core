@@ -13,6 +13,8 @@
   "default_subcontractor_expense_account",
   "finance_section",
   "project_expense_booking",
+  "book_labour_cost",
+  "labour_expense_accounts",
   "client_claim_label",
   "default_petty_cash_account",
   "default_material_consumption_account",
@@ -81,6 +83,20 @@
    "options": "On Consumption\nOn Purchase Invoice"
   },
   {
+   "default": "0",
+   "description": "For new projects: the cost of submitted attendance and timesheets is posted to the project's accounts with a Labour Cost Booking, and wages are paid against it. Existing projects keep their own setting.",
+   "fieldname": "book_labour_cost",
+   "fieldtype": "Check",
+   "label": "Book Labour Cost from Attendance"
+  },
+  {
+   "description": "Accounts used for wages and labour. On a project that books labour from attendance they are refused on ordinary expenses, Journal Entries and bills, so wages are not counted twice.",
+   "fieldname": "labour_expense_accounts",
+   "fieldtype": "Table MultiSelect",
+   "label": "Labour Expense Accounts",
+   "options": "Labour Expense Account"
+  },
+  {
    "default": "Progress Claim",
    "description": "What a claim to the client is called on its pages and its print.",
    "fieldname": "client_claim_label",
@@ -130,7 +146,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-29 21:00:00.000000",
+ "modified": "2027-01-02 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "BuildSuite Core Settings",

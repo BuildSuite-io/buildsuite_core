@@ -1539,6 +1539,13 @@ CLIENT_BILL_ROLE_PERMS = {
 	QS: _FULL,
 	ACCOUNTANT: _READ,
 }
+# Labour Cost Booking (site labour posted to the project's accounts): it lists every worker's pay and
+# posts to the ledger, so finance only, as the Expense Entry approvers. The PM and HR have no access.
+LABOUR_COST_BOOKING_ROLE_PERMS = {
+	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
+	DIRECTOR: _FULL_SUB,
+	ACCOUNTANT: _FULL_SUB,
+}
 SALES_INVOICE_ROLE_PERMS = {
 	BUILDSUITE_ADMINISTRATOR: _FULL_SUB,
 	DIRECTOR: _FULL_SUB,
@@ -1776,6 +1783,7 @@ def _add_report_roles(reports, roles):
 def setup_project_finance_permissions():
 	_apply_role_perms("Sales Invoice", SALES_INVOICE_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Client Bill", CLIENT_BILL_ROLE_PERMS)
+	_apply_role_perms("Labour Cost Booking", LABOUR_COST_BOOKING_ROLE_PERMS, _SUBMIT_PTYPES)
 	_apply_role_perms("Payment Entry", PAYMENT_ENTRY_ROLE_PERMS, _SUBMIT_PTYPES)
 	# Customer was read-only for everyone via the picker mirror, so even admins couldn't
 	# delete it. Upgrade the commercial writers on top of that mirror.
@@ -1799,6 +1807,12 @@ _ACCOUNTING_DIMENSION_READ_ROLES = ACCOUNTING_DIMENSION_READ_ROLES
 def grant_missing_client_bill_permissions():
 	"""Client Bill on an existing site: the matrix's rule for each role that has none."""
 	_grant_missing_role_perms("Client Bill", CLIENT_BILL_ROLE_PERMS)
+	setup_child_table_read_access()
+
+
+def grant_missing_labour_cost_booking_permissions():
+	"""Labour Cost Booking on an existing site: the matrix's rule for each role that has none."""
+	_grant_missing_role_perms("Labour Cost Booking", LABOUR_COST_BOOKING_ROLE_PERMS, _SUBMIT_PTYPES)
 	setup_child_table_read_access()
 
 

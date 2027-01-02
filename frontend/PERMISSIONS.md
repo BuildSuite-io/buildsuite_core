@@ -177,6 +177,13 @@ reports `r` only, so no New, Edit, Submit or Cancel), plus the **Update rate mas
 - **Purchase Receipt / Field Attendance:** the PM **reads** them (and prints and reports); it no
   longer records receipts or attendance.
 
+### Labour Cost Booking (site labour in the accounts)
+
+- **Labour Cost Booking:** the Director, the Accountant and the admins make, submit and cancel them. It
+  lists every worker's pay, so nobody else reads it. Desk only for now: no `RESOURCE_DOCTYPES` key yet.
+- **Expense Entry, type Wages:** whoever may raise an expense may raise it. What each worker is owed
+  (`api.labour_booking.get_wages_due`) is for the same finance roles only.
+
 ### PM and QS: no General Ledger or profit and loss; QS on Stock
 
 - **General Ledger / profit and loss:** only the Director, the Accountant and the admins open

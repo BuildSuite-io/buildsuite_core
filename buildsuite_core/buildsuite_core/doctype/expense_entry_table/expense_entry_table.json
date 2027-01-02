@@ -61,7 +61,7 @@
    "in_list_view": 1,
    "label": "Expense Account",
    "options": "Account",
-   "reqd": 1
+   "mandatory_depends_on": "eval:parent.entry_type!='Wages'"
   },
   {
    "fetch_from": "expense_account.account_name",
@@ -166,7 +166,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-07-23 13:24:25.415007",
+ "modified": "2027-01-02 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "BuildSuite Core",
  "name": "Expense Entry Table",

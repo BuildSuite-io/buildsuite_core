@@ -75,6 +75,7 @@ def list_expenses():
 			"description",
 			"owner",
 			"raised_by",
+			"entry_type",
 		],
 		order_by="date desc, creation desc",
 		limit_page_length=0,
@@ -148,6 +149,8 @@ def list_expenses():
 				"attachment": fr.get("attachment"),
 				"has_attachment": bool(fr.get("attachment")) or e.name in native_attached,
 				"amount": e.total_amount,
+				# Wages pay what attendance already cost: money out, not an expense.
+				"entry_type": e.entry_type or "Expense",
 				"status": status_map.get(e.docstatus, "Draft"),
 				# Visual cue: I'm the owner (beneficiary) but someone else entered it → raised FOR me.
 				"owner": e.owner,
@@ -230,6 +233,8 @@ def get_expense(name: str):
 		"total_amount": doc.total_amount,
 		"docstatus": doc.docstatus,
 		"paid_from": doc.paid_from,
+		"entry_type": doc.get("entry_type") or "Expense",
+		"labour_reason": doc.get("labour_reason"),
 		"journal_entry": doc.journal_entry,
 		"description": doc.description,
 		# Visual cue: `owner` is the beneficiary (the holder); `raised_by` is the real entry-maker.
@@ -244,6 +249,8 @@ def get_expense(name: str):
 		"attachments": attachments,
 		"rows": [
 			{
+				"employee": r.employee,
+				"employee_name": r.employee_name,
 				"expense_account": r.expense_account,
 				# Reconstruct the cost-code object the picker binds to (see subcontract lines).
 				"cost_code": cost_code.from_fields(r),
@@ -341,11 +348,17 @@ def save_expense(payload: str):
 	doc.employee = employee
 	doc.payment_account = account
 	doc.paid_from = paid_from
+	# A form that does not send the type keeps the entry's own.
+	doc.entry_type = data.get("entry_type") or doc.get("entry_type") or "Expense"
+	if "labour_reason" in data:
+		doc.labour_reason = data.get("labour_reason")
+	wages = doc.entry_type == "Wages"
 	for r in rows:
 		doc.append(
 			"expense_entry_table",
 			{
-				"employee": employee,
+				# Wages: the worker who is paid. Otherwise the holder, as on the header.
+				"employee": r.get("employee") if wages else employee,
 				"payment_account": account,
 				"expense_account": r.get("expense_account"),
 				**cost_code.to_fields(r.get("cost_code")),

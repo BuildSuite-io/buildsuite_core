@@ -10,6 +10,8 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from buildsuite_core.permissions.roles import SITE_TEAM_ROLES, UNRESTRICTED_EXPENSE_ROLES
+from buildsuite_core.utils.labour_booking import WAGES, payable_line
+from buildsuite_core.utils.labour_booking import validate_expense_entry as validate_labour
 from buildsuite_core.utils.petty_cash import employee_for_user
 
 # M3 (Project Finance): a site role may record spend only against petty cash, and only
@@ -40,8 +42,10 @@ class ExpenseEntry(Document):
 		description: DF.SmallText | None
 		employee: DF.Link | None
 		employee_name: DF.Data | None
+		entry_type: DF.Literal["Expense", "Wages"]
 		expense_entry_table: DF.Table[ExpenseEntryTable]
 		journal_entry: DF.Link | None
+		labour_reason: DF.SmallText | None
 		naming_series: DF.Literal["EE-.YY.-"]
 		paid_from: DF.Literal["Petty Cash", "Company"]
 		payment_account: DF.Link
@@ -62,6 +66,7 @@ class ExpenseEntry(Document):
 			self.employee = None
 
 		self.enforce_site_confinement()
+		validate_labour(self)
 
 		self.total_amount = sum(flt(row.amount) for row in self.expense_entry_table)
 
@@ -136,7 +141,7 @@ class ExpenseEntry(Document):
 		for row in self.expense_entry_table:
 			cost_center = row.cost_center or self.cost_center or default_cost_center
 
-			# Debit: expense account (project cost — no holder)
+			# Debit: expense account (project cost — no holder). Wages: Labour Payable, for the worker.
 			accounts.append(
 				self.get_account_row(
 					row,
@@ -148,6 +153,8 @@ class ExpenseEntry(Document):
 					employee=None,
 				)
 			)
+			if self.entry_type == WAGES:
+				accounts[-1].update(payable_line(row.expense_account, row.employee))
 			# Credit: payment account — Petty Cash (holder stamped) or the company's Bank/Cash
 			accounts.append(
 				self.get_account_row(
@@ -179,6 +186,7 @@ class ExpenseEntry(Document):
 		)
 		je.set("accounts", accounts)
 		je.flags.ignore_permissions = True
+		je.flags.labour_checked = True  # by this entry's own validate
 		je.insert()
 		je.submit()
 

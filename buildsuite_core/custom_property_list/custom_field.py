@@ -127,6 +127,27 @@ CUSTOM_FIELD = {
 			"module": "BuildSuite Core",
 		},
 		{
+			# Labour cost in the project's accounts (utils.labour_booking).
+			"fieldname": "custom_book_labour_cost",
+			"fieldtype": "Check",
+			"label": "Book Labour Cost from Attendance",
+			"insert_after": "custom_expense_booking",
+			"default": "0",
+			"no_copy": 1,  # a copied project takes the site setting, like any new one
+			"description": "The cost of submitted attendance and timesheets is posted to the project's accounts with a Labour Cost Booking, and wages are paid against it.",
+			"module": "BuildSuite Core",
+		},
+		{
+			"fieldname": "custom_labour_booking_from",
+			"fieldtype": "Date",
+			"label": "Book Labour From",
+			"insert_after": "custom_book_labour_cost",
+			"depends_on": "eval:doc.custom_book_labour_cost",
+			"no_copy": 1,
+			"description": "Work before this date stays as it is: its wages are an ordinary expense.",
+			"module": "BuildSuite Core",
+		},
+		{
 			"fieldname": "custom_project_id",
 			"fieldtype": "Data",
 			"label": "Project ID",
@@ -931,6 +952,17 @@ CUSTOM_FIELD = {
 	],
 	"Purchase Invoice": [
 		{
+			# Finance's reason for a labour account on a project that books labour from attendance
+			# (utils.labour_booking.check_labour_accounts).
+			"fieldname": "custom_labour_reason",
+			"fieldtype": "Small Text",
+			"label": "Reason for Booking Labour Directly",
+			"insert_after": "remarks",
+			"no_copy": 1,
+			"description": "Finance only. Needed when a labour account is used on a project that books labour from attendance.",
+			"module": "BuildSuite Core",
+		},
+		{
 			# Back-link to the Subcontractor Bill that generated this PI (idempotency +
 			# read-through payment status). Mirrors how India Compliance adds its own
 			# custom fields to Purchase Invoice.
@@ -984,6 +1016,17 @@ CUSTOM_FIELD = {
 			"no_copy": 1,
 			"depends_on": "eval:doc.voucher_type=='Petty Cash Issue'",
 			"description": "Disburses the linked Requested petty cash request when this entry is submitted.",
+			"module": "BuildSuite Core",
+		},
+		{
+			# Finance's reason for a labour account on a project that books labour from attendance
+			# (utils.labour_booking.check_labour_accounts).
+			"fieldname": "custom_labour_reason",
+			"fieldtype": "Small Text",
+			"label": "Reason for Booking Labour Directly",
+			"insert_after": "user_remark",
+			"no_copy": 1,
+			"description": "Finance only. Needed when a labour account is used on a project that books labour from attendance.",
 			"module": "BuildSuite Core",
 		},
 	],

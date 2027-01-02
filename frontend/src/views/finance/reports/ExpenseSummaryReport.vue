@@ -32,7 +32,10 @@ const error = ref("");
 onMounted(async () => {
 	try {
 		const rows = await listExpenses();
-		all.value = (rows || []).filter((e) => e.status === "Submitted");
+		// Wages pay what attendance already cost: not an expense.
+		all.value = (rows || []).filter(
+			(e) => e.status === "Submitted" && e.entry_type !== "Wages"
+		);
 	} catch (e) {
 		error.value = e.message || __("Failed to load expenses.");
 	} finally {

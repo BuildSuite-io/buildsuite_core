@@ -280,6 +280,7 @@ doc_events = {
 	# issues its material to the project, a debit note takes it back, and cancelling undoes either.
 	"Purchase Invoice": {
 		"before_validate": "buildsuite_core.utils.expense_booking.prepare_bill",
+		"validate": "buildsuite_core.utils.labour_booking.validate_purchase_invoice",
 		"before_submit": "buildsuite_core.utils.expense_booking.reverse_returned_material",
 		"on_submit": "buildsuite_core.utils.expense_booking.book_bill",
 		"before_cancel": "buildsuite_core.utils.expense_booking.unbook_bill",
@@ -360,9 +361,11 @@ doc_events = {
 		"before_insert": [
 			"buildsuite_core.utils.project.set_company_on_insert",
 			"buildsuite_core.utils.expense_booking.set_on_insert",
+			"buildsuite_core.utils.labour_booking.set_on_insert",
 		],
 		"validate": [
 			"buildsuite_core.utils.expense_booking.validate_mode_change",
+			"buildsuite_core.utils.labour_booking.validate_change",
 			"buildsuite_core.utils.project.sync_project_status",
 			"buildsuite_core.utils.project.enforce_company_rules",
 			"buildsuite_core.utils.date_bounds.validate_project_dates",
@@ -432,8 +435,19 @@ doc_events = {
 		# A submitted timesheet writes its rows into the labour registers; cancelling / deleting it
 		# removes them (utils.labour_cost is the one reader of those registers).
 		"on_submit": "buildsuite_core.utils.timesheet.create_registers_from_timesheet",
+		"before_cancel": "buildsuite_core.utils.labour_booking.validate_attendance_cancel",
 		"on_cancel": "buildsuite_core.utils.timesheet.cancel_registers_of_timesheet",
 		"on_trash": "buildsuite_core.utils.timesheet.delete_registers_of_timesheet",
+	},
+	# Attendance whose cost is booked to the project (utils.labour_booking) can't be cancelled under it.
+	"Field Attendance": {
+		"before_cancel": "buildsuite_core.utils.labour_booking.validate_attendance_cancel",
+	},
+	"Labour Attendance Register": {
+		"before_cancel": "buildsuite_core.utils.labour_booking.validate_attendance_cancel",
+	},
+	"Overtime Attendance Register": {
+		"before_cancel": "buildsuite_core.utils.labour_booking.validate_attendance_cancel",
 	},
 	"Company": {
 		"validate": "buildsuite_core.utils.full_day.validate_company_full_day_hours",
@@ -455,7 +469,10 @@ doc_events = {
 	# (the `petty_cash_request` field) disburses it on submit / reverts on cancel, and carries
 	# the holder on its Petty Cash leg — mirroring the Vue app's disburse flow.
 	"Journal Entry": {
-		"validate": "buildsuite_core.utils.petty_cash.stamp_holder_on_petty_cash_je",
+		"validate": [
+			"buildsuite_core.utils.petty_cash.stamp_holder_on_petty_cash_je",
+			"buildsuite_core.utils.labour_booking.validate_journal_entry",
+		],
 		"on_submit": "buildsuite_core.utils.petty_cash.sync_petty_cash_request_on_je_submit",
 		"on_cancel": "buildsuite_core.utils.petty_cash.revert_petty_cash_request_on_je_cancel",
 	},

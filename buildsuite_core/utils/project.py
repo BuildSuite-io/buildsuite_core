@@ -181,6 +181,7 @@ _FINANCIAL_LINKS = [
 	("Purchase Invoice", "project"),
 	("Stock Entry", "project"),
 	("Payment Entry", "project"),
+	("Labour Cost Booking", "project"),
 ]
 
 

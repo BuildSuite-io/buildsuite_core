@@ -98,7 +98,12 @@ def line_dataset(dataset: str):
 		return out
 
 	if dataset == "expenses":
-		hdr = _headers("Expense Entry", {}, ["name", "date", "project", "employee", "employee_name"])
+		# Wages pay what attendance already cost, so they are not an expense here.
+		hdr = _headers(
+			"Expense Entry",
+			{"entry_type": ["!=", "Wages"]},
+			["name", "date", "project", "employee", "employee_name"],
+		)
 		if not hdr:
 			return []
 		lines = frappe.get_all(

@@ -33,12 +33,23 @@ class BuildSuiteCoreSettings(Document):
 			validate_petty_cash_account(self.default_petty_cash_account)
 		self.validate_email_account_by_doctype()
 		self.validate_review_thresholds()
+		self.validate_labour_expense_accounts()
 
 	def validate_review_thresholds(self):
 		# A negative tolerance would flag every line; empty or 0 falls back to 5% in review_threshold.
 		for fieldname in REVIEW_THRESHOLD_FIELDS:
 			if (self.get(fieldname) or 0) < 0:
 				frappe.throw(_("{0} cannot be negative.").format(_(self.meta.get_label(fieldname))))
+
+	def validate_labour_expense_accounts(self):
+		for row in self.get("labour_expense_accounts") or []:
+			account = frappe.db.get_value("Account", row.account, ["is_group", "root_type"], as_dict=True)
+			if account and (account.is_group or account.root_type != "Expense"):
+				frappe.throw(
+					_("Labour Expense Accounts: {0} is not an expense ledger.").format(
+						frappe.bold(row.account)
+					)
+				)
 
 	def validate_email_account_by_doctype(self):
 		# One mapping per document type; two rows for the same type would make the sender ambiguous.

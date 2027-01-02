@@ -321,6 +321,7 @@ _NONSUB_UNIVERSE = "crwd"
 #   Payment Entry backs the Supplier/Customer "advances" (there is no Advance doctype).
 PERSONA_CRUD_MATRIX = {
 	"Director / Owner": {
+		"Labour Cost Booking": "crwdsx",  # every worker's pay: finance only
 		"Client Bill": "crwd",  # claims to the client
 		"Request for Quotation": "r",  # read only (ISS-473): Procurement raises and sends them
 		"Supplier Quotation": "r",
@@ -343,6 +344,7 @@ PERSONA_CRUD_MATRIX = {
 		"Lead": "crwd",  # Sales > Leads — full
 	},
 	"Foreman / Supervisor": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Lead": "",  # Sales > Leads — no access
@@ -359,6 +361,7 @@ PERSONA_CRUD_MATRIX = {
 		"Subcontractor Work Order": "r",  # files the daily headcount against it (own projects only)
 	},
 	"Project Manager": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Client Bill": "crwd",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
@@ -383,6 +386,7 @@ PERSONA_CRUD_MATRIX = {
 		"GL Entry": "",  # no General Ledger / profit and loss (2026-12-15)
 	},
 	"Store Keeper": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Supplier": "r",  # read-only — Store Keeper reads suppliers in its receipt/custody context
@@ -396,6 +400,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # reads the order it receives against
 	},
 	"Procurement Officer": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Client Bill": "",  # claims to the client
 		"Request for Quotation": "crwdsx",
 		"Supplier Quotation": "crwdsx",
@@ -416,6 +421,7 @@ PERSONA_CRUD_MATRIX = {
 	# access" therefore can't be asserted at the DocPerm layer; the Subcontractors / Supplier-Bill
 	# SCREENS are hidden at the Vue layer (roles.js) instead.
 	"Quantity Surveyor": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Client Bill": "crwd",  # claims to the client
 		# Manages leads but does not convert them (client decision, 2026-12-16): no create.
 		"Customer": "r",
@@ -438,6 +444,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",
 	},
 	"Site Engineer": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Client Bill": "",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
@@ -459,6 +466,7 @@ PERSONA_CRUD_MATRIX = {
 		"Purchase Order": "r",  # confirms deliveries against it; never raises or changes one
 	},
 	"Estimator": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Client Bill": "",  # claims to the client
 		# Converts won leads into customers (client decision, 2026-12-16); edits none.
 		"Customer": "cr",
@@ -480,6 +488,7 @@ PERSONA_CRUD_MATRIX = {
 	# linked-master read-mirror (HR reads Project/Employee), so a hard "no access" can't be
 	# asserted at the DocPerm layer — the Customer/Supplier SCREENS are hidden at the Vue layer.
 	"HR Manager": {
+		"Labour Cost Booking": "",  # every worker's pay: finance only
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
 		"Employee": "crwd",  # Field Employee — full
@@ -496,6 +505,7 @@ PERSONA_CRUD_MATRIX = {
 		"Lead": "",  # Sales > Leads — no access
 	},
 	"Accountant": {
+		"Labour Cost Booking": "crwdsx",  # every worker's pay: finance only
 		"Client Bill": "r",  # claims to the client
 		"Request for Quotation": "",  # RFQ / quotations: Director + Procurement only
 		"Supplier Quotation": "",
